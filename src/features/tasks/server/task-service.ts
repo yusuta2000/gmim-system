@@ -4,6 +4,7 @@ import { sendEmail } from '@/lib/email'
 import { linkedExamId } from '@/features/calendar/server/supervision'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
+import { isManager } from '@/lib/authorization/roles'
 import { TaskServiceError } from './errors'
 import type { CreateTaskInput } from '@/features/tasks/schemas'
 import { appendRejectionReason } from '@/features/tasks/task-notes'
@@ -12,10 +13,6 @@ type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; cat
 type TaskTransaction = Prisma.TransactionClient
 // Task rows returned to the client carry only what the mails and checks below need; never password columns (ADR-0002).
 const responseAssistantSelect = { id: true, name: true, email: true, role: true, department: true } as const
-
-function isManager(user: SessionUser) {
-  return user.role === 'admin' || user.role === 'dekan' || user.role === 'baskan'
-}
 
 async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId: string) {
   const task = await client.task.findUnique({
