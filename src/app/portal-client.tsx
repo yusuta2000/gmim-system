@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { safeNextPath } from '@/lib/next-path'
 
 const departments = {
   GMIM: { short: 'GMİM', full: 'Gemi Makineleri İşletme Mühendisliği' },
@@ -14,9 +15,18 @@ const departments = {
 } as const
 type Department = keyof typeof departments
 
-export default function PortalClient() {
+function departmentIn(path: string | null): Department | null {
+  const value = path ? new URL(path, 'http://portal.invalid').searchParams.get('department') : null
+  return value === 'GMIM' || value === 'DUIM' ? value : null
+}
+
+// `next` is the page to open after login (a mail link, an expired session). Anything off-site is ignored.
+export default function PortalClient({ next }: { next?: string } = {}) {
   const router = useRouter()
+  const nextPath = safeNextPath(next)
   const [department, setDepartment] = useState<Department | null>(() => {
+    const carried = departmentIn(nextPath)
+    if (carried) return carried
     if (typeof window === 'undefined') return null
     const stored = localStorage.getItem('gmim_selected_dept')
     return stored === 'GMIM' || stored === 'DUIM' ? stored : null
@@ -35,7 +45,7 @@ export default function PortalClient() {
       const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, department }) })
       const data = await response.json()
       if (!response.ok) { setError(data.error || 'Giriş yapılamadı'); return }
-      router.push(data.user.role === 'user' ? '/tasks' : '/dashboard')
+      router.push(nextPath ?? '/dashboard')
       router.refresh()
     } catch { setError('Sunucuya ulaşılamadı. Biraz sonra yeniden deneyin.') }
     finally { setSubmitting(false) }

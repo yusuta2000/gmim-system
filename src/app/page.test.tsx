@@ -1,0 +1,32 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({ redirect: vi.fn((to: string) => { throw new Error(`REDIRECT ${to}`) }) }))
+vi.mock('@/lib/auth/session', () => ({ getSessionUser: vi.fn() }))
+vi.mock('@/app/portal-client', () => ({ default: (props: { next?: string }) => props }))
+
+import { getSessionUser } from '@/lib/auth/session'
+import HomePage from '@/app/page'
+
+const sessionUser = getSessionUser as unknown as ReturnType<typeof vi.fn>
+const page = (next?: string | string[]) => HomePage({ searchParams: Promise.resolve(next === undefined ? {} : { next }) })
+
+describe('home page', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('sends a signed-in person to a safe next', async () => {
+    sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    await expect(page('/tasks/task-1')).rejects.toThrow('REDIRECT /tasks/task-1')
+  })
+
+  it('sends a signed-in person to /dashboard when next is missing or unsafe', async () => {
+    sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    await expect(page()).rejects.toThrow(/^REDIRECT \/dashboard$/)
+    await expect(page('//dis.example')).rejects.toThrow(/^REDIRECT \/dashboard$/)
+  })
+
+  it('hands a safe next to the login form when signed out', async () => {
+    sessionUser.mockResolvedValue(null)
+    expect((await page('/tasks/task-1')).props).toEqual({ next: '/tasks/task-1' })
+    expect((await page('https://dis.example')).props).toEqual({})
+  })
+})

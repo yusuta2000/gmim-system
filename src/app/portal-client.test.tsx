@@ -50,3 +50,58 @@ describe('login form', () => {
     expect((view.container.querySelector('#login-password') as HTMLInputElement).hasAttribute('aria-invalid')).toBe(false)
   })
 })
+
+describe('return after login', () => {
+  function loginOk(role: string) {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ user: { id: 'u', role } }), { status: 200 }))
+  }
+
+  async function login(next?: string) {
+    localStorage.setItem('gmim_selected_dept', 'GMIM')
+    view = await render(<PortalClient next={next} />)
+    await type(view.container.querySelector('#login-email') as HTMLInputElement, 'kisi@example.test')
+    await type(view.container.querySelector('#login-password') as HTMLInputElement, 'dogru')
+    await submit(view.container.querySelector('form') as HTMLFormElement)
+    await flush()
+  }
+
+  beforeEach(() => push.mockReset())
+
+  it('goes to next after login when next is an internal path', async () => {
+    loginOk('user')
+    await login('/tasks/task-1?department=GMIM')
+    expect(push).toHaveBeenCalledWith('/tasks/task-1?department=GMIM')
+  })
+
+  it('ignores next values that leave the site', async () => {
+    for (const next of ['https://dis.example', '//dis.example', '/\\dis.example']) {
+      push.mockReset()
+      loginOk('user')
+      await login(next)
+      expect(push).toHaveBeenCalledWith('/dashboard')
+      await view.unmount()
+    }
+  })
+
+  it('sends every role to /dashboard when next is missing', async () => {
+    for (const role of ['user', 'admin', 'baskan', 'dekan']) {
+      push.mockReset()
+      loginOk(role)
+      await login()
+      expect(push).toHaveBeenCalledWith('/dashboard')
+      await view.unmount()
+    }
+  })
+
+  it('preselects the department carried in next', async () => {
+    view = await render(<PortalClient next="/tasks/task-1?department=DUIM" />)
+    expect(view.container.querySelector('#login-email')).not.toBeNull()
+    expect(view.container.querySelector('main')?.getAttribute('data-department')).toBe('DUIM')
+    loginOk('user')
+    await type(view.container.querySelector('#login-email') as HTMLInputElement, 'kisi@example.test')
+    await type(view.container.querySelector('#login-password') as HTMLInputElement, 'dogru')
+    await submit(view.container.querySelector('form') as HTMLFormElement)
+    await flush()
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).department).toBe('DUIM')
+  })
+})
