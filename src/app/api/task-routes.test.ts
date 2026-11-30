@@ -483,6 +483,7 @@ describe('task routes', () => {
     const supervisionTask = {
       ...baseTask,
       status: 'assigned',
+      source: 'auto_assigned',
       assistantId: 'user-1',
       notes: '[SINAV] exam-9',
       assistant: { id: 'user-1', name: 'User One', department: 'GMIM' },
@@ -496,6 +497,28 @@ describe('task routes', () => {
     requireSessionMock.mockResolvedValue(adminUser)
     await deleteTask(new Request('http://localhost/api/delete-task?id=task-1', { method: 'DELETE' }))
     expect(examSupervisor.deleteMany).toHaveBeenCalledWith({ where: { examId: 'exam-9', assistantId: 'user-1' } })
+  })
+
+  it('a forged exam marker in the notes of a task that is not a supervision duty frees no exam slot', async () => {
+    const examSupervisor = (db as unknown as { examSupervisor: { deleteMany: ReturnType<typeof vi.fn> } }).examSupervisor
+    // A self-reported or manager-assigned task whose free-text notes mimic the supervision marker of a real exam.
+    const forged = {
+      ...baseTask,
+      status: 'assigned',
+      source: 'temsilci_assigned',
+      assistantId: 'user-1',
+      notes: '[SINAV] exam-9',
+      assistant: { id: 'user-1', name: 'User One', department: 'GMIM' },
+    }
+    task.findUnique.mockResolvedValue(forged)
+    requireSessionMock.mockResolvedValue(regularUser)
+    expect((await respondTask(jsonRequest('/api/respond-task', { taskId: 'task-1', action: 'reject', rejectionReason: 'Raporluyum' }))).status).toBe(200)
+
+    requireSessionMock.mockResolvedValue(adminUser)
+    task.findUnique.mockResolvedValue({ ...forged, source: 'external', status: 'pending' })
+    expect((await deleteTask(new Request('http://localhost/api/delete-task?id=task-1', { method: 'DELETE' }))).status).toBe(200)
+
+    expect(examSupervisor.deleteMany).not.toHaveBeenCalled()
   })
 
   it('mails the department temsilciler when a task is reported for approval', async () => {

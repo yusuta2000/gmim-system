@@ -35,6 +35,11 @@ function assertTaskDepartment(user: SessionUser, task: TaskWithAssistant) {
   assertDepartmentAccess(user, task.assistant.department as SessionUser['department'])
 }
 
+// Only a duty written by addSupervisor is linked to an exam; free-text notes can carry a copied marker (A2a).
+function supervisedExamId(task: Pick<Task, 'source' | 'notes'>) {
+  return task.source === 'auto_assigned' ? linkedExamId(task.notes) : null
+}
+
 function approvedPoints(task: Pick<Task, 'status' | 'points'>) {
   return task.status === 'approved' && task.points > 0 ? task.points : 0
 }
@@ -275,7 +280,7 @@ export async function respondToTask(input: {
     if (updated.count !== 1) {
       throw new TaskServiceError('CONFLICT', 'Bu görev zaten yanıtlanmış')
     }
-    const examId = linkedExamId(task.notes)
+    const examId = supervisedExamId(task)
     if (input.action === 'reject' && examId) {
       await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
     }
@@ -348,7 +353,7 @@ export async function deleteTask(input: { taskId: string; requester: SessionUser
     if (deleted.count !== 1) {
       throw new TaskServiceError('CONFLICT', 'Görev silinemedi')
     }
-    const examId = linkedExamId(task.notes)
+    const examId = supervisedExamId(task)
     if (examId) {
       await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
     }
