@@ -15,7 +15,8 @@ Portal resmi olmayan, iş kolaylaştırmak için yapılmış bir yan proje. Fati
 3. **Duyuru yok.** Değişiklikler kullanıcılara ayrıca duyurulmaz.
 4. **Paralel çalışma:** birbirinin dosyasına dokunmayan işler ayrı oturumlarda paralel yürür; bu oturum ana oturumdur (koordinasyon, birleştirme, karar kaydı).
 5. **Kararlar ADR'ye yazılır,** verildiği anda. Kayıtlı karar tekrar sorulmaz.
-6. **Veritabanı yapısı değişmez** (canlı migration arkadaşta). Yerel çalışma staging (`e2e-staging`) ile.
+6. **Her spec ve oturum brifi "Skill sırası" bölümü taşır:** hangi skill, hangi adımda, hangi sırayla çağrılacak (ör. fable-mode → tdd → codebase-design → code-review; tasarımda impeccable init → critique/audit → hallmark audit → Emil motion skill'leri). Skill'i anmak yetmez, çağrılır.
+7. **Veritabanı yapısı değişmez** (canlı migration arkadaşta). Yerel çalışma staging (`e2e-staging`) ile.
 
 ## Alternatives considered
 

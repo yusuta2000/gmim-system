@@ -19,6 +19,13 @@ Ar.Gör (`user`) bugün başkalarının gözetmenlik görevlerini, kabul/ret dur
 
 **Tek yer kuralı (codebase-design):** "yönetici mi" kontrolü bugün 5 dosyada ayrı ayrı yazılmış (`isManager`). `src/lib/authorization/roles.ts`'e tek `isManager(user)` eklenir, değişen uçlar onu kullanır. Dokunulmayan uçlardaki kopyalara bu pakette dokunulmaz.
 
+## Skill sırası (zorunlu, bu sırayla çağrılır)
+
+1. `fable-mode` — iş başında: bitti tanımı + yük taşıyan bilinmeyenler (Gate 1–2).
+2. `mattpocock-skills:tdd` — her G için: kırmızı test → düzeltme → yeşil.
+3. `mattpocock-skills:codebase-design` — tek `isManager` yeri ve değişen uçların arayüzü (G1/G3/G4 öncesi).
+4. `mattpocock-skills:code-review` — tüm G'ler bitince, spec'e ve ADR-0002'ye karşı, rapordan önce.
+
 ## Kapsam dışı
 
 - Barem ekleme kuralı (değişmiyor; admin ekleyebilir — ADR-0002 #5).

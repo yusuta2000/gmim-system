@@ -16,6 +16,7 @@ Fatih portalın tasarımını, akışını, hareketlerini ve kullanılabilirliğ
 4. **Referans:** awesome-design-md içinden linear.app, notion, raycast, vercel.
 5. **Gezinme:** Notion gibi bağlantılı içerik + yerinde önizleme (her ad/kayıt tıklanabilir; üzerine gelince/tıklayınca önizleme, "aç" ile sayfaya geçiş). Rol bazlı: yalnız görme yetkisi olan veri açılır (ADR-0002). ⌘K arama bu kararın parçası değildir.
 6. **Taslak tuvali:** Fatih'in "Canvas"ı; tasarım taslakları tuval üzerinde.
+7. **Modern Web Guidance** (GoogleChrome/modern-web-guidance; Chrome/Edge/Firefox/MDN; repo içi skill, 2026-11-30 Fatih onayı): tarayıcının kendi özellikleri, hız (INP, önyükleme), erişilebilirlik ve tarayıcı desteği için başvuru; `legacy-scan` repo temizliğinde salt-okunur tarama. **İş bölümü:** bileşen davranışı (klavye, odak, açılır pencere) ui-sdk'dan; tarayıcı özelliği, CSS, hız ve destek kararları Modern Web Guidance'tan. Rehberler skill klasöründe yerel; `npx modern-web-guidance@latest` arama komutu paketi her çağrıda indirir.
 
 ## Alternatives considered
 
