@@ -1,6 +1,7 @@
-// An in-memory stand-in for the Prisma client, read-only: route tests run the real query arguments
+// An in-memory stand-in for the Prisma client: route tests run the real query arguments
 // (`where`, `select`/`include`, `orderBy`, `take`) against fixture tables, so a test sees exactly the
-// rows and fields a route would send. Any write method is missing on purpose and fails the test.
+// rows and fields a route would send. By default it is read-only and any write method is missing on purpose.
+// Given a `writes` log, write methods record each call there and answer like Prisma without changing the tables.
 import { project } from '@/test/prisma-projection'
 
 type Row = Record<string, unknown>
@@ -155,7 +156,39 @@ function shape(tables: Tables, model: string, row: Row, args?: Args): Row {
   return projected
 }
 
-export function createFakeDb(tables: Tables) {
+export type Write = { model: string; method: string; args: Row }
+
+let created = 0
+
+// Answers a write like Prisma would (the new or changed row, or a count) and records it; the tables stay as they are.
+function writeMethods(tables: Tables, name: string, writes: Write[]) {
+  const record = (method: string, args: Row) => { writes.push({ model: name, method, args }) }
+  const existing = (where: Row) => {
+    const row = query(tables, name, { where })[0]
+    if (!row) throw new Error(`apply-where: no ${name} row for ${JSON.stringify(where)}`)
+    return row
+  }
+  // Increment/decrement and other operators are not applied; the answer keeps the stored value.
+  const plain = (data: Row) => Object.fromEntries(Object.entries(data ?? {}).filter(([, value]) => !isPlainObject(value)))
+  return {
+    create: async (args: Row) => {
+      record('create', args)
+      const row = { id: `created-${name}-${++created}`, createdAt: new Date(), updatedAt: new Date(), ...plain(args.data as Row) }
+      return shape(tables, name, row, args as Args)
+    },
+    createMany: async (args: Row) => { record('createMany', args); return { count: ([] as unknown[]).concat(args.data).length } },
+    update: async (args: Row) => {
+      record('update', args)
+      return shape(tables, name, { ...existing(args.where as Row), ...plain(args.data as Row) }, args as Args)
+    },
+    updateMany: async (args: Row) => { record('updateMany', args); return { count: query(tables, name, { where: args.where as Row }).length } },
+    delete: async (args: Row) => { record('delete', args); return shape(tables, name, existing(args.where as Row), args as Args) },
+    deleteMany: async (args: Row = {}) => { record('deleteMany', args); return { count: query(tables, name, { where: args.where as Row }).length } },
+  }
+}
+
+export function createFakeDb(tables: Tables, options: { writes?: Write[] } = {}) {
+  const { writes } = options
   const model = (name: string) => ({
     findMany: async (args?: Args) => query(tables, name, args).map((row) => shape(tables, name, row, args)),
     findFirst: async (args?: Args) => {
@@ -165,6 +198,11 @@ export function createFakeDb(tables: Tables) {
     findUnique: async (args: Args) => {
       const row = query(tables, name, { where: args.where })[0]
       return row ? shape(tables, name, row, args) : null
+    },
+    findUniqueOrThrow: async (args: Args) => {
+      const row = query(tables, name, { where: args.where })[0]
+      if (!row) throw new Error(`apply-where: no ${name} row for ${JSON.stringify(args.where)}`)
+      return shape(tables, name, row, args)
     },
     count: async (args?: Args) => query(tables, name, { where: args?.where }).length,
     groupBy: async (args: Args & { by: string[]; _sum?: Record<string, boolean> }) => {
@@ -178,6 +216,16 @@ export function createFakeDb(tables: Tables) {
         _sum: Object.fromEntries(Object.keys(args._sum ?? {}).map((field) => [field, rows.reduce((sum, row) => sum + (row[field] as number), 0)])),
       }))
     },
+    ...(writes ? writeMethods(tables, name, writes) : {}),
   })
-  return Object.fromEntries(Object.keys(relations).map((name) => [name, model(name)]))
+  const names = new Set([...Object.keys(relations), ...Object.keys(tables)])
+  const models = Object.fromEntries([...names].map((name) => [name, model(name)]))
+  if (!writes) return models
+  // A transaction runs on the same client; raw SQL only appears as the period-column probe and advisory locks.
+  const client = Object.assign(models, {
+    $transaction: async (work: unknown): Promise<unknown> => (typeof work === 'function' ? work(client) : Promise.all(work as Promise<unknown>[])),
+    $queryRaw: async () => [{ exists: false }],
+    $executeRaw: async () => 1,
+  })
+  return client
 }
