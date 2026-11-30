@@ -4,26 +4,19 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
-import type { Prisma } from '@prisma/client';
-
-function isManager(user: SessionUser) {
-  return user.role === 'admin' || user.role === 'dekan' || user.role === 'baskan';
-}
+import { requireRole } from '@/lib/authorization/roles';
 
 export async function GET(request: Request) {
   try {
     const user = await requireSession();
+    // ADR-0002: contact details and recent tasks of others are manager-only.
+    requireRole(user, ['admin', 'baskan', 'dekan']);
     const { searchParams } = new URL(request.url);
     const department = (searchParams.get('department') || user.department) as SessionUser['department'];
     assertDepartmentAccess(user, department);
 
-    // Department-scoped: the point table is visible to every assistant in the
-    // department. Mutating personnel actions stay protected by their own routes.
-    const where: Prisma.ResearchAssistantWhereInput = isManager(user)
-      ? { OR: [{ department }, { role: 'dekan' }] }
-      : { department, role: { in: ['admin', 'user'] } };
     const assistants = await db.researchAssistant.findMany({
-      where,
+      where: { OR: [{ department }, { role: 'dekan' }] },
       orderBy: { order: 'asc' },
       include: {
         tasks: {

@@ -96,7 +96,7 @@ function examConflict(exam: CalendarExam, schedules: WeeklyScheduleEntry[]) {
   return schedules.some((entry) => supervisorIds.has(entry.assistantId) && entry.dayOfWeek === day && overlaps(exam.timeSlot, entry.timeSlot))
 }
 
-function ExamCard({ exam, schedules, canManage, assigning, onAssign, people, adding, onAddSupervisor, categories, onDelete }: {
+export function ExamCard({ exam, schedules, canManage, assigning, onAssign, people, adding, onAddSupervisor, categories, onDelete }: {
   exam: CalendarExam
   schedules: WeeklyScheduleEntry[]
   canManage: boolean
@@ -130,19 +130,31 @@ function ExamCard({ exam, schedules, canManage, assigning, onAssign, people, add
             {exam.classroom && <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" aria-hidden="true" />{exam.classroom}</span>}
           </div>
         </div>
-        <Badge variant="outline" className="w-fit gap-1.5 py-1 text-xs">
-          <UserCheck className="size-3.5" aria-hidden="true" />{exam.supervisors.length}/{exam.requiredSupervisors} gözetmen
-        </Badge>
+        {canManage && (
+          <Badge variant="outline" className="w-fit gap-1.5 py-1 text-xs">
+            <UserCheck className="size-3.5" aria-hidden="true" />{exam.supervisors.length}/{exam.requiredSupervisors} gözetmen
+          </Badge>
+        )}
       </div>
 
-      {(gap > 0 || conflict) && (
+      {((canManage && gap > 0) || conflict) && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {gap > 0 && <Badge variant="destructive" className="gap-1"><AlertCircle className="size-3.5" aria-hidden="true" />{gap} gözetmen eksik</Badge>}
+          {canManage && gap > 0 && <Badge variant="destructive" className="gap-1"><AlertCircle className="size-3.5" aria-hidden="true" />{gap} gözetmen eksik</Badge>}
           {conflict && <Badge variant="outline" className="gap-1 border-warning text-warning"><AlertTriangle className="size-3.5" aria-hidden="true" />Program çakışması var</Badge>}
         </div>
       )}
 
-      {exam.supervisors.length > 0 && (
+      {/* ADR-0002: an Ar.Gör sees only their own duty on the exam, never who else supervises or declined. */}
+      {!canManage && exam.supervisors.map((item) => (
+        <div key={item.id} className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          <span className="text-xs font-medium text-text-secondary">Durumunuz</span>
+          <Badge variant={item.status === 'accepted' ? 'secondary' : 'outline'} className="gap-1">
+            {item.status === 'accepted' ? <CheckCircle2 className="size-3.5" aria-hidden="true" /> : <Clock3 className="size-3.5" aria-hidden="true" />}
+            {item.status === 'accepted' ? 'Kabul ettiniz' : 'Yanıtınız bekleniyor'}
+          </Badge>
+        </div>
+      ))}
+      {canManage && exam.supervisors.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
           <span className="text-xs font-medium text-text-secondary">Atananlar</span>
           {exam.supervisors.map((item) => (
@@ -153,7 +165,7 @@ function ExamCard({ exam, schedules, canManage, assigning, onAssign, people, add
           ))}
         </div>
       )}
-      {exam.declined.length > 0 && (
+      {canManage && exam.declined.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-text-secondary">Reddedenler</span>
           {exam.declined.map((person) => <Badge key={person.id} variant="outline" className="border-destructive/40 text-destructive">{person.name}</Badge>)}
@@ -422,14 +434,14 @@ export function CalendarScreen() {
                 <div className="grid grid-cols-7 border-b border-border bg-surface-muted">{Object.values(DAY_NAMES).map((day) => <div key={day} className="px-2 py-2 text-center text-xs font-medium text-text-secondary">{day}</div>)}</div>
                 <div className="grid grid-cols-7">{monthDays.map((day) => {
                   const dayExams = sortedExams.filter((exam) => isSameDay(parseISO(exam.date), day))
-                  return <div key={day.toISOString()} className="min-h-28 border-b border-r border-border p-2 last:border-r-0"><span className={isSameMonth(day, selectedDate) ? 'text-sm font-medium' : 'text-sm text-text-secondary'}>{format(day, 'd')}</span><div className="mt-2 space-y-1">{dayExams.slice(0, 3).map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedExamId(exam.id)} aria-label={`${exam.courseCode} sınav ayrıntıları`} className="block w-full truncate rounded-md bg-department-soft px-2 py-1 text-left text-xs text-department hover:ring-1 hover:ring-department"><span className="font-semibold">{exam.timeSlot.split('-')[0]}</span> {exam.courseCode} <span className="opacity-80">{exam.supervisors.length}/{exam.requiredSupervisors}</span></button>)}{dayExams.length > 3 && <p className="px-1 text-xs text-text-secondary">+{dayExams.length - 3} sınav</p>}</div></div>
+                  return <div key={day.toISOString()} className="min-h-28 border-b border-r border-border p-2 last:border-r-0"><span className={isSameMonth(day, selectedDate) ? 'text-sm font-medium' : 'text-sm text-text-secondary'}>{format(day, 'd')}</span><div className="mt-2 space-y-1">{dayExams.slice(0, 3).map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedExamId(exam.id)} aria-label={`${exam.courseCode} sınav ayrıntıları`} className="block w-full truncate rounded-md bg-department-soft px-2 py-1 text-left text-xs text-department hover:ring-1 hover:ring-department"><span className="font-semibold">{exam.timeSlot.split('-')[0]}</span> {exam.courseCode}{canManage && <span className="opacity-80"> {exam.supervisors.length}/{exam.requiredSupervisors}</span>}</button>)}{dayExams.length > 3 && <p className="px-1 text-xs text-text-secondary">+{dayExams.length - 3} sınav</p>}</div></div>
                 })}</div>
               </div>
               <div className="space-y-3 md:hidden">{visibleAgenda.length ? visibleAgenda.map(renderExamCard) : <EmptyState domain="exams" />}</div>
             </>
           ) : view === 'week' ? (
             <>
-              <div className="hidden grid-cols-7 gap-2 lg:grid">{weekDays.map((day) => { const items = sortedExams.filter((exam) => isSameDay(parseISO(exam.date), day)); return <section key={day.toISOString()} className="min-w-0 rounded-xl border border-border bg-surface p-3"><h3 className="text-sm font-semibold capitalize">{format(day, 'EEE d', { locale: tr })}</h3><div className="mt-3 space-y-2">{items.map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedExamId(exam.id)} aria-label={`${exam.courseCode} sınav ayrıntıları`} className="block w-full rounded-lg bg-surface-muted p-2 text-left text-xs hover:ring-1 hover:ring-department"><p className="font-semibold text-text-primary">{exam.courseCode}</p><p className="mt-1 text-text-secondary">{exam.timeSlot}</p>{exam.classroom && <p className="text-text-secondary">{exam.classroom}</p>}<p className="mt-1 text-text-secondary">{exam.supervisors.length}/{exam.requiredSupervisors} gözetmen</p></button>)}{items.length === 0 && <p className="text-xs text-text-secondary">Sınav yok</p>}</div></section> })}</div>
+              <div className="hidden grid-cols-7 gap-2 lg:grid">{weekDays.map((day) => { const items = sortedExams.filter((exam) => isSameDay(parseISO(exam.date), day)); return <section key={day.toISOString()} className="min-w-0 rounded-xl border border-border bg-surface p-3"><h3 className="text-sm font-semibold capitalize">{format(day, 'EEE d', { locale: tr })}</h3><div className="mt-3 space-y-2">{items.map((exam) => <button type="button" key={exam.id} onClick={() => setSelectedExamId(exam.id)} aria-label={`${exam.courseCode} sınav ayrıntıları`} className="block w-full rounded-lg bg-surface-muted p-2 text-left text-xs hover:ring-1 hover:ring-department"><p className="font-semibold text-text-primary">{exam.courseCode}</p><p className="mt-1 text-text-secondary">{exam.timeSlot}</p>{exam.classroom && <p className="text-text-secondary">{exam.classroom}</p>}{canManage && <p className="mt-1 text-text-secondary">{exam.supervisors.length}/{exam.requiredSupervisors} gözetmen</p>}</button>)}{items.length === 0 && <p className="text-xs text-text-secondary">Sınav yok</p>}</div></section> })}</div>
               <div className="space-y-3 lg:hidden">{visibleAgenda.length ? visibleAgenda.map(renderExamCard) : <EmptyState domain="exams" />}</div>
             </>
           ) : (

@@ -65,6 +65,7 @@ import { GET as getSchedules, POST as createSchedule, DELETE as deleteSchedule }
 import { POST as assignSupervisors } from '@/app/api/supervisor-assign/route'
 import { POST as addSupervisor } from '@/app/api/exam-supervisors/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
 const exam = db.exam as unknown as {
   findMany: ReturnType<typeof vi.fn>
@@ -287,6 +288,57 @@ describe('exam and schedule routes', () => {
     expect(data[0].declined).toEqual([{ id: 'assistant-2', name: 'Other' }])
   })
 
+  it('exam GET shows a research assistant only their own exams, without other supervisors', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    exam.findMany.mockResolvedValue([{
+      ...examRecord,
+      supervisors: [
+        { id: 's-1', assistantId: 'user-1', assistant: { id: 'user-1', name: 'Me' } },
+        { id: 's-2', assistantId: 'assistant-3', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+      ],
+    }])
+    task.findMany.mockResolvedValue([
+      { assistantId: 'user-1', status: 'assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'user-1', name: 'Me' } },
+      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
+    ])
+
+    const response = await getExams(new Request('http://localhost/api/exams?department=GMIM'))
+    const data = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(exam.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { department: 'GMIM', supervisors: { some: { assistantId: 'user-1' } } },
+    }))
+    expect(data[0].supervisors).toEqual([
+      { id: 's-1', assistantId: 'user-1', assistant: { id: 'user-1', name: 'Me' }, status: 'pending' },
+    ])
+    expect(data[0].declined).toEqual([])
+    expect(data[0].categoryId).toBeNull()
+    expect(JSON.stringify(data)).not.toContain('Someone Else')
+    expect(JSON.stringify(data)).not.toContain('Other')
+  })
+
+  it('exam GET keeps the full view for managers', async () => {
+    exam.findMany.mockResolvedValue([{
+      ...examRecord,
+      supervisors: [
+        { id: 's-1', assistantId: 'user-1', assistant: { id: 'user-1', name: 'Me' } },
+        { id: 's-2', assistantId: 'assistant-3', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+      ],
+    }])
+    task.findMany.mockResolvedValue([
+      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
+      { assistantId: 'assistant-3', status: 'approved', notes: '[SINAV] exam-1', categoryId: 'cat-weekend', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+    ])
+
+    const data = await (await getExams(new Request('http://localhost/api/exams?department=GMIM'))).json()
+
+    expect(exam.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { department: 'GMIM' } }))
+    expect(data[0].supervisors).toHaveLength(2)
+    expect(data[0].declined).toEqual([{ id: 'assistant-2', name: 'Other' }])
+    expect(data[0].categoryId).toBe('cat-weekend')
+  })
+
   it('managers can add a chosen supervisor, pending acceptance', async () => {
     const response = await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))
 
@@ -384,5 +436,18 @@ describe('exam and schedule routes', () => {
     exam.findUnique.mockResolvedValue({ ...examRecord, department: 'DUIM' })
     expect((await deleteExamRoute(new Request('http://localhost/api/exams?id=exam-1', { method: 'DELETE' }))).status).toBe(403)
     expect(exam.delete).not.toHaveBeenCalled()
+  })
+
+  it('supervisor-assign POST never sends password material (G4)', async () => {
+    const stored = { ...examRecord, requiredSupervisors: 2, supervisors: [{ id: 's-1', examId: 'exam-1', assistantId: 'user-1', assistant: storedAssistant }] }
+    exam.findUnique.mockImplementation(async (args) => project(stored, args))
+    researchAssistant.findMany.mockResolvedValue([{ ...storedAssistant, id: 'assistant-9' }])
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.exam.supervisors[0].assistant.name).toBe('User One')
+    expect(hasPasswordKey(body)).toBe(false)
   })
 })

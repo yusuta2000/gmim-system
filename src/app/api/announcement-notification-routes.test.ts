@@ -47,6 +47,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { GET as getAnnouncements, POST as createAnnouncement, PUT as commentAnnouncement, DELETE as deleteAnnouncement } from '@/app/api/announcements/route'
 import { GET as getNotifications, POST as createNotification, PUT as updateNotification } from '@/app/api/notifications/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
 const announcement = db.announcement as unknown as {
   findMany: ReturnType<typeof vi.fn>
@@ -253,5 +254,24 @@ describe('announcement and notification routes', () => {
       where: { assistantId: 'user-1', isRead: false },
       data: { isRead: true },
     })
+  })
+
+  it('notification GET never sends password material (G4)', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    notification.findMany.mockImplementation(async (args) => [project({ id: 'notification-1', assistantId: 'user-1', assistant: storedAssistant }, args)])
+
+    const body = await (await getNotifications(new Request('http://localhost/api/notifications'))).json()
+
+    expect(body.notifications).toHaveLength(1)
+    expect(hasPasswordKey(body)).toBe(false)
+  })
+
+  it('notification POST never sends password material (G4)', async () => {
+    notification.create.mockImplementation(async (args) => project({ id: 'notification-1', assistantId: 'user-1', assistant: storedAssistant }, args))
+
+    const response = await createNotification(jsonRequest('/api/notifications', { title: 'T', message: 'M', assistantId: 'user-1' }))
+
+    expect(response.status).toBe(201)
+    expect(hasPasswordKey(await response.json())).toBe(false)
   })
 })

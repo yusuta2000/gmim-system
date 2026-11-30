@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     const notifications = await db.notification.findMany({
       where,
       orderBy: { createdAt: 'desc' },
-      include: { assistant: true },
+      include: { assistant: { select: { id: true, name: true } } },
       take: 50,
     });
 
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
         assistantId,
         relatedId: relatedId || null,
       },
-      include: { assistant: true },
+      include: { assistant: { select: { id: true, name: true } } },
     });
 
     return NextResponse.json(notification, { status: 201 });

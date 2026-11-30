@@ -113,7 +113,7 @@ export async function POST(request: Request) {
 
     const updatedExam = await db.exam.findUnique({
       where: { id: examId },
-      include: { supervisors: { include: { assistant: true } } },
+      include: { supervisors: { include: { assistant: { select: { id: true, name: true } } } } },
     });
 
     return NextResponse.json({

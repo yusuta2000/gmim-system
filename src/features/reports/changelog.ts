@@ -15,6 +15,35 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-rol-gorunurlugu',
+    date: '2026-11-30',
+    type: 'minor',
+    title: 'Araştırma görevlileri artık yalnız kendileriyle ilgili bilgiyi görüyor',
+    summary: 'Araştırma görevlileri başkalarının gözetmenlik görevlerini, iletişim bilgilerini ve görev ayrıntılarını artık göremiyor. Yöneticilerin gördükleri değişmedi.',
+    added: [
+      'Puan Tablosu\'nda araştırma görevlisi kendi satırına tıklayıp kendi puan dağılımını görebiliyor.',
+      'Takvim\'de araştırma görevlisi görevli olduğu sınavda kendi durumunu ("Kabul ettiniz" ya da "Yanıtınız bekleniyor") görüyor.',
+    ],
+    fixed: [
+      {
+        before: 'Araştırma görevlisi Takvim\'de tüm sınavları, kimlerin gözetmen olduğunu, kimin kabul edip kimin reddettiğini görebiliyordu.',
+        after: 'Yalnız kendisinin görevli olduğu sınavları ve kendi durumunu görüyor. Diğer kişilerin adları ve gözetmen sayıları yalnız yöneticilerde; Ana Sayfa\'da da kaç gözetmen eksik olduğu artık araştırma görevlisine gösterilmiyor.',
+      },
+      {
+        before: 'Araştırma görevlisi Puan Tablosu\'nda pasif kişileri de görüyordu.',
+        after: 'Yalnız aktif kişilerin adını, puanını ve sırasını görüyor. Pasif kişiler ve başkalarının puan dağılımı yalnız yöneticilerde.',
+      },
+      {
+        before: 'Bazı ekranlar başka kişilerin iletişim bilgilerini ve son görevlerini arka planda araştırma görevlilerine de gönderiyordu.',
+        after: 'Bu bilgiler yalnız yöneticilere gidiyor.',
+      },
+    ],
+    howTo: [
+      'Yöneticilerin yapması gereken bir şey yok; ekranlarınız aynı.',
+      'Bir araştırma görevlisi "başkasının sınavını göremiyorum" derse bu yeni kuraldır: herkes yalnız kendi görevli olduğu sınavları görür.',
+    ],
+  },
+  {
     id: '2026-11-24-exam-barem',
     date: '2026-11-24',
     type: 'major',

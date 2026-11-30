@@ -13,6 +13,7 @@ vi.mock('@/lib/db', () => ({
       findMany: vi.fn(),
     },
     permanentDuty: {
+      findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
@@ -40,6 +41,7 @@ import { db } from '@/lib/db'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { GET, POST, PUT } from '@/app/api/pending-duty/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
 const pendingDutyChange = db.pendingDutyChange as unknown as {
   findMany: ReturnType<typeof vi.fn>
@@ -52,6 +54,7 @@ const researchAssistant = db.researchAssistant as unknown as {
   findMany: ReturnType<typeof vi.fn>
 }
 const permanentDuty = db.permanentDuty as unknown as {
+  findUnique: ReturnType<typeof vi.fn>
   create: ReturnType<typeof vi.fn>
   update: ReturnType<typeof vi.fn>
   delete: ReturnType<typeof vi.fn>
@@ -91,6 +94,7 @@ describe('pending-duty route', () => {
     pendingDutyChange.findUnique.mockResolvedValue(change)
     pendingDutyChange.create.mockResolvedValue(change)
     pendingDutyChange.update.mockResolvedValue(change)
+    permanentDuty.findUnique.mockImplementation(async ({ where }) => ({ 'duty-own': { id: 'duty-own', assistantId: 'user-1' }, 'duty-other': { id: 'duty-other', assistantId: 'other-user' } })[where.id as string] ?? null)
     permanentDuty.create.mockResolvedValue({})
     permanentDuty.update.mockResolvedValue({})
     permanentDuty.delete.mockResolvedValue({})
@@ -199,5 +203,66 @@ describe('pending-duty route', () => {
       where: { id: 'change-1' },
       data: { status: 'approved' },
     })
+  })
+
+  it('GET never sends password material (G4)', async () => {
+    pendingDutyChange.findMany.mockImplementation(async (args) => [project({ ...change, assistant: storedAssistant }, args)])
+
+    const body = await (await GET(new Request('http://localhost/api/pending-duty?department=GMIM'))).json()
+
+    expect(body[0].assistant.name).toBe('User One')
+    expect(hasPasswordKey(body)).toBe(false)
+  })
+
+  it.each(['edit', 'delete'])('POST direct admin %s rejects a duty that belongs to someone else (G5)', async (changeType) => {
+    const response = await POST(postRequest({ assistantId: 'user-1', changeType, dutyName: 'Duty', dutyId: 'duty-other', isDirectAdmin: true }))
+
+    expect(response.status).toBe(403)
+    expect(permanentDuty.update).not.toHaveBeenCalled()
+    expect(permanentDuty.delete).not.toHaveBeenCalled()
+  })
+
+  it('POST direct admin edit works on the person\'s own duty (G5)', async () => {
+    const response = await POST(postRequest({ assistantId: 'user-1', changeType: 'edit', dutyName: 'Duty', dutyId: 'duty-own', isDirectAdmin: true }))
+
+    expect(response.status).toBe(200)
+    expect(permanentDuty.update).toHaveBeenCalledWith({ where: { id: 'duty-own' }, data: { name: 'Duty', description: null } })
+  })
+
+  it('POST user request rejects another person\'s dutyId (G5)', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+
+    const response = await POST(postRequest({ assistantId: 'user-1', changeType: 'delete', dutyName: 'Duty', dutyId: 'duty-other' }))
+
+    expect(response.status).toBe(403)
+    expect(pendingDutyChange.create).not.toHaveBeenCalled()
+  })
+
+  it('POST user request accepts their own dutyId (G5)', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+
+    const response = await POST(postRequest({ assistantId: 'user-1', changeType: 'delete', dutyName: 'Duty', dutyId: 'duty-own' }))
+
+    expect(response.status).toBe(200)
+    expect(pendingDutyChange.create).toHaveBeenCalledWith({ data: expect.objectContaining({ dutyId: 'duty-own' }) })
+  })
+
+  it('PUT approve rejects a change pointing at someone else\'s duty (G5)', async () => {
+    pendingDutyChange.findUnique.mockResolvedValue({ ...change, changeType: 'delete', dutyId: 'duty-other' })
+
+    const response = await PUT(postRequest({ changeId: 'change-1', action: 'approve' }))
+
+    expect(response.status).toBe(403)
+    expect(permanentDuty.delete).not.toHaveBeenCalled()
+    expect(pendingDutyChange.update).not.toHaveBeenCalled()
+  })
+
+  it('PUT approve applies a change on the person\'s own duty (G5)', async () => {
+    pendingDutyChange.findUnique.mockResolvedValue({ ...change, changeType: 'delete', dutyId: 'duty-own' })
+
+    const response = await PUT(postRequest({ changeId: 'change-1', action: 'approve' }))
+
+    expect(response.status).toBe(200)
+    expect(permanentDuty.delete).toHaveBeenCalledWith({ where: { id: 'duty-own' } })
   })
 })

@@ -6,6 +6,12 @@ import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
 
+// A change may only touch a permanent duty that belongs to the person it is for.
+async function dutyBelongsTo(dutyId: string, assistantId: string) {
+  const duty = await db.permanentDuty.findUnique({ where: { id: dutyId }, select: { assistantId: true } });
+  return duty?.assistantId === assistantId;
+}
+
 // GET: List all pending duty changes (for admin approval view)
 export async function GET(request: Request) {
   try {
@@ -18,7 +24,7 @@ export async function GET(request: Request) {
 
     const changes = await db.pendingDutyChange.findMany({
       where: { status: 'pending', assistant: { department } },
-      include: { assistant: true },
+      include: { assistant: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return NextResponse.json(changes);
@@ -51,6 +57,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Kullanıcı bulunamadı' }, { status: 404 });
     }
     assertDepartmentAccess(user, assistant.department as SessionUser['department']);
+    if (dutyId && !(await dutyBelongsTo(dutyId, assistantId))) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
 
     // If admin is making the change directly, apply it immediately
     if (isDirectAdmin) {
@@ -143,6 +152,9 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Talep bulunamadı' }, { status: 404 });
     }
     assertDepartmentAccess(user, change.assistant.department as SessionUser['department']);
+    if (action === 'approve' && change.dutyId && !(await dutyBelongsTo(change.dutyId, change.assistantId))) {
+      return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 });
+    }
 
     if (action === 'approve') {
       // Apply the change

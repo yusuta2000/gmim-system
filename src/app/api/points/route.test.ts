@@ -33,7 +33,7 @@ describe('points route', () => {
     ])
   })
 
-  it('shows every department score but no task details to a regular user', async () => {
+  it('shows a regular user active scores and only their own breakdown (G6)', async () => {
     session.mockResolvedValue({ id: 'user-1', name: 'Ada', role: 'user', department: 'GMIM' })
 
     const response = await GET(new Request('http://localhost/api/points'))
@@ -41,10 +41,18 @@ describe('points route', () => {
 
     expect(response.status).toBe(200)
     expect(data.canViewDetails).toBe(false)
-    expect(data.people).toHaveLength(2)
-    expect(data.people[0]).toEqual(expect.objectContaining({ name: 'Ada', totalPoints: 12, isCurrentUser: true }))
-    expect(data.people[0]).not.toHaveProperty('details')
-    expect(tasks.findMany).not.toHaveBeenCalled()
+    expect(assistants.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { department: 'GMIM', role: { in: ['admin', 'user'] }, OR: [{ isActive: true }, { id: 'user-1' }] },
+    }))
+    expect(tasks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { assistant: { department: 'GMIM' }, status: 'approved', assistantId: 'user-1' },
+    }))
+    const me = data.people.find((person: { id: string }) => person.id === 'user-1')
+    const other = data.people.find((person: { id: string }) => person.id === 'admin-1')
+    expect(me).toEqual(expect.objectContaining({ name: 'Ada', totalPoints: 12, isCurrentUser: true }))
+    expect(me.details).toEqual(expect.objectContaining({ approvedTaskCount: 2, approvedPoints: 6 }))
+    expect(other).toEqual(expect.objectContaining({ name: 'Bora', totalPoints: 20 }))
+    expect(other).not.toHaveProperty('details')
   })
 
   it('adds approved-task detail aggregates for managers', async () => {
@@ -60,6 +68,9 @@ describe('points route', () => {
       { name: 'Sınav', points: 4, count: 1 },
       { name: 'Diğer', points: 2, count: 1 },
     ])
+    expect(assistants.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { department: 'GMIM', role: { in: ['admin', 'user'] } },
+    }))
     expect(tasks.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { assistant: { department: 'GMIM' }, status: 'approved' },
     }))
