@@ -62,8 +62,9 @@ describe('GET /api/tasks/[id]', () => {
       const row = rows.get(args.where.id)
       return row ? project(row, args) : null
     })
-    tasks.findFirst.mockImplementation(async (args: { where: { assistantId: string; OR: Array<{ notes: { equals?: string; startsWith?: string } }> }; select?: Record<string, unknown> }) => {
+    tasks.findFirst.mockImplementation(async (args: { where: { assistantId: string; source?: string; OR: Array<{ notes: { equals?: string; startsWith?: string } }> }; select?: Record<string, unknown> }) => {
       const row = [...rows.values()].find((candidate) => candidate.assistantId === args.where.assistantId
+        && (args.where.source === undefined || candidate.source === args.where.source)
         && args.where.OR.some(({ notes }) => (notes.equals !== undefined && candidate.notes === notes.equals) || (notes.startsWith !== undefined && candidate.notes?.startsWith(notes.startsWith))))
       return row ? project(row, args) : null
     })
@@ -179,6 +180,25 @@ describe('GET /api/tasks/[id]', () => {
 
   it('returns 404 for an exam id the user does not supervise', async () => {
     session.mockResolvedValue({ id: 'user-2', role: 'user', department: 'GMIM' })
+    const { status, body } = await get('exam-1')
+    expect(status).toBe(404)
+    expect(body).toEqual({ error: 'NOT_FOUND' })
+  })
+
+  it('ignores an exam marker the user wrote into their own task notes', async () => {
+    rows.set('task-forged', taskRow({ id: 'task-forged', source: 'external', assignedBy: null, notes: '[SINAV] exam-1' }))
+    session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    const { status, body } = await get('task-forged')
+    expect(status).toBe(200)
+    expect(body.exam).toBeNull()
+    expect(JSON.stringify(body)).not.toContain('D-104')
+    expect(exams.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('does not resolve an exam id through a forged own task', async () => {
+    rows.set('task-1', taskRow({ notes: null }))
+    rows.set('task-forged', taskRow({ id: 'task-forged', source: 'external', assignedBy: null, notes: '[SINAV] exam-1' }))
+    session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
     const { status, body } = await get('exam-1')
     expect(status).toBe(404)
     expect(body).toEqual({ error: 'NOT_FOUND' })
