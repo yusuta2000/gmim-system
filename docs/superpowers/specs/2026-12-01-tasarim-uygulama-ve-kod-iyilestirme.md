@@ -1078,6 +1078,7 @@ Gece ajanlar her maddede "gece" sütunundakini yapar. Yeni karar çıkarsa bu ta
 | 14 | Giriş e-postasında büyük/küçük harf (K29) | Önce production verisinde aynı adresin farklı yazımı var mı repo sahibi baksın; yoksa girişte küçük harfe çevrilsin. | Yapılmaz. |
 | 15 | Ret gerekçesinin saklanması (D4) | Bugünkü yol yeterli: `appendRejectionReason` gerekçeyi görevin `notes` alanına yazıyor (`task-notes.ts:3`); ayrı alan gerekmez. | Şemaya dokunulmaz; D4 aynı yolu kullanır. |
 | 16 | E-posta bağlantısında bölüm parametresi | Görev e-postası bağlantısı görevin bölümünü taşısın (`?department=`), giriş sayfası bölümü önceden seçsin; Ar.Gör'ün bölümü zaten sabit olduğu için yalnız dokunuş azaltır. | A2a ve A2b uygular; parametre dekan dışındaki rollerde yetki vermez (A2a testi). |
+| 17 | Temsilcinin Dekan ve Bölüm Başkanı hesaplarına yetkisi (B2b) | Bugün bir Temsilci kendi bölümündeki Bölüm Başkanı'nın ve (GMİM'de kayıtlı) Dekan'ın parolasını sıfırlayabiliyor ve onları pasife alabiliyor; parola sıfırlama, Temsilcinin Dekan hesabıyla girip iki bölümü görmesine yol açabilir. Rol değiştirme ve silme zaten reddediliyor. ADR-0002'de yazılı değil. Öneri: parola sıfırlama ve pasife alma yalnız hedefin rolü çağıranın rolünden yüksek değilse (Temsilci yalnız Ar.Gör ve Temsilci hesaplarında); karar ADR-0002'ye madde olarak eklensin. | Davranış aynen kalır; `write-matrix.test.ts` bugünkü durumu karakterizasyon testiyle sabitler. |
 
 ---
 
