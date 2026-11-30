@@ -2,7 +2,14 @@ import nodemailer from 'nodemailer'
 
 const DEFAULT_PORTAL_URL = 'https://itudfportal.vercel.app'
 
-const portalUrl = () => (process.env.PORTAL_URL || DEFAULT_PORTAL_URL).replace(/\/+$/, '')
+// Only an http(s) origin is accepted; empty or malformed values fall back to the live address.
+function portalUrl() {
+  try {
+    const url = new URL((process.env.PORTAL_URL ?? '').trim())
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin
+  } catch {}
+  return DEFAULT_PORTAL_URL
+}
 
 // Best-effort notification mail: a missing config or SMTP failure must never break the calling request.
 // bcc: one mail to many people without showing them each other's addresses.

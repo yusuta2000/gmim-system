@@ -1,7 +1,7 @@
 import type { Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
-import { recordHref, type RecordDepartment } from '@/lib/record-links'
+import { asDepartment, recordHref } from '@/lib/record-links'
 import { linkedExamId } from '@/features/calendar/server/supervision'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
@@ -17,7 +17,7 @@ const responseAssistantSelect = { id: true, name: true, email: true, role: true,
 
 // Mail links carry only the task id and its department (decision 16); no names or points in the URL.
 function taskMailLink(task: { id: string; assistant: { department: string } }) {
-  return recordHref('task', task.id, task.assistant.department as RecordDepartment)
+  return recordHref('task', task.id, asDepartment(task.assistant.department))
 }
 
 async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId: string) {

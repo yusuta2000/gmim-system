@@ -72,6 +72,10 @@ Mevcut credential dosyalarını değiştirmek yalnız bilinçli `--force` kullan
 - Staging deployment hatalıysa son doğrulanmış Git commitine Vercel üzerinden rollback yap; production projesini değiştirme.
 - Staging branch silinirse production verisinden kopya alma; schema-only yeni branch ve reset SQL ile yeniden kur.
 
+## E-posta bağlantıları
+
+- Staging ortamında `PORTAL_URL` değeri staging adresine ayarlanmalı; yoksa staging e-postaları production adresine bağlanır. Vercel erişimi olan biri yapar, ajanlar yapmaz.
+
 ## Secret handling
 
 - `local-e2e-credentials.json` ve `local-e2e-reset.sql` Git tarafından ignore edilir.

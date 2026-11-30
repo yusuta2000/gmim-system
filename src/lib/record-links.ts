@@ -3,6 +3,10 @@
 export type RecordKind = 'task' | 'exam' | 'person' | 'announcement'
 export type RecordDepartment = 'GMIM' | 'DUIM'
 
+export function asDepartment(value: string | null | undefined): RecordDepartment | undefined {
+  return value === 'GMIM' || value === 'DUIM' ? value : undefined
+}
+
 const listPath: Record<Exclude<RecordKind, 'task'>, string> = {
   exam: '/calendar',
   person: '/points',

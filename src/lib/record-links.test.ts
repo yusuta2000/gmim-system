@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recordHref } from '@/lib/record-links'
+import { asDepartment, recordHref } from '@/lib/record-links'
 
 describe('recordHref', () => {
   it('builds /tasks/<id> and keeps ?department= for dekan', () => {
@@ -16,5 +16,20 @@ describe('recordHref', () => {
     expect(recordHref('person', 'user-1')).toBe('/points')
     expect(recordHref('announcement', 'ann-1')).toBe('/announcements')
     expect(recordHref('exam', 'exam-1', 'GMIM')).toBe('/calendar?department=GMIM')
+  })
+})
+
+describe('asDepartment', () => {
+  it('accepts only GMIM and DUIM', () => {
+    expect(asDepartment('GMIM')).toBe('GMIM')
+    expect(asDepartment('DUIM')).toBe('DUIM')
+    expect(asDepartment('gmim')).toBeUndefined()
+    expect(asDepartment('OTHER')).toBeUndefined()
+    expect(asDepartment(null)).toBeUndefined()
+    expect(asDepartment(undefined)).toBeUndefined()
+  })
+
+  it('makes recordHref omit ?department= for any other value', () => {
+    expect(recordHref('task', 'task-1', asDepartment('OTHER'))).toBe('/tasks/task-1')
   })
 })

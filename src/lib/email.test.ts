@@ -40,6 +40,20 @@ describe('sendEmail', () => {
     expect(text).not.toContain('vercel.app//')
   })
 
+  it.each([['foo'], [' '], ['ftp://x.test']])('falls back to the live address when PORTAL_URL is %j', async (value) => {
+    vi.stubEnv('PORTAL_URL', value)
+    await sendEmail('a@example.com', 'Konu', 'Mesaj', { link: '/tasks/task-1' })
+
+    expect(sendMail.mock.calls[0][0].text).toContain('Portal: https://itudfportal.vercel.app/tasks/task-1')
+  })
+
+  it('keeps only the origin of PORTAL_URL', async () => {
+    vi.stubEnv('PORTAL_URL', 'https://x.test/path?q=1')
+    await sendEmail('a@example.com', 'Konu', 'Mesaj', { link: '/tasks/task-1' })
+
+    expect(sendMail.mock.calls[0][0].text).toContain('Portal: https://x.test/tasks/task-1')
+  })
+
   it('hides recipients from each other in bcc mode and logs the send', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     await sendEmail(['a@example.com', 'b@example.com'], 'Konu', 'Mesaj', { bcc: true })
