@@ -1095,6 +1095,7 @@ Her faz bir satır ekler (bölüm 3.2 f). "Testler" sütunu `bun run test` son s
 | B2a | 30a10e1, 6f85b51, d3bf19d | 58/327 → 62/654 | Sonnet: testler gerçek koruma (kasıtlı kırma yeniden üretildi); 1 orta (başkalarının serbest metni) ve 2 düşük bulgu kapandı | K30 okuma yarısı. 18 GET ucu × 7 hesap × kendi/diğer bölüm × oturumsuz. Sızıntı bulunmadı, API değişmedi. |
 | B2b | f643030, 669d9bf, 4745be2, f448092, fccac54, 4cd1408, ff47f6b | 62/654 → 65/1182 | Sonnet: 1 yüksek (karar 17 yetki yükseltme) kapandı, kısıtlayıcı kural; 2 düşük kayıtçı açığı kapandı | K30 yazma yarısı. Güvenlik: sahte [SINAV] notuyla gözetmen kaydı silme kapandı; parola sıfırlama ve pasif yapma yalnız alt rütbeye (ADR-0002 ek). Sabah onayı: karar 17. |
 | A3 | 7428e37, 79df12a, 7233301, 116d47e, 24cafe4, ca6ff1d | 65/1182 → 68/1206 | Sonnet: engelleyici yok; 4 düşük bulgu (testler, pageshow, kalan dosyalar) kapandı | K06. Tek apiFetch, Türkçe hatalar, süresi dolan oturum girişe. Canlı hata bulundu ve düzeltildi: araç çubuğundaki şifre değiştirme POST gönderiyordu, uç yalnız PUT kabul ediyordu; hiç çalışmıyordu. Sunucu hata gövdesinin tek biçime inmesi E3'te. |
+| A4 | 41e406c, 4bc2d8e, 7521dde | 68/1206 → 68/1220 | Sonnet: 3 bulgu (kişi silme, gözetmenlik raporu, rol değişikliği genişliği) kapandı | K03. Tek anahtar modülü ve tek yenileme tablosu. Canlı hatalar giderildi: barem eklenince görev formu ve takvim eski kalıyordu; takvim işlemleri görev listesini, görev işlemleri Onaylar kuyruğunu yenilemiyordu. 21 kaynak dosya (sınır üstü, kabul ölçütü gereği). |
 
 ---
 
