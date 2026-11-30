@@ -19,12 +19,10 @@ import { Textarea } from '@/components/ui/textarea'
 import { announcementKeys } from '@/features/announcements/queries/announcement-keys'
 import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
 import type { AnnouncementDto } from '@/features/announcements/types'
+import { apiFetch } from '@/lib/api-client'
 
-async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
-  return data as T
+function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  return apiFetch<T>(url, init)
 }
 
 function roleName(role: string) {

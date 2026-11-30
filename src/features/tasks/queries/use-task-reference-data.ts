@@ -1,15 +1,13 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from '@/lib/api-client'
 
 export type TaskAssistantOption = { id: string; name: string; isActive: boolean; role: string }
 export type TaskCategoryOption = { id: string; name: string; points: number; isActive: boolean }
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'Seçenekler alınamadı')
-  return data
+function fetchJson<T>(url: string): Promise<T> {
+  return apiFetch<T>(url)
 }
 
 export function useTaskReferenceData(department: string, includeAssistants: boolean) {

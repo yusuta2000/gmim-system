@@ -16,6 +16,7 @@ import { invalidateTaskRelatedQueries, taskKeys } from '@/features/tasks/queries
 import type { TaskStatus } from '@/features/tasks/types'
 import { recordHref } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
+import { ApiError, apiFetch } from '@/lib/api-client'
 
 // The task record (brief §9.3): one grid, one left edge, "Ne zaman / Nerede" carried by size and weight.
 // D2a redraws it with the design-system parts; the anatomy and order stay.
@@ -34,19 +35,8 @@ export type TaskRecordDto = {
   exam: { id: string; courseCode: string; courseName: string; date: string; timeSlot: string; classroom: string | null } | null
 }
 
-class RecordError extends Error {
-  constructor(message: string, readonly status: number) { super(message) }
-}
-
-async function readJson(response: Response): Promise<Record<string, unknown>> {
-  try { return await response.json() } catch { return {} }
-}
-
-async function fetchTaskRecord(id: string): Promise<TaskRecordDto> {
-  const response = await fetch(`/api/tasks/${encodeURIComponent(id)}`)
-  const data = await readJson(response)
-  if (!response.ok) throw new RecordError(String(data.message || 'Görev yüklenemedi'), response.status)
-  return data as unknown as TaskRecordDto
+function fetchTaskRecord(id: string): Promise<TaskRecordDto> {
+  return apiFetch<TaskRecordDto>(`/api/tasks/${encodeURIComponent(id)}`)
 }
 
 const longDate = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })
@@ -83,15 +73,8 @@ export function TaskRecord({ id }: { id: string }) {
   }, [id, resolvedId, recordDepartment, router])
 
   const answer = useMutation({
-    mutationFn: async (input: { action: 'accept' | 'reject'; rejectionReason?: string }) => {
-      const response = await fetch('/api/respond-task', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ taskId: record.data!.id, ...input }),
-      })
-      const data = await readJson(response)
-      if (!response.ok) throw new Error(String(data.message || 'İşlem tamamlanamadı. Biraz sonra yeniden deneyin.'))
-    },
+    mutationFn: (input: { action: 'accept' | 'reject'; rejectionReason?: string }) =>
+      apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: record.data!.id, ...input } }),
     onSuccess: (_data, input) => {
       // Success is said only now, after the server wrote it (spec invariant 11).
       toast.success(input.action === 'accept' ? `Kabul edildi, ${record.data!.points} puan eklendi.` : 'Görev reddedildi.')
@@ -108,7 +91,7 @@ export function TaskRecord({ id }: { id: string }) {
   }
 
   if (record.isError) {
-    const missing = record.error instanceof RecordError && (record.error.status === 404 || record.error.status === 403)
+    const missing = record.error instanceof ApiError && (record.error.status === 404 || record.error.status === 403)
     return (
       <div className="mx-auto max-w-xl">
         {back}

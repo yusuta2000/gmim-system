@@ -18,6 +18,7 @@ const CODE_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: 'Oturumunuz kapandı. Yeniden giriş yapın.',
   FORBIDDEN: 'Bu işlem için yetkiniz yok.',
   BAD_REQUEST: 'Gönderilen bilgi eksik ya da hatalı.',
+  VALIDATION_ERROR: 'Gönderilen bilgi eksik ya da hatalı.',
   NOT_FOUND: 'Kayıt bulunamadı.',
 }
 const SERVER_DOWN = 'Sunucuya ulaşılamadı. Biraz sonra yeniden deneyin.'
@@ -55,8 +56,8 @@ function redirectToLogin() {
   location.assign(loginHref(`${location.pathname}${location.search}${location.hash}`))
 }
 
-export async function apiFetch<T = unknown>(url: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const { json, ...rest } = init
+export async function apiFetch<T = unknown>(url: string, init?: RequestInit & { json?: unknown }): Promise<T> {
+  const { json, ...rest } = init ?? {}
   if (json !== undefined) {
     rest.body = JSON.stringify(json)
     const headers = new Headers(rest.headers)
@@ -65,7 +66,7 @@ export async function apiFetch<T = unknown>(url: string, init: RequestInit & { j
   }
   let response: Response
   try {
-    response = await fetch(url, rest)
+    response = init ? await fetch(url, rest) : await fetch(url)
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw new ApiError(NETWORK_DOWN, 0, 'NETWORK')

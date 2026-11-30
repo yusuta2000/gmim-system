@@ -56,23 +56,15 @@ import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries
 import type { CalendarDomain, CalendarExam, CalendarView, WeeklyScheduleEntry } from '@/features/calendar/types'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { ApiError, apiFetch } from '@/lib/api-client'
 
 const DAY_NAMES: Record<number, string> = { 1: 'Pazartesi', 2: 'Salı', 3: 'Çarşamba', 4: 'Perşembe', 5: 'Cuma', 6: 'Cumartesi', 7: 'Pazar' }
 const DAY_NUMBERS = Object.fromEntries(Object.entries(DAY_NAMES).map(([key, value]) => [value, Number(key)]))
 
 type PersonOption = { id: string; name: string; role: string; isActive: boolean }
 
-class RequestError extends Error {
-  constructor(message: string, readonly code?: string) {
-    super(message)
-  }
-}
-
-async function mutationJson<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init)
-  const data = await response.json()
-  if (!response.ok) throw new RequestError(data.message || data.error || 'İşlem tamamlanamadı', data.error)
-  return data as T
+function mutationJson<T>(url: string, init: RequestInit): Promise<T> {
+  return apiFetch<T>(url, init)
 }
 
 type SupervisorPayload = { examId: string; assistantId: string; categoryId: string; confirm?: boolean }
@@ -298,7 +290,7 @@ export function CalendarScreen() {
       toast.success(data.message)
     },
     onError: (error, payload) => {
-      if (error instanceof RequestError && error.code === 'CONFIRM_REQUIRED') {
+      if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') {
         setConfirmSupervisor({ payload, message: error.message })
         return
       }

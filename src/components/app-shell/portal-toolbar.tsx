@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { apiFetch } from '@/lib/api-client'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 type NotificationItem = {
@@ -28,10 +29,8 @@ type NotificationItem = {
 
 type NotificationResponse = { notifications: NotificationItem[]; unreadCount: number }
 
-async function getNotifications(userId: string): Promise<NotificationResponse> {
-  const response = await fetch(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
-  if (!response.ok) throw new Error('Bildirimler alınamadı')
-  return response.json()
+function getNotifications(userId: string): Promise<NotificationResponse> {
+  return apiFetch<NotificationResponse>(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
 }
 
 export function PortalToolbar() {
@@ -53,28 +52,14 @@ export function PortalToolbar() {
   })
 
   const markRead = useMutation({
-    mutationFn: async (notificationId?: string) => {
-      const response = await fetch('/api/notifications', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(notificationId ? { notificationId } : { markAllRead: true, assistantId: user.id }),
-      })
-      if (!response.ok) throw new Error('Bildirim güncellenemedi')
-    },
+    mutationFn: (notificationId?: string) =>
+      apiFetch('/api/notifications', { method: 'PUT', json: notificationId ? { notificationId } : { markAllRead: true, assistantId: user.id } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', user.id] }),
     onError: () => toast.error('Bildirim güncellenemedi'),
   })
 
   const changePassword = useMutation({
-    mutationFn: async () => {
-      const response = await fetch('/api/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Şifre değiştirilemedi')
-    },
+    mutationFn: () => apiFetch('/api/change-password', { method: 'PUT', json: { currentPassword, newPassword } }),
     onSuccess: () => {
       toast.success('Şifre değiştirildi')
       setCurrentPassword('')

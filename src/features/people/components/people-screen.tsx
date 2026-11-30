@@ -18,12 +18,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { peopleKeys } from '@/features/people/queries/people-keys'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
+import { apiFetch } from '@/lib/api-client'
 
-async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
-  return data as T
+function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  return apiFetch<T>(url, init)
 }
 
 function roleLabel(role: string, department: string) {

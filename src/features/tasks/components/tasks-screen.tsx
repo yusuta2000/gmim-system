@@ -17,6 +17,7 @@ import { useTaskReferenceData } from '@/features/tasks/queries/use-task-referenc
 import { useTasks } from '@/features/tasks/queries/use-tasks'
 import type { TaskDto, TaskFilters, TaskStatus } from '@/features/tasks/types'
 import { cn } from '@/lib/utils'
+import { apiFetch } from '@/lib/api-client'
 
 const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: 'Tüm durumlar' }, { value: 'pending', label: 'Onay bekliyor' }, { value: 'assigned', label: 'Yanıt bekliyor' }, { value: 'approved', label: 'Onaylandı' }, { value: 'rejected', label: 'Reddedildi' },
@@ -90,9 +91,8 @@ function TaskList({ items, userId, manager, department }: { items: TaskDto[]; us
   const [rejectionReason, setRejectionReason] = useState('')
   const action = useMutation({
     mutationFn: async ({ task, operation, reason }: { task: TaskDto; operation: 'accept' | 'reject' | 'delete'; reason?: string }) => {
-      const response = operation === 'delete' ? await fetch(`/api/delete-task?id=${task.id}`, { method: 'DELETE' }) : await fetch('/api/respond-task', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ taskId: task.id, action: operation, ...(operation === 'reject' ? { rejectionReason: reason } : {}) }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
+      if (operation === 'delete') await apiFetch(`/api/delete-task?id=${task.id}`, { method: 'DELETE' })
+      else await apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: task.id, action: operation, ...(operation === 'reject' ? { rejectionReason: reason } : {}) } })
     },
     onSuccess: () => {
       setRejectTarget(null)

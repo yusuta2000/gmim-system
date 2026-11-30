@@ -12,11 +12,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { apiFetch } from '@/lib/api-client'
 
 type PendingTask = { id: string; description: string; date: string; points: number; hoursWorked: string | null; notes: string | null; assistant: { id: string; name: string }; category: { id: string; name: string } | null }
 type DutyChange = { id: string; changeType: string; dutyName: string; assistant: { id: string; name: string } }
 
-async function read<T>(url: string, init?: RequestInit): Promise<T> { const response = await fetch(url, init); const data = await response.json(); if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı'); return data as T }
+function read<T>(url: string, init?: RequestInit): Promise<T> { return apiFetch<T>(url, init) }
 
 // A self-report with no points and no category was left for the reviewer to score.
 function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !task.category }

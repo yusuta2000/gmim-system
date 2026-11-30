@@ -2,17 +2,15 @@
 
 import { useQuery } from '@tanstack/react-query'
 import type { DashboardData } from '@/features/dashboard/types'
+import { apiFetch } from '@/lib/api-client'
 
 export const dashboardKeys = {
   all: ['dashboard'] as const,
   department: (department: string) => ['dashboard', department] as const,
 }
 
-async function fetchDashboard(department: string): Promise<DashboardData> {
-  const response = await fetch(`/api/dashboard?department=${department}`)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'Özet bilgileri alınamadı')
-  return data
+function fetchDashboard(department: string): Promise<DashboardData> {
+  return apiFetch<DashboardData>(`/api/dashboard?department=${department}`)
 }
 
 export function useDashboard(department: string) {

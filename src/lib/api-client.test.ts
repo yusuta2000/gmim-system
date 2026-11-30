@@ -63,6 +63,11 @@ describe('apiFetch', () => {
     expect((await failure(apiFetch('/api/x'))).message).toBe('Kayıt bulunamadı.')
   })
 
+  it('maps a validation code without a message', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => reply('{"error":"VALIDATION_ERROR","issues":{}}', 400)))
+    expect((await failure(apiFetch('/api/x'))).message).toBe('Gönderilen bilgi eksik ya da hatalı.')
+  })
+
   it('keeps a Turkish server message', async () => {
     vi.stubGlobal('fetch', vi.fn(() => reply('{"error":"CONFLICT","message":"Bu görev zaten işlenmiş"}', 409)))
     const error = await failure(apiFetch('/api/x'))
