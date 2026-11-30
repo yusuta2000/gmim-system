@@ -184,9 +184,27 @@ function writeMethods(tables: Tables, name: string, writes: Write[]) {
     updateMany: async (args: Row) => { record('updateMany', args); return { count: query(tables, name, { where: args.where as Row }).length } },
     delete: async (args: Row) => { record('delete', args); return shape(tables, name, existing(args.where as Row), args as Args) },
     deleteMany: async (args: Row = {}) => { record('deleteMany', args); return { count: query(tables, name, { where: args.where as Row }).length } },
+    upsert: async (args: Row) => {
+      record('upsert', args)
+      const row = query(tables, name, { where: args.where as Row })[0]
+      const next = row ? { ...row, ...plain(args.update as Row) } : { id: `created-${name}-${++created}`, createdAt: new Date(), updatedAt: new Date(), ...plain(args.create as Row) }
+      return shape(tables, name, next, args as Args)
+    },
   }
 }
 
+// Stands in for every Prisma model method signature.
+type FakeModel = Record<string, (...args: any[]) => Promise<any>>
+type RawClient = {
+  $transaction: (work: unknown) => Promise<unknown>
+  $queryRaw: (...args: unknown[]) => Promise<unknown>
+  $executeRaw: (sql: unknown, ...values: unknown[]) => Promise<number>
+  $executeRawUnsafe: (sql: string, ...values: unknown[]) => Promise<number>
+  $queryRawUnsafe: (sql: string, ...values: unknown[]) => Promise<unknown[]>
+}
+
+export function createFakeDb(tables: Tables): Record<string, FakeModel>
+export function createFakeDb(tables: Tables, options: { writes: Write[] }): Record<string, FakeModel> & RawClient
 export function createFakeDb(tables: Tables, options: { writes?: Write[] } = {}) {
   const { writes } = options
   const model = (name: string) => ({
@@ -219,13 +237,20 @@ export function createFakeDb(tables: Tables, options: { writes?: Write[] } = {})
     ...(writes ? writeMethods(tables, name, writes) : {}),
   })
   const names = new Set([...Object.keys(relations), ...Object.keys(tables)])
-  const models = Object.fromEntries([...names].map((name) => [name, model(name)]))
+  const models: Record<string, FakeModel> = Object.fromEntries([...names].map((name) => [name, model(name)]))
   if (!writes) return models
-  // A transaction runs on the same client; raw SQL only appears as the period-column probe and advisory locks.
+  // A transaction runs on the same client. `$queryRaw` is the read-only period-column probe; any other raw SQL may
+  // write and is recorded, except the advisory lock that only serialises a transaction.
+  const rawSql = (sql: unknown) => (Array.isArray(sql) ? sql.join('?') : String(sql))
+  const recordRaw = (method: string, sql: unknown, values: unknown[]) => {
+    if (!rawSql(sql).includes('pg_advisory_xact_lock')) writes.push({ model: '$raw', method, args: { sql: rawSql(sql), values } })
+  }
   const client = Object.assign(models, {
     $transaction: async (work: unknown): Promise<unknown> => (typeof work === 'function' ? work(client) : Promise.all(work as Promise<unknown>[])),
     $queryRaw: async () => [{ exists: false }],
-    $executeRaw: async () => 1,
+    $executeRaw: async (sql: unknown, ...values: unknown[]) => { recordRaw('$executeRaw', sql, values); return 1 },
+    $executeRawUnsafe: async (sql: string, ...values: unknown[]) => { recordRaw('$executeRawUnsafe', sql, values); return 1 },
+    $queryRawUnsafe: async (sql: string, ...values: unknown[]) => { recordRaw('$queryRawUnsafe', sql, values); return [] },
   })
   return client
 }
