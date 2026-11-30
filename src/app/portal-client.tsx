@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { safeNextPath } from '@/lib/next-path'
+import { safeNextPath, SITE_PATH_BASE } from '@/lib/next-path'
 
 const departments = {
   GMIM: { short: 'GMİM', full: 'Gemi Makineleri İşletme Mühendisliği' },
@@ -16,7 +16,7 @@ const departments = {
 type Department = keyof typeof departments
 
 function departmentIn(path: string | null): Department | null {
-  const value = path ? new URL(path, 'http://portal.invalid').searchParams.get('department') : null
+  const value = path ? new URL(path, SITE_PATH_BASE).searchParams.get('department') : null
   return value === 'GMIM' || value === 'DUIM' ? value : null
 }
 

@@ -6,6 +6,17 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/tasks/task-1?department=DUIM')).toBe('/tasks/task-1?department=DUIM')
   })
 
+  it('rejects paths that normalise to another host', () => {
+    for (const value of ['/.//dis.example', '/a/..//dis.example', '/%2e//dis.example', '/./\\dis.example', '/a/../\\dis.example']) {
+      expect(safeNextPath(value)).toBeNull()
+    }
+  })
+
+  it('rejects a value longer than 2048 characters', () => {
+    expect(safeNextPath(`/tasks/${'a'.repeat(2048)}`)).toBeNull()
+    expect(safeNextPath(`/tasks/${'a'.repeat(100)}`)).toBe(`/tasks/${'a'.repeat(100)}`)
+  })
+
   it('rejects values that leave the site', () => {
     for (const value of ['https://dis.example', '//dis.example', '/\\dis.example', '\\\\dis.example', 'javascript:alert(1)', '/\t/dis.example', 'tasks', '', null, undefined]) {
       expect(safeNextPath(value)).toBeNull()
