@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { TaskForm } from '@/features/tasks/components/task-form'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { invalidateFor } from '@/lib/query-invalidation'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
 import { useTasks } from '@/features/tasks/queries/use-tasks'
 import type { TaskDto, TaskFilters, TaskStatus } from '@/features/tasks/types'
@@ -94,10 +94,10 @@ function TaskList({ items, userId, manager, department }: { items: TaskDto[]; us
       if (operation === 'delete') await apiFetch(`/api/delete-task?id=${task.id}`, { method: 'DELETE' })
       else await apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: task.id, action: operation, ...(operation === 'reject' ? { rejectionReason: reason } : {}) } })
     },
-    onSuccess: () => {
+    onSuccess: (_data, { operation }) => {
       setRejectTarget(null)
       setRejectionReason('')
-      return invalidateTaskRelatedQueries(queryClient, department)
+      return invalidateFor(queryClient, operation === 'delete' ? 'taskDeleted' : 'taskResponded', department)
     },
   })
   return <><ul className="divide-y divide-border">{items.map((task) => {

@@ -15,10 +15,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { peopleKeys } from '@/features/people/queries/people-keys'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
 function requestJson<T>(url: string, init: RequestInit): Promise<T> {
   return apiFetch<T>(url, init)
@@ -41,7 +41,7 @@ export function PeopleScreen() {
   const [dutyPerson, setDutyPerson] = useState<PersonDto | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: peopleKeys.list(department) })
+  const refresh = () => invalidateFor(queryClient, 'peopleChanged', department)
   const addPerson = useMutation({
     mutationFn: (body: Record<string, unknown>) => requestJson<{ message: string }>('/api/add-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, department }) }),
     onSuccess: async (data) => { await refresh(); setAddOpen(false); toast.success(data.message) },

@@ -12,7 +12,8 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { invalidateTaskRelatedQueries, taskKeys } from '@/features/tasks/queries/task-keys'
+import { taskKeys } from '@/features/tasks/queries/task-keys'
+import { invalidateFor } from '@/lib/query-invalidation'
 import type { TaskStatus } from '@/features/tasks/types'
 import { recordHref } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
@@ -62,7 +63,7 @@ export function TaskRecord({ id }: { id: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const recordDepartment = user.role === 'dekan' ? department : undefined
-  const record = useQuery({ queryKey: [...taskKeys.all, 'record', id], queryFn: () => fetchTaskRecord(id) })
+  const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id) })
   const [rejectOpen, setRejectOpen] = useState(false)
   const [reason, setReason] = useState('')
 
@@ -80,7 +81,7 @@ export function TaskRecord({ id }: { id: string }) {
       toast.success(input.action === 'accept' ? `Kabul edildi, ${record.data!.points} puan eklendi.` : 'Görev reddedildi.')
       setRejectOpen(false)
       setReason('')
-      return invalidateTaskRelatedQueries(queryClient, department)
+      return invalidateFor(queryClient, 'taskResponded', department)
     },
   })
 

@@ -17,9 +17,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CHANGELOG } from '@/features/reports/changelog'
 import type { ExamSupervisionReport, ReportGroup, ReportTask } from '@/features/reports/exam-supervision-report'
 import type { FixAction, FixPlan } from '@/features/reports/fix-plan'
-import { pointsKeys } from '@/features/points/queries/use-points'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { reportKeys } from '@/features/reports/queries/report-keys'
 import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
 const STATUS: Record<string, string> = { approved: 'Kabul edildi', assigned: 'Kişinin yanıtı bekleniyor', pending: 'Temsilci onayı bekleniyor' }
 const dateLabel = (day: string) => format(parseISO(day), 'd MMMM yyyy, EEEE', { locale: tr })
@@ -54,7 +54,7 @@ function Groups({ groups, empty }: { groups: ReportGroup[]; empty: string }) {
 function SupervisionChecklist() {
   const { department } = usePortalContext()
   const report = useQuery({
-    queryKey: ['reports', 'exam-supervision', department],
+    queryKey: reportKeys.examSupervision(department),
     queryFn: () => apiFetch<ExamSupervisionReport>(`/api/reports/exam-supervision?department=${department}`),
   })
 
@@ -101,7 +101,7 @@ function FixPlanView() {
   const [choices, setChoices] = useState<Map<string, boolean>>(new Map())
   const [confirming, setConfirming] = useState(false)
   const plan = useQuery({
-    queryKey: ['reports', 'fix-plan'],
+    queryKey: reportKeys.fixPlan(),
     queryFn: () => apiFetch<FixPlan>('/api/reports/fix-plan'),
   })
   const apply = useMutation({
@@ -109,11 +109,7 @@ function FixPlanView() {
     onSuccess: async (data) => {
       setConfirming(false)
       setChoices(new Map())
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['reports'] }),
-        queryClient.invalidateQueries({ queryKey: pointsKeys.department(department) }),
-        invalidateTaskRelatedQueries(queryClient, department),
-      ])
+      await invalidateFor(queryClient, 'fixPlanApplied', department)
       if (data.skipped.length) toast.warning(`${data.message} Atlananlar: ${[...new Set(data.skipped.map((item) => item.reason))].join('; ')}`)
       else toast.success(data.message)
     },

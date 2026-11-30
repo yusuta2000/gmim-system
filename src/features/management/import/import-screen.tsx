@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
 export function ImportScreen() {
   const { department } = usePortalContext()
@@ -41,12 +42,7 @@ function WorkbookSyncCard({ department }: { department: string }) {
   const commitMutation = useMutation({
     mutationFn: () => sendWorkbook(file as File, department, 'commit', preview?.fileHash),
     onSuccess: async (data) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['tasks', department] }),
-        queryClient.invalidateQueries({ queryKey: ['points', department] }),
-        queryClient.invalidateQueries({ queryKey: ['dashboard', department] }),
-        queryClient.invalidateQueries({ queryKey: ['calendar', department] }),
-      ])
+      await invalidateFor(queryClient, 'importCommitted', department)
       toast.success(data.message); setFile(null); setPreview(null)
     },
     onError: (error) => toast.error(error.message),

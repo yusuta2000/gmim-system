@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { invalidateFor } from '@/lib/query-invalidation'
 import { apiFetch } from '@/lib/api-client'
 
 type TaskFormProps = { onSuccess: () => void; onCancel: () => void }
@@ -32,7 +32,7 @@ export function TaskForm({ onSuccess, onCancel }: TaskFormProps) {
   const createTask = useMutation({
     mutationFn: (payload: Record<string, unknown>) => apiFetch('/api/tasks', { method: 'POST', json: payload }),
     onSuccess: async () => {
-      await invalidateTaskRelatedQueries(queryClient, department)
+      await invalidateFor(queryClient, 'taskCreated', department)
       onSuccess()
     },
     onError: (mutationError) => {

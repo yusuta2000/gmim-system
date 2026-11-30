@@ -15,6 +15,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
+import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 type NotificationItem = {
@@ -47,14 +49,14 @@ export function PortalToolbar() {
   const [newPassword, setNewPassword] = useState('')
 
   const notifications = useQuery({
-    queryKey: ['notifications', user.id],
+    queryKey: notificationKeys.user(user.id),
     queryFn: () => getNotifications(user.id),
   })
 
   const markRead = useMutation({
     mutationFn: (notificationId?: string) =>
       apiFetch('/api/notifications', { method: 'PUT', json: notificationId ? { notificationId } : { markAllRead: true, assistantId: user.id } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', user.id] }),
+    onSuccess: () => invalidateFor(queryClient, 'notificationsRead', department),
     onError: () => toast.error('Bildirim güncellenemedi'),
   })
 

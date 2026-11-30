@@ -10,11 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { usePoints, pointsKeys } from '@/features/points/queries/use-points'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { usePoints } from '@/features/points/queries/use-points'
 import type { AbsenceRow } from '@/features/tasks/server/absence-compensation'
 import { cn } from '@/lib/utils'
 import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
 type Preview = {
   assistant: { id: string; name: string }
@@ -61,10 +61,7 @@ export function AbsenceScreen() {
     onSuccess: async (data) => {
       preview.reset()
       toast.success(data.message)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: pointsKeys.department(department) }),
-        invalidateTaskRelatedQueries(queryClient, department),
-      ])
+      await invalidateFor(queryClient, 'absenceAdded', department)
     },
     onError: (error) => toast.error(error.message),
   })

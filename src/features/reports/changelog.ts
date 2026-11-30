@@ -15,6 +15,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-listeler-hemen-guncelleniyor',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Kabul, onay ve silme sonrası listeler hemen güncelleniyor',
+    summary: 'Bir görevi kabul ettikten, onayladıktan ya da sildikten sonra görev listesi, puan tablosu ve ana sayfa sayıları sayfayı yenilemeden güncel görünüyor.',
+    added: [],
+    fixed: [
+      {
+        before: 'Sınav takviminden gözetmen ekledikten ya da sınav sildikten sonra görev listesi eski haliyle kalıyordu; Onaylar sayfasındaki karar sonrası da bazı sayfalar eski sayıyı gösteriyordu.',
+        after: 'Her işlemden sonra yalnızca etkilenen listeler hemen yenileniyor.',
+      },
+      {
+        before: 'Yeni bir puan baremi ekleyince görev formundaki ve takvimdeki barem listesi sayfa yenilenene kadar eski kalıyordu.',
+        after: 'Barem listesi her yerde aynı anda güncelleniyor.',
+      },
+    ],
+    howTo: [
+      'Ek bir şey yapmanız gerekmez; bir listede hâlâ eski bilgi görürseniz sayfayı yenileyip bize bildirin.',
+    ],
+  },
+  {
     id: '2026-12-01-turkce-hata-mesajlari',
     date: '2026-12-01',
     type: 'minor',
