@@ -1,0 +1,429 @@
+// Visibility matrix (ADR-0002, docs/architecture/2026-11-30-gorunurluk-matrisi.md): every GET route ×
+// every role in both departments × own and other department, plus signed out. The routes run against an
+// in-memory database (src/test/apply-where.ts) whose rows carry every column, so a missing `select` or
+// `where` shows up in the response. Allow lists come from ADR-0002 and the schema, not from the routes.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as XLSX from 'xlsx'
+import { actors, contactOf, departmentOfId, secretValues, visibilityTables, type Actor } from '@/test/visibility-fixtures'
+
+vi.mock('@/lib/db', async () => {
+  const { createFakeDb } = await import('@/test/apply-where')
+  const { visibilityTables: tables } = await import('@/test/visibility-fixtures')
+  return { db: createFakeDb(tables) }
+})
+
+const sessionState = vi.hoisted(() => ({ current: null as null | { id: string; name: string; role: string; department: string } }))
+vi.mock('@/lib/auth/session', () => {
+  class UnauthenticatedError extends Error {
+    constructor() { super('UNAUTHENTICATED') }
+  }
+  return {
+    UnauthenticatedError,
+    getSessionUser: async () => sessionState.current,
+    requireSession: async () => {
+      if (!sessionState.current) throw new UnauthenticatedError()
+      return sessionState.current
+    },
+  }
+})
+
+// Only the fix plan owner check is replaced: the fixture has no real people's addresses.
+vi.mock('@/features/reports/server/load-report', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/reports/server/load-report')>()),
+  isFixPlanOwner: async (id: string) => id === 'admin-gmim',
+}))
+
+import { GET as absenceGET } from '@/app/api/absence-compensation/route'
+import { GET as announcementsGET } from '@/app/api/announcements/route'
+import { GET as approveTaskGET } from '@/app/api/approve-task/route'
+import { GET as assistantsGET } from '@/app/api/assistants/route'
+import { GET as categoriesGET } from '@/app/api/categories/route'
+import { GET as dashboardGET } from '@/app/api/dashboard/route'
+import { GET as examsGET } from '@/app/api/exams/route'
+import { GET as exportExcelGET } from '@/app/api/export-excel/route'
+import { GET as notificationsGET } from '@/app/api/notifications/route'
+import { GET as pendingDutyGET } from '@/app/api/pending-duty/route'
+import { GET as peopleGET } from '@/app/api/people/route'
+import { GET as pointsGET } from '@/app/api/points/route'
+import { GET as examSupervisionGET } from '@/app/api/reports/exam-supervision/route'
+import { GET as fixPlanGET } from '@/app/api/reports/fix-plan/route'
+import { GET as sessionGET } from '@/app/api/session/route'
+import { GET as tasksGET } from '@/app/api/tasks/route'
+import { GET as taskRecordGET } from '@/app/api/tasks/[id]/route'
+import { GET as weeklyScheduleGET } from '@/app/api/weekly-schedule/route'
+
+type Department = 'GMIM' | 'DUIM'
+type Body = unknown
+type Spec = { [key: string]: true | Spec }
+
+// ---- Allowed fields: schema columns minus password/passwordHash; contact only where ADR-0002 allows it.
+const fields = (...names: string[]): Spec => Object.fromEntries(names.map((name) => [name, true]))
+const NAME_REF = fields('id', 'name')
+const PERSON = fields('id', 'name', 'role', 'department', 'faculty', 'isActive', 'totalPoints', 'order', 'createdAt', 'updatedAt')
+const CONTACT = fields('email', 'phone')
+const TASK = fields('id', 'number', 'description', 'hoursWorked', 'date', 'points', 'status', 'source', 'assignedBy', 'notes', 'createdAt', 'updatedAt', 'assistantId', 'categoryId')
+const CATEGORY = fields('id', 'name', 'points', 'description', 'isActive', 'createdAt', 'updatedAt')
+const EXAM = fields('id', 'courseCode', 'courseName', 'instructor', 'date', 'day', 'timeSlot', 'department', 'classroom', 'requiredSupervisors', 'notes', 'createdAt', 'updatedAt')
+const DUTY = fields('id', 'name', 'description', 'order', 'createdAt', 'updatedAt', 'assistantId')
+const DUTY_CHANGE = fields('id', 'changeType', 'dutyName', 'description', 'status', 'createdAt', 'updatedAt', 'assistantId', 'dutyId', 'submittedBy')
+const SCHEDULE = fields('id', 'dayOfWeek', 'timeSlot', 'description', 'createdAt', 'updatedAt', 'assistantId')
+const NOTIFICATION = fields('id', 'title', 'message', 'type', 'isRead', 'relatedId', 'createdAt', 'assistantId')
+const AUTHOR = fields('id', 'name', 'role')
+const REPORT_TASK = fields('id', 'number', 'description', 'hoursWorked', 'points', 'status', 'fromCalendar', 'categoryName', 'date')
+const REPORT_GROUP: Spec = { ...fields('assistantName', 'day', 'extraTaskIds', 'crossDate'), tasks: REPORT_TASK }
+
+// ---- Who may call: `managers` = admin/baskan/dekan; `everyone` = any signed-in role; `personal` = own rows, department ignored.
+type Access = 'everyone' | 'managers' | 'personal' | ((actor: Actor, department: Department) => number)
+
+type Endpoint = {
+  name: string
+  access: Access
+  // The department the response data must stay in: the requested one, or the caller's own for personal routes.
+  dataDepartment: 'requested' | 'home'
+  call: (department: Department, actor: Actor | null) => Promise<Response>
+  allowed?: Spec
+  excel?: true
+  // Row-level ADR-0002 checks on a 200 response.
+  check?: (body: any, actor: Actor, department: Department) => void
+}
+
+const prefix = (department: Department) => department.toLowerCase()
+const other = (department: Department): Department => (department === 'GMIM' ? 'DUIM' : 'GMIM')
+const isManager = (actor: Actor) => actor.user.role !== 'user'
+const request = (path: string, department: Department, query = '') =>
+  new Request(`http://localhost${path}?department=${department}${query ? `&${query}` : ''}`)
+const taskRecord = (id: string) => taskRecordGET(new Request(`http://localhost/api/tasks/${id}`), { params: Promise.resolve({ id }) })
+
+const endpoints: Endpoint[] = [
+  {
+    name: 'absence-compensation',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => absenceGET(request('/api/absence-compensation', d, `assistantId=user-${prefix(d)}&start=2026-11-01&end=2026-11-30`)),
+    allowed: { assistant: NAME_REF, ...fields('start', 'end', 'alreadyCompensated'), rows: fields('id', 'name', 'points', 'joinedDuringRange', 'absentDuringRange', 'excluded'), minimum: fields('id', 'name', 'points') },
+  },
+  {
+    name: 'announcements',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => announcementsGET(request('/api/announcements', d)),
+    allowed: { ...fields('id', 'title', 'content', 'department', 'createdAt', 'updatedAt', 'authorId'), author: AUTHOR, comments: { ...fields('id', 'content', 'createdAt', 'announcementId', 'authorId'), author: AUTHOR } },
+    check: (body, _actor, d) => expect(body.map((item: { id: string }) => item.id)).toEqual([`ann-${prefix(d)}`]),
+  },
+  {
+    name: 'approve-task',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => approveTaskGET(request('/api/approve-task', d)),
+    allowed: { ...TASK, assistant: NAME_REF, category: CATEGORY },
+    check: (body, _actor, d) => expect(body.map((item: { id: string }) => item.id).sort()).toEqual([`task-peer-pending-${prefix(d)}`, `task-user-pending-${prefix(d)}`]),
+  },
+  {
+    name: 'assistants',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => assistantsGET(request('/api/assistants', d)),
+    allowed: { ...PERSON, ...CONTACT, tasks: TASK, permanentDuties: DUTY, pendingDutyChanges: DUTY_CHANGE },
+  },
+  {
+    name: 'categories',
+    access: 'personal',
+    dataDepartment: 'home',
+    call: () => categoriesGET(),
+    allowed: CATEGORY,
+  },
+  {
+    name: 'dashboard',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => dashboardGET(request('/api/dashboard', d)),
+    allowed: {
+      kind: true,
+      context: fields('userName', 'department', 'generatedAt'),
+      priority: fields('title', 'description', 'href', 'label', 'count', 'tone'),
+      metrics: fields('label', 'value', 'detail'),
+      recentTasks: fields('id', 'description', 'status', 'date', 'points', 'assistantName'),
+      ranking: fields('id', 'name', 'totalPoints'),
+      upcomingExams: fields('id', 'courseCode', 'date', 'supervisorGap'),
+    },
+    check: (body, actor) => {
+      if (isManager(actor)) return
+      expect(body.kind).toBe('assistant')
+      expect(body.ranking).toEqual([])
+      expect(body.recentTasks.map((task: { assistantName: string }) => task.assistantName)).toEqual(body.recentTasks.map(() => actor.user.name))
+      expect(body.upcomingExams.map((exam: { supervisorGap: number }) => exam.supervisorGap)).toEqual(body.upcomingExams.map(() => 0))
+    },
+  },
+  {
+    name: 'exams',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => examsGET(request('/api/exams', d)),
+    allowed: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true },
+    check: (body, actor, d) => {
+      const p = prefix(d)
+      if (isManager(actor)) {
+        expect(body.map((exam: { id: string }) => exam.id).sort()).toEqual([`exam-empty-${p}`, `exam-peer-${p}`, `exam-shared-${p}`])
+        expect(body.find((exam: { id: string }) => exam.id === `exam-peer-${p}`).declined).toEqual([{ id: `passive-${p}`, name: `${d} Pasif Kişi` }])
+        return
+      }
+      // ADR-0002 madde 1: only the exams they supervise, only their own name and status, nobody who declined.
+      expect(body.map((exam: { id: string }) => exam.id)).toEqual([`exam-shared-${p}`])
+      expect(body[0].supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
+      expect(body[0].declined).toEqual([])
+      expect(body[0].categoryId).toBeNull()
+    },
+  },
+  ...(['ranking', 'tasks', 'exams'] as const).map((type): Endpoint => ({
+    name: `export-excel type=${type}`,
+    access: 'managers',
+    dataDepartment: 'requested',
+    excel: true,
+    call: (d) => exportExcelGET(request('/api/export-excel', d, `type=${type}`)),
+  })),
+  {
+    name: 'notifications',
+    access: 'personal',
+    dataDepartment: 'home',
+    call: (d) => notificationsGET(request('/api/notifications', d)),
+    allowed: { notifications: { ...NOTIFICATION, assistant: NAME_REF }, unreadCount: true },
+    check: (body, actor) => {
+      expect(body.notifications.map((item: { assistantId: string }) => item.assistantId)).toEqual(body.notifications.map(() => actor.user.id))
+    },
+  },
+  {
+    name: 'pending-duty',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => pendingDutyGET(request('/api/pending-duty', d)),
+    allowed: { ...DUTY_CHANGE, assistant: NAME_REF },
+  },
+  {
+    name: 'people',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => peopleGET(request('/api/people', d)),
+    allowed: { ...PERSON, ...CONTACT, permanentDuties: DUTY },
+  },
+  {
+    // Name pickers: a name and whether the person can be chosen, nothing else.
+    name: 'people mode=options',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => peopleGET(request('/api/people', d, 'mode=options')),
+    allowed: fields('id', 'name', 'role', 'isActive', 'department'),
+  },
+  {
+    name: 'points',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => pointsGET(request('/api/points', d)),
+    allowed: {
+      ...fields('department', 'canViewDetails'),
+      people: {
+        ...fields('id', 'name', 'totalPoints', 'isActive', 'role', 'isCurrentUser', 'rank'),
+        details: { ...fields('approvedTaskCount', 'approvedPoints', 'averagePoints', 'lastTaskDate'), categories: fields('name', 'points', 'count') },
+      },
+    },
+    check: (body, actor, d) => {
+      const p = prefix(d)
+      const ids = body.people.map((person: { id: string }) => person.id)
+      if (isManager(actor)) {
+        expect(ids).toContain(`passive-${p}`)
+        expect(body.people.every((person: { details?: unknown }) => person.details)).toBe(true)
+        return
+      }
+      // ADR-0002 madde 2: active people's name, total and rank; own breakdown only.
+      expect(ids.sort()).toEqual([`admin-${p}`, `peer-${p}`, `user-${p}`])
+      expect(body.people.filter((person: { details?: unknown }) => person.details).map((person: { id: string }) => person.id)).toEqual([actor.user.id])
+    },
+  },
+  {
+    name: 'reports/exam-supervision',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => examSupervisionGET(request('/api/reports/exam-supervision', d)),
+    allowed: {
+      checkedTasks: true,
+      duplicates: REPORT_GROUP,
+      sameDay: REPORT_GROUP,
+      mismatches: { ...fields('assistantName', 'day'), task: REPORT_TASK, exam: fields('courseCode', 'courseName', 'day', 'timeSlot'), suggested: fields('id', 'name', 'points') },
+    },
+  },
+  {
+    // A personal page of one Temsilci; everyone else gets 404 as if it did not exist.
+    name: 'reports/fix-plan',
+    access: (actor) => (actor.user.id === 'admin-gmim' ? 200 : 404),
+    dataDepartment: 'home',
+    call: () => fixPlanGET(),
+    allowed: {
+      since: true,
+      actions: { ...fields('taskId', 'assistantName', 'day', 'kind', 'needsReview', 'problem', 'steps', 'pointChange'), fix: fields('type', 'expectedPoints', 'points', 'categoryId', 'categoryName') },
+      people: fields('assistantName', 'pointChange', 'actions'),
+    },
+  },
+  {
+    name: 'session',
+    access: 'personal',
+    dataDepartment: 'home',
+    call: () => sessionGET(),
+    allowed: { user: fields('id', 'name', 'role', 'department') },
+    check: (body, actor) => expect(body.user.id).toBe(actor.user.id),
+  },
+  {
+    name: 'tasks',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => tasksGET(request('/api/tasks', d)),
+    allowed: {
+      items: { ...TASK, rejectionReason: true, assistant: fields('id', 'name', 'department', 'totalPoints', 'isActive'), category: fields('id', 'name', 'points') },
+      ...fields('page', 'pageSize', 'total', 'totalPages'),
+    },
+    check: (body, actor, d) => {
+      const owners = body.items.map((task: { assistantId: string }) => task.assistantId)
+      if (isManager(actor)) expect(owners).toContain(`peer-${prefix(d)}`)
+      else expect(owners).toEqual(owners.map(() => actor.user.id))
+    },
+  },
+  {
+    // An Ar.Gör's request for a task that is not theirs is 404 (existence does not leak), whatever the department.
+    name: 'tasks/[id]',
+    access: (actor, d) => (!isManager(actor) ? (d === actor.user.department ? 200 : 404) : actor.user.role === 'dekan' || d === actor.user.department ? 200 : 403),
+    dataDepartment: 'requested',
+    call: (d) => taskRecord(`task-user-sup-${prefix(d)}`),
+    allowed: {
+      ...fields('id', 'description', 'status', 'points', 'date', 'hoursWorked', 'createdAt', 'notes', 'rejectionReason'),
+      category: fields('name'), assignedBy: NAME_REF, assistant: NAME_REF,
+      exam: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'classroom'),
+    },
+  },
+  {
+    name: 'weekly-schedule',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => weeklyScheduleGET(request('/api/weekly-schedule', d)),
+    allowed: { ...SCHEDULE, assistant: NAME_REF },
+    check: (body, actor, d) => {
+      const owners = body.map((row: { assistantId: string }) => row.assistantId)
+      if (isManager(actor)) expect(owners.sort()).toEqual([`peer-${prefix(d)}`, `user-${prefix(d)}`])
+      else expect(owners).toEqual([actor.user.id])
+    },
+  },
+]
+
+function expectedStatus(endpoint: Endpoint, actor: Actor, department: Department) {
+  const crossesDepartment = actor.user.role !== 'dekan' && department !== actor.user.department
+  if (typeof endpoint.access === 'function') return endpoint.access(actor, department)
+  if (endpoint.access === 'personal') return 200
+  if (endpoint.access === 'managers' && !isManager(actor)) return 403
+  return crossesDepartment ? 403 : 200
+}
+
+// ---- Deep checks over a whole response.
+function disallowedPaths(value: unknown, spec: Spec | true, path = ''): string[] {
+  if (Array.isArray(value)) return value.flatMap((item) => disallowedPaths(item, spec, `${path}[]`))
+  if (value === null || typeof value !== 'object') return []
+  if (spec === true) return [`${path} (object where a plain value is allowed)`]
+  return Object.entries(value).flatMap(([key, inner]) => (key in spec ? disallowedPaths(inner, spec[key], `${path}.${key}`) : [`${path}.${key}`]))
+}
+
+function strings(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(strings)
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([key, inner]) => [key, ...strings(inner)])
+  return typeof value === 'string' ? [value] : []
+}
+
+const ownerTables = ['task', 'notification', 'weeklySchedule', 'permanentDuty', 'pendingDutyChange', 'examSupervisor'] as const
+
+// Everything an Ar.Gör must not receive: others' contact details, others' tasks, supervisions, notifications,
+// schedules and duties, exams they do not supervise, and passive colleagues.
+function forbiddenForAssistant(actor: Actor): Set<string> {
+  const self = actor.user.id
+  const forbidden = new Set<string>()
+  for (const person of visibilityTables.researchAssistant) {
+    if (person.id === self) continue
+    for (const value of contactOf(person.id as string)) forbidden.add(value)
+    if (!person.isActive) { forbidden.add(person.id as string); forbidden.add(person.name as string) }
+  }
+  for (const table of ownerTables) {
+    for (const row of visibilityTables[table]) if (row.assistantId !== self) forbidden.add(row.id as string)
+  }
+  const supervised = new Set(visibilityTables.examSupervisor.filter((row) => row.assistantId === self).map((row) => row.examId))
+  for (const exam of visibilityTables.exam) if (!supervised.has(exam.id)) forbidden.add(exam.id as string)
+  return forbidden
+}
+
+// Fixture ids and person names from the department the response must not reach.
+function otherDepartmentValues(department: Department): Set<string> {
+  const values = new Set<string>()
+  for (const rows of Object.values(visibilityTables)) {
+    for (const row of rows) {
+      if (departmentOfId(row.id as string) !== other(department)) continue
+      values.add(row.id as string)
+      if (rows === visibilityTables.researchAssistant) values.add(row.name as string)
+    }
+  }
+  return values
+}
+
+async function readBody(endpoint: Endpoint, response: Response): Promise<Body> {
+  if (!endpoint.excel) return response.json()
+  expect(response.headers.get('Content-Type')).toContain('spreadsheetml')
+  const workbook = XLSX.read(Buffer.from(await response.arrayBuffer()))
+  return workbook.SheetNames.map((name) => XLSX.utils.sheet_to_json(workbook.Sheets[name], { header: 1, raw: false }))
+}
+
+const departments: Department[] = ['GMIM', 'DUIM']
+
+describe('GET visibility matrix (ADR-0002)', () => {
+  beforeEach(() => { sessionState.current = null })
+
+  describe.each(endpoints.map((endpoint) => [endpoint.name, endpoint] as const))('%s', (_name, endpoint) => {
+    it('is 401 when signed out', async () => {
+      const response = await endpoint.call('GMIM', null)
+      expect(response.status).toBe(401)
+    })
+
+    const cells = actors.flatMap((actor) => departments.map((department) => [actor.key, department === actor.user.department ? 'own' : 'other', actor, department] as const))
+    it.each(cells)('%s, %s department', async (_key, _scope, actor, department) => {
+      sessionState.current = actor.user
+      const response = await endpoint.call(department, actor)
+      const status = expectedStatus(endpoint, actor, department)
+      expect(response.status).toBe(status)
+      if (status !== 200) return
+
+      const body = await readBody(endpoint, response)
+      const values = strings(body)
+      expect(values.filter((value) => /^password(Hash)?$/.test(value) || secretValues.includes(value))).toEqual([])
+      if (endpoint.allowed) expect(disallowedPaths(body, endpoint.allowed)).toEqual([])
+
+      const dataDepartment = endpoint.dataDepartment === 'home' ? actor.user.department : department
+      const outside = otherDepartmentValues(dataDepartment)
+      expect(values.filter((value) => outside.has(value))).toEqual([])
+
+      if (!isManager(actor)) {
+        const forbidden = forbiddenForAssistant(actor)
+        expect(values.filter((value) => forbidden.has(value))).toEqual([])
+      }
+      endpoint.check?.(body, actor, department)
+    })
+  })
+})
+
+describe('GET /api/tasks/[id] for an Ar.Gör (ADR-0002 madde 4)', () => {
+  beforeEach(() => { sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user })
+
+  it("is 404 for a colleague's task in the same department", async () => {
+    expect((await taskRecord('task-peer-gmim')).status).toBe(404)
+  })
+
+  it('is 404 for the id of an exam they do not supervise', async () => {
+    expect((await taskRecord('exam-peer-gmim')).status).toBe(404)
+  })
+
+  it('resolves the id of an exam they supervise to their own supervision task', async () => {
+    const response = await taskRecord('exam-shared-gmim')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(expect.objectContaining({ id: 'task-user-sup-gmim', assistant: { id: 'user-gmim', name: 'GMIM Ar.Gör Bir' } }))
+  })
+})
