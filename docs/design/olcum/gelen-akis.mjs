@@ -2,7 +2,7 @@
 // 390x844, e2e-user-gmim. Yalnız staging: bu betik görev oluşturabilir (--hazirla) ve kabul edebilir (--kabul).
 //
 //   bun local-artifacts/olcum-araclari/gelen-akis.mjs --base http://localhost:3000 --creds local-e2e-credentials.json \
-//     --yol acik [--hazirla] [--kabul]
+//     --yol acik [--hazirla] [--kabul] [--gorev <id>]
 //   bun ... gelen-akis.mjs --base ... --creds ... --yol kapali [--hazirla]
 //
 // Çıktı (tek JSON satırı): { taskId, path, taps, landedOnLogin, nextKept, returnedToRecord,
@@ -66,7 +66,8 @@ try {
   // 1) Yanıt bekleyen görevi bul ya da (--hazirla) staging'de oluştur.
   const me = await login(user)
   const list = await api(me.page, 'GET', '/api/tasks?status=assigned&pageSize=50')
-  let task = list.json?.items?.find((t) => t.assistantId === me.user.id)
+  // --gorev <id>: ölçülecek görevi seç (ör. gerçek bir gözetmen atamasıyla oluşan, atayanı ve yeri olan görev).
+  let task = args.gorev ? list.json?.items?.find((t) => t.id === args.gorev) : list.json?.items?.find((t) => t.assistantId === me.user.id)
   if (!task && args.hazirla) {
     const adm = await login(admin)
     const today = new Date().toISOString().slice(0, 10)
@@ -145,6 +146,8 @@ try {
     await page.locator('form button[type="submit"]').click()
     await page.waitForURL((url) => url.pathname === result.path, { timeout: 8000 }).catch(() => {})
     await page.waitForLoadState('networkidle').catch(() => {})
+    // İstemci tarafı geçişte networkidle hemen döner; kayıt verisi gelene dek başlığı bekle.
+    await probes.baslik(page).first().waitFor({ timeout: 8000 }).catch(() => {})
     result.returnedToRecord = await onRecord(page)
     result.finalPath = new URL(page.url()).pathname
     if (result.returnedToRecord) await visibility(page)
