@@ -98,6 +98,42 @@ describe('apiFetch', () => {
     expect(assign).toHaveBeenCalledWith('/?next=' + encodeURIComponent('/tasks?x=1'))
   })
 
+  it('keeps the code and message of a calendar confirm answer', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => reply('{"error":"CONFIRM_REQUIRED","message":"Yine de atansın mı?","sameCourse":false}', 409)))
+    const error = await failure(apiFetch('/api/exam-supervisors', { method: 'POST', json: {} }))
+    expect(error).toMatchObject({ status: 409, code: 'CONFIRM_REQUIRED', message: 'Yine de atansın mı?' })
+  })
+
+  it.each([['an empty', ''], ['a non-JSON', '<html>ok</html>']])('throws SERVER_ERROR on a 2xx with %s body', async (_name, body) => {
+    vi.stubGlobal('fetch', vi.fn(() => reply(body, 200, 'text/html')))
+    const error = await failure(apiFetch('/api/x'))
+    expect(error).toMatchObject({ status: 200, code: 'SERVER_ERROR', message: 'Sunucuya ulaşılamadı. Biraz sonra yeniden deneyin.' })
+  })
+
+  it('does not redirect on the login page itself', async () => {
+    vi.stubGlobal('location', { pathname: '/', search: '', hash: '', assign })
+    vi.stubGlobal('fetch', vi.fn(() => reply('{"error":"UNAUTHENTICATED"}', 401)))
+    await failure(apiFetch('/api/x'))
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('does not redirect on a 401 with another code (wrong current password)', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => reply('{"error":"REAUTH_FAILED"}', 401)))
+    await failure(apiFetch('/api/x'))
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('redirects again after the page is restored from the back/forward cache', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => reply('{"error":"UNAUTHENTICATED"}', 401)))
+    await failure(apiFetch('/api/x'))
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }))
+    await failure(apiFetch('/api/x'))
+    expect(assign).toHaveBeenCalledTimes(1)
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    await failure(apiFetch('/api/x'))
+    expect(assign).toHaveBeenCalledTimes(2)
+  })
+
   it('reports a connection message on network failure', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
     const error = await failure(apiFetch('/api/x'))

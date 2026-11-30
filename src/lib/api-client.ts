@@ -27,6 +27,8 @@ const GENERIC = 'İşlem tamamlanamadı.'
 const CODE_LIKE = /^[A-Z][A-Z0-9_]+$/
 
 let redirecting = false
+// A page restored from the back/forward cache keeps this flag; a new visit must be able to redirect again.
+if (typeof window !== 'undefined') window.addEventListener('pageshow', (event) => { if (event.persisted) redirecting = false })
 export function resetUnauthenticatedRedirect() { redirecting = false }
 
 function parse(text: string): Record<string, unknown> | null {
