@@ -6,6 +6,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
+import { isManager } from '@/lib/authorization/roles'
 import type { DashboardData, DashboardExam, DashboardTask } from '@/features/dashboard/types'
 
 const querySchema = z.object({ department: z.enum(['GMIM', 'DUIM']).optional() })
@@ -26,10 +27,6 @@ const upcomingExamSelect = {
   requiredSupervisors: true,
   supervisors: { select: { assistantId: true } },
 } satisfies Prisma.ExamSelect
-
-function isManager(user: SessionUser) {
-  return user.role === 'admin' || user.role === 'baskan' || user.role === 'dekan'
-}
 
 function serializeTasks(tasks: Array<{ id: string; description: string; status: string; date: Date; points: number; assistant: { name: string } }>): DashboardTask[] {
   return tasks.map((task) => ({
@@ -123,7 +120,8 @@ async function assistantDashboard(user: PortalSessionUser, department: SessionUs
     ],
     recentTasks: serializeTasks(recentTasks),
     ranking: [],
-    upcomingExams: serializeExams(upcomingExams),
+    // ADR-0002: how many others are (not) assigned is manager information, as in the Calendar.
+    upcomingExams: serializeExams(upcomingExams).map((exam) => ({ ...exam, supervisorGap: 0 })),
   }
 }
 

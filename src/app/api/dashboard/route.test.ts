@@ -68,6 +68,15 @@ describe('dashboard route', () => {
     expect(tasks.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { assistantId: 'user-1' }, take: 5 }))
   })
 
+  it('does not tell a research assistant how many supervisors are missing on their exams (ADR-0002)', async () => {
+    session.mockResolvedValue({ id: 'user-1', name: 'Ada', role: 'user', department: 'GMIM' })
+    exams.findMany.mockResolvedValue([{ id: 'exam-1', courseCode: 'GMI 211', date: new Date('2026-12-08'), requiredSupervisors: 3, supervisors: [{ assistantId: 'user-1' }] }])
+
+    const data = await (await GET(new Request('http://localhost/api/dashboard'))).json()
+
+    expect(data.upcomingExams).toEqual([expect.objectContaining({ courseCode: 'GMI 211', supervisorGap: 0 })])
+  })
+
   it('returns a department manager dashboard with pending work as the priority', async () => {
     session.mockResolvedValue({ id: 'admin-1', name: 'Yönetici', role: 'admin', department: 'GMIM' })
     tasks.count
