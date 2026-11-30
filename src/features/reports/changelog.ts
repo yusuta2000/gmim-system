@@ -15,6 +15,25 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-islem-sonuclari-ve-giris-uyarisi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'İşlem sonuçları ve yanlış şifre uyarısı artık ekranda görünüyor',
+    summary: 'Bir işlemin sonucu ekranın altında kısa bir bildirimle görünüyor. Giriş ekranında yanlış şifre girildiğinde uyarı şifre alanının hemen altında çıkıyor.',
+    added: [
+      'Yaptığınız işlemin sonucu ekranın altında bir bildirim olarak görünüyor; telefonda alt gezinme çubuğunun hemen üstünde, bilgisayarda sayfanın altında ortada.',
+    ],
+    fixed: [
+      {
+        before: 'Yanlış şifre girildiğinde ekranda hiçbir şey görünmüyordu; giriş yapılıp yapılmadığı anlaşılmıyordu.',
+        after: 'Şifre alanının altında "E-posta veya şifre hatalı" yazıyor. Sunucuya ulaşılamazsa bunu da Türkçe bir uyarıyla söylüyor.',
+      },
+    ],
+    howTo: [
+      'Giriş ekranında e-posta ve şifrenizi girip "Giriş yap"a basın; bilgiler yanlışsa uyarıyı şifre alanının altında görürsünüz.',
+    ],
+  },
+  {
     id: '2026-11-30-rol-gorunurlugu',
     date: '2026-11-30',
     type: 'minor',
