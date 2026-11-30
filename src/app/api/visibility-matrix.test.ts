@@ -350,7 +350,33 @@ function forbiddenForAssistant(actor: Actor): Set<string> {
   }
   const supervised = new Set(visibilityTables.examSupervisor.filter((row) => row.assistantId === self).map((row) => row.examId))
   for (const exam of visibilityTables.exam) if (!supervised.has(exam.id)) forbidden.add(exam.id as string)
+
+  // Free text of others' rows and of exams they do not supervise: a route could send it without the row id.
+  const own = new Set<string>()
+  for (const [table, columns] of Object.entries(freeText)) {
+    for (const row of visibilityTables[table]) {
+      const mine = table === 'exam' ? supervised.has(row.id) : row.assistantId === self
+      for (const value of columns.flatMap((column) => textParts(row[column]))) (mine ? own : forbidden).add(value)
+    }
+  }
+  for (const value of own) forbidden.delete(value)
   return forbidden
+}
+
+const freeText: Record<string, string[]> = {
+  task: ['description', 'notes'],
+  exam: ['notes', 'courseName', 'instructor'],
+  notification: ['message'],
+  weeklySchedule: ['description'],
+  permanentDuty: ['name', 'description'],
+  pendingDutyChange: ['dutyName', 'description'],
+}
+
+// A text column as stored and as a route may split it: task notes carry an exam link and a rejection reason.
+function textParts(value: unknown): string[] {
+  if (typeof value !== 'string') return []
+  const parts = value.split(/\n*\[RET_SEBEBI\]\n/).map((part) => part.replace(/\[SINAV\] \S+/, '').trim()).filter(Boolean)
+  return [value, ...parts]
 }
 
 // Fixture ids and person names from the department the response must not reach.

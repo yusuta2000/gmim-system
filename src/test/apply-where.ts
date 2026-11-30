@@ -32,8 +32,6 @@ const relations: Record<string, Record<string, Relation>> = {
   announcementComment: { author: ['researchAssistant', 'authorId', 'one'], announcement: ['announcement', 'announcementId', 'one'] },
 }
 
-const OPERATORS = new Set(['equals', 'in', 'notIn', 'not', 'lt', 'lte', 'gt', 'gte', 'startsWith', 'endsWith', 'contains', 'mode', 'some', 'every', 'none', 'is', 'isNot'])
-
 function isPlainObject(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !(value instanceof Date) && !Array.isArray(value)
 }
@@ -90,19 +88,38 @@ export function applyWhere(tables: Tables, model: string, row: Row, where: Row |
       if ('none' in f) return !value.some((item) => applyWhere(tables, target, item, f.none as Row))
       throw new Error(`apply-where: list relation ${model}.${key} needs some/every/none`)
     }
-    if ('is' in f) return value !== null && applyWhere(tables, target, value, f.is as Row)
-    if ('isNot' in f) return value === null || !applyWhere(tables, target, value, f.isNot as Row)
+    // To-one: `null`/`is: null` means the relation is absent, `isNot: null` that it is present.
+    if (filter === null) return value === null
+    if ('is' in f) return f.is === null ? value === null : value !== null && applyWhere(tables, target, value, f.is as Row)
+    if ('isNot' in f) return f.isNot === null ? value !== null : value === null || !applyWhere(tables, target, value, f.isNot as Row)
     return value !== null && applyWhere(tables, target, value, f)
   })
 }
 
-function sortRows(rows: Row[], orderBy: unknown): Row[] {
-  const keys = ([] as Row[]).concat((orderBy as Row) ?? []).flatMap((entry) => Object.entries(entry))
-    .filter(([, direction]) => direction === 'asc' || direction === 'desc')
+// Supports `{ field: 'asc' | 'desc' }` and a to-one relation's field (`{ assistant: { name: 'asc' } }`), alone or in a list.
+// Any other shape throws, so a test never passes on an order the stand-in did not apply.
+function sortKeys(tables: Tables, model: string, orderBy: unknown): ((row: Row) => [unknown, 'asc' | 'desc'])[] {
+  return ([] as Row[]).concat((orderBy as Row) ?? []).flatMap((entry) => Object.entries(entry).map(([key, direction]) => {
+    if (direction === 'asc' || direction === 'desc') return (row: Row) => [row[key], direction] as [unknown, 'asc' | 'desc']
+    const relation = relations[model]?.[key]
+    if (relation?.[2] === 'one' && isPlainObject(direction)) {
+      const [inner] = sortKeys(tables, relation[0], direction)
+      return (row: Row) => {
+        const target = related(tables, model, row, key) as Row | null
+        return target ? inner(target) : [null, inner({})[1]] as [unknown, 'asc' | 'desc']
+      }
+    }
+    throw new Error(`apply-where: unsupported orderBy ${model}.${key}: ${JSON.stringify(direction)}`)
+  }))
+}
+
+function sortRows(tables: Tables, model: string, rows: Row[], orderBy: unknown): Row[] {
+  const keys = sortKeys(tables, model, orderBy)
   return [...rows].sort((a, b) => {
-    for (const [key, direction] of keys) {
-      const x = comparable(a[key]) as number
-      const y = comparable(b[key]) as number
+    for (const key of keys) {
+      const [left, direction] = key(a)
+      const x = comparable(left) as number
+      const y = comparable(key(b)[0]) as number
       if (x === y) continue
       const order = x < y ? -1 : 1
       return direction === 'asc' ? order : -order
@@ -112,7 +129,7 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
 }
 
 function query(tables: Tables, model: string, args: Args = {}): Row[] {
-  const rows = sortRows((tables[model] ?? []).filter((row) => applyWhere(tables, model, row, args.where)), args.orderBy)
+  const rows = sortRows(tables, model, (tables[model] ?? []).filter((row) => applyWhere(tables, model, row, args.where)), args.orderBy)
   return rows.slice(args.skip ?? 0, args.take === undefined ? undefined : (args.skip ?? 0) + args.take)
 }
 
@@ -126,7 +143,7 @@ function shape(tables: Tables, model: string, row: Row, args?: Args): Row {
     const inner = nestedArgs === true ? undefined : (nestedArgs as Args)
     const value = related(tables, model, row, name)
     if (Array.isArray(value)) {
-      const rows = sortRows(value.filter((item) => applyWhere(tables, target, item, inner?.where)), inner?.orderBy)
+      const rows = sortRows(tables, target, value.filter((item) => applyWhere(tables, target, item, inner?.where)), inner?.orderBy)
       hydrated[name] = rows.slice(0, inner?.take).map((item) => shape(tables, target, item, inner))
     } else {
       hydrated[name] = value === null ? null : shape(tables, target, value, inner)

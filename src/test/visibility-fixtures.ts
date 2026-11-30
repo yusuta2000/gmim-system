@@ -60,7 +60,7 @@ function exam(id: string, d: Department, extra: Row = {}): Row {
   return {
     id, courseCode: `${d} 101`, courseName: `Ders ${id}`, instructor: `Hoca ${id}`,
     date: new Date('2099-01-15T00:00:00.000Z'), day: 'Perşembe', timeSlot: '09:30-11:30', department: d,
-    classroom: 'D-101', requiredSupervisors: 3, notes: null, createdAt: created, updatedAt: created,
+    classroom: 'D-101', requiredSupervisors: 3, notes: `Sınav notu ${id}`, createdAt: created, updatedAt: created,
     ...extra,
   }
 }
