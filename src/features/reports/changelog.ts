@@ -15,6 +15,30 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-gorev-sayfasi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Görevin kendi sayfası var; oturumunuz kapalıysa girişten sonra aynı görev açılıyor',
+    summary: 'Her görevin artık kendi sayfası var: ne, ne zaman, nerede, kim atadı ve kaç puan olduğu tek bakışta görünüyor; görevi oradan kabul edebilir ya da reddedebilirsiniz. Oturumunuz kapalıyken bir görev bağlantısını açarsanız giriş yaptıktan sonra aynı görev açılıyor.',
+    added: [
+      'Görev sayfası: başlık, tarih ve saat, sınav yeri, atayan kişi ve puan. Yanıtınızı bekleyen görevde "Kabul et" ve "Reddet" düğmeleri; reddederken sebep yazmanız istenir.',
+      'Kabul ettiğinizde bildirim, işlem kaydedildikten sonra görünür ("Kabul edildi, 5 puan eklendi.").',
+    ],
+    fixed: [
+      {
+        before: 'Oturumunuz kapalıyken bir portal bağlantısını açınca giriş ekranına düşüyordunuz ve girişten sonra açmak istediğiniz sayfa kayboluyordu.',
+        after: 'Girişten sonra açmak istediğiniz sayfaya dönüyorsunuz; bağlantıdaki bölüm de giriş ekranında seçili geliyor.',
+      },
+      {
+        before: 'Giriş yapınca araştırma görevlileri Görevler sayfasına, yöneticiler Ana Sayfa\'ya gidiyordu.',
+        after: 'Herkes girişten sonra Ana Sayfa\'ya gidiyor (bir bağlantıdan gelmediyse).',
+      },
+    ],
+    howTo: [
+      'Görev sayfasında "Kabul et"e basmanız yeterli. E-postadaki ve bildirimdeki bağlantılar bir sonraki güncellemede doğrudan bu sayfayı açacak.',
+    ],
+  },
+  {
     id: '2026-12-01-islem-sonuclari-ve-giris-uyarisi',
     date: '2026-12-01',
     type: 'minor',
