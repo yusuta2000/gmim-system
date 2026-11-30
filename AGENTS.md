@@ -1,159 +1,113 @@
-# CLAUDE.md — İTÜ DF Ar.Gör Portalı · Güncelleme Kılavuzu
+# AGENTS.md — İTÜ DF Ar.Gör Portalı
 
-Bu dosya iki kişi içindir:
-- **Fatih & Begüm (ve diğer yetkililer):** Dekan hocadan gelen güncelleme taleplerini sisteme nasıl işleyeceğini anlatır.
-- **Claude:** Bu klasör Claude Code ile açıldığında, sistemi nasıl güvenle değiştireceğini ve yayına alacağını bu dosyadan öğrenir. **Claude, aşağıdaki "İş akışı" ve "Altın kurallar" bölümlerine uymalıdır.**
+İTÜ Denizcilik Fakültesi GMİM ve DUİM araştırma görevlilerinin görev, puan, sınav gözetmenliği, program ve duyurularını yöneten portal. Resmi olmayan, iş kolaylaştıran bir yan proje; süreç hafif tutulur (ADR-0003). Tek ajan rehberi bu dosyadır (ADR-0005). İletişim Türkçe ve kısa.
 
-Canlı site: **https://itudfportal.vercel.app** · Repo: `github.com/yusuta2000/gmim-system`
-Derin teknik detay için: `SISTEM_DOKUMANTASYONU.md` (özellikle Bölüm 14: GMİM/DUİM yapısı).
+- Canlı: https://itudfportal.vercel.app · Staging: https://itudfportal-staging.vercel.app
+- Repo: `github.com/yusuta2000/gmim-system` (sahibi yusuta2000; Fatih `avaarree-create` ile ortak çalışır)
+- Stack: Next.js 16, React 19, TypeScript, Prisma 6, PostgreSQL (Neon), Vercel, Vitest, Bun.
 
-> 📌 **`CLAUDE.md` ve `AGENTS.md` birebir aynı olmalıdır.** İkisi de aynı kılavuzdur (Claude Code `CLAUDE.md`, diğer AI araçları `AGENTS.md` okur). Birini değiştiren **diğerini de aynı şekilde günceller** — yoksa araçlar farklı talimat görür.
+## Çoğu talep kod gerektirmez
 
----
+Dekan hocanın taleplerinin çoğu siteye **Temsilci** hesabıyla girip arayüzden yapılır. Kod yazmadan önce talebi bu tabloyla karşılaştır; buradaysa kullanıcıyı arayüze yönlendir.
 
-## 0. ⭐ En önemli kural: çoğu talep KOD gerektirmez
+| Talep | Arayüzde |
+|---|---|
+| Yeni araş. gör. ekle · pasife al / çıkar · şifre sıfırla | Personel |
+| Görev atama / puan ekleme | Görevler → görev oluştur |
+| Bekleyen görevleri onayla/reddet | Onaylar |
+| Duyuru yap / müsaitlik sor | Duyurular |
+| Sınav ekle + gözetmen ata | Takvim |
+| Yeni barem (kategori) ekle | Puan Baremleri |
+| Dönem başı puan sıfırla / taşı | Dönem Yönetimi |
+| Excel'den toplu görev/puan aktar | Veri Aktarımı → "Ana takip dosyası ile tam senkron" (önizle → onayla) |
+| Puanları/sıralamayı Excel indir | Puan Tablosu → indirme |
 
-Dekan hocanın taleplerinin büyük kısmı zaten **siteye giriş yapıp arayüzden** halledilir. Önce buna bak:
+Kod gerekenler: mevcut baremi değiştirme/silme, düzensiz/tek seferlik veri aktarımı (`scripts/sync-gmim-from-excel.mjs`, varsayılan dry-run), arayüz metni/görünümü, yeni özellik, hata düzeltme, veritabanında toplu düzeltme.
 
-| Talep | Nasıl yapılır (arayüz) | Kod gerekir mi? |
-|---|---|---|
-| Yeni araş. gör. ekle | Personel → "Yeni Araş Gör Ekle" | Hayır |
-| Birini pasife al / çıkar | Personel → ilgili kişi → pasif/kaldır | Hayır |
-| Görev atama / puan ekleme | Görevler sekmesi → görev oluştur | Hayır |
-| Bekleyen görevleri onayla/reddet | Onaylar sekmesi | Hayır |
-| Duyuru yap / müsaitlik sor | Duyurular sekmesi | Hayır |
-| Sınav ekle + gözetmen ata | Sınavlar sekmesi | Hayır |
-| Dönem başı puan sıfırla / taşı | Puan Tablosu → "Dönem Yönetimi" | Hayır |
-| Şifre sıfırla (bir kişinin) | Personel → ilgili kişi → şifre sıfırla | Hayır |
-| Excel'den toplu görev/puan aktar | Veri aktarımı sekmesi → "Ana takip dosyası ile tam senkron" (önizle → onayla) | Hayır |
-| Puanları/sıralamayı Excel indir | Puan Tablosu → indirme butonları | Hayır |
+## Bulmak
 
-> **Not (yetki):** Bu işlemleri arayüzde yapabilmek için **Temsilci** olmak gerekir. Begüm zaten Temsilci. **Fatih şu an "Ar.Gör" rolünde** — arayüzden yönetim yapabilmesi için Begüm'ün onu Temsilci yapması yeterli (Personel → Fatih → "Temsilci Yap"). Kod ile güncelleme yapmak için ise rol önemli değildir.
+| Ne | Nerede |
+|---|---|
+| Sayfalar (rota başına) | `src/app/(portal)/<rota>/`; yönetim ekranları `management/` altında |
+| Sunucu uçları | `src/app/api/<uç>/route.ts` (uç testleri aynı klasörde `*.test.ts`) |
+| Özellik mantığı ve ekran bileşenleri | `src/features/<alan>/` (sunucu tarafı `server/`) |
+| Kabuk, gezinme, tasarım sistemi, ui | `src/components/{app-shell,navigation,design-system,ui}/` |
+| Oturum, parola, rol ve bölüm yetkisi | `src/lib/auth/`, `src/lib/authorization/` |
+| Veritabanı yapısı · migration'lar | `prisma/schema.prisma` · `prisma/migrations/`, `prisma/migration-drafts/` |
+| Bakım, içe aktarma, seed, doğrulama betikleri | `scripts/` |
+| Belge haritası · tek güncel durum | `docs/INDEX.md` · `docs/status/CURRENT.md` |
+| Kararlar · operasyonlar · oturum kanıtı | `docs/decisions/` · `docs/runbooks/` · `docs/logbook/YYYY/` |
+| Mimari, görünürlük matrisi | `docs/architecture/` |
+| Spec ve planlar (niyet; durum kanıtı değil) · eski belgeler | `docs/superpowers/` · `docs/archive/` |
+| Derin teknik ayrıntı, API listesi | `SISTEM_DOKUMANTASYONU.md` |
+| Yöneticinin okuduğu değişiklik listesi | `src/features/reports/changelog.ts` |
 
----
+`src/app/page.tsx` yalnız giriş noktasıdır; arayüz yukarıdaki klasörlerdedir.
 
-## 1. Ne zaman Claude (kod) gerekir?
+## Roller ve kim neyi görür (ADR-0002)
 
-Sadece arayüzde **olmayan** işler için:
-- Puan **baremlerini** (kategorileri) ekleme/değiştirme/silme
-- **Toplu/karmaşık veri aktarımı** (ör. geçmiş dönem puan dökümü, düzensiz Excel)
-- **Arayüz metni/etiket/görsel** değişikliği (başlık, buton yazısı, renk vb.)
-- **Yeni özellik** ekleme veya bir hatayı düzeltme
-- Doğrudan veritabanında toplu düzeltme
+Tek veritabanı, `department` alanı (`GMIM` / `DUIM`) ile ayrılır: GET uçları `?department=` ile filtreler, create uçları gövdede `department` alır. Roller: `user` = Ar.Gör; `admin` = Ar.Gör Temsilcisi; `baskan` = Bölüm Başkanı; `dekan` = fakülte geneli, iki bölümü de görür (tek dekan hesabı; DUİM'de "Dekan & Bölüm Bşk." görünür). "Yönetici" = admin/baskan/dekan.
 
-Bunlar için klasörü **Claude Code** ile aç ve ne istediğini **normal Türkçe** ile yaz. Claude gerisini yapar.
+- Takvim/sınavlar: Ar.Gör yalnız kendisinin görevli olduğu sınavları ve kendi durumunu görür; gözetmen adları, kabul/ret durumları yöneticide.
+- Puan Tablosu: herkes aktif kişilerin adı, toplamı ve sırasını görür; Ar.Gör yalnız kendi kategori dökümünü. Başkalarının dökümü, pasif kişiler ve Excel indirme yöneticide.
+- İletişim bilgisi (e-posta/telefon) yalnız yöneticide; Ar.Gör başkalarının yalnız adını görür.
+- Görevler: Ar.Gör yalnız kendi görevlerini görür. Barem/puan ekleme `admin` ve üstü.
+- `password` ve `passwordHash` hiçbir API yanıtında yer almaz.
+- Kural API'de uygulanır (`select`/`where`); arayüzde gizlemek yetmez. Her yeni uç bu kurala göre yazılır ve `user` rolüyle negatif test alır. Ayrıntı: `docs/architecture/2026-11-30-gorunurluk-matrisi.md`.
 
----
+## Çalışma ve yayın (ADR-0003)
 
-## 2. Kurulum (bir kereye mahsus)
+İki kişi aynı `main` dalına push eder; yayın = `git push origin main`, Vercel canlıyı ve staging'i kendisi yayınlar.
 
-Kod ile güncelleme yapacak kişi için:
-1. **Claude Code**'u kur (Anthropic'in resmi uygulaması/CLI'ı).
-2. Repoyu bilgisayara indir: `git clone https://github.com/yusuta2000/gmim-system.git`
-3. Klasörü Claude Code ile aç. Claude bu `CLAUDE.md`'yi otomatik okur.
-4. **Yayına alma (deploy) yetkisi:** Değişikliğin siteye yansıması için `git push` gerekir. Bunun için ya repo sahibi (yusuta2000) seni GitHub'da **collaborator** eklemeli, ya da basit metin değişikliklerini **GitHub web arayüzünden** (dosyayı aç → kalem ikonu → Commit) yapabilirsin — bu da otomatik deploy tetikler.
+1. İşe başlarken `git pull origin main`.
+2. Değişiklik: en küçük, geri alınabilir adım; her mantıklı adım ayrı commit. Kod işinde önce isteği ya da hatayı gösteren test.
+3. Push'tan hemen önce: `git pull origin main` → ilgili testler (`bun run test`) + `bun run build` → Fatih'in onayı → `git push origin main`. Push sonrası Vercel sonucuna GitHub commit durumundan bakılır.
+4. Push reddedilirse (`non-fast-forward`): `git pull origin main`, çakışmayı çöz, yeniden push. Geçmiş her zaman korunur; `--force` kullanılmaz.
+5. Büyük bir parçaya başlamadan repo sahibine tek satır haber verilir. Kullanıcılara ayrıca duyuru yapılmaz.
+6. Birbirinin dosyasına dokunmayan işler ayrı oturumlarda paralel yürür; ana oturum koordine eder ve birleştirir.
 
-> Sadece dosyayı düz **Claude (claude.ai sohbet)** ile açarsan Claude sana yol gösterir ama **dosyalarını değiştiremez/deploy edemez**. Gerçek güncelleme için **Claude Code + repo** gerekir.
+## Yerel çalışma (staging verisiyle)
 
-### ⚠️ İki kişiyle çalışıyoruz — git akışı (pull / push / clone)
+Yerel geliştirme staging veritabanına (`e2e-staging` Neon branch'i) bağlanır; production'a karşı yerel çalışılmaz.
 
-Bu repo **ortak**: Fatih (`avaarree-create`) ve repo sahibi (`yusuta2000`) **aynı `main` dalına** push yapıyor. Aynı anda ikimiz de yazarsak commit'ler çakışır. Bu yüzden:
+- Bağlantı `.env.local` içinde (gitignored); test hesapları `local-e2e-credentials.json` içinde (gitignored). İçeriklerini terminale, sohbete veya belgeye yazdırma; kodla oku.
+- Dev sunucusu: `bun run dev` (port 3000; `.claude/launch.json` içinde `gmim-dev`).
+- Ekranları dolu görmek için sahte veri: `bun scripts/seed-staging-demo.ts` (dry-run), `--commit` ile yazar. Betik `.test` olmayan e-posta görürse durur.
+- Hesap üretme/sıfırlama ve rol testleri: `docs/runbooks/staging-e2e.md`.
 
-1. **Her işe başlamadan önce `git pull origin main`.** Arkadaşının en son değişikliklerini almadan kod yazma — yoksa push reddedilir ve merge conflict çıkar.
-2. **Push'tan hemen önce tekrar `git pull`.** Sıra: `git pull origin main` → derle (`npx next build`) → `git push origin main`. Push arası kısa tut.
-3. **Push reddedilirse (`rejected / non-fast-forward`) panikleme:** `git pull origin main` yap, Claude conflict'leri çözer, tekrar push et. **Asla `git push --force` kullanma** — arkadaşının commit'lerini siler.
-4. **Aynı anda ikiniz de büyük değişiklik yapmayın.** Kod değişikliğine başlamadan kısa bir "ben şu an X'e bakıyorum" mesajı çakışmayı önler.
-5. **Clone bir kere yapılır.** Repo bilgisayarında zaten varsa tekrar `git clone` **yapma** — sadece `git pull` ile güncelle. Yeni baştan clone gerekiyorsa eski klasördeki commit'lenmemiş değişikliklerin gittiğini unutma.
-6. **Commit'lenmemiş işini bırakıp gitme.** Gün sonunda ya commit+push et ya da `git stash`'le; yarım işi başkasının pull'u üstüne bindirmesin.
+## Tasarım işi (ADR-0004)
 
-> **Claude için:** Bu repoda push yapmadan önce daima `git pull origin main` çalıştır. Push `rejected` dönerse `--force` **kullanma**; pull edip conflict çöz, yeniden push et. Kullanıcının global kuralı gereği **her `git` commit/push öncesi onay al**.
+Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`). Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. Gezinme Notion gibidir: her ad/kayıt tıklanabilir, yerinde önizleme açılır, yalnız görme yetkisi olan veri gösterilir.
 
----
+## Kim karar verir
 
-## 3. İş akışı — Claude bir değişikliği nasıl yapar
+| Ajan verir, ADR'ye yazar, tek satırla bildirir | Fatih verir |
+|---|---|
+| uygulama ayrıntısı, test, varsayılan, biçim | her commit ve push |
+| onaylı planın sıradaki adımı | production'a veri yazma (dry-run sayıları gösterildikten sonra) |
+| geri alınabilir teknik karar | silme, toplu değişiklik, puan sıfırlama |
+| | veritabanı yapısı (migration'ı canlıya repo sahibi uygular) |
+| | yeni bağımlılık, servis ya da araç; görünürlük kuralları; bu dosya |
 
-Claude, kodda bir değişiklik istendiğinde şu sırayı izler:
-1. **Anla:** İlgili dosyayı bul (`src/app/page.tsx` = arayüz, `src/app/api/...` = sunucu, `prisma/schema.prisma` = veritabanı yapısı).
-2. **Değiştir:** Mümkün olan en küçük, güvenli değişikliği yap.
-3. **Doğrula:** `npx next build` ile derlenip derlenmediğini kontrol et.
-4. **Yayına al:** `git add -A && git commit -m "açıklama" && git push origin main`.
-5. **Onayla:** Vercel 1–2 dakikada otomatik deploy eder. `https://itudfportal.vercel.app` üzerinden kontrol et.
+Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tekrar sorulmaz.
 
-> Veritabanı verisi (puan/kişi) değiştiren işlerde Claude **önce salt-okunur/dry-run ile** ne olacağını gösterir, sayıları doğrular, sonra uygular. Bkz. `scripts/seed-duim.mjs` (`--commit` olmadan çalıştırılırsa hiçbir şey yazmaz).
+## Altın kurallar
 
----
+1. **Bölüm sınırı.** GMİM talebinde yalnız `GMIM` verisi, DUİM talebinde yalnız `DUIM` verisi değişir.
+2. **Önce dry-run.** Veri yazan her betik önce yazmadan çalışır; sayılar doğrulanır, sonra `--commit`.
+3. **Sır yok.** Parola, hash, token, session, bağlantı adresi ve gerçek giriş bilgisi terminale, sohbete, belgeye, ekran görüntüsüne ve commit'e girmez; yeni sırlar `.env*` ya da Vercel secret yönetiminde kalır. Production veritabanı bilgisi repoda yoktur.
+4. **Şema değişmez.** `prisma/schema.prisma` değişikliği gözden geçirilmiş migration ister; `prisma migrate deploy` ayrı ve açık onaylı bir adımdır. Varsayılan iş, şemaya dokunmadan yapılır.
+5. **Production'da test yok.** Test hesabı ve deneme verisi yalnız staging'de.
+6. **Kırık build yayınlanmaz.** `bun run build` geçmeden push yok.
+7. **Açtığını kapat.** Chrome, Playwright, remote-debugging pencereleri ve süreçleri iş bitince kapatılır.
 
-## 4. Hazır reçeteler — Claude'a aynen böyle söyleyebilirsin
+## Oturum
 
-- **Barem ekle:** *"Puan baremlerine 'X görevi' diye 3 puanlık bir kategori ekle."*
-- **Barem değiştir:** *"'Gözetmenlik (1 sınav)' baremini 4'ten 5 puana çıkar."*
-- **Toplu puan/görev aktar:** Ana takip Excel'i artık portaldan yapılır: **Veri aktarımı → "Ana takip dosyası ile tam senkron"** (önizle → onayla; bölümün tüm görevlerini Excel ile eşitler). Karmaşık/tek seferlik durumda Claude `scripts/sync-gmim-from-excel.mjs` (varsayılan dry-run, otomatik yedek, `--commit`) kullanır.
-- **Arayüz metni:** *"Giriş ekranındaki alt yazıyı şu şekilde değiştir."*
-- **Şifre sıfırlama (toplu):** *"Şu kişilerin şifresini sıfırla."*
-- **Yeni bir kişiyi doğru bölüme ekle:** Arayüzden ekleniyorsa otomatik; kod tarafında Claude `department` alanını doğru (`GMIM`/`DUIM`) ayarlar.
+**Başta:** `docs/INDEX.md` ve `docs/status/CURRENT.md`; işle ilgili runbook; `CURRENT.md`'nin bağladığı logbook/ADR/spec. Sonra `git status`, dal, son commit'ler, upstream. İsteği tamamlanmış işlerle karşılaştır; doğrulanmış işi eski plandaki açık kutu yüzünden tekrarlama. Bilinmeyen untracked dosyaları koru.
 
----
-
-## 5. Sistem gerçekleri (Claude'un bilmesi gerekenler)
-
-- **Stack:** Next.js 16 + TypeScript + Prisma + PostgreSQL (Neon) + Vercel. Arayüz tek dosya: `src/app/page.tsx`. Sunucu uçları: `src/app/api/*/route.ts`.
-- **Bölüm bazlı:** Tek DB, `department` alanı ile ayrım: `GMIM` / `DUIM`. Tüm GET uçları `?department=` ile filtreler; create uçları gövdede `department` alır. Detay: `SISTEM_DOKUMANTASYONU.md` Bölüm 14.
-- **Roller:** `admin`=Temsilci, `baskan`=Bölüm Başkanı (ikisi bölüme özel), `dekan`=fakülte geneli (iki bölümü de görür), `user`=Ar.Gör. Özcan Arslan tek dekan hesabıdır; DUİM'de "Dekan & Bölüm Bşk." görünür.
-- **Deploy:** `git push origin main` → Vercel otomatik build (`prisma generate && next build`). Şema değişikliği için önce gözden geçirilmiş migration gerekir; `prisma migrate deploy` ayrı ve açık onaylı bir adımdır.
-- **Prod veritabanı:** Bağlantı bilgisi `SISTEM_DOKUMANTASYONU.md` Bölüm 6'da. Script'ler `DATABASE_URL`/`DIRECT_URL` env değişkenleriyle çalışır. **Bu canlı, gerçek veridir — dikkatli ol.**
-
----
-
-## 6. 🚨 Altın kurallar (Claude ve kullanıcılar için)
-
-1. **Yanlış bölüme dokunma.** GMİM talebi için sadece `GMIM` verisini değiştir; DUİM'e karışma (ve tersi).
-2. **Veri yazan işlemde önce dry-run / önizleme.** Sayıları doğrulamadan `--commit` yapma.
-3. **Deploy öncesi `next build` ile derlenmeyi kontrol et.** Derlenmiyorsa push etme (kırık build siteyi bozmaz ama yeni değişiklik yayınlanmaz).
-4. **Küçük, geri alınabilir adımlar.** Her mantıklı değişiklik ayrı commit; açıklama yaz.
-5. **Şüphedeysen sor.** Geri dönüşü zor bir işlemden (toplu silme, tüm puanları sıfırlama, şema değişikliği) önce kullanıcıya onaylat.
-6. **Güvenlik notu:** Repo şu an public ve şifreler düz metin. Sisteme kişisel/gizli yeni bir sır ekleme. (Kapsamlı güvenlik sertleştirmesi planlı bir sonraki iş.)
-7. **Geçici tarayıcı/otomasyon pencerelerini kapat.** Chrome, Playwright, remote-debugging veya benzeri teşhis araçları açılırsa iş bitince ilgili pencere ve process'leri mutlaka kapat; kullanıcıya görünür, takılı kalmış veya kapatılamayan otomasyon penceresi bırakma.
-8. **Ortak repo — push öncesi `git pull`.** İki kişi aynı `main` dalında; push etmeden önce daima `git pull origin main`. `--force` yasak. Ayrıntı: Bölüm 2 "İki kişiyle çalışıyoruz".
-
----
-
-## 7. Proje hafızası ve zorunlu oturum protokolü
-
-### Belge şeması
-```text
-README.md                 hızlı insan/AI girişi
-docs/INDEX.md             zorunlu okuma sırası ve belge haritası
-docs/status/CURRENT.md    tek güncel durum kaynağı
-docs/logbook/YYYY/        append-only oturum ve kanıt kayıtları
-docs/decisions/           ADR karar gerekçeleri
-docs/runbooks/            dry-run/verify/rollback operasyonları
-docs/architecture/        mimari yönlendirme
-docs/superpowers/         aktif specs ve plans; durum kanıtı değildir
-docs/archive/             superseded tarihsel belgeler
-```
-
-### Başlangıç
-1. `docs/INDEX.md` ve `docs/status/CURRENT.md` dosyalarını oku.
-2. İstenen işlemle ilgili runbook'u, sonra yalnız `CURRENT.md` tarafından bağlanan gerekli logbook/ADR/spec/plan kayıtlarını oku.
-3. `git status`, aktif branch, son commitler ve upstream durumunu kontrol et.
-4. İsteği tamamlanan işler ve açık kapılarla karşılaştır. Eski plandaki açık kutu nedeniyle doğrulanmış işi tekrarlama.
-
-### Çalışma sırasında
-1. İlgisiz ve bilinmeyen untracked kullanıcı dosyalarını koru; sınıflandırmadan silme veya taşıma.
-2. Kalıcı gerekçesi olan kararı ADR'ye, tekrar uygulanacak işlemi runbook'a yaz.
-3. Production/staging hedefi kanıtlanamıyorsa veya secret bulunursa tahmin yürütmeden dur.
-4. Parola, hash, token, session veya bağlantı bilgisini terminale, sohbete, dokümana, ekran görüntüsüne ya da commit'e yazma.
-
-### Kapanış
-1. Değişiklikle orantılı test/build/browser doğrulamasını çalıştır.
-2. Anlamlı oturum için `docs/logbook/YYYY/` altında append-only kayıt oluştur.
-   - Kullanıcıya görünen her değişiklikte (özellik, hata düzeltme, arayüz) `src/features/reports/changelog.ts` dizisinin **en üstüne** yeni kayıt ekle: tarih, `major`/`minor`, eklenenler, "eskiden → şimdi" düzeltmeler ve kullanım talimatı. Yöneticiler bunu portalda Raporlar → Değişiklikler sayfasında okur. Metni yöneticinin anlayacağı günlük Türkçeyle yaz: dosya adı, kod, alan adı veya teknik terim kullanma.
-3. Güncel gerçek değiştiyse `docs/status/CURRENT.md`; belge eklendi/taşındıysa `docs/INDEX.md` güncelle.
-4. Commit/push/deploy, veri ve güvenlik etkisini ve kalan engelleri doğru kaydet.
-5. `AGENTS.md` ile `CLAUDE.md` dosyalarının byte düzeyinde aynı olduğunu ve secret/geçici artifact stage edilmediğini doğrula.
-
-## 8. Takıldığında
-- Staging rol/E2E testleri: önce `docs/runbooks/staging-e2e.md` dosyasını oku; production üzerinde test hesabı veya test verisi oluşturma.
-- Derin teknik detay ve API listesi: `SISTEM_DOKUMANTASYONU.md`.
-- Sistemin sahibi: yusuta2000 (repo sahibi). Yayın/erişim sorunlarını ona ilet.
-- Bir şeyi bozmaktan korkuyorsan: önce Claude'a *"bu değişikliği yapmadan önce ne olacağını açıkla, henüz uygulama"* de.
+**Sonda:**
+1. Değişiklikle orantılı test/build/tarayıcı doğrulaması.
+2. Kullanıcıya görünen her değişiklikte `src/features/reports/changelog.ts` dizisinin **en üstüne** kayıt: tarih, `major`/`minor`, eklenenler, "eskiden → şimdi" düzeltmeler, kullanım talimatı. Yöneticiler bunu Raporlar → Değişiklikler'de okur; günlük Türkçeyle, dosya adı ve teknik terim olmadan yaz.
+3. Anlamlı oturumda `docs/logbook/YYYY/` altına append-only kayıt (`docs/logbook/TEMPLATE.md` başlıkları).
+4. Güncel gerçek değiştiyse `docs/status/CURRENT.md`; belge eklendi/taşındıysa `docs/INDEX.md`.
+5. `bun run docs:check` → 0 hata; stage'de sır ya da geçici dosya yok.

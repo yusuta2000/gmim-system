@@ -21,7 +21,7 @@ Proje durumu planlar, tarihli loglar, teknik dokümantasyon ve oturum handoff'la
 - `docs/superpowers/specs/` ve `plans/` yalnız tasarım/uygulama niyeti;
 - `docs/archive/` superseded tarihsel belgeler.
 
-AI başlangıç ve kapanış protokolü byte-identical `AGENTS.md` ve `CLAUDE.md` içinde zorunlu olacak.
+AI başlangıç ve kapanış protokolü byte-identical `AGENTS.md` ve `CLAUDE.md` içinde zorunlu olacak. (2026-11-30 notu: [ADR-0005](ADR-0005-agents-md-tek-kaynak.md) ile `CLAUDE.md` kaldırıldı; protokol yalnız `AGENTS.md`'de.)
 
 ## Alternatives considered
 

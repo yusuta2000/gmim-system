@@ -21,7 +21,6 @@ export const LOGBOOK_HEADINGS = [
 const REQUIRED_FILES = [
   'README.md',
   'AGENTS.md',
-  'CLAUDE.md',
   'SISTEM_DOKUMANTASYONU.md',
   'docs/INDEX.md',
   'docs/status/CURRENT.md',
@@ -126,10 +125,6 @@ export function validateProjectDocs(root: string, options: ProjectDocsValidation
     if (!existsSync(join(absoluteRoot, path))) errors.push(`required_file_missing: ${path}`)
   }
   if (errors.some((error) => error.startsWith('required_file_missing:'))) return errors
-
-  if (read(absoluteRoot, 'AGENTS.md') !== read(absoluteRoot, 'CLAUDE.md')) {
-    errors.push('guide_mismatch: AGENTS.md and CLAUDE.md differ')
-  }
 
   const index = read(absoluteRoot, 'docs/INDEX.md')
   for (const registration of INDEX_REGISTRATIONS) {
