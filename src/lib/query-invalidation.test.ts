@@ -51,11 +51,11 @@ const sorted = (...names: string[]) => names.sort()
 
 describe('invalidation table', () => {
   it('taskResponded invalidates task lists, dashboard, points and calendar of that department', async () => {
-    expect(await staleAfter('taskResponded')).toEqual(sorted('tasks list', 'task record', 'dashboard', 'points', 'calendar exams', 'calendar schedule'))
+    expect(await staleAfter('taskResponded')).toEqual(sorted('tasks list', 'task record', 'dashboard', 'points', 'calendar exams', 'calendar schedule', 'report supervision'))
   })
 
   it('taskApproved invalidates approvals, tasks, points and dashboard', async () => {
-    expect(await staleAfter('taskApproved')).toEqual(sorted('pending tasks', 'tasks list', 'task record', 'points', 'dashboard'))
+    expect(await staleAfter('taskApproved')).toEqual(sorted('pending tasks', 'tasks list', 'task record', 'points', 'dashboard', 'report supervision'))
   })
 
   it('taskCreated and taskDeleted refresh the approval queue too', async () => {
@@ -65,7 +65,13 @@ describe('invalidation table', () => {
 
   it('examChanged and supervisorAssigned refresh the exam calendar, tasks, points and dashboard but not the weekly schedule', async () => {
     for (const event of ['examChanged', 'supervisorAssigned'] as const) {
-      expect(await staleAfter(event)).toEqual(sorted('calendar exams', 'tasks list', 'task record', 'points', 'dashboard'))
+      expect(await staleAfter(event)).toEqual(sorted('calendar exams', 'tasks list', 'task record', 'points', 'dashboard', 'report supervision'))
+    }
+  })
+
+  it('every action that changes tasks or exams refreshes the supervision report', async () => {
+    for (const event of ['taskCreated', 'taskResponded', 'taskApproved', 'taskDeleted', 'examChanged', 'supervisorAssigned', 'importCommitted', 'absenceAdded'] as const) {
+      expect(await staleAfter(event), event).toContain('report supervision')
     }
   })
 
@@ -81,6 +87,14 @@ describe('invalidation table', () => {
     expect(await staleAfter('peopleChanged')).toEqual(sorted('people', 'people options', 'assistants', 'points', 'dashboard', 'pending duties'))
   })
 
+  it('roleOrDutyChanged refreshes only the people queries and pending duties', async () => {
+    expect(await staleAfter('roleOrDutyChanged')).toEqual(sorted('people', 'people options', 'assistants', 'pending duties'))
+  })
+
+  it('personRemoved also refreshes tasks, calendar, pending tasks and the supervision report', async () => {
+    expect(await staleAfter('personRemoved')).toEqual(sorted('people', 'people options', 'assistants', 'points', 'dashboard', 'pending duties', 'tasks list', 'task record', 'calendar exams', 'calendar schedule', 'pending tasks', 'report supervision'))
+  })
+
   it('periodReset, absenceAdded, importCommitted and fixPlanApplied refresh tasks, points and dashboard', async () => {
     for (const event of ['periodReset', 'absenceAdded', 'importCommitted', 'fixPlanApplied'] as const) {
       expect(await staleAfter(event)).toEqual(expect.arrayContaining(['tasks list', 'points', 'dashboard']))
@@ -94,13 +108,13 @@ describe('invalidation table', () => {
   })
 
   it('never touches the other department', async () => {
-    const events: InvalidationEvent[] = ['taskCreated', 'taskResponded', 'taskApproved', 'taskDeleted', 'examChanged', 'supervisorAssigned', 'scheduleChanged', 'announcementChanged', 'peopleChanged', 'periodReset', 'importCommitted', 'absenceAdded', 'fixPlanApplied']
+    const events: InvalidationEvent[] = ['taskCreated', 'taskResponded', 'taskApproved', 'taskDeleted', 'examChanged', 'supervisorAssigned', 'scheduleChanged', 'announcementChanged', 'peopleChanged', 'roleOrDutyChanged', 'personRemoved', 'periodReset', 'importCommitted', 'absenceAdded', 'fixPlanApplied']
     for (const event of events) expect((await staleAfter(event)).filter((name) => name.startsWith('DUIM'))).toEqual([])
   })
 
   it('every invalidated key is a prefix of a key some query actually uses', () => {
     const used = Object.values(usedKeys('GMIM'))
-    const events: InvalidationEvent[] = ['taskCreated', 'taskResponded', 'taskApproved', 'taskDeleted', 'examChanged', 'supervisorAssigned', 'scheduleChanged', 'announcementChanged', 'peopleChanged', 'categoryChanged', 'periodReset', 'importCommitted', 'absenceAdded', 'notificationsRead', 'fixPlanApplied']
+    const events: InvalidationEvent[] = ['taskCreated', 'taskResponded', 'taskApproved', 'taskDeleted', 'examChanged', 'supervisorAssigned', 'scheduleChanged', 'announcementChanged', 'peopleChanged', 'roleOrDutyChanged', 'personRemoved', 'categoryChanged', 'periodReset', 'importCommitted', 'absenceAdded', 'notificationsRead', 'fixPlanApplied']
     for (const event of events) {
       for (const key of invalidationsFor(event, 'GMIM')) {
         const matches = used.some((candidate) => key.length <= candidate.length && key.every((part, index) => JSON.stringify(part) === JSON.stringify(candidate[index])))

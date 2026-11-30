@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
-import { invalidateFor } from '@/lib/query-invalidation'
+import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
 
 function requestJson<T>(url: string, init: RequestInit): Promise<T> {
   return apiFetch<T>(url, init)
@@ -41,19 +41,19 @@ export function PeopleScreen() {
   const [dutyPerson, setDutyPerson] = useState<PersonDto | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
-  const refresh = () => invalidateFor(queryClient, 'peopleChanged', department)
+  const refresh = (event: InvalidationEvent) => invalidateFor(queryClient, event, department)
   const addPerson = useMutation({
     mutationFn: (body: Record<string, unknown>) => requestJson<{ message: string }>('/api/add-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, department }) }),
-    onSuccess: async (data) => { await refresh(); setAddOpen(false); toast.success(data.message) },
+    onSuccess: async (data) => { await refresh('peopleChanged'); setAddOpen(false); toast.success(data.message) },
     onError: (error) => { toast.error(error.message); requestAnimationFrame(() => nameRef.current?.focus()) },
   })
   const toggleActive = useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => requestJson<{ message: string }>('/api/toggle-active', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assistantId: id, isActive }) }),
-    onSuccess: async (data) => { await refresh(); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    onSuccess: async (data) => { await refresh('peopleChanged'); toast.success(data.message) }, onError: (error) => toast.error(error.message),
   })
   const toggleRole = useMutation({
     mutationFn: (id: string) => requestJson<{ message: string }>('/api/toggle-role', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assistantId: id }) }),
-    onSuccess: async (data) => { await refresh(); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    onSuccess: async (data) => { await refresh('roleOrDutyChanged'); toast.success(data.message) }, onError: (error) => toast.error(error.message),
   })
   const resetPassword = useMutation({
     mutationFn: ({ id, password }: { id: string; password: string }) => requestJson<{ message: string }>('/api/reset-password', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assistantId: id, newPassword: password }) }),
@@ -61,11 +61,11 @@ export function PeopleScreen() {
   })
   const removePerson = useMutation({
     mutationFn: (id: string) => requestJson<{ message: string }>(`/api/remove-assistant?id=${id}`, { method: 'DELETE' }),
-    onSuccess: async (data) => { await refresh(); setRemoveTarget(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    onSuccess: async (data) => { await refresh('personRemoved'); setRemoveTarget(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
   })
   const changeDuty = useMutation({
     mutationFn: (body: Record<string, unknown>) => requestJson<{ message: string }>('/api/pending-duty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, isDirectAdmin: true }) }),
-    onSuccess: async (data) => { await refresh(); setDutyPerson(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    onSuccess: async (data) => { await refresh('roleOrDutyChanged'); setDutyPerson(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
   })
 
   function submitAdd(event: FormEvent<HTMLFormElement>) {
