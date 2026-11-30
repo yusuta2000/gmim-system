@@ -15,6 +15,29 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-turkce-hata-mesajlari',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Hata mesajları Türkçe ve anlaşılır',
+    summary: 'Bir işlem tamamlanamadığında artık ne olduğunu anlatan Türkçe bir mesaj görüyorsunuz; oturumunuz kapanırsa giriş sayfası açılıyor ve girişten sonra kaldığınız yere dönüyorsunuz.',
+    added: [
+      'Oturum kapanınca "Oturumunuz kapandı" yerine doğrudan giriş sayfası açılır; giriş yapınca aynı sayfaya dönersiniz.',
+    ],
+    fixed: [
+      {
+        before: 'Şifre değiştirirken mevcut şifreyi yanlış yazınca, İngilizce ve anlaşılmaz bir hata görünüyordu; şifre değiştirme düğmesi çalışmıyordu.',
+        after: 'Şifre değiştirme çalışıyor; yanlış mevcut şifrede "Mevcut şifre hatalı" yazıyor.',
+      },
+      {
+        before: 'Bağlantı koptuğunda ya da sunucu yanıt vermediğinde İngilizce teknik mesajlar çıkabiliyordu.',
+        after: 'Bu durumlarda "Bağlantı kurulamadı" ya da "Sunucuya ulaşılamadı" gibi Türkçe mesajlar çıkar.',
+      },
+    ],
+    howTo: [
+      'Bir işlem hata verirse mesajı okuyup tekrar deneyebilirsiniz; mesaj anlaşılmıyorsa sayfayı yenileyin.',
+    ],
+  },
+  {
     id: '2026-12-01-hesap-yetkisi',
     date: '2026-12-01',
     type: 'minor',
