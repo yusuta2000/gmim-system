@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { safeNextPath, SITE_PATH_BASE } from '@/lib/next-path'
+import { apiFetch } from '@/lib/api-client'
 
 const departments = {
   GMIM: { short: 'GMİM', full: 'Gemi Makineleri İşletme Mühendisliği' },
@@ -42,12 +43,10 @@ export default function PortalClient({ next }: { next?: string } = {}) {
     setSubmitting(true)
     setError(null)
     try {
-      const response = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, department }) })
-      const data = await response.json()
-      if (!response.ok) { setError(data.error || 'Giriş yapılamadı'); return }
+      await apiFetch('/api/login', { method: 'POST', json: { email, password, department } })
       router.push(nextPath ?? '/dashboard')
       router.refresh()
-    } catch { setError('Sunucuya ulaşılamadı. Biraz sonra yeniden deneyin.') }
+    } catch (error) { setError(error instanceof Error ? error.message : 'Giriş yapılamadı') }
     finally { setSubmitting(false) }
   }
 

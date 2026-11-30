@@ -19,6 +19,7 @@ import type { ExamSupervisionReport, ReportGroup, ReportTask } from '@/features/
 import type { FixAction, FixPlan } from '@/features/reports/fix-plan'
 import { pointsKeys } from '@/features/points/queries/use-points'
 import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { apiFetch } from '@/lib/api-client'
 
 const STATUS: Record<string, string> = { approved: 'Kabul edildi', assigned: 'Kişinin yanıtı bekleniyor', pending: 'Temsilci onayı bekleniyor' }
 const dateLabel = (day: string) => format(parseISO(day), 'd MMMM yyyy, EEEE', { locale: tr })
@@ -54,12 +55,7 @@ function SupervisionChecklist() {
   const { department } = usePortalContext()
   const report = useQuery({
     queryKey: ['reports', 'exam-supervision', department],
-    queryFn: async () => {
-      const response = await fetch(`/api/reports/exam-supervision?department=${department}`)
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Rapor alınamadı')
-      return data as ExamSupervisionReport
-    },
+    queryFn: () => apiFetch<ExamSupervisionReport>(`/api/reports/exam-supervision?department=${department}`),
   })
 
   if (report.isLoading) return <div role="status" aria-label="Rapor yükleniyor" className="space-y-3"><Skeleton className="h-32 w-full" /><Skeleton className="h-32 w-full" /></div>
@@ -106,20 +102,10 @@ function FixPlanView() {
   const [confirming, setConfirming] = useState(false)
   const plan = useQuery({
     queryKey: ['reports', 'fix-plan'],
-    queryFn: async () => {
-      const response = await fetch('/api/reports/fix-plan')
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Düzeltme planı alınamadı')
-      return data as FixPlan
-    },
+    queryFn: () => apiFetch<FixPlan>('/api/reports/fix-plan'),
   })
   const apply = useMutation({
-    mutationFn: async (taskIds: string[]) => {
-      const response = await fetch('/api/reports/fix-plan/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ taskIds }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Düzeltmeler uygulanamadı')
-      return data as { message: string; skipped: { taskId: string; reason: string }[] }
-    },
+    mutationFn: (taskIds: string[]) => apiFetch<{ message: string; skipped: { taskId: string; reason: string }[] }>('/api/reports/fix-plan/apply', { method: 'POST', json: { taskIds } }),
     onSuccess: async (data) => {
       setConfirming(false)
       setChoices(new Map())

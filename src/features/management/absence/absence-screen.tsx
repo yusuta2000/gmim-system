@@ -14,6 +14,7 @@ import { usePoints, pointsKeys } from '@/features/points/queries/use-points'
 import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
 import type { AbsenceRow } from '@/features/tasks/server/absence-compensation'
 import { cn } from '@/lib/utils'
+import { apiFetch } from '@/lib/api-client'
 
 type Preview = {
   assistant: { id: string; name: string }
@@ -22,12 +23,6 @@ type Preview = {
   rows: AbsenceRow[]
   minimum: { id: string; name: string; points: number } | null
   alreadyCompensated: boolean
-}
-
-async function readJson(response: Response) {
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
-  return data
 }
 
 function rowNote(row: AbsenceRow) {
@@ -49,21 +44,20 @@ export function AbsenceScreen() {
     mutationFn: async (excludedIds?: string[]): Promise<Preview> => {
       const params = new URLSearchParams({ assistantId, start, end })
       if (excludedIds) params.set('excluded', excludedIds.join(','))
-      return readJson(await fetch(`/api/absence-compensation?${params}`))
+      return apiFetch<Preview>(`/api/absence-compensation?${params}`)
     },
   })
   const commit = useMutation({
-    mutationFn: async (data: Preview) => readJson(await fetch('/api/absence-compensation', {
+    mutationFn: (data: Preview) => apiFetch<{ message: string }>('/api/absence-compensation', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      json: {
         assistantId: data.assistant.id,
         start: data.start,
         end: data.end,
         excludedIds: data.rows.filter((row) => row.excluded).map((row) => row.id),
         expectedPoints: data.minimum?.points,
-      }),
-    })),
+      },
+    }),
     onSuccess: async (data) => {
       preview.reset()
       toast.success(data.message)

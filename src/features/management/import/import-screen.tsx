@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { apiFetch } from '@/lib/api-client'
 
 export function ImportScreen() {
   const { department } = usePortalContext()
@@ -29,10 +30,7 @@ async function sendWorkbook(file: File, department: string, mode: 'preview' | 'c
   const form = new FormData()
   form.append('file', file); form.append('department', department); form.append('mode', mode)
   if (previewHash) form.append('previewHash', previewHash)
-  const response = await fetch('/api/sync-workbook', { method: 'POST', body: form })
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'Dosya işlenemedi')
-  return data
+  return apiFetch<WorkbookPreview & { message?: string }>('/api/sync-workbook', { method: 'POST', body: form })
 }
 
 function WorkbookSyncCard({ department }: { department: string }) {
