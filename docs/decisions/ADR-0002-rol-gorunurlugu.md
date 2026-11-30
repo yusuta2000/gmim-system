@@ -37,3 +37,10 @@ Yalnız kod (API `select`/`where` ve Takvim ekranı). Veritabanı yapısı deği
 
 - Spec: [`2026-11-30-guvenlik-gorunurluk-spec.md`](../superpowers/specs/2026-11-30-guvenlik-gorunurluk-spec.md)
 - Matris: [`2026-11-30-gorunurluk-matrisi.md`](../architecture/2026-11-30-gorunurluk-matrisi.md)
+
+## Ek (2026-12-01): hesap yönetimi rütbeyle
+
+B2b yazma matrisi, bir Temsilcinin kendi bölümündeki Bölüm Başkanı'nın ve Dekan'ın (ve başka bir Temsilcinin) parolasını sıfırlayıp o hesapla girebildiğini gösterdi; Bölüm Başkanı da Dekan için aynısını yapabiliyordu. Spec §3.3 gereği API kısıtlayıcı tarafa alındı (spec §5 karar 17; Fatih onaylar ya da gevşetir).
+
+8. **Hesap yönetimi rütbeyle:** sıra `dekan` 3 > `baskan` 2 > `admin` 1 > `user` 0. Parola sıfırlama (`reset-password`) ve pasif/aktif yapma (`toggle-active`) yalnız hedefin rütbesi çağıranınkinden **kesin olarak düşükse** yapılır; Dekan hesabına yalnız Dekan dokunur (kendi parolası dahil `change-password` ile). Aksi 403, hiçbir yazma yok. Kural tek yerdedir (`src/lib/authorization/roles.ts`: `canManageAccount`, `assertCanManageAccount`); Personel ekranı aynı fonksiyonla düğmeleri gizler. Rol değiştirme ve silme kuralları değişmedi (Dekan/Başkan rolü değişmez, yöneticiler silinmez).
+
