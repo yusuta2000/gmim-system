@@ -10,6 +10,8 @@ import { appendRejectionReason } from '@/features/tasks/task-notes'
 
 type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; category: true } }>
 type TaskTransaction = Prisma.TransactionClient
+// Task rows returned to the client carry only what the mails and checks below need; never password columns (ADR-0002).
+const responseAssistantSelect = { id: true, name: true, email: true, role: true, department: true } as const
 
 function isManager(user: SessionUser) {
   return user.role === 'admin' || user.role === 'dekan' || user.role === 'baskan'
@@ -98,7 +100,7 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
         assistantId: assistant.id,
         categoryId: category?.id || null,
       },
-      include: { assistant: true, category: true },
+      include: { assistant: { select: responseAssistantSelect }, category: true },
     })
 
     if (status === 'pending') {
@@ -218,7 +220,7 @@ export async function approveTask(input: {
 
     return tx.task.findUniqueOrThrow({
       where: { id: input.taskId },
-      include: { assistant: true, category: true },
+      include: { assistant: { select: responseAssistantSelect }, category: true },
     })
   })
 

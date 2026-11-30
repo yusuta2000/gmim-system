@@ -65,6 +65,7 @@ import { GET as getSchedules, POST as createSchedule, DELETE as deleteSchedule }
 import { POST as assignSupervisors } from '@/app/api/supervisor-assign/route'
 import { POST as addSupervisor } from '@/app/api/exam-supervisors/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
 const exam = db.exam as unknown as {
   findMany: ReturnType<typeof vi.fn>
@@ -435,5 +436,18 @@ describe('exam and schedule routes', () => {
     exam.findUnique.mockResolvedValue({ ...examRecord, department: 'DUIM' })
     expect((await deleteExamRoute(new Request('http://localhost/api/exams?id=exam-1', { method: 'DELETE' }))).status).toBe(403)
     expect(exam.delete).not.toHaveBeenCalled()
+  })
+
+  it('supervisor-assign POST never sends password material (G4)', async () => {
+    const stored = { ...examRecord, requiredSupervisors: 2, supervisors: [{ id: 's-1', examId: 'exam-1', assistantId: 'user-1', assistant: storedAssistant }] }
+    exam.findUnique.mockImplementation(async (args) => project(stored, args))
+    researchAssistant.findMany.mockResolvedValue([{ ...storedAssistant, id: 'assistant-9' }])
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.exam.supervisors[0].assistant.name).toBe('User One')
+    expect(hasPasswordKey(body)).toBe(false)
   })
 })

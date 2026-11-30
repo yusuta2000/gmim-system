@@ -57,6 +57,7 @@ import { GET as getPendingTasks, PUT as approveTask } from '@/app/api/approve-ta
 import { PUT as respondTask } from '@/app/api/respond-task/route'
 import { DELETE as deleteTask } from '@/app/api/delete-task/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
 const task = db.task as unknown as {
   count: ReturnType<typeof vi.fn>
@@ -560,5 +561,36 @@ describe('task routes', () => {
     await respondTask(jsonRequest('/api/respond-task', { taskId: 'task-1', action: 'accept' }))
 
     expect(sendEmailMock).toHaveBeenCalledWith(['temsilci@example.com'], expect.any(String), expect.any(String))
+  })
+
+  it('approve-task GET never sends password material (G4)', async () => {
+    task.findMany.mockImplementation(async (args) => [project({ ...baseTask, assistant: storedAssistant }, args)])
+
+    const body = await (await getPendingTasks(new Request('http://localhost/api/approve-task?department=GMIM'))).json()
+
+    expect(body[0].assistant.name).toBe('User One')
+    expect(hasPasswordKey(body)).toBe(false)
+  })
+
+  it('approve-task PUT never sends password material (G4)', async () => {
+    task.findUnique.mockImplementation(async (args) => project({ ...baseTask, assistant: storedAssistant }, args))
+    task.findUniqueOrThrow.mockImplementation(async (args) => project({ ...baseTask, status: 'approved', assistant: storedAssistant }, args))
+
+    const response = await approveTask(jsonRequest('/api/approve-task', { taskId: 'task-1', action: 'approve' }))
+
+    expect(response.status).toBe(200)
+    expect(hasPasswordKey(await response.json())).toBe(false)
+    expect(sendEmailMock).toHaveBeenCalledWith('user1@example.com', expect.any(String), expect.any(String))
+  })
+
+  it('tasks POST never sends password material (G4)', async () => {
+    researchAssistant.findUnique.mockResolvedValue({ ...storedAssistant, id: 'target-1' })
+    task.create.mockImplementation(async (args) => project({ ...baseTask, status: 'assigned', assistant: { ...storedAssistant, id: 'target-1' } }, args))
+
+    const response = await createTask(jsonRequest('/api/tasks', createBody))
+
+    expect(response.status).toBe(201)
+    expect(hasPasswordKey(await response.json())).toBe(false)
+    expect(sendEmailMock).toHaveBeenCalledWith('user1@example.com', expect.any(String), expect.any(String))
   })
 })

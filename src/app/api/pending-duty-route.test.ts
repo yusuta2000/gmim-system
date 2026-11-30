@@ -40,6 +40,7 @@ import { db } from '@/lib/db'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { GET, POST, PUT } from '@/app/api/pending-duty/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
 const pendingDutyChange = db.pendingDutyChange as unknown as {
   findMany: ReturnType<typeof vi.fn>
@@ -199,5 +200,14 @@ describe('pending-duty route', () => {
       where: { id: 'change-1' },
       data: { status: 'approved' },
     })
+  })
+
+  it('GET never sends password material (G4)', async () => {
+    pendingDutyChange.findMany.mockImplementation(async (args) => [project({ ...change, assistant: storedAssistant }, args)])
+
+    const body = await (await GET(new Request('http://localhost/api/pending-duty?department=GMIM'))).json()
+
+    expect(body[0].assistant.name).toBe('User One')
+    expect(hasPasswordKey(body)).toBe(false)
   })
 })

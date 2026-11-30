@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     const pendingTasks = await db.task.findMany({
       where: { status: 'pending', assistant: { department } },
       orderBy: { createdAt: 'desc' },
-      include: { assistant: true, category: true },
+      include: { assistant: { select: { id: true, name: true } }, category: true },
     })
     return NextResponse.json(pendingTasks)
   } catch (error) {

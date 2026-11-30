@@ -18,7 +18,7 @@ export async function GET(request: Request) {
 
     const changes = await db.pendingDutyChange.findMany({
       where: { status: 'pending', assistant: { department } },
-      include: { assistant: true },
+      include: { assistant: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return NextResponse.json(changes);
