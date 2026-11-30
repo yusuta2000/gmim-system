@@ -1,3 +1,5 @@
+import { recordHref } from '@/lib/record-links'
+
 type NotificationLinkInput = {
   title: string
   type: string
@@ -9,10 +11,12 @@ export function notificationHref(item: NotificationLinkInput, role: string) {
   const manager = role === 'admin' || role === 'baskan' || role === 'dekan'
 
   if (context.includes('duyuru') || context.includes('announcement')) return '/announcements'
+  // exam_assigned carries the exam id; /tasks/<examId> resolves to the reader's own supervision task.
+  if (item.type === 'exam_assigned' && item.relatedId) return recordHref('task', item.relatedId)
   if (context.includes('sınav') || context.includes('gözetmen') || context.includes('exam_')) return '/calendar?domain=exams'
   if (context.includes('daimi görev')) return manager ? '/management/approvals' : null
   if (context.includes('task_pending') || context.includes('onay bekleyen görev')) return manager ? '/management/approvals' : '/tasks'
-  if (context.includes('görev') || context.includes('task_')) return '/tasks'
+  if (context.includes('görev') || context.includes('task_')) return item.relatedId ? recordHref('task', item.relatedId) : '/tasks'
   if (manager && (context.includes('araş gör') || context.includes('personel'))) return '/people'
 
   return null
