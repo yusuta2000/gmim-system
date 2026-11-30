@@ -1,0 +1,409 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-30T19:40:00Z"
+  },
+  "title": "Portal tasarım dili",
+  "launch": {
+    "view": "canvas",
+    "page": "dil"
+  },
+  "pages": [
+    {
+      "id": "dil",
+      "name": "Tasarım dili"
+    },
+    {
+      "id": "prototip",
+      "name": "Prototip"
+    },
+    {
+      "id": "eski",
+      "name": "Eski taslaklar"
+    }
+  ],
+  "boards": {
+    "Q1-Bugun-Masaustu.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1012,
+      "title": "1 · Bugün: Ana Sayfa, Temsilci (1440)",
+      "page": "eski"
+    },
+    "Main.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1012,
+      "title": "1 · Önerilen: Ana Sayfa, Temsilci (1440)",
+      "expand": "fill",
+      "page": "eski"
+    },
+    "Q1-Bugun-Telefon.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 390,
+      "h": 1462,
+      "title": "1 · Bugün: Ana Sayfa, Ar.Gör (390)",
+      "page": "eski"
+    },
+    "Q1-ArGor-Telefon.dc.html": {
+      "x": 3510,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Önerilen: Ana Sayfa, Ar.Gör (390)",
+      "page": "eski"
+    },
+    "Q2-A-Duz.dc.html": {
+      "x": 0,
+      "y": 1360,
+      "w": 280,
+      "h": 820,
+      "title": "2 · Seçenek A: 12 öğe düz",
+      "page": "eski"
+    },
+    "Q2-B-Ayarlar.dc.html": {
+      "x": 360,
+      "y": 1360,
+      "w": 280,
+      "h": 820,
+      "title": "2 · Seçenek B: Ayarlar altında (önerilen)",
+      "page": "eski"
+    },
+    "Q3-A-Sarili.dc.html": {
+      "x": 0,
+      "y": 2530,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Seçenek A: tamamen sarılı (bugünkü)",
+      "page": "eski"
+    },
+    "Q3-B-IkiSatir.dc.html": {
+      "x": 470,
+      "y": 2530,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Seçenek B: 2 satır (önerilen)",
+      "page": "eski"
+    },
+    "Q3-C-Onizleme.dc.html": {
+      "x": 940,
+      "y": 2530,
+      "w": 390,
+      "h": 844,
+      "title": "3 · B'de satıra dokununca önizleme",
+      "page": "eski"
+    },
+    "Q4-Bugun.dc.html": {
+      "x": 0,
+      "y": 3800,
+      "w": 720,
+      "h": 1282,
+      "title": "4 · Bugün: Onaylar",
+      "page": "eski"
+    },
+    "Q4-Onerilen.dc.html": {
+      "x": 800,
+      "y": 3800,
+      "w": 1440,
+      "h": 900,
+      "title": "4 · Önerilen: Onaylar tablosu",
+      "expand": "fill",
+      "page": "eski"
+    },
+    "Q0-Eposta-390.dc.html": {
+      "x": 0,
+      "y": -1500,
+      "w": 390,
+      "h": 844,
+      "title": "0 · Önerilen: görev e-postası (390)",
+      "page": "eski"
+    },
+    "Q0-Gorev-390.dc.html": {
+      "x": 470,
+      "y": -1500,
+      "w": 390,
+      "h": 844,
+      "title": "0 · Önerilen: e-postadan açılan görev (390)",
+      "page": "eski"
+    },
+    "Q0-Kabul-390.dc.html": {
+      "x": 940,
+      "y": -1500,
+      "w": 390,
+      "h": 844,
+      "title": "0 · Önerilen: Kabul et sonrası (390)",
+      "page": "eski"
+    },
+    "Q0-Gorev-1440.dc.html": {
+      "x": 1410,
+      "y": -1500,
+      "w": 1440,
+      "h": 900,
+      "title": "0 · Önerilen: aynı görev masaüstünde (1440)",
+      "expand": "fill",
+      "page": "eski"
+    },
+    "Q1-Temsilci-390.dc.html": {
+      "x": 3980,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Önerilen: Ana Sayfa, Temsilci (390)",
+      "page": "eski"
+    },
+    "Q1-ArGor-1440.dc.html": {
+      "x": 4450,
+      "y": 0,
+      "w": 1440,
+      "h": 1012,
+      "title": "1 · Önerilen: Ana Sayfa, Ar.Gör (1440)",
+      "expand": "fill",
+      "page": "eski"
+    },
+    "Q2-Mobil-390.dc.html": {
+      "x": 720,
+      "y": 1360,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Telefonda: Daha menüsü (390)",
+      "page": "eski"
+    },
+    "Q3-D-1440.dc.html": {
+      "x": 1410,
+      "y": 2530,
+      "w": 1440,
+      "h": 900,
+      "title": "3 · Masaüstünde: 1 satır + yan önizleme (1440)",
+      "expand": "fill",
+      "page": "eski"
+    },
+    "Q4-390.dc.html": {
+      "x": 2320,
+      "y": 3800,
+      "w": 390,
+      "h": 844,
+      "title": "4 · Önerilen: Onaylar telefonda (390)",
+      "page": "eski"
+    },
+    "Dil.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 12200,
+      "title": "Tasarım dili (Linear tabanlı)",
+      "page": "dil"
+    },
+    "Prototip-Telefon.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Telefon: Ar.Gör (oynatılabilir)",
+      "page": "prototip",
+      "is_interactive": true
+    },
+    "Prototip-Masaustu.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Masaüstü: Temsilci (oynatılabilir)",
+      "page": "prototip",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "NavOge.dc.html": {
+      "x": 0,
+      "y": 12320,
+      "w": 120,
+      "h": 56,
+      "title": "Parça: Gezinme öğesi",
+      "page": "dil"
+    },
+    "OdakKarti.dc.html": {
+      "x": 200,
+      "y": 12320,
+      "w": 390,
+      "h": 320,
+      "title": "Parça: Odak kartı",
+      "page": "dil"
+    },
+    "Satir.dc.html": {
+      "x": 670,
+      "y": 12320,
+      "w": 390,
+      "h": 80,
+      "title": "Parça: Satır",
+      "page": "dil"
+    },
+    "KayitIzgara.dc.html": {
+      "x": 1140,
+      "y": 12320,
+      "w": 390,
+      "h": 360,
+      "title": "Parça: Kayıt ızgarası",
+      "page": "dil"
+    },
+    "EylemCubugu.dc.html": {
+      "x": 1610,
+      "y": 12320,
+      "w": 390,
+      "h": 80,
+      "title": "Parça: Eylem çubuğu",
+      "page": "dil"
+    },
+    "AyIzgara.dc.html": {
+      "x": 2080,
+      "y": 12320,
+      "w": 390,
+      "h": 540,
+      "title": "Parça: Ay ızgarası",
+      "page": "dil"
+    },
+    "PuanSatiri.dc.html": {
+      "x": 2550,
+      "y": 12320,
+      "w": 390,
+      "h": 56,
+      "title": "Parça: Puan satırı",
+      "page": "dil"
+    },
+    "KisiKaydi.dc.html": {
+      "x": 3020,
+      "y": 12320,
+      "w": 390,
+      "h": 960,
+      "title": "Parça: Kişi kaydı",
+      "page": "dil"
+    },
+    "Bildirim.dc.html": {
+      "x": 3490,
+      "y": 12320,
+      "w": 390,
+      "h": 72,
+      "title": "Parça: Bildirim",
+      "page": "dil"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Dil.dc.html",
+    "Q0-Eposta-390.dc.html",
+    "Q0-Gorev-390.dc.html",
+    "Q0-Kabul-390.dc.html",
+    "Q0-Gorev-1440.dc.html",
+    "Q1-Bugun-Masaustu.dc.html",
+    "Q1-Bugun-Telefon.dc.html",
+    "Q1-ArGor-Telefon.dc.html",
+    "Q2-A-Duz.dc.html",
+    "Q2-B-Ayarlar.dc.html",
+    "Q3-A-Sarili.dc.html",
+    "Q3-B-IkiSatir.dc.html",
+    "Q3-C-Onizleme.dc.html",
+    "Q4-Bugun.dc.html",
+    "Q4-Onerilen.dc.html",
+    "Q1-Temsilci-390.dc.html",
+    "Q1-ArGor-1440.dc.html",
+    "Q2-Mobil-390.dc.html",
+    "Q3-D-1440.dc.html",
+    "Q4-390.dc.html",
+    "Prototip-Telefon.dc.html",
+    "Prototip-Masaustu.dc.html",
+    "NavOge.dc.html",
+    "OdakKarti.dc.html",
+    "Satir.dc.html",
+    "KayitIzgara.dc.html",
+    "EylemCubugu.dc.html",
+    "AyIzgara.dc.html",
+    "PuanSatiri.dc.html",
+    "KisiKaydi.dc.html",
+    "Bildirim.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -280,
+      "text": "1 · Yön: Seyir Defteri (bugün → önerilen)",
+      "kind": "title1",
+      "maxW": 5890,
+      "page": "eski"
+    },
+    "t2": {
+      "x": 0,
+      "y": 1080,
+      "text": "2 · Kenar çubuğu: Ayarlar grubu",
+      "kind": "title1",
+      "maxW": 1400,
+      "page": "eski"
+    },
+    "t3": {
+      "x": 0,
+      "y": 2250,
+      "text": "3 · Uzun görev açıklaması",
+      "kind": "title1",
+      "maxW": 1400,
+      "page": "eski"
+    },
+    "t4": {
+      "x": 0,
+      "y": 3530,
+      "text": "4 · Onaylar: ayrı ekran, tablo",
+      "kind": "title1",
+      "maxW": 2240,
+      "page": "eski"
+    },
+    "t0": {
+      "x": 0,
+      "y": -1780,
+      "text": "0 · Gelen görev: e-postadan kabule 2 dokunuş (en üst öncelik)",
+      "kind": "title1",
+      "maxW": 2850,
+      "page": "eski"
+    },
+    "w0": {
+      "x": -500,
+      "y": -1500,
+      "w": 420,
+      "text": "Neden: Ar.Gör e-postadaki tek bağlantıyla doğrudan göreve iner; ne, ne zaman, nerede, atayan ve puan kaydırmadan ilk ekranda. Bugün bağlantı giriş ekranına, bildirim genel listeye gidiyor.",
+      "fill": "teal",
+      "page": "eski"
+    },
+    "w1": {
+      "x": -500,
+      "y": 0,
+      "w": 420,
+      "text": "Neden: Temsilci ilk bakışta bekleyen işleri ve sıradaki kişiyi görür; sıra Puan Tablosu ile aynı yönde (1 = en düşük puan). Ar.Gör'ün ana sayfası kendisine düşen işlerle açılır.",
+      "fill": "teal",
+      "page": "eski"
+    },
+    "w2": {
+      "x": -500,
+      "y": 1360,
+      "w": 420,
+      "text": "Neden: Temsilci her gün kullandığı 9 öğeyi görür; dönem başında açılan 4 ekran Ayarlar'da durur.",
+      "fill": "teal",
+      "page": "eski"
+    },
+    "w3": {
+      "x": -500,
+      "y": 2530,
+      "w": 420,
+      "text": "Neden: Ar.Gör telefonda bir bakışta 6 kayıt görür; tam metin tek dokunuşla önizlemede, liste yerinde kalır.",
+      "fill": "teal",
+      "page": "eski"
+    },
+    "w4": {
+      "x": -500,
+      "y": 3800,
+      "w": 420,
+      "text": "Neden: Temsilci 10 kaydı tek ekranda görüp seçerek onaylar; ret gerekçe ister, yanlış onay geri alınır.",
+      "fill": "teal",
+      "page": "eski"
+    }
+  },
+  "designSystems": []
+}

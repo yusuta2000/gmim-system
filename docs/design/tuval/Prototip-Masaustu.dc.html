@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Temsilci masaüstü prototipi: telefonla aynı ortak parçalardan kurulu kabuk; sol kenar çubuğu, sağda Peek paneli, ortada pencere, içerik altında bildirim; gelen kutusu, görevler, onaylar, ay takvimi, puan tablosu, duyurular ve personel.">
+<title>Temsilci masaüstü prototipi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+/* Hallmark · checked: 2026-12-01 · genre: modern-minimal (inferred) · scope: app
+ * built: the project · redesign: canvas proposal · assembled from shared parts (brief §9.8) */
+:root{--canvas:oklch(0.985 0.002 250);--surface-1:oklch(0.997 0.005 250);--surface-2:oklch(0.970 0.004 250);--surface-3:oklch(0.950 0.005 250);--hairline:oklch(0.910 0.006 250);--hairline-strong:oklch(0.850 0.008 250);--control-border:oklch(0.650 0.010 250);--ink:oklch(0.210 0.015 255);--muted:oklch(0.450 0.015 255);--subtle:oklch(0.520 0.012 255);--accent:oklch(0.490 0.095 192);--accent-hover:oklch(0.440 0.095 192);--accent-soft:oklch(0.960 0.025 192);--accent-ink:oklch(0.450 0.090 192);--on-accent:oklch(0.990 0.005 192);--st-onay-bg:oklch(0.960 0.045 80);--st-onay-ink:oklch(0.450 0.100 65);--st-yanit-bg:oklch(0.960 0.030 250);--st-yanit-ink:oklch(0.450 0.120 255);--st-ok-bg:oklch(0.960 0.035 155);--st-ok-ink:oklch(0.420 0.090 155);--st-red-bg:oklch(0.960 0.030 25);--st-red-ink:oklch(0.480 0.160 27);--danger:oklch(0.550 0.190 27);--scrim:oklch(0.200 0.010 255 / 40%);--shadow:0 1px 2px oklch(0.2 0.01 255 / 6%),0 8px 24px -8px oklch(0.2 0.01 255 / 16%);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--font:"Inter",system-ui,sans-serif}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--canvas)}
+.tm *{box-sizing:border-box}
+.tm{font-feature-settings:"cv11","ss01";font-size:14px;line-height:20px}
+.tm h1,.tm h2{overflow-wrap:break-word;min-width:0;text-wrap:balance}
+.tm ::selection{background:var(--accent-soft);color:var(--ink)}
+.tm :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tm-bas{margin:0;font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.02em}
+.tm-et{margin:0;font-size:12px;line-height:16px;font-weight:600;color:var(--muted)}
+.tm-meta{font-size:13px;line-height:18px;color:var(--muted)}
+.tm-ikon{width:32px;height:32px;padding:0;border:0;background:transparent;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;transition:transform 120ms var(--ease-out)}
+.tm-ikon:active{transform:scale(0.97)}
+.tm-ikon:disabled{opacity:0.5;cursor:not-allowed}
+.tm-geri{height:32px;display:inline-flex;align-items:center;gap:2px;margin-left:0;color:var(--accent-ink);text-decoration:none;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tm-geri svg{flex-shrink:0}
+.tm-ad{color:var(--ink);text-decoration:none;text-underline-offset:3px}
+.tm-link{color:var(--accent-ink);text-decoration:none;text-underline-offset:3px;font-weight:500}
+.tm-chk{accent-color:var(--accent);width:16px;height:16px;margin:0;cursor:pointer}
+.tm-sec{display:flex;align-items:center;gap:12px;min-height:40px;padding:8px 12px;margin:0 -12px;border-radius:8px;cursor:pointer}
+.tm-sec[data-on="true"]{background:var(--surface-3)}
+.tm-alan{width:100%;min-height:96px;padding:8px 12px;border:1px solid var(--control-border);border-radius:8px;background:var(--surface-1);color:var(--ink);font-family:var(--font);font-size:14px;line-height:20px;resize:vertical;caret-color:var(--accent)}
+.tm-alan[aria-invalid="true"]{border-color:var(--st-red-ink)}
+.tm-alan::placeholder{color:var(--subtle)}
+.tm ::-webkit-scrollbar{width:10px;height:10px}
+.tm ::-webkit-scrollbar-thumb{background:var(--hairline-strong);border-radius:8px;border:2px solid var(--canvas)}
+.tm ::-webkit-scrollbar-track{background:transparent}
+@media (hover:hover) and (pointer:fine){.tm-ikon:hover{background:var(--surface-3);color:var(--ink)}.tm-geri:hover,.tm-ad:hover,.tm-link:hover{text-decoration:underline}.tm-sec:hover{background:var(--surface-3)}}
+@media (prefers-reduced-motion: reduce){.tm-ikon{transition:none}.tm-ikon:active{transform:none}}
+</style>
+</helmet>
+<div class="tm" ref="{{ setRoot }}" onKeyDown="{{ onKey }}" onMouseOver="{{ onOver }}" onMouseOut="{{ onOut }}" style="position: relative; width: 100%; height: 900px; overflow: hidden; display: flex; background: var(--canvas);">
+
+  <nav aria-label="Ana gezinme" style="width: 240px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding: 8px 12px; background: var(--surface-2); border-right: 1px solid var(--hairline);">
+    <div style="height: 32px; padding: 0 8px; display: flex; align-items: center; font-weight: 600; white-space: nowrap;">İTÜ DF Ar.Gör Portalı</div>
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <sc-for list="{{ nav }}" as="n" hint-placeholder-count="7">
+        <dc-import name="NavOge" cihaz="masaustu" ikon="{{ n.ikon }}" etiket="{{ n.etiket }}" secili="{{ n.secili }}" sayi="{{ n.sayi }}" on-sec="{{ n.sec }}" hint-size="100%,32px"></dc-import>
+      </sc-for>
+    </div>
+  </nav>
+
+  <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column;">
+    <header style="height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 32px; background: var(--surface-1); border-bottom: 1px solid var(--hairline);">
+      <span style="flex: 1; min-width: 0; font-weight: 600;">GMİM</span>
+      <button type="button" class="tm-ikon" aria-label="{{ zilEtiket }}" onClick="{{ goGelen }}" style="position: relative;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg><span aria-hidden="true" style="position: absolute; top: 6px; right: 7px; width: 6px; height: 6px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface-1);"></span></button>
+      <span style="display: flex; align-items: center; gap: 8px; padding-left: 4px;">
+        <span style="width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--hairline); background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600;">ZA</span>
+        <span style="white-space: nowrap;">Zeynep Arslan <span class="tm-meta">Temsilci</span></span>
+      </span>
+    </header>
+
+    <div style="position: relative; flex: 1 1 auto; min-height: 0;">
+      <main style="position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;">
+        <div style="padding: 24px {{ mainPR }} 96px 32px; display: flex; flex-direction: column; gap: 24px;">
+          <h1 class="tm-bas">{{ sayfa }}</h1>
+
+          <sc-if value="{{ isGelen }}" hint-placeholder-val="{{ true }}">
+            <div style="max-width: 720px; display: flex; flex-direction: column; gap: 40px;">
+              <dc-import name="OdakKarti" cihaz="masaustu" bos="{{ odak.bos }}" baslik="{{ odak.baslik }}" meta="{{ odak.meta }}" tarih="{{ odak.tarih }}" saat-yer="{{ odak.saatYer }}" soluk="{{ odak.soluk }}" birincil="{{ odak.birincil }}" ikincil="{{ odak.ikincil }}" diger-sayisi="{{ odak.diger }}" diger-metin="{{ odak.digerMetin }}" on-ac="{{ odak.ac }}" on-kabul="{{ odak.birincilAc }}" on-reddet="{{ odak.ikincilAc }}" on-diger="{{ odak.digerAc }}" hint-size="100%,240px"></dc-import>
+              <section aria-labelledby="b-son" style="display: flex; flex-direction: column; gap: 8px;">
+                <h2 id="b-son" class="tm-et">Son güncellemeler</h2>
+                <div>
+                  <sc-for list="{{ sonRows }}" as="r" hint-placeholder-count="5">
+                    <dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" on-ac="{{ r.ac }}" hint-size="100%,60px"></dc-import>
+                  </sc-for>
+                </div>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isGorev }}" hint-placeholder-val="{{ false }}">
+            <div style="max-width: 720px; display: flex; flex-direction: column; gap: 40px;">
+              <sc-for list="{{ gorevGrup }}" as="g" hint-placeholder-count="3">
+                <section aria-label="{{ g.ad }}" style="display: flex; flex-direction: column; gap: 8px;">
+                  <h2 class="tm-et">{{ g.ad }}</h2>
+                  <div>
+                    <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
+                      <dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" on-ac="{{ r.ac }}" hint-size="100%,60px"></dc-import>
+                    </sc-for>
+                  </div>
+                </section>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isOnay }}" hint-placeholder-val="{{ false }}">
+            <div style="max-width: 720px; display: flex; flex-direction: column; gap: 8px;">
+              <sc-if value="{{ onayVar }}" hint-placeholder-val="{{ true }}">
+                <label style="display: flex; align-items: center; gap: 12px; height: 24px; width: max-content;"><input class="tm-chk" type="checkbox" checked="{{ hepsiSecili }}" onChange="{{ hepsiniSec }}"><span class="tm-et">Tümünü seç</span></label>
+              </sc-if>
+              <ul data-list="onay" style="position: relative; list-style: none; margin: 0; padding: 0;">
+                <sc-for list="{{ onayRows }}" as="r" hint-placeholder-count="5">
+                  <li data-row="{{ r.id }}" style="display: flex; align-items: center; gap: 12px; position: {{ r.pos }}; top: {{ r.top }}; left: 0; right: 0; opacity: {{ r.op }}; transition: {{ r.tr }}; pointer-events: {{ r.pe }};">
+                    <input class="tm-chk" type="checkbox" aria-label="{{ r.secEtiket }}" checked="{{ r.secili }}" onChange="{{ r.sec }}" style="flex-shrink: 0;">
+                    <div style="flex: 1 1 auto; min-width: 0;">
+                      <dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="" secili="{{ r.acik }}" son="{{ r.son }}" on-ac="{{ r.ac }}" hint-size="100%,60px"></dc-import>
+                    </div>
+                  </li>
+                </sc-for>
+              </ul>
+              <sc-if value="{{ onayBos }}" hint-placeholder-val="{{ false }}">
+                <p style="margin: 0; color: var(--muted);">Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür.</p>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isTakvim }}" hint-placeholder-val="{{ false }}">
+            <dc-import name="AyIzgara" cihaz="masaustu" ay="{{ calAy }}" olaylar="{{ calOlaylar }}" secili-gun="{{ calGun }}" bugun="{{ calBugun }}" gorunum="{{ calGor }}" on-gun-sec="{{ calGunSec }}" on-ay-degis="{{ calAyDegis }}" on-olay="{{ calOlay }}" on-bugun="{{ calBugunGit }}" on-gorunum="{{ calGorSec }}" hint-size="100%,640px"></dc-import>
+          </sc-if>
+
+          <sc-if value="{{ isPuan }}" hint-placeholder-val="{{ false }}">
+            <div style="max-width: 640px; display: flex; flex-direction: column; gap: 40px;">
+              <section aria-labelledby="b-sira" style="display: flex; flex-direction: column; gap: 8px;">
+                <h2 id="b-sira" class="tm-et">Sıradaki kişi</h2>
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                  <a href="#" class="tm-ad" onClick="{{ siradaki.ac }}" style="align-self: flex-start; font-size: 20px; line-height: 26px; font-weight: 600; overflow-wrap: anywhere;">{{ siradaki.ad }}</a>
+                  <span style="font-size: 22px; line-height: 28px; font-weight: 600;">{{ siradaki.puan }}</span>
+                  <span class="tm-meta" style="margin-top: 4px; max-width: 48ch;">Yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.</span>
+                </div>
+              </section>
+              <section aria-label="Tüm liste">
+                <dc-import name="PuanSatiri" cihaz="masaustu" baslik-satiri="{{ true }}" hint-size="100%,24px"></dc-import>
+                <sc-for list="{{ siralama }}" as="k" hint-placeholder-count="10">
+                  <dc-import name="PuanSatiri" cihaz="masaustu" sira="{{ k.sira }}" ad="{{ k.ad }}" siz="{{ k.siz }}" rol="{{ k.rol }}" puan="{{ k.puan }}" secili="{{ k.secili }}" son="{{ k.son }}" on-ac="{{ k.ac }}" hint-size="100%,42px"></dc-import>
+                </sc-for>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isHaber }}" hint-placeholder-val="{{ false }}">
+            <div style="max-width: 720px; display: flex; flex-direction: column; gap: 40px;">
+              <sc-if value="{{ haberOdakVar }}" hint-placeholder-val="{{ true }}">
+                <article style="display: flex; flex-direction: column; gap: 8px;">
+                  <a href="#" class="tm-ad" onClick="{{ haberOdak.ac }}" style="font-size: 20px; line-height: 26px; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere;">{{ haberOdak.baslik }}</a>
+                  <p style="margin: 0; max-width: 65ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;">{{ haberOdak.ozet }}</p>
+                  <span class="tm-meta">{{ haberOdak.meta }}</span>
+                </article>
+              </sc-if>
+              <sc-if value="{{ haberDigerVar }}" hint-placeholder-val="{{ true }}">
+                <section aria-labelledby="b-onc" style="display: flex; flex-direction: column; gap: 8px;">
+                  <h2 id="b-onc" class="tm-et">{{ haberDigerBaslik }}</h2>
+                  <div>
+                    <sc-for list="{{ haberDiger }}" as="r" hint-placeholder-count="1">
+                      <dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="" durum="" secili="{{ r.secili }}" son="{{ r.son }}" on-ac="{{ r.ac }}" hint-size="100%,60px"></dc-import>
+                    </sc-for>
+                  </div>
+                </section>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isPersonel }}" hint-placeholder-val="{{ false }}">
+            <div style="max-width: 720px;">
+              <sc-for list="{{ personel }}" as="r" hint-placeholder-count="10">
+                <dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="" secili="{{ r.secili }}" son="{{ r.son }}" on-ac="{{ r.ac }}" hint-size="100%,60px"></dc-import>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </main>
+
+      <aside aria-label="Kayıt" style="position: absolute; top: 0; right: 0; bottom: 0; width: 420px; z-index: 3; display: flex; flex-direction: column; background: var(--surface-1); border-left: 1px solid var(--hairline); transform: {{ pT }}; opacity: {{ pO }}; visibility: {{ pV }}; transition: {{ pTr }};">
+        <div style="height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 24px;">
+          <span style="flex: 1 1 auto; min-width: 0; display: flex;">
+            <sc-if value="{{ peekGeriVar }}" hint-placeholder-val="{{ false }}"><a href="#" class="tm-geri" onClick="{{ peekGeri }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 18-6-6 6-6"></path></svg>{{ peekGeriAd }}</a></sc-if>
+          </span>
+          <button type="button" class="tm-ikon" aria-label="Paneli kapat (Esc)" onClick="{{ peekKapat }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+        </div>
+        <div style="flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 32px;">
+          <sc-if value="{{ pk.kayit }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 24px;">
+              <dc-import name="KayitIzgara" cihaz="masaustu" tam-baslik="{{ true }}" baslik-id="peek-baslik" baslik="{{ pk.baslik }}" durum="{{ pk.durum }}" tur="{{ pk.tur }}" anahtar="{{ pk.anahtar }}" diger="{{ pk.diger }}" hint-size="100%,300px"></dc-import>
+              <sc-if value="{{ pk.sonucVar }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; max-width: 65ch;">{{ pk.sonuc }}</p></sc-if>
+              <sc-if value="{{ pk.govdeVar }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; max-width: 65ch; text-wrap: pretty;">{{ pk.govde }}</p></sc-if>
+              <sc-if value="{{ pk.gozVar }}" hint-placeholder-val="{{ false }}">
+                <section aria-labelledby="b-goz" style="display: flex; flex-direction: column; gap: 8px;">
+                  <h3 id="b-goz" class="tm-et">Gözetmenler</h3>
+                  <div>
+                    <sc-for list="{{ pk.goz }}" as="g" hint-placeholder-count="4">
+                      <dc-import name="Satir" cihaz="masaustu" baslik="{{ g.baslik }}" meta="{{ g.meta }}" deger="{{ g.deger }}" durum="{{ g.durum }}" son="{{ g.son }}" on-ac="{{ g.ac }}" hint-size="100%,60px"></dc-import>
+                    </sc-for>
+                  </div>
+                </section>
+              </sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ pk.kisiMi }}" hint-placeholder-val="{{ false }}">
+            <div id="peek-kisi" tabindex="-1" style="display: flex; flex-direction: column; gap: 40px; outline-offset: 4px;">
+              <dc-import name="KisiKaydi" cihaz="masaustu" ad="{{ kisi.ad }}" rol="{{ kisi.rol }}" puan="{{ kisi.puan }}" sira="{{ kisi.sira }}" toplam="{{ kisi.toplam }}" yonetici="{{ true }}" barem-goster="{{ true }}" baremler="{{ kisi.baremler }}" gorevler="{{ kisi.gorevler }}" gozetmenlikler="{{ kisi.gozetmenlikler }}" hint-size="100%,720px"></dc-import>
+              <section aria-label="İletişim" style="display: flex; flex-direction: column; gap: 8px;">
+                <dl style="margin: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 12px; row-gap: 12px; align-items: baseline;">
+                  <dt class="tm-meta">E-posta</dt>
+                  <dd style="margin: 0; min-width: 0; overflow-wrap: anywhere;"><a href="{{ kisi.mailto }}" class="tm-ad">{{ kisi.eposta }}</a></dd>
+                </dl>
+              </section>
+            </div>
+          </sc-if>
+        </div>
+        <sc-if value="{{ pk.bar }}" hint-placeholder-val="{{ true }}">
+          <div role="group" aria-label="Karar" style="flex-shrink: 0; padding: 12px 24px 16px; border-top: 1px solid var(--hairline);">
+            <dc-import name="EylemCubugu" cihaz="masaustu" not="{{ pk.barNot }}" ikincil="{{ pk.barIkincil }}" birincil="{{ pk.barBirincil }}" on-ikincil="{{ pk.barIk }}" on-birincil="{{ pk.barBi }}" hint-size="100%,56px"></dc-import>
+          </div>
+        </sc-if>
+      </aside>
+
+      <div style="position: absolute; left: 32px; right: {{ katmanSag }}; bottom: 24px; z-index: 4; display: flex; justify-content: center; pointer-events: none;">
+        <div role="region" aria-label="Toplu işlem" style="width: 100%; max-width: 560px; pointer-events: {{ barPE }}; transform: {{ barT }}; opacity: {{ barO }}; visibility: {{ barV }}; transition: {{ barTr }};">
+          <dc-import name="EylemCubugu" cihaz="masaustu" yuzen="{{ true }}" not="{{ barNot }}" ikincil="Reddet" birincil="{{ barOnay }}" on-ikincil="{{ topluReddet }}" on-birincil="{{ topluOnayla }}" hint-size="100%,50px"></dc-import>
+        </div>
+      </div>
+
+      <div style="position: absolute; left: 32px; right: {{ katmanSag }}; bottom: {{ toastAlt }}; z-index: 5; display: flex; justify-content: center; pointer-events: none;">
+        <div style="width: 100%; max-width: 480px; pointer-events: {{ toastPE }}; transform: {{ toastT }}; opacity: {{ toastO }}; visibility: {{ toastV }}; transition: {{ toastTr }};">
+          <dc-import name="Bildirim" cihaz="masaustu" metin="{{ toastMetin }}" geri-al="{{ toastGeri }}" on-geri-al="{{ geriAl }}" hint-size="100%,46px"></dc-import>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div aria-hidden="{{ hcGizli }}" onMouseEnter="{{ kartGir }}" onMouseLeave="{{ kartCik }}" style="position: absolute; left: {{ hx }}; top: {{ hy }}; z-index: 8; width: 280px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; box-shadow: var(--shadow); transform-origin: {{ hcKoken }}; transform: {{ hcT }}; opacity: {{ hcO }}; visibility: {{ hcV }}; transition: {{ hcTr }};">
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <span style="font-weight: 600; overflow-wrap: anywhere;">{{ hc.ad }}</span>
+      <span class="tm-meta">{{ hc.rol }}</span>
+    </div>
+    <span>{{ hc.ozet }}</span>
+    <span class="tm-meta">{{ hc.sonraki }}</span>
+  </div>
+
+  <div style="position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; visibility: {{ dV }}; transition: {{ dVTr }}; pointer-events: {{ dPE }};">
+    <div aria-hidden="true" onClick="{{ pencereKapat }}" style="position: absolute; inset: 0; background: var(--scrim); opacity: {{ dO }}; transition: {{ dScrimTr }};"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="pen-baslik" style="position: relative; width: 480px; max-width: 100%; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; box-shadow: var(--shadow); transform: {{ dT }}; opacity: {{ dO }}; transition: {{ dTr }};">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h2 id="pen-baslik" style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 600;">{{ pen.baslik }}</h2>
+        <p class="tm-meta" style="margin: 0;">{{ pen.metin }}</p>
+      </div>
+      <sc-if value="{{ pen.ret }}" hint-placeholder-val="{{ true }}">
+        <label style="display: flex; flex-direction: column; gap: 8px; font-weight: 500;">Gerekçe
+          <textarea id="ret-gerekce" class="tm-alan" rows="3" value="{{ taslak }}" onInput="{{ taslakYaz }}" onChange="{{ taslakYaz }}" aria-invalid="{{ taslakHata }}" aria-describedby="ret-hata" placeholder="Örneğin: tutanak imzasız teslim edildi."></textarea>
+        </label>
+        <p id="ret-hata" style="margin: -8px 0 0; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--st-red-ink);">{{ taslakHataMetin }}</p>
+      </sc-if>
+      <sc-if value="{{ pen.ekle }}" hint-placeholder-val="{{ false }}">
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column;">
+          <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">Gözetmen</legend>
+          <sc-for list="{{ pen.adaylar }}" as="c" hint-placeholder-count="5">
+            <label class="tm-sec" data-on="{{ c.onS }}">
+              <input class="tm-chk" type="radio" name="gozetmen" value="{{ c.id }}" checked="{{ c.on }}" onChange="{{ c.sec }}">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                <span style="font-weight: 500; overflow-wrap: anywhere;">{{ c.ad }}</span>
+                <span class="tm-meta">{{ c.bilgi }}</span>
+              </span>
+            </label>
+          </sc-for>
+        </fieldset>
+      </sc-if>
+      <dc-import name="EylemCubugu" cihaz="masaustu" not="" ikincil="Vazgeç" birincil="{{ pen.tamam }}" on-ikincil="{{ pencereKapat }}" on-birincil="{{ pen.gonder }}" hint-size="100%,32px"></dc-import>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"baslangic":{"editor":null},"deneme":{"editor":"enum","options":["","uzun","bes"],"default":""},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    view: 'gelen', stack: [], peekOpen: false,
+    st: {}, why: {}, added: {}, sel: {}, leaving: {}, leavingGo: false,
+    pen: 'ret', penOpen: false, retIds: [], taslak: '', taslakErr: false, ekleSinav: 'gmi211', secim: null,
+    toastOpen: false, toastMetin: '', toastGeri: true, undo: null,
+    hoverOpen: false, hoverId: 'can', hx: 0, hy: 0, hUst: false,
+    calAy: { yil: 2026, ay: 12 }, calGun: 11, calGor: 'ay', read: {}, reduce: false, ready: false,
+  };
+
+  componentDidMount() {
+    let reduce = false;
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    this.setState({ ...(this.props.baslangic || {}), reduce, ready: true });
+  }
+
+  componentWillUnmount() { clearTimeout(this.tT); clearTimeout(this.hT); clearTimeout(this.hC); clearTimeout(this.lT); clearTimeout(this.fT); }
+
+  setRoot = (el) => { if (el) this.root = el; };
+
+  odakla(sel, ms) {
+    clearTimeout(this.fT);
+    this.fT = setTimeout(() => { const el = this.root && this.root.querySelector(sel); if (el) el.focus({ preventScroll: true }); }, ms);
+  }
+
+  toast(metin, undo) {
+    clearTimeout(this.tT);
+    this.setState({ toastOpen: true, toastMetin: metin, toastGeri: !!undo, undo: undo || null });
+    this.tT = setTimeout(() => this.setState({ toastOpen: false }), 5000);
+  }
+
+  // Bağlantılı ada gelince önizleme kartı: Peek ve kayıt içindeki ad bağlantıları
+  onOver = (e) => {
+    const a = e.target && e.target.closest ? e.target.closest('a.pc-ad, a.tm-ad') : null;
+    if (!a || !this.root || a === this._hovEl) return;
+    const P = this.kisiler(); const ad = a.textContent.trim();
+    const k = P.find((x) => x.ad === ad || x.ad + ' (siz)' === ad);
+    if (!k || !a.closest('aside')) return;
+    this._hovEl = a;
+    const rr = this.root.getBoundingClientRect(); const b = a.getBoundingClientRect();
+    let x = b.left - rr.left; let y = b.bottom - rr.top + 6; let ust = false;
+    x = Math.max(16, Math.min(x, rr.width - 280 - 16));
+    if (y + 132 > rr.height) { y = b.top - rr.top - 132 - 6; ust = true; }
+    clearTimeout(this.hT); clearTimeout(this.hC);
+    const goster = () => this.setState({ hoverOpen: true, hoverId: k.id, hx: x, hy: y, hUst: ust });
+    if (this.state.hoverOpen) goster(); else this.hT = setTimeout(goster, 400);
+  };
+  onOut = (e) => {
+    if (!this._hovEl) return;
+    const to = e.relatedTarget;
+    if (to && this._hovEl.contains(to)) return;
+    this._hovEl = null;
+    clearTimeout(this.hT); clearTimeout(this.hC);
+    this.hC = setTimeout(() => this.setState({ hoverOpen: false }), 150);
+  };
+
+  onKey = (e) => {
+    const s = this.state;
+    if (e.key === 'Tab' && s.penOpen && this.root) {
+      const box = this.root.querySelector('[role="dialog"]');
+      const f = box ? Array.from(box.querySelectorAll('button, textarea, input:checked')) : [];
+      if (f.length) {
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
+    if (e.key !== 'Escape') return;
+    if (s.penOpen) { this.pencereKapat(); return; }
+    if (s.hoverOpen) { this.setState({ hoverOpen: false }); return; }
+    if (s.peekOpen) { this.peekKapat(); return; }
+    if (Object.keys(s.sel).length) this.setState({ sel: {} });
+  };
+
+  peekKapat = () => {
+    this.setState({ peekOpen: false, hoverOpen: false });
+    const el = this._peekDonus; if (el && el.isConnected) setTimeout(() => el.focus({ preventScroll: true }), 0);
+  };
+  pencereKapat = () => {
+    this.setState({ penOpen: false });
+    const el = this._penDonus; if (el && el.isConnected) setTimeout(() => el.focus({ preventScroll: true }), 190);
+  };
+
+  kisiler() {
+    return [
+      ['emre', 'Emre Aydın', ''], ['mehmet', 'Mehmet Kaplan', ''], ['can', 'Can Öztürk', ''], ['burak', 'Burak Demir', ''],
+      ['selin', 'Selin Korkmaz', ''], ['ayse', 'Ayşe Yıldırım', ''], ['zeynep', 'Zeynep Arslan', 'Temsilci'],
+      ['muhammed', 'Muhammed Mustafa Abdurrahmanoğulları', ''], ['elif', 'Elif Şahin', ''], ['deniz', 'Deniz Çelik', ''],
+    ].map(([id, ad, rol], i) => ({ id, ad, rol, i, eposta: (id === 'muhammed' ? 'muhammed.abdurrahmanogullari' : ad.toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(' ', '.')) + '@itudf.test' }));
+  }
+
+  renderVals() {
+    const s = this.state.ready ? this.state : { ...this.state, ...(this.props.baslangic || {}) };
+    const deneme = this.props.deneme || '';
+    const stop = (e) => { if (e && e.preventDefault) e.preventDefault(); };
+    const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const AYK = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    const dt = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+    const kisa = (iso) => { const d = dt(iso); return d.getDate() + ' ' + AYK[d.getMonth()]; };
+    const orta = (iso) => { const d = dt(iso); return d.getDate() + ' ' + AY[d.getMonth()] + ' ' + GUN[d.getDay()]; };
+    const uzun = (iso) => { const d = dt(iso); return d.getDate() + ' ' + AY[d.getMonth()] + ' ' + d.getFullYear() + ' ' + GUN[d.getDay()]; };
+    const BUGUN = '2026-12-01';
+
+    const P = this.kisiler();
+    const per = (id) => P.find((x) => x.id === id);
+    const BAREM = {
+      GI: ['Gözetmenlik (mesai içi)', 'Gözetmenlik, mesai içi', 3], GD: ['Gözetmenlik (mesai dışı)', 'Gözetmenlik, mesai dışı', 5],
+      TU: ['Tutanak', 'Tutanak', 2], DP: ['Ders planlama', 'Ders planlama', 2], AK: ['Akreditasyon', 'Akreditasyon', 4],
+      KO: ['Komisyon çalışması', 'Komisyon çalışması', 3], ST: ['Staj komisyonu', 'Staj komisyonu', 3], TA: ['Tanıtım etkinliği', 'Tanıtım etkinliği', 4], BH: ['Bölüm hizmeti', 'Bölüm hizmeti', 1],
+    };
+    // [id, kişi, başlık, barem, tarih, saat, yer, durum, onay tarihi, not]
+    const RAW = [
+      ['gmi105-can', 'can', 'GMI 105 Teknik Resim sınavı gözetmenliği', 'GI', '2026-11-27', '13:30 ile 15:30 arası', 'Tuzla Kampüsü, A-101', 'onaylandi', '2026-11-28'],
+      ['gmi105-emre', 'emre', 'GMI 105 Teknik Resim sınavı gözetmenliği', 'GI', '2026-11-27', '13:30 ile 15:30 arası', 'Tuzla Kampüsü, A-101', 'onaylandi', '2026-11-28'],
+      ['gmi105-mehmet', 'mehmet', 'GMI 105 Teknik Resim sınavı gözetmenliği', 'GI', '2026-11-27', '13:30 ile 15:30 arası', 'Tuzla Kampüsü, A-101', 'onaylandi', '2026-11-28'],
+      ['gmi105-burak', 'burak', 'GMI 105 Teknik Resim sınavı gözetmenliği', 'GI', '2026-11-27', '13:30 ile 15:30 arası', 'Tuzla Kampüsü, A-101', 'onaylandi', '2026-11-28'],
+      ['lab', 'can', 'Laboratuvar dersi saat çizelgesi düzenleme', 'DP', '2026-11-25', '', 'Makine Laboratuvarı', 'onaylandi', '2026-11-28', 'Bahar dönemi için dört şubenin laboratuvar saatleri çakışmayacak biçimde yeniden dağıtıldı.'],
+      ['eras', 'can', 'Erasmus+ değişim programı başvurularının ön değerlendirmesi ve bölüm koordinatörlüğüne raporlanması', 'KO', '2026-11-20', '', 'Tuzla Kampüsü, B-105', 'onaylandi', '2026-11-24'],
+      ['tez', 'can', 'Yüksek lisans tez savunması jüri tutanağı', 'TU', '2026-11-19', '15:00 ile 16:30 arası', 'Tuzla Kampüsü, B-301', 'onaylandi', '2026-11-24'],
+      ['e-staj1', 'emre', 'Staj defteri ön kontrolü, birinci grup', 'ST', '2026-11-16', '', 'Tuzla Kampüsü, B-110', 'onaylandi', '2026-11-17'],
+      ['e-tut', 'emre', 'Anabilim dalı toplantı tutanağı', 'TU', '2026-11-12', '10:00 ile 11:30 arası', 'Tuzla Kampüsü, B-105', 'onaylandi', '2026-11-13'],
+      ['m-kom', 'mehmet', 'Ders kayıt danışmanlığı komisyonu', 'KO', '2026-11-18', '', 'Tuzla Kampüsü, B-105', 'onaylandi', '2026-11-19'],
+      ['m-mudek', 'mehmet', 'MÜDEK program çıktıları matrisi', 'AK', '2026-11-10', '', 'Çevrim içi', 'onaylandi', '2026-11-11'],
+      ['b-tan', 'burak', 'Tanıtım günü bölüm standı görevi', 'TA', '2026-11-14', '10:00 ile 16:00 arası', 'Ayazağa Kampüsü, Merkez Kütüphane önü', 'onaylandi', '2026-11-16'],
+      ['b-kom', 'burak', 'Bitirme projesi jüri komisyonu', 'KO', '2026-11-06', '', 'Tuzla Kampüsü, B-301', 'onaylandi', '2026-11-09'],
+      ['s-tan', 'selin', 'Lise öğrencilerine bölüm tanıtımı', 'TA', '2026-11-21', '10:00 ile 14:00 arası', 'Tuzla Kampüsü, konferans salonu', 'onaylandi', '2026-11-23'],
+      ['s-tut', 'selin', 'Anabilim dalı akademik kurul tutanağı', 'TU', '2026-11-13', '14:00 ile 15:30 arası', 'Tuzla Kampüsü, B-105', 'onaylandi', '2026-11-16'],
+      ['s-ak', 'selin', 'MÜDEK öğrenci anketlerinin değerlendirmesi', 'AK', '2026-11-05', '', 'Çevrim içi', 'onaylandi', '2026-11-06'],
+      ['gem205-ayse', 'ayse', 'GEM 205 Akışkanlar Mekaniği telafi sınavı gözetmenliği', 'GD', '2026-11-19', '17:30 ile 19:30 arası', 'Tuzla Kampüsü, B-204', 'onaylandi', '2026-11-20'],
+      ['gem205-muhammed', 'muhammed', 'GEM 205 Akışkanlar Mekaniği telafi sınavı gözetmenliği', 'GD', '2026-11-19', '17:30 ile 19:30 arası', 'Tuzla Kampüsü, B-204', 'onaylandi', '2026-11-20'],
+      ['gem205-deniz', 'deniz', 'GEM 205 Akışkanlar Mekaniği telafi sınavı gözetmenliği', 'GD', '2026-11-19', '17:30 ile 19:30 arası', 'Tuzla Kampüsü, B-204', 'onaylandi', '2026-11-20'],
+      ['a-staj2', 'ayse', 'Staj defteri ön kontrolü, ikinci grup', 'ST', '2026-11-23', '', 'Tuzla Kampüsü, B-110', 'onaylandi', '2026-11-24'],
+      ['a-ak', 'ayse', 'Ders izlencelerinin MÜDEK şablonuna aktarılması', 'AK', '2026-11-09', '', 'Çevrim içi', 'onaylandi', '2026-11-10'],
+      ['z-tut', 'zeynep', 'Bölüm kurulu toplantı tutanağı, kasım', 'TU', '2026-11-05', '14:00 ile 16:00 arası', 'Tuzla Kampüsü, bölüm toplantı salonu', 'onaylandi', '2026-11-06'],
+      ['z-tan', 'zeynep', 'Tanıtım günü koordinasyonu', 'TA', '2026-11-14', '09:00 ile 17:00 arası', 'Ayazağa Kampüsü, Merkez Kütüphane önü', 'onaylandi', '2026-11-16'],
+      ['z-dp', 'zeynep', 'Ders programı çakışma kontrolü', 'DP', '2026-11-03', '', 'Çevrim içi', 'onaylandi', '2026-11-04'],
+      ['z-ak', 'zeynep', 'Akreditasyon ziyaret takvimi hazırlığı', 'AK', '2026-11-12', '', 'Çevrim içi', 'onaylandi', '2026-11-13'],
+      ['z-web', 'zeynep', 'Bölüm web sayfası duyuru güncellemesi', 'BH', '2026-11-20', '', 'Çevrim içi', 'onaylandi', '2026-11-23'],
+      ['mu-tan', 'muhammed', 'Bitirme projesi poster sergisi düzenleme', 'TA', '2026-11-26', '10:00 ile 15:00 arası', 'Tuzla Kampüsü, fuaye', 'onaylandi', '2026-11-27'],
+      ['mu-ak', 'muhammed', 'MÜDEK öz değerlendirme raporu kanıt dosyası düzenleme', 'AK', '2026-11-11', '', 'Çevrim içi', 'onaylandi', '2026-11-12'],
+      ['el-goz', 'elif', 'GEM 214 Termodinamik II ara sınav gözetmenliği', 'GD', '2026-11-12', '17:30 ile 19:30 arası', 'Tuzla Kampüsü, B-204', 'onaylandi', '2026-11-13'],
+      ['el-kom', 'elif', 'Erasmus+ kabul yazılarının hazırlanması', 'KO', '2026-11-17', '', 'Tuzla Kampüsü, B-105', 'onaylandi', '2026-11-18'],
+      ['el-ak', 'elif', 'Program öz değerlendirme tablosu', 'AK', '2026-11-06', '', 'Çevrim içi', 'onaylandi', '2026-11-09'],
+      ['el-staj', 'elif', 'Staj yeri ziyaret raporları', 'ST', '2026-11-24', '', 'Tuzla Kampüsü, B-110', 'onaylandi', '2026-11-25'],
+      ['d-goz', 'deniz', 'GMI 201 Statik ara sınav gözetmenliği', 'GD', '2026-11-05', '17:30 ile 19:30 arası', 'Tuzla Kampüsü, A-201', 'onaylandi', '2026-11-06'],
+      ['d-ak', 'deniz', 'MÜDEK dış değerlendirici dosyası', 'AK', '2026-11-16', '', 'Çevrim içi', 'onaylandi', '2026-11-17'],
+      ['d-kom', 'deniz', 'Yatay geçiş başvuruları komisyonu', 'KO', '2026-11-25', '', 'Tuzla Kampüsü, B-105', 'onaylandi', '2026-11-26'],
+      // Temsilcinin onayını bekleyen bildirimler
+      ['mudek', 'can', 'MÜDEK öz değerlendirme raporu tablo girişi', 'AK', '2026-11-27', '', 'Çevrim içi', 'onay', '', 'Ölçme ve değerlendirme tabloları son iki yılın verileriyle dolduruldu.'],
+      ['p-staj', 'ayse', 'Staj defteri ön kontrolü, üçüncü grup', 'ST', '2026-11-30', '', 'Tuzla Kampüsü, B-110', 'onay', '', 'Otuz dört defter kontrol edildi; eksik imzalı dört defter öğrencilere geri verildi.'],
+      ['p-lisans', 'muhammed', 'Lisans programı ders içerikleri güncelleme tablosu', 'AK', '2026-11-30', '', 'Çevrim içi', 'onay', '', 'Her dersin öğrenme çıktıları yeni şablona aktarıldı.'],
+      ['p-guv', 'burak', 'Laboratuvar güvenlik eğitimi yoklama listesi', 'BH', '2026-11-26', '', 'Makine Laboratuvarı', 'onay', ''],
+      ['p-dok', 'elif', 'Doktora yeterlik sınavı tutanağı', 'TU', '2026-11-25', '10:00 ile 12:00 arası', 'Tuzla Kampüsü, B-301', 'onay', '', 'Jüri tutanağı ve imza sayfası enstitüye teslim edildi.'],
+      // Kişinin yanıtını bekleyen atamalar
+      ['tut', 'can', 'Bölüm kurulu toplantı tutanağı', 'TU', '2026-12-03', '14:00, toplantı başlangıcı', 'Tuzla Kampüsü, bölüm toplantı salonu', 'yanit', ''],
+    ];
+    const T = RAW.map(([id, kim, baslik, b, tarih, saat, yer, durum, onay, not]) => ({ id, kim, baslik, b, tarih, saat, yer, durum0: durum, onay, not: not || '', puan: BAREM[b][2] }));
+    if (deneme === 'uzun') { const t = T.find((x) => x.id === 'p-lisans'); t.baslik = 'Lisans programındaki bütün zorunlu ve seçmeli derslerin öğrenme çıktılarının yeni MÜDEK şablonuna aktarılması, program çıktılarıyla eşleştirilmesi ve bölüm kuruluna sunulacak özet tablonun hazırlanması'; }
+    const dur = (t) => s.st[t.id] || t.durum0;
+    const puanOf = {}; P.forEach((p) => { puanOf[p.id] = 0; });
+    T.forEach((t) => { if (dur(t) === 'onaylandi') puanOf[t.kim] += t.puan; });
+    const sirali = P.slice().sort((a, b) => puanOf[a.id] - puanOf[b.id] || a.i - b.i);
+    const sira = {}; sirali.forEach((p, i) => { sira[p.id] = i + 1; });
+
+    // Sınavlar: [id, kod, ad, tarih, başlangıç, bitiş, yer, gerekli, gözetmenler]
+    const ERAW = [
+      ['gmi105', 'GMI 105', 'Teknik Resim', '2026-11-27', '13:30', '15:30', 'Tuzla Kampüsü A-101', 4, [['can', 'ok'], ['emre', 'ok'], ['mehmet', 'ok'], ['burak', 'ok']]],
+      ['gmi211', 'GMI 211', 'Termodinamik I', '2026-12-08', '09:30', '11:30', 'Tuzla Kampüsü A-101', 4, [['ayse', 'ok'], ['muhammed', 'ok'], ['emre', 'wait']]],
+      ['mat103', 'MAT 103', 'Matematik I', '2026-12-11', '09:30', '11:30', 'Tuzla Kampüsü A-201', 4, [['selin', 'ok'], ['burak', 'ok'], ['emre', 'ok'], ['elif', 'no', 'Aynı saatte dersim var.']]],
+      ['gem312', 'GEM 312E', 'Gemi Makineleri II', '2026-12-11', '17:30', '19:30', 'Tuzla Kampüsü B-204', 2, [['deniz', 'ok'], ['can', 'wait']]],
+      ['gem221', 'GEM 221', 'Mukavemet', '2026-12-15', '13:30', '15:30', 'Tuzla Kampüsü B-105', 3, [['mehmet', 'ok'], ['selin', 'ok'], ['elif', 'ok']]],
+      ['fiz101', 'FIZ 101', 'Fizik I', '2026-12-18', '09:30', '11:30', 'Tuzla Kampüsü A-201', 4, [['mehmet', 'ok'], ['burak', 'ok'], ['ayse', 'ok'], ['deniz', 'ok']]],
+      ['gmi302', 'GMI 302', 'Isı Transferi', '2026-12-22', '13:30', '15:30', 'Tuzla Kampüsü B-105', 3, [['elif', 'ok'], ['muhammed', 'ok'], ['deniz', 'ok']]],
+    ];
+    if (deneme === 'bes') {
+      ERAW.push(['fiz102', 'FIZ 102', 'Fizik II', '2026-12-11', '09:30', '11:30', 'Tuzla Kampüsü A-202', 3, [['mehmet', 'ok'], ['ayse', 'ok'], ['deniz', 'ok']]]);
+      ERAW.push(['gmi310', 'GMI 310', 'Makine Elemanları', '2026-12-11', '13:30', '15:30', 'Tuzla Kampüsü B-105', 3, [['burak', 'ok'], ['selin', 'ok'], ['elif', 'ok']]]);
+      ERAW.push(['gem401', 'GEM 401E', 'Gemi Dizel Motorları', '2026-12-11', '14:00', '16:00', 'Tuzla Kampüsü B-204', 2, [['deniz', 'ok'], ['ayse', 'ok']]]);
+    }
+    const E = ERAW.map(([id, kod, ad, tarih, bas, bit, yer, gerek, goz]) => ({ id, kod, ad, tarih, bas, bit, yer, gerek, goz }));
+    const sinav = (id) => E.find((x) => x.id === id);
+    const gozler = (e) => e.goz.concat((s.added[e.id] || []).map((pid) => [pid, 'wait']));
+    const aktif = (e) => gozler(e).filter((g) => g[1] !== 'no').length;
+    const eksik = (e) => Math.max(0, e.gerek - aktif(e));
+    const sinavBarem = (e) => (Number(e.bas.slice(0, 2)) >= 17 ? 'GD' : 'GI');
+    const sinavGorevBaslik = (e) => (e.id === 'gem312' ? 'GEM 312E Gemi Makineleri II final sınavı gözetmenliği, kağıt toplama ve tutanak hazırlığı' : e.kod + ' ' + e.ad + ' sınavı gözetmenliği');
+    const gelecek = E.filter((e) => e.tarih >= BUGUN);
+
+    // Peek yığını
+    const top = s.stack[s.stack.length - 1] || null;
+    const acikMi = (type, id) => !!(s.peekOpen && top && top.type === type && top.id === id);
+    const ac = (type, id, push) => (e) => {
+      stop(e);
+      if (e && e.currentTarget && !push) this._peekDonus = e.currentTarget;
+      clearTimeout(this.hT);
+      const stack = push && s.peekOpen ? s.stack.concat([{ type, id }]) : [{ type, id }];
+      this.setState({ stack, peekOpen: true, hoverOpen: false });
+      this.odakla(type === 'kisi' ? '#peek-kisi' : '#peek-baslik', 280);
+    };
+    const go = (view) => (e) => { stop(e); this.setState({ view, peekOpen: false, hoverOpen: false, sel: {} }); };
+
+    // Onay ve ret
+    const bekleyenler = T.filter((t) => dur(t) === 'onay');
+    const settle = (ids, sonuc) => {
+      const st = { ...s.st }; ids.forEach((id) => { st[id] = sonuc; });
+      const sel = { ...s.sel }; ids.forEach((id) => delete sel[id]);
+      const toplam = ids.reduce((n, id) => n + T.find((t) => t.id === id).puan, 0);
+      const metin = sonuc === 'onaylandi'
+        ? (ids.length > 1 ? ids.length + ' kayıt onaylandı, ' + toplam + ' puan eklendi.' : 'Onaylandı, ' + toplam + ' puan eklendi.')
+        : (ids.length > 1 ? ids.length + ' kayıt reddedildi, gerekçe kişilere gitti.' : 'Reddedildi, gerekçe bildirim olarak gitti.');
+      const root = this.root; const list = root && root.querySelector('[data-list="onay"]');
+      const bitir = () => this.setState({ st, leaving: {}, leavingGo: false });
+      if (!list || s.view !== 'onaylar' || s.reduce) { this.setState({ sel }); bitir(); this.toast(metin, { kind: 'st', ids }); return; }
+      const ilk = {}; const leaving = {};
+      list.querySelectorAll('[data-row]').forEach((el) => { const id = el.getAttribute('data-row'); ilk[id] = el.getBoundingClientRect().top; if (ids.indexOf(id) !== -1) leaving[id] = el.offsetTop; });
+      this.setState({ sel, leaving }, () => {
+        list.querySelectorAll('[data-row]').forEach((el) => {
+          const id = el.getAttribute('data-row'); if (leaving[id] != null || ilk[id] == null || !el.animate) return;
+          const dy = ilk[id] - el.getBoundingClientRect().top;
+          if (Math.abs(dy) > 0.5) el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0)' }], { duration: 220, easing: 'cubic-bezier(0.23,1,0.32,1)' });
+        });
+        requestAnimationFrame(() => this.setState({ leavingGo: true }));
+        clearTimeout(this.lT); this.lT = setTimeout(bitir, 220);
+      });
+      this.toast(metin, { kind: 'st', ids });
+    };
+    const retAc = (ids) => (e) => {
+      stop(e); this._penDonus = e && e.currentTarget ? e.currentTarget : document.activeElement;
+      this.setState({ penOpen: true, pen: 'ret', retIds: ids, taslak: '', taslakErr: false, hoverOpen: false });
+      this.odakla('#ret-gerekce', 250);
+    };
+    const retGonder = () => {
+      const r = (s.taslak || '').trim();
+      if (!r) { this.setState({ taslakErr: true }); this.odakla('#ret-gerekce', 0); return; }
+      const why = { ...s.why }; s.retIds.forEach((id) => { why[id] = r; });
+      this.setState({ penOpen: false, why });
+      settle(s.retIds, 'reddedildi');
+    };
+    const ekleAc = (examId) => (e) => {
+      stop(e); this._penDonus = e && e.currentTarget ? e.currentTarget : document.activeElement;
+      this.setState({ penOpen: true, pen: 'ekle', ekleSinav: examId, secim: null, hoverOpen: false });
+      this.odakla('input[name="gozetmen"]:checked', 250);
+    };
+    const geriAl = () => {
+      const u = s.undo; if (!u) return; clearTimeout(this.tT);
+      if (u.kind === 'st') { const st = { ...s.st }; u.ids.forEach((id) => delete st[id]); this.setState({ st, toastOpen: false, undo: null }); }
+      if (u.kind === 'ekle') { const a = { ...s.added }; a[u.sinav] = (a[u.sinav] || []).filter((x) => x !== u.kisi); this.setState({ added: a, toastOpen: false, undo: null }); }
+    };
+
+    const sonla = (xs) => xs.map((x, i) => ({ ...x, son: i === xs.length - 1 }));
+    const SAYFA = { gelen: 'Gelen kutusu', gorevler: 'Görevler', onaylar: 'Onaylar', takvim: 'Takvim', puan: 'Puan Tablosu', duyurular: 'Duyurular', personel: 'Personel' };
+
+    // Gelen kutusu: odak, temsilcinin kararını bekleyen en acil iş
+    const eksikler = gelecek.filter((e) => eksik(e) > 0).sort((a, b) => (a.tarih + a.bas < b.tarih + b.bas ? -1 : 1));
+    const onayliste = bekleyenler.slice().sort((a, b) => (a.tarih < b.tarih ? -1 : 1));
+    let odak;
+    if (eksikler.length) {
+      const e = eksikler[0]; const n = eksik(e);
+      const digerS = eksikler.length - 1;
+      odak = {
+        bos: false, baslik: e.kod + ' ' + e.ad + ' sınavında ' + n + ' gözetmen eksik', meta: 'Sınav, ' + aktif(e) + ' / ' + e.gerek + ' gözetmen',
+        tarih: orta(e.tarih).split(' ').slice(0, 3).join(' '), saatYer: e.bas + ' ile ' + e.bit + ' arası, ' + e.yer,
+        birincil: 'Gözetmen ekle', ikincil: '', ac: ac('sinav', e.id), birincilAc: ekleAc(e.id), ikincilAc: null,
+        diger: digerS || onayliste.length, digerMetin: digerS ? digerS + ' sınavda daha gözetmen eksik' : onayliste.length + ' kayıt onay bekliyor',
+        digerAc: digerS ? ac('sinav', eksikler[1].id) : go('onaylar'),
+      };
+    } else if (onayliste.length) {
+      const t = onayliste[0];
+      odak = {
+        bos: false, baslik: t.baslik, meta: per(t.kim).ad + ', ' + BAREM[t.b][0] + ', ' + t.puan + ' puan',
+        tarih: orta(t.tarih), saatYer: 'Teslim, ' + t.yer, birincil: 'Onayla', ikincil: 'Reddet',
+        ac: ac('gorev', t.id), birincilAc: () => settle([t.id], 'onaylandi'), ikincilAc: retAc([t.id]),
+        diger: onayliste.length - 1, digerMetin: (onayliste.length - 1) + ' kayıt daha onay bekliyor', digerAc: go('onaylar'),
+      };
+    } else {
+      odak = { bos: true, baslik: '', meta: '', tarih: '', saatYer: '', birincil: '', ikincil: '', ac: null, birincilAc: null, ikincilAc: null, diger: 0, digerMetin: '', digerAc: null };
+    }
+    odak.soluk = !!s.peekOpen;
+    const gorevSatir = (t, meta, extra) => ({ baslik: t.baslik, meta, deger: t.puan + ' puan', durum: '', secili: acikMi('gorev', t.id), ac: ac('gorev', t.id), ...(extra || {}) });
+    const sonHam = [];
+    const pStaj = T.find((t) => t.id === 'p-staj'), pLis = T.find((t) => t.id === 'p-lisans');
+    sonHam.push(gorevSatir(pStaj, per('ayse').ad + ', bugün', { durum: dur(pStaj) }));
+    sonHam.push(gorevSatir(pLis, per('muhammed').ad + ', ' + (s.st[pLis.id] ? 'bugün' : '30 Kas'), { durum: dur(pLis) }));
+    sonHam.push({ baslik: 'MAT 103 Matematik I sınavı gözetmenliği', meta: 'Elif Şahin, 30 Kas', deger: '', durum: 'reddedildi', secili: acikMi('sinav', 'mat103'), ac: ac('sinav', 'mat103') });
+    sonHam.push({ baslik: sinavGorevBaslik(sinav('gem312')), meta: 'Deniz Çelik kabul etti, 29 Kas', deger: '', durum: '', secili: acikMi('sinav', 'gem312'), ac: ac('sinav', 'gem312') });
+    sonHam.push(gorevSatir(T.find((t) => t.id === 'gmi105-can'), 'Can Öztürk, 28 Kas', { durum: 'onaylandi' }));
+    const sonRows = sonla(sonHam.slice(0, 5));
+
+    // Görevler
+    const onayGrup = sonla(onayliste.map((t) => gorevSatir(t, per(t.kim).ad + ', teslim ' + kisa(t.tarih))));
+    const yanitGrup = sonla(T.filter((t) => dur(t) === 'yanit').map((t) => gorevSatir(t, per(t.kim).ad + ', ' + orta(t.tarih)))
+      .concat(gelecek.flatMap((e) => gozler(e).filter((g) => g[1] === 'wait').map((g) => ({ baslik: sinavGorevBaslik(e), meta: per(g[0]).ad + ', ' + orta(e.tarih), deger: BAREM[sinavBarem(e)][2] + ' puan', durum: '', secili: acikMi('sinav', e.id), ac: ac('sinav', e.id) })))));
+    const sonuc = T.filter((t) => dur(t) === 'onaylandi' || dur(t) === 'reddedildi').sort((a, b) => ((s.st[b.id] ? '9' : '') + (b.onay || b.tarih) > (s.st[a.id] ? '9' : '') + (a.onay || a.tarih) ? 1 : -1)).slice(0, 8);
+    const sonucGrup = sonla(sonuc.map((t) => gorevSatir(t, per(t.kim).ad + ', ' + (s.st[t.id] ? 'bugün' : kisa(t.onay || t.tarih)), { durum: dur(t) })));
+    const gorevGrup = [['Onay bekleyen', onayGrup], ['Yanıt bekleyen', yanitGrup], ['Son sonuçlananlar', sonucGrup]].filter((g) => g[1].length).map(([ad, rows]) => ({ ad, rows }));
+
+    // Onaylar
+    const onayRows = sonla(onayliste.map((t) => {
+      const lv = s.leaving[t.id]; const isL = lv != null;
+      return {
+        id: t.id, baslik: t.baslik, meta: per(t.kim).ad + ', teslim ' + kisa(t.tarih), deger: t.puan + ' puan',
+        secili: !!s.sel[t.id], acik: acikMi('gorev', t.id), secEtiket: 'Seç: ' + t.baslik,
+        sec: () => { const sel = { ...this.state.sel }; if (sel[t.id]) delete sel[t.id]; else sel[t.id] = true; this.setState({ sel }); },
+        ac: ac('gorev', t.id),
+        pos: isL ? 'absolute' : 'relative', top: isL ? lv + 'px' : 'auto', op: isL && s.leavingGo ? 0 : 1,
+        tr: isL ? 'opacity 200ms var(--ease-out)' : 'none', pe: isL ? 'none' : 'auto',
+      };
+    }));
+    const selIds = onayliste.filter((t) => s.sel[t.id] && s.leaving[t.id] == null).map((t) => t.id);
+    const selPuan = selIds.reduce((n, id) => n + T.find((t) => t.id === id).puan, 0);
+    const hepsiSecili = onayliste.length > 0 && onayliste.every((t) => s.sel[t.id]);
+
+    // Takvim
+    const calOlaylar = E.map((e) => ({ id: e.id, tarih: e.tarih, saat: e.bas, bitis: e.bit, kod: e.kod, ad: e.ad, yer: e.yer, eksik: eksik(e), kendi: false }));
+
+    // Puan Tablosu
+    const siralama = sonla(sirali.map((p) => ({ sira: sira[p.id], ad: p.ad, siz: p.id === 'zeynep', rol: p.rol, puan: puanOf[p.id], secili: acikMi('kisi', p.id), ac: ac('kisi', p.id) })));
+
+    // Duyurular
+    const HABER = [
+      { id: 'd1', baslik: 'Final haftası için müsait olmadığınız günleri 4 Aralık Cuma gününe kadar bildirin', tarih: '2026-11-27', govde: 'Gözetmen dağılımı bu bildirimlere göre yapılacak. Ders, kurs ya da izin nedeniyle müsait olmadığınız gün ve saatleri bana iletin. Bildirim yapmayanlar her gün müsait sayılır.' },
+      { id: 'd2', baslik: 'Bölüm kurulu 3 Aralık Perşembe 14:00’te toplanıyor', tarih: '2026-11-26', govde: 'Toplantı Tuzla Kampüsü bölüm toplantı salonunda. Tutanağı Can Öztürk tutacak. Gündem maddelerini 2 Aralık akşamına kadar iletebilirsiniz.' },
+    ];
+    const odakHaber = HABER.find((h) => !s.read[h.id]);
+    const haberAc = (h) => (e) => { this.setState({ read: { ...s.read, [h.id]: true } }); ac('duyuru', h.id)(e); };
+    const haberDiger = sonla(HABER.filter((h) => h !== odakHaber).map((h) => ({ baslik: h.baslik, meta: 'Zeynep Arslan, ' + kisa(h.tarih), secili: acikMi('duyuru', h.id), ac: haberAc(h) })));
+
+    // Personel
+    const personel = sonla(P.slice().sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map((p) => ({ baslik: p.ad, meta: (p.rol || 'Araştırma görevlisi') + ', ' + p.eposta, deger: puanOf[p.id] + ' puan', secili: acikMi('kisi', p.id), ac: ac('kisi', p.id) })));
+
+    // Peek içeriği
+    const bosPk = { kayit: false, kisiMi: false, baslik: '', durum: '', tur: '', anahtar: [], diger: [], sonucVar: false, sonuc: '', govdeVar: false, govde: '', gozVar: false, goz: [], bar: false, barNot: '', barIkincil: '', barBirincil: '', barIk: null, barBi: null };
+    let pk = bosPk;
+    let kisi = { ad: '', rol: '', puan: 0, sira: 1, toplam: 10, baremler: [], gorevler: [], gozetmenlikler: [], eposta: '', mailto: '' };
+    const kisiLink = (pid) => ({ etiket: 'Kişi', deger: per(pid).ad, onAc: ac('kisi', pid, true) });
+    if (top && top.type === 'gorev') {
+      const t = T.find((x) => x.id === top.id); const d = dur(t);
+      const sonra = puanOf[t.kim] + t.puan;
+      let sonucMetin = '';
+      if (d === 'onaylandi') sonucMetin = (s.st[t.id] ? 'Bugün onaylandı. ' : 'Onay tarihi ' + orta(t.onay).split(' ').slice(0, 2).join(' ') + '. ') + t.puan + ' puan eklendi.';
+      if (d === 'reddedildi') sonucMetin = 'Gerekçeniz: “' + (s.why[t.id] || '') + '”';
+      if (d === 'yanit') sonucMetin = per(t.kim).ad + ' henüz yanıt vermedi.';
+      pk = {
+        ...bosPk, kayit: true, baslik: t.baslik, durum: ({ onay: 'onay', onaylandi: 'onaylandi', reddedildi: 'reddedildi' })[d] || '', tur: BAREM[t.b][1],
+        anahtar: [{ etiket: d === 'yanit' || t.saat ? 'Ne zaman' : 'Teslim', deger: uzun(t.tarih), alt: t.saat }].concat(t.yer ? [{ etiket: 'Nerede', deger: t.yer }] : []),
+        diger: [kisiLink(t.kim), { etiket: 'Puan', deger: t.puan + ' puan' }].concat(d === 'yanit' ? [{ etiket: 'Atayan', deger: 'Zeynep Arslan', onAc: ac('kisi', 'zeynep', true) }] : [{ etiket: 'Bildirim', deger: uzun(t.tarih).split(' ').slice(0, 3).join(' ') }]),
+        sonucVar: !!sonucMetin, sonuc: sonucMetin, govdeVar: !!t.not, govde: t.not,
+        bar: d === 'onay', barNot: 'Onaylanırsa ' + t.puan + ' puan eklenir, ' + per(t.kim).ad + ' ' + sonra + ' puana çıkar.', barIkincil: 'Reddet', barBirincil: 'Onayla',
+        barIk: retAc([t.id]), barBi: () => settle([t.id], 'onaylandi'),
+      };
+    }
+    if (top && top.type === 'sinav') {
+      const e = sinav(top.id); const n = eksik(e); const b = BAREM[sinavBarem(e)];
+      const DUR = { ok: ['', 'Kabul etti'], wait: ['', 'Yanıt bekliyor'], no: ['reddedildi', ''] };
+      const gz = gozler(e);
+      pk = {
+        ...bosPk, kayit: true, baslik: e.kod + ' ' + e.ad, durum: '', tur: 'Sınav, ' + aktif(e) + ' / ' + e.gerek + ' gözetmen' + (n ? ', ' + n + ' eksik' : ''),
+        anahtar: [{ etiket: 'Ne zaman', deger: uzun(e.tarih), alt: e.bas + ' ile ' + e.bit + ' arası' }, { etiket: 'Nerede', deger: e.yer.replace('Kampüsü ', 'Kampüsü, ') }],
+        diger: [{ etiket: 'Gerekli', deger: e.gerek + ' gözetmen' }, { etiket: 'Barem', deger: b[0] + ', ' + b[2] + ' puan' }],
+        gozVar: gz.length > 0,
+        goz: sonla(gz.map((g) => ({ baslik: per(g[0]).ad, meta: g[2] ? '“' + g[2] + '”' : DUR[g[1]][1], durum: DUR[g[1]][0], deger: 'sıra ' + sira[g[0]], ac: ac('kisi', g[0], true) }))),
+        bar: n > 0 && e.tarih >= BUGUN, barNot: n + ' gözetmen eksik. Eklenen kişiye görev bildirimi gider.', barIkincil: '', barBirincil: 'Gözetmen ekle', barIk: null, barBi: ekleAc(e.id),
+      };
+    }
+    if (top && top.type === 'duyuru') {
+      const h = HABER.find((x) => x.id === top.id);
+      pk = { ...bosPk, kayit: true, baslik: h.baslik, tur: 'Duyuru', anahtar: [], diger: [{ etiket: 'Yayın', deger: uzun(h.tarih) }, { etiket: 'Yazan', deger: 'Zeynep Arslan', onAc: ac('kisi', 'zeynep', true) }], govdeVar: true, govde: h.govde };
+    }
+    if (top && top.type === 'kisi') {
+      const p = per(top.id);
+      const benim = T.filter((t) => t.kim === p.id && dur(t) === 'onaylandi');
+      const bm = {}; benim.forEach((t) => { const ad = BAREM[t.b][0]; bm[ad] = bm[ad] || { ad, adet: 0, puan: 0 }; bm[ad].adet += 1; bm[ad].puan += t.puan; });
+      const DURK = { onaylandi: 'onaylandi', onay: 'onay', reddedildi: 'reddedildi', yanit: '' };
+      const gorevler = T.filter((t) => t.kim === p.id).sort((a, b) => (a.tarih < b.tarih ? 1 : -1)).slice(0, 5)
+        .map((t) => ({ baslik: t.baslik, meta: dur(t) === 'yanit' ? 'Yanıt bekliyor, ' + kisa(t.tarih) : kisa(t.tarih), deger: t.puan + ' puan', durum: DURK[dur(t)], onAc: ac('gorev', t.id, true) }));
+      const gozetmenlikler = gelecek.filter((e) => gozler(e).some((g) => g[0] === p.id && g[1] !== 'no'))
+        .map((e) => ({ baslik: e.kod + ' ' + e.ad, meta: orta(e.tarih) + ', ' + e.bas + (gozler(e).find((g) => g[0] === p.id)[1] === 'wait' ? ', yanıt bekliyor' : ''), deger: '', onAc: ac('sinav', e.id, true) }));
+      pk = { ...bosPk, kisiMi: true };
+      kisi = { ad: p.ad, rol: p.rol, puan: puanOf[p.id], sira: sira[p.id], toplam: P.length, baremler: Object.keys(bm).map((k) => bm[k]).sort((a, b) => b.puan - a.puan), gorevler, gozetmenlikler, eposta: p.eposta, mailto: 'mailto:' + p.eposta };
+    }
+    const onceki = s.stack.length > 1 ? s.stack[s.stack.length - 2] : null;
+    const adOf = (r) => (r.type === 'kisi' ? per(r.id).ad : r.type === 'sinav' ? sinav(r.id).kod + ' ' + sinav(r.id).ad : r.type === 'duyuru' ? 'Duyuru' : T.find((t) => t.id === r.id).baslik);
+
+    // Pencere
+    let pen;
+    if (s.pen === 'ret') {
+      const adlar = []; s.retIds.forEach((id) => { const t = T.find((x) => x.id === id); const a = t ? per(t.kim).ad : ''; if (a && adlar.indexOf(a) === -1) adlar.push(a); });
+      pen = { ret: true, ekle: false, adaylar: [], baslik: 'Neden reddediyorsunuz?', metin: 'Gerekçe bildirim olarak şu kişiye gider: ' + adlar.join(', ') + '.', tamam: 'Reddet', gonder: retGonder };
+    } else {
+      const e = sinav(s.ekleSinav);
+      const on = gozler(e).map((g) => g[0]);
+      const adaylar = sirali.filter((p) => on.indexOf(p.id) === -1);
+      const secilen = s.secim && adaylar.some((c) => c.id === s.secim) ? s.secim : (adaylar[0] ? adaylar[0].id : null);
+      pen = {
+        ret: false, ekle: true, baslik: e.kod + ' için gözetmen ekle', metin: 'Liste puan sırasına göre; en düşük puanlı kişi en üstte.', tamam: 'Ekle',
+        adaylar: adaylar.slice(0, 6).map((c) => {
+          const cak = E.find((x) => x.id !== e.id && x.tarih === e.tarih && gozler(x).some((g) => g[0] === c.id && g[1] !== 'no'));
+          return { id: c.id, ad: c.ad, bilgi: 'sıra ' + sira[c.id] + ', ' + puanOf[c.id] + ' puan' + (cak ? ', aynı gün ' + cak.bas + ' ' + cak.kod : ''), on: c.id === secilen, onS: c.id === secilen ? 'true' : 'false', sec: () => this.setState({ secim: c.id }) };
+        }),
+        gonder: () => {
+          if (!secilen) return;
+          const a = { ...s.added }; a[e.id] = (a[e.id] || []).concat([secilen]);
+          this.setState({ added: a, penOpen: false });
+          this.toast(per(secilen).ad + ' eklendi, yanıtı bekleniyor.', { kind: 'ekle', sinav: e.id, kisi: secilen });
+        },
+      };
+    }
+
+    // Hareket
+    const rd = s.reduce;
+    const pOpen = s.peekOpen && !!top;
+    const pT = rd || pOpen ? 'translate3d(0, 0, 0)' : 'translate3d(100%, 0, 0)';
+    const pTr = rd ? 'opacity 150ms var(--ease-out), visibility 0s linear ' + (pOpen ? 0 : 150) + 'ms'
+      : (pOpen ? 'transform 260ms var(--ease-drawer), visibility 0s' : 'transform 200ms var(--ease-drawer), visibility 0s linear 200ms');
+    const kay = (on, inMs, outMs) => ({
+      t: rd ? 'none' : (on ? 'translate3d(0, 0, 0)' : 'translate3d(0, calc(100% + 24px), 0)'),
+      o: rd ? (on ? 1 : 0) : 1,
+      v: on ? 'visible' : 'hidden',
+      tr: (rd ? 'opacity 150ms var(--ease-out)' : 'transform ' + (on ? inMs : outMs) + 'ms var(--ease-out)') + ', visibility 0s linear ' + (on ? 0 : (rd ? 150 : outMs)) + 'ms',
+    });
+    const barOn = s.view === 'onaylar' && selIds.length > 0;
+    const bar = kay(barOn, 200, 200);
+    const tst = kay(s.toastOpen, 200, 200);
+    const hOn = s.hoverOpen;
+    const hp = per(s.hoverId) || P[0];
+    const hpSonraki = gelecek.find((e) => gozler(e).some((g) => g[0] === hp.id && g[1] !== 'no'));
+    const dOn = s.penOpen;
+
+    const NAV = [['gelen', 'gelen', 'Gelen kutusu'], ['gorevler', 'gorevler', 'Görevler'], ['onaylar', 'onaylar', 'Onaylar'], ['takvim', 'takvim', 'Takvim'], ['puan', 'puanlar', 'Puan Tablosu'], ['duyurular', 'duyurular', 'Duyurular'], ['personel', 'personel', 'Personel']];
+
+    return {
+      setRoot: this.setRoot, onKey: this.onKey, onOver: this.onOver, onOut: this.onOut,
+      nav: NAV.map(([k, ikon, etiket]) => ({ ikon, etiket, secili: s.view === k, sayi: k === 'onaylar' ? bekleyenler.length : 0, sec: go(k) })),
+      zilEtiket: 'Bildirimler', goGelen: go('gelen'),
+      sayfa: SAYFA[s.view], mainPR: pOpen ? '452px' : '32px',
+      isGelen: s.view === 'gelen', isGorev: s.view === 'gorevler', isOnay: s.view === 'onaylar', isTakvim: s.view === 'takvim',
+      isPuan: s.view === 'puan', isHaber: s.view === 'duyurular', isPersonel: s.view === 'personel',
+      odak, sonRows, gorevGrup,
+      onayRows, onayVar: onayliste.length > 0, onayBos: onayliste.length === 0, hepsiSecili,
+      hepsiniSec: () => { if (hepsiSecili) this.setState({ sel: {} }); else { const sel = {}; onayliste.forEach((t) => { sel[t.id] = true; }); this.setState({ sel }); } },
+      calAy: s.calAy, calOlaylar, calGun: s.calGun, calGor: s.calGor, calBugun: { yil: 2026, ay: 12, gun: 1 },
+      calGunSec: (g) => this.setState({ calGun: g, calGor: 'hafta' }),
+      calAyDegis: (n) => { const t = new Date(s.calAy.yil, s.calAy.ay - 1 + n, 1); this.setState({ calAy: { yil: t.getFullYear(), ay: t.getMonth() + 1 }, calGun: 1 }); },
+      calOlay: (o) => ac('sinav', o.id)(),
+      calBugunGit: () => this.setState({ calAy: { yil: 2026, ay: 12 }, calGun: 1 }),
+      calGorSec: (g) => this.setState({ calGor: g }),
+      siradaki: { ad: sirali[0].ad, puan: puanOf[sirali[0].id] + ' puan', ac: ac('kisi', sirali[0].id) }, siralama,
+      haberOdakVar: !!odakHaber,
+      haberOdak: odakHaber ? { baslik: odakHaber.baslik, ozet: odakHaber.govde, meta: 'Zeynep Arslan, ' + kisa(odakHaber.tarih), ac: haberAc(odakHaber) } : { baslik: '', ozet: '', meta: '', ac: null },
+      haberDiger, haberDigerVar: haberDiger.length > 0, haberDigerBaslik: odakHaber ? 'Önceki duyurular' : 'Tüm duyurular',
+      personel,
+      pk, kisi,
+      peekGeriVar: !!onceki, peekGeriAd: onceki ? adOf(onceki) : '',
+      peekGeri: (e) => { stop(e); this.setState({ stack: s.stack.slice(0, -1) }); },
+      peekKapat: this.peekKapat,
+      pT, pO: rd ? (pOpen ? 1 : 0) : 1, pV: pOpen ? 'visible' : 'hidden', pTr,
+      katmanSag: pOpen ? '452px' : '32px',
+      barNot: selIds.length + ' kayıt seçili, toplam ' + selPuan + ' puan', barOnay: selIds.length + ' kaydı onayla',
+      topluReddet: retAc(selIds), topluOnayla: () => settle(selIds, 'onaylandi'),
+      barT: bar.t, barO: bar.o, barV: bar.v, barTr: bar.tr, barPE: barOn ? 'auto' : 'none',
+      toastMetin: s.toastMetin, toastGeri: s.toastGeri, geriAl, toastAlt: barOn ? '88px' : '24px',
+      toastT: tst.t, toastO: tst.o, toastV: tst.v, toastTr: tst.tr, toastPE: s.toastOpen ? 'auto' : 'none',
+      hc: { ad: hp.ad, rol: hp.rol || 'Araştırma görevlisi', ozet: puanOf[hp.id] + ' puan, sıra ' + sira[hp.id] + ' / ' + P.length, sonraki: hpSonraki ? 'Sıradaki gözetmenlik ' + hpSonraki.kod + ', ' + kisa(hpSonraki.tarih) : 'Planlı gözetmenlik yok' },
+      hcGizli: hOn ? 'false' : 'true', hx: s.hx + 'px', hy: s.hy + 'px', hcKoken: s.hUst ? 'bottom left' : 'top left',
+      hcT: hOn || rd ? 'scale(1)' : 'scale(0.97)', hcO: hOn ? 1 : 0, hcV: hOn ? 'visible' : 'hidden',
+      hcTr: rd ? 'opacity 150ms var(--ease-out), visibility 0s linear ' + (hOn ? 0 : 150) + 'ms'
+        : (hOn ? 'transform 200ms var(--ease-out), opacity 200ms var(--ease-out), visibility 0s' : 'transform 150ms var(--ease-out), opacity 150ms var(--ease-out), visibility 0s linear 150ms'),
+      kartGir: () => clearTimeout(this.hC), kartCik: () => { this.hC = setTimeout(() => this.setState({ hoverOpen: false }), 150); },
+      pen, taslak: s.taslak, taslakYaz: (e) => this.setState({ taslak: e.target.value, taslakErr: false }),
+      taslakHata: s.taslakErr ? 'true' : 'false', taslakHataMetin: s.taslakErr ? 'Gerekçe boş. Kişi bunu bildirimde görür; bir cümle yazın.' : '',
+      pencereKapat: this.pencereKapat,
+      dV: dOn ? 'visible' : 'hidden', dVTr: 'visibility 0s linear ' + (dOn ? 0 : (rd ? 150 : 180)) + 'ms', dPE: dOn ? 'auto' : 'none',
+      dO: dOn ? 1 : 0, dScrimTr: 'opacity ' + (rd ? 150 : (dOn ? 240 : 180)) + 'ms var(--ease-out)',
+      dT: dOn || rd ? 'scale(1)' : 'scale(0.97)',
+      dTr: rd ? 'opacity 150ms var(--ease-out)' : (dOn ? 'transform 240ms var(--ease-out), opacity 240ms var(--ease-out)' : 'transform 180ms var(--ease-out), opacity 180ms var(--ease-out)'),
+    };
+  }
+}
+</script>
+</body>
+</html>

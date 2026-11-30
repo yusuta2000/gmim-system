@@ -1,0 +1,1232 @@
+[
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "ana-sayfa",
+    "route": "/dashboard",
+    "finalUrl": "/dashboard",
+    "file": "ana-sayfa-admin-1440.webp",
+    "domMs": 304,
+    "readyMs": 1410,
+    "idleMs": 1893,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 350,
+        "durMs": 662,
+        "bytes": 774
+      },
+      {
+        "url": "/api/dashboard?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 358,
+        "durMs": 1033,
+        "bytes": 2211
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "gorevler",
+    "route": "/tasks",
+    "finalUrl": "/tasks",
+    "file": "gorevler-admin-1440.webp",
+    "domMs": 298,
+    "readyMs": 306,
+    "idleMs": 2090,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 607,
+        "durMs": 658,
+        "bytes": 774
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 613,
+        "durMs": 630,
+        "bytes": 10981
+      },
+      {
+        "url": "/api/assistants?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 613,
+        "durMs": 975,
+        "bytes": 22967
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 613,
+        "durMs": 532,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "takvim",
+    "route": "/calendar",
+    "finalUrl": "/calendar",
+    "file": "takvim-admin-1440.webp",
+    "domMs": 459,
+    "readyMs": 1988,
+    "idleMs": 2441,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 493,
+        "durMs": 685,
+        "bytes": 774
+      },
+      {
+        "url": "/api/exams?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 504,
+        "durMs": 1436,
+        "bytes": 1957
+      },
+      {
+        "url": "/api/weekly-schedule?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 504,
+        "durMs": 502,
+        "bytes": 2
+      },
+      {
+        "url": "/api/people?department=GMIM&mode=options",
+        "method": "GET",
+        "status": 200,
+        "startMs": 504,
+        "durMs": 530,
+        "bytes": 929
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 504,
+        "durMs": 512,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "puan-tablosu",
+    "route": "/points",
+    "finalUrl": "/points",
+    "file": "puan-tablosu-admin-1440.webp",
+    "domMs": 322,
+    "readyMs": 1469,
+    "idleMs": 1949,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 346,
+        "durMs": 653,
+        "bytes": 774
+      },
+      {
+        "url": "/api/points?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 348,
+        "durMs": 1099,
+        "bytes": 4156
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "duyurular",
+    "route": "/announcements",
+    "finalUrl": "/announcements",
+    "file": "duyurular-admin-1440.webp",
+    "domMs": 320,
+    "readyMs": 1415,
+    "idleMs": 1900,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 345,
+        "durMs": 684,
+        "bytes": 774
+      },
+      {
+        "url": "/api/announcements?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 350,
+        "durMs": 1048,
+        "bytes": 608
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "onaylar",
+    "route": "/management/approvals",
+    "finalUrl": "/management/approvals",
+    "file": "onaylar-admin-1440.webp",
+    "domMs": 321,
+    "readyMs": 1734,
+    "idleMs": 2214,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 341,
+        "durMs": 697,
+        "bytes": 774
+      },
+      {
+        "url": "/api/approve-task?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 627,
+        "durMs": 1085,
+        "bytes": 9089
+      },
+      {
+        "url": "/api/pending-duty?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 627,
+        "durMs": 539,
+        "bytes": 2
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "personel",
+    "route": "/people",
+    "finalUrl": "/people",
+    "file": "personel-admin-1440.webp",
+    "domMs": 396,
+    "readyMs": 1248,
+    "idleMs": 1731,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 433,
+        "durMs": 689,
+        "bytes": 774
+      },
+      {
+        "url": "/api/people?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 438,
+        "durMs": 792,
+        "bytes": 2004
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "1440",
+    "screen": "raporlar",
+    "route": "/management/reports",
+    "finalUrl": "/management/reports",
+    "file": "raporlar-admin-1440.webp",
+    "domMs": 428,
+    "readyMs": 644,
+    "idleMs": 1561,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 372,
+        "durMs": 688,
+        "bytes": 774
+      }
+    ],
+    "axe": [
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "n": 1,
+        "help": "Heading levels should only increase by one",
+        "sample": [
+          "section:nth-child(1) > h3"
+        ]
+      }
+    ]
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "ana-sayfa",
+    "route": "/dashboard",
+    "finalUrl": "/dashboard",
+    "file": "ana-sayfa-admin-390.webp",
+    "domMs": 321,
+    "readyMs": 336,
+    "idleMs": 1941,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 639,
+        "durMs": 688,
+        "bytes": 774
+      },
+      {
+        "url": "/api/dashboard?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 649,
+        "durMs": 791,
+        "bytes": 2211
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "gorevler",
+    "route": "/tasks",
+    "finalUrl": "/tasks",
+    "file": "gorevler-admin-390.webp",
+    "domMs": 330,
+    "readyMs": 1074,
+    "idleMs": 2267,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 366,
+        "durMs": 659,
+        "bytes": 774
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 374,
+        "durMs": 676,
+        "bytes": 10981
+      },
+      {
+        "url": "/api/assistants?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 374,
+        "durMs": 1392,
+        "bytes": 22967
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 374,
+        "durMs": 383,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "takvim",
+    "route": "/calendar",
+    "finalUrl": "/calendar",
+    "file": "takvim-admin-390.webp",
+    "domMs": 319,
+    "readyMs": 1383,
+    "idleMs": 1863,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 360,
+        "durMs": 656,
+        "bytes": 774
+      },
+      {
+        "url": "/api/exams?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 371,
+        "durMs": 990,
+        "bytes": 1957
+      },
+      {
+        "url": "/api/weekly-schedule?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 371,
+        "durMs": 407,
+        "bytes": 2
+      },
+      {
+        "url": "/api/people?department=GMIM&mode=options",
+        "method": "GET",
+        "status": 200,
+        "startMs": 371,
+        "durMs": 543,
+        "bytes": 929
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 371,
+        "durMs": 398,
+        "bytes": 1405
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "puan-tablosu",
+    "route": "/points",
+    "finalUrl": "/points",
+    "file": "puan-tablosu-admin-390.webp",
+    "domMs": 358,
+    "readyMs": 1418,
+    "idleMs": 1905,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 379,
+        "durMs": 695,
+        "bytes": 774
+      },
+      {
+        "url": "/api/points?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 383,
+        "durMs": 1021,
+        "bytes": 4156
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "duyurular",
+    "route": "/announcements",
+    "finalUrl": "/announcements",
+    "file": "duyurular-admin-390.webp",
+    "domMs": 295,
+    "readyMs": 1034,
+    "idleMs": 1526,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 332,
+        "durMs": 635,
+        "bytes": 774
+      },
+      {
+        "url": "/api/announcements?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 336,
+        "durMs": 688,
+        "bytes": 608
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "onaylar",
+    "route": "/management/approvals",
+    "finalUrl": "/management/approvals",
+    "file": "onaylar-admin-390.webp",
+    "domMs": 315,
+    "readyMs": 1002,
+    "idleMs": 1537,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 350,
+        "durMs": 686,
+        "bytes": 774
+      },
+      {
+        "url": "/api/approve-task?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 353,
+        "durMs": 632,
+        "bytes": 9089
+      },
+      {
+        "url": "/api/pending-duty?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 353,
+        "durMs": 527,
+        "bytes": 2
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "personel",
+    "route": "/people",
+    "finalUrl": "/people",
+    "file": "personel-admin-390.webp",
+    "domMs": 341,
+    "readyMs": 932,
+    "idleMs": 1568,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 360,
+        "durMs": 705,
+        "bytes": 774
+      },
+      {
+        "url": "/api/people?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 365,
+        "durMs": 511,
+        "bytes": 2004
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "admin",
+    "width": "390",
+    "screen": "raporlar",
+    "route": "/management/reports",
+    "finalUrl": "/management/reports",
+    "file": "raporlar-admin-390.webp",
+    "domMs": 440,
+    "readyMs": 653,
+    "idleMs": 1568,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-admin-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 377,
+        "durMs": 690,
+        "bytes": 774
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "ana-sayfa",
+    "route": "/dashboard",
+    "finalUrl": "/dashboard",
+    "file": "ana-sayfa-user-1440.webp",
+    "domMs": 313,
+    "readyMs": 1570,
+    "idleMs": 2043,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 356,
+        "durMs": 687,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/dashboard?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 364,
+        "durMs": 1179,
+        "bytes": 1678
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "gorevler",
+    "route": "/tasks",
+    "finalUrl": "/tasks",
+    "file": "gorevler-user-1440.webp",
+    "domMs": 303,
+    "readyMs": 1037,
+    "idleMs": 1498,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 338,
+        "durMs": 657,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 343,
+        "durMs": 655,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 343,
+        "durMs": 399,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "takvim",
+    "route": "/calendar",
+    "finalUrl": "/calendar",
+    "file": "takvim-user-1440.webp",
+    "domMs": 308,
+    "readyMs": 1247,
+    "idleMs": 1737,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 339,
+        "durMs": 654,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/exams?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 348,
+        "durMs": 886,
+        "bytes": 1957
+      },
+      {
+        "url": "/api/weekly-schedule?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 348,
+        "durMs": 532,
+        "bytes": 2
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "puan-tablosu",
+    "route": "/points",
+    "finalUrl": "/points",
+    "file": "puan-tablosu-user-1440.webp",
+    "domMs": 335,
+    "readyMs": 911,
+    "idleMs": 1476,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 335,
+        "durMs": 639,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/points?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 338,
+        "durMs": 527,
+        "bytes": 1197
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "duyurular",
+    "route": "/announcements",
+    "finalUrl": "/announcements",
+    "file": "duyurular-user-1440.webp",
+    "domMs": 296,
+    "readyMs": 1035,
+    "idleMs": 1496,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 334,
+        "durMs": 636,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/announcements?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 336,
+        "durMs": 660,
+        "bytes": 608
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "onaylar",
+    "route": "/management/approvals",
+    "finalUrl": "/tasks",
+    "file": "onaylar-user-1440.webp",
+    "domMs": 327,
+    "readyMs": 1460,
+    "idleMs": 1913,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 351,
+        "durMs": 1026,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "startMs": 739,
+        "durMs": null
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 744,
+        "durMs": 667,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 744,
+        "durMs": 404,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "personel",
+    "route": "/people",
+    "finalUrl": "/tasks",
+    "file": "personel-user-1440.webp",
+    "domMs": 335,
+    "readyMs": 349,
+    "idleMs": 1848,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 347,
+        "durMs": 972,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "startMs": 684,
+        "durMs": null
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 689,
+        "durMs": 657,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 689,
+        "durMs": 397,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "1440",
+    "screen": "raporlar",
+    "route": "/management/reports",
+    "finalUrl": "/tasks",
+    "file": "raporlar-user-1440.webp",
+    "domMs": 548,
+    "readyMs": 549,
+    "idleMs": 2399,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 624,
+        "durMs": 1271,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "startMs": 1243,
+        "durMs": null
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 1247,
+        "durMs": 650,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 1247,
+        "durMs": 400,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "ana-sayfa",
+    "route": "/dashboard",
+    "finalUrl": "/dashboard",
+    "file": "ana-sayfa-user-390.webp",
+    "domMs": 335,
+    "readyMs": 1594,
+    "idleMs": 2070,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 371,
+        "durMs": 678,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/dashboard?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 379,
+        "durMs": 1190,
+        "bytes": 1678
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "gorevler",
+    "route": "/tasks",
+    "finalUrl": "/tasks",
+    "file": "gorevler-user-390.webp",
+    "domMs": 294,
+    "readyMs": 1032,
+    "idleMs": 1823,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 322,
+        "durMs": 1000,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 329,
+        "durMs": 669,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 329,
+        "durMs": 399,
+        "bytes": 1405
+      }
+    ],
+    "axe": []
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "takvim",
+    "route": "/calendar",
+    "finalUrl": "/calendar",
+    "file": "takvim-user-390.webp",
+    "domMs": 289,
+    "readyMs": 1337,
+    "idleMs": 1811,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 323,
+        "durMs": 630,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/exams?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 331,
+        "durMs": 978,
+        "bytes": 1957
+      },
+      {
+        "url": "/api/weekly-schedule?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 332,
+        "durMs": 529,
+        "bytes": 2
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "puan-tablosu",
+    "route": "/points",
+    "finalUrl": "/points",
+    "file": "puan-tablosu-user-390.webp",
+    "domMs": 333,
+    "readyMs": 914,
+    "idleMs": 1557,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 361,
+        "durMs": 693,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/points?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 365,
+        "durMs": 505,
+        "bytes": 1197
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "duyurular",
+    "route": "/announcements",
+    "finalUrl": "/announcements",
+    "file": "duyurular-user-390.webp",
+    "domMs": 328,
+    "readyMs": 1392,
+    "idleMs": 1872,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 364,
+        "durMs": 701,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/announcements?department=GMIM",
+        "method": "GET",
+        "status": 200,
+        "startMs": 367,
+        "durMs": 1005,
+        "bytes": 608
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "onaylar",
+    "route": "/management/approvals",
+    "finalUrl": "/tasks",
+    "file": "onaylar-user-390.webp",
+    "domMs": 350,
+    "readyMs": 365,
+    "idleMs": 1929,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 364,
+        "durMs": 1004,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "startMs": 730,
+        "durMs": null
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 736,
+        "durMs": 678,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 736,
+        "durMs": 419,
+        "bytes": 1405
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "personel",
+    "route": "/people",
+    "finalUrl": "/tasks",
+    "file": "personel-user-390.webp",
+    "domMs": 347,
+    "readyMs": 1426,
+    "idleMs": 1891,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 372,
+        "durMs": 978,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "startMs": 721,
+        "durMs": null
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 726,
+        "durMs": 663,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 737,
+        "durMs": 392,
+        "bytes": 1405
+      }
+    ],
+    "axe": null
+  },
+  {
+    "tag": "dev",
+    "role": "user",
+    "width": "390",
+    "screen": "raporlar",
+    "route": "/management/reports",
+    "finalUrl": "/tasks",
+    "file": "raporlar-user-390.webp",
+    "domMs": 668,
+    "readyMs": 1416,
+    "idleMs": 1910,
+    "overflowPx": 0,
+    "api": [
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "status": 200,
+        "startMs": 362,
+        "durMs": 995,
+        "bytes": 1467
+      },
+      {
+        "url": "/api/notifications?assistantId=e2e-user-gmim",
+        "method": "GET",
+        "startMs": 699,
+        "durMs": null
+      },
+      {
+        "url": "/api/tasks?department=GMIM&page=1&pageSize=20",
+        "method": "GET",
+        "status": 200,
+        "startMs": 705,
+        "durMs": 703,
+        "bytes": 4460
+      },
+      {
+        "url": "/api/categories",
+        "method": "GET",
+        "status": 200,
+        "startMs": 706,
+        "durMs": 429,
+        "bytes": 1405
+      }
+    ],
+    "axe": null
+  }
+]

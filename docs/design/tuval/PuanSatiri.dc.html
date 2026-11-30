@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Puan Tablosu satırı: sıra, ad ve Ar.Gör dışındaysa rol, puan; en fazla 640 px, ad ile puan arasında uçurum yok.">
+<title>Parça: puan satırı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+/* Hallmark · checked: 2026-11-30 · genre: modern-minimal (inferred) · scope: app
+ * built: the project · redesign: canvas proposal · shared part (brief §9.8), same block in every part */
+:root{--canvas:oklch(0.985 0.002 250);--surface-1:oklch(0.997 0.005 250);--surface-2:oklch(0.970 0.004 250);--surface-3:oklch(0.950 0.005 250);--hairline:oklch(0.910 0.006 250);--hairline-strong:oklch(0.850 0.008 250);--control-border:oklch(0.650 0.010 250);--ink:oklch(0.210 0.015 255);--muted:oklch(0.450 0.015 255);--subtle:oklch(0.520 0.012 255);--accent:oklch(0.490 0.095 192);--accent-hover:oklch(0.440 0.095 192);--accent-soft:oklch(0.960 0.025 192);--accent-ink:oklch(0.450 0.090 192);--on-accent:oklch(0.990 0.005 192);--st-onay-bg:oklch(0.960 0.045 80);--st-onay-ink:oklch(0.450 0.100 65);--st-yanit-bg:oklch(0.960 0.030 250);--st-yanit-ink:oklch(0.450 0.120 255);--st-ok-bg:oklch(0.960 0.035 155);--st-ok-ink:oklch(0.420 0.090 155);--st-red-bg:oklch(0.960 0.030 25);--st-red-ink:oklch(0.480 0.160 27);--danger:oklch(0.550 0.190 27);--scrim:oklch(0.200 0.010 255 / 40%);--shadow:0 1px 2px oklch(0.2 0.01 255 / 6%),0 8px 24px -8px oklch(0.2 0.01 255 / 16%);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--font:"Inter",system-ui,sans-serif}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--canvas)}
+[data-cihaz]{font-family:var(--font);color:var(--ink);font-feature-settings:"cv11","ss01";box-sizing:border-box;width:100%;min-width:0}
+[data-cihaz] *{box-sizing:border-box}
+[data-cihaz="telefon"]{--s-page:28px;--l-page:34px;--s-focus:20px;--l-focus:26px;--s-big:22px;--l-big:28px;--s-key:17px;--l-key:24px;--s-list:16px;--l-list:22px;--s-body:16px;--l-body:24px;--s-meta:14px;--l-meta:20px;--s-sec:13px;--l-sec:18px;--h-ctl:44px;--py-row:14px;--lab:96px;--ico:20px;--gap-sec:32px}
+[data-cihaz="masaustu"]{--s-page:24px;--l-page:30px;--s-focus:20px;--l-focus:26px;--s-big:22px;--l-big:28px;--s-key:15px;--l-key:20px;--s-list:14px;--l-list:20px;--s-body:14px;--l-body:20px;--s-meta:13px;--l-meta:18px;--s-sec:12px;--l-sec:16px;--h-ctl:32px;--py-row:10px;--lab:112px;--ico:18px;--gap-sec:40px}
+.ok-btns{display:flex;gap:8px}
+[data-cihaz="telefon"] .ok-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pc-et{flex-shrink:0;font-size:var(--s-sec);line-height:var(--l-sec);font-weight:500;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.pc-et-yanit{background:var(--st-yanit-bg);color:var(--st-yanit-ink)}
+.pc-et-onay{background:var(--st-onay-bg);color:var(--st-onay-ink)}
+.pc-bit{font-weight:500}
+.pc-bit-ok{color:var(--st-ok-ink)}
+.pc-bit-red{color:var(--st-red-ink)}
+.ki-ara{margin-top:20px}
+.ec{display:flex;flex-direction:column;gap:8px;min-width:0}
+[data-cihaz="masaustu"] .ec{flex-direction:row;align-items:center;gap:12px}
+[data-cihaz="masaustu"] .ec-not{flex:1 1 auto}
+.ec-yuzen{background:var(--surface-1);border:1px solid var(--hairline);border-radius:12px;box-shadow:var(--shadow);padding:12px}
+[data-cihaz="masaustu"] .ec-yuzen{padding:8px 8px 8px 16px}
+.ec-btns{display:flex;gap:8px;flex-shrink:0;margin-left:auto}
+[data-cihaz="telefon"] .ec-btns{margin-left:0}
+[data-cihaz="telefon"] .ec-btns .pc-btn{flex:1 1 auto}
+.ay-ok{width:var(--h-ctl);padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ink)}
+.ay-g{position:relative;width:100%;max-width:44px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);font-family:var(--font);font-size:var(--s-body);line-height:var(--l-body);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 150ms ease}
+button.ay-g:active{transform:scale(0.97)}
+.ay-dis{color:var(--subtle);cursor:default}
+.ay-bugun{color:var(--accent-ink);font-weight:600}
+.ay-sec{background:var(--ink);color:var(--on-accent)}
+.ay-isaret{position:absolute;left:calc(50% - 8px);bottom:6px;width:16px;height:2px;border-radius:1px;background:var(--accent)}
+.ay-sec .ay-isaret{background:var(--on-accent)}
+.ay-eksik{color:var(--st-onay-ink);font-weight:500}
+.ay-h{min-height:112px;min-width:0;padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:2px;border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.ay-h-dis .ay-mnum{color:var(--subtle)}
+.ay-h-bugun{outline:1px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.ay-mnum{align-self:flex-start;min-width:24px;height:24px;padding:0 4px;border:0;border-radius:4px;background:transparent;color:var(--ink);font-family:var(--font);font-size:13px;line-height:18px;font-weight:500;text-align:left;cursor:pointer}
+.ay-h-bugun .ay-mnum{color:var(--accent-ink);font-weight:600}
+.ay-blok{display:flex;flex-wrap:wrap;align-items:baseline;align-content:flex-start;column-gap:4px;width:100%;min-width:0;padding:2px 8px;border:0;border-radius:4px;overflow:hidden;background:var(--surface-3);color:var(--ink);font-family:var(--font);font-size:12px;line-height:16px;font-weight:500;text-align:left;cursor:pointer;transition:transform 120ms var(--ease-out)}
+.ay-blok>span{white-space:nowrap}
+.ay-blok .ay-eksik,.ay-blok .ay-tam{flex-basis:100%}
+.ay-blok .ay-tam{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400;color:var(--muted)}
+.ay-hb{position:absolute;padding:4px 8px;border:1px solid var(--canvas)}
+.pc-btn.ay-ok{padding:0;flex-shrink:0}.ay-ok svg{flex-shrink:0}.pc-btn.ay-seg{height:24px}
+.ay-hg{padding:8px;border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline);font-size:var(--s-meta);line-height:var(--l-meta);color:var(--muted)}
+.ay-hg-bugun{color:var(--accent-ink);font-weight:600}
+.ay-sutun{position:relative;height:528px;border-right:1px solid var(--hairline);background-image:linear-gradient(var(--hairline) 1px,transparent 1px);background-size:100% 44px}
+.ay-blok:active{transform:scale(0.97)}
+.ay-kendi{background:var(--accent-soft);color:var(--accent-ink)}
+.ay-seg{height:24px;padding:0 12px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;line-height:18px;font-weight:500}
+.ay-seg[aria-pressed="true"]{background:var(--surface-1);border-color:var(--hairline);color:var(--ink)}
+.pc-num{font-variant-numeric:tabular-nums}
+.pc-cut{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-btn{font-family:var(--font);height:var(--h-ctl);padding:0 16px;border-radius:8px;font-size:var(--s-body);line-height:var(--l-body);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 150ms ease}
+.pc-btn:active{transform:scale(0.97)}
+.pc-btn:disabled{opacity:0.5;cursor:not-allowed}
+.pc-p{background:var(--accent);color:var(--on-accent);border:0;font-weight:600}
+.pc-s{background:var(--surface-1);color:var(--ink);border:1px solid var(--hairline-strong);font-weight:500}
+.pc-link{color:var(--accent-ink);text-decoration:none;text-underline-offset:3px;font-weight:500}
+.pc-ad{color:var(--ink);text-decoration:none;text-underline-offset:3px}
+.pc-row{display:block;color:var(--ink);text-decoration:none;border-radius:8px;transition:background-color 150ms ease}
+.pc-row:active{background:var(--surface-3)}
+.pc-row[aria-current="true"]{background:var(--surface-3)}
+.pc-in{border-bottom:1px solid var(--hairline)}
+.pc-son{border-bottom-color:transparent}
+.pc-tab{color:var(--muted);text-decoration:none;transition:transform 120ms var(--ease-out)}
+.pc-tab:active{transform:scale(0.97)}
+.pc-tab[aria-current="page"]{color:var(--accent-ink);font-weight:600}
+.pc-nav[aria-current="page"]{background:var(--surface-3)}
+@media (hover:hover) and (pointer:fine){.pc-p:hover{background:var(--accent-hover)}.pc-s:hover{background:var(--surface-3)}.pc-p:disabled:hover{background:var(--accent)}.pc-s:disabled:hover{background:var(--surface-1)}.pc-link:hover,.pc-ad:hover{text-decoration:underline}.pc-row:hover{background:var(--surface-3)}.pc-tab:hover{color:var(--ink)}.ay-ok:hover,button.ay-g:not(.ay-sec):hover,.ay-mnum:hover{background:var(--surface-3)}.ay-seg[aria-pressed="false"]:hover{color:var(--ink)}.ay-blok:not(.ay-kendi):hover{background:var(--hairline)}.pc-nav:hover{background:var(--surface-3)}.pc-tab[aria-current="page"]:hover{color:var(--accent-ink)}}
+[data-cihaz] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-cihaz] ::selection{background:var(--accent-soft);color:var(--ink)}
+@media (prefers-reduced-motion: reduce){.pc-btn,.pc-tab{transition:opacity 150ms ease}.pc-btn:active,.pc-tab:active,button.ay-g:active,.ay-blok:active{transform:none}}
+</style>
+</helmet>
+<div data-cihaz="{{ cihaz }}" style="max-width: 640px;">
+  <sc-if value="{{ baslikVar }}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="display: grid; grid-template-columns: 32px minmax(0, 1fr) 64px; column-gap: 12px; padding: 0 0 8px; font-size: var(--s-sec); line-height: var(--l-sec); font-weight: 600; color: var(--muted);">
+      <span></span><span>Ad</span><span style="text-align: right;">Puan</span>
+    </div>
+  </sc-if>
+  <sc-if value="{{ satirVar }}" hint-placeholder-val="{{ true }}">
+  <a href="#" class="pc-row" aria-current="{{ cur }}" onClick="{{ ac }}" style="margin: 0 -12px; padding: 0 12px;">
+    <span class="{{ cizgi }}" style="display: grid; grid-template-columns: 32px minmax(0, 1fr) 64px; column-gap: 12px; align-items: baseline; padding: var(--py-row) 0;">
+      <span class="pc-num" style="text-align: right; font-size: 14px; line-height: 20px; color: var(--muted);">{{ sira }}</span>
+      <span style="min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+        <span class="pc-cut" title="{{ ad }}" style="font-size: var(--s-list); line-height: var(--l-list); font-weight: 500;">{{ ad }}<sc-if value="{{ sizVar }}" hint-placeholder-val="{{ false }}"><span style="font-weight: 400; color: var(--muted);"> (siz)</span></sc-if></span>
+        <sc-if value="{{ rolVar }}" hint-placeholder-val="{{ false }}"><span class="pc-cut" style="font-size: var(--s-meta); line-height: var(--l-meta); color: var(--muted);">{{ rol }}</span></sc-if>
+      </span>
+      <span class="pc-num" style="text-align: right; font-size: var(--s-list); line-height: var(--l-list); font-weight: 600;">{{ puan }}</span>
+    </span>
+  </a>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cihaz":{"editor":"enum","options":["telefon","masaustu"],"default":"telefon"},"sira":{"editor":"int","default":1},"ad":{"editor":null},"rol":{"editor":null},"puan":{"editor":"int","default":8},"secili":{"editor":"boolean","default":false},"siz":{"editor":"boolean","default":false},"son":{"editor":"boolean","default":false},"baslikSatiri":{"editor":"boolean","default":false},"onAc":{"editor":null},"$preview":{"width":390,"height":56}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const rol = p.rol ?? '';
+    return {
+      cihaz: p.cihaz === 'masaustu' ? 'masaustu' : 'telefon',
+      baslikVar: !!p.baslikSatiri,
+      satirVar: !p.baslikSatiri,
+      sira: String(p.sira ?? 1),
+      ad: p.ad ?? 'Emre Aydın',
+      rolVar: !!rol && rol !== 'Ar.Gör',
+      rol,
+      puan: String(p.puan ?? 8),
+      sizVar: !!p.siz,
+      cur: p.secili ? 'true' : 'false',
+      cizgi: p.son ? 'pc-in pc-son' : 'pc-in',
+      ac: (e) => { if (e && e.preventDefault) e.preventDefault(); if (p.onAc) p.onAc(); }
+    };
+  }
+}
+</script>
+</body>
+</html>
