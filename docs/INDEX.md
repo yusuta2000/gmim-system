@@ -21,6 +21,11 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`architecture/README.md`](architecture/README.md) | Mimari belgelerin yönlendiricisi | Aktif | Kod alanı veya veri akışı incelenirken |
 | [`logbook/TEMPLATE.md`](logbook/TEMPLATE.md) | Oturum kayıt şablonu | Aktif | Anlamlı oturum kapanışında |
 | [`ADR-0001`](decisions/ADR-0001-project-memory-system.md) | Katmanlı proje hafızası kararı | Accepted | Belge sisteminin gerekçesi gerektiğinde |
+| [`ADR-0002`](decisions/ADR-0002-rol-gorunurlugu.md) | Kim neyi görür (rol görünürlüğü) | Accepted | API veya ekran görünürlüğü değiştirilirken |
+| [`ADR-0003`](decisions/ADR-0003-hafif-calisma-ve-yayin-duzeni.md) | Hafif çalışma/yayın düzeni, paralel oturumlar, karar kaydı | Accepted | Her oturum başında |
+| [`ADR-0004`](decisions/ADR-0004-arayuz-yenileme-arac-ve-yon.md) | Arayüz yenilemesi araç ve yön kararları | Accepted | Tasarım/UX işine başlarken |
+| [`ADR-0005`](decisions/ADR-0005-agents-md-tek-kaynak.md) | AGENTS.md tek ajan rehberi | Accepted (uygulama bekliyor) | Ajan rehberi değiştirilirken |
+| [`güvenlik/görünürlük spec`](superpowers/specs/2026-11-30-guvenlik-gorunurluk-spec.md) | G1–G6 düzeltmeleri ve kabul ölçütleri | Onay bekliyor | Paket uygulanırken |
 | [`decisions/TEMPLATE.md`](decisions/TEMPLATE.md) | ADR şablonu | Aktif | Kalıcı teknik/operasyonel karar alınırken |
 | [`runbooks/TEMPLATE.md`](runbooks/TEMPLATE.md) | Operasyon şablonu | Aktif | Tekrarlanabilir işlem belgelenirken |
 | [`staging-e2e.md`](runbooks/staging-e2e.md) | İzole rol testi ve reset operasyonu | Aktif | Her staging rol/veri testi öncesi |
@@ -34,6 +39,8 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`workbook sync plan`](superpowers/plans/2026-07-13-workbook-sync-feature.md) | Ana takip senkron özelliği uygulama planı | Aktif | Senkron özelliği değiştirilirken |
 | [`project memory design`](archive/completed-work/2026-07-12-project-memory-and-logbook-design.md) | Bu belge sisteminin onaylı tasarımı | Arşiv | Tasarım gerekçesi gerektiğinde |
 | [`project memory plan`](archive/completed-work/2026-07-12-project-memory-and-logbook.md) | Tamamlanmış uygulama planı | Arşiv | Geçiş adımları araştırılırken |
+| [`portal yenileme istişaresi`](superpowers/specs/2026-11-30-portal-yenileme-istisare.md) | Repo/UX/UI yenileme planı, skill seçimi, ölçüm hedefleri | Aktif, onay bekliyor | Yenileme işine başlarken |
+| [`görünürlük matrisi`](architecture/2026-11-30-gorunurluk-matrisi.md) | Rol × uç × ekran: kim neyi görür, ihlaller ve düzeltme yönü | Aktif | API yetki veya ekran görünürlüğü değiştirilirken |
 | [`rate-limit contract`](superpowers/specs/2026-07-12-rate-limit-release-contract.md) | Login/AI rate-limit kabul sözleşmesi | Aktif, bloke | Dayanıklı limiter tasarlanırken |
 | [`validate-project-docs.ts`](../scripts/validate-project-docs.ts) | Belge/secret/link invariant kontrolü | Aktif | Her anlamlı dokümantasyon değişikliği kapanışında |
 | [`legacy logs`](archive/legacy-logs/ARCHIVE.md) | Eski biçimli tarihsel kayıtlar | Arşiv | Eski faz kanıtı gerektiğinde |

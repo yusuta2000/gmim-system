@@ -1,0 +1,34 @@
+# ADR-0004 — Arayüz yenilemesi: araçlar ve yön
+
+**Status:** Accepted
+
+**Date:** 2026-11-30
+
+## Context
+
+Fatih portalın tasarımını, akışını, hareketlerini ve kullanılabilirliğini yenilemek istiyor. Birçok tasarım skill'i ve kütüphane önerildi.
+
+## Decision
+
+1. **Proje zaten React** (Next.js 16 + React 19 + TypeScript); geçiş yok.
+2. **Repo içi skill'ler** (`.claude/skills/`, gitignored, kaynak/commit `.claude/skills/KAYNAKLAR.md`): impeccable (ana tasarım otoritesi), hallmark (denetim), ui-sdk, Emil Kowalski seti (emil-design-eng, find-animation-opportunities, animate, review-animations, choreograph, ask-sonner, break-ui, animation-performance). Taste-skill kurulmaz (Hallmark ile örtüşür); awwwards/site-clone/3D/canvas-video repoları kurulmaz.
+3. **vercel-labs/ui (`@ui-sdk/react`) kullanılacak:** kademeli, yeni ve yenilenen bileşenlerde; sürüm sabitlenir (beta).
+4. **Referans:** awesome-design-md içinden linear.app, notion, raycast, vercel.
+5. **Gezinme:** Notion gibi bağlantılı içerik + yerinde önizleme (her ad/kayıt tıklanabilir; üzerine gelince/tıklayınca önizleme, "aç" ile sayfaya geçiş). Rol bazlı: yalnız görme yetkisi olan veri açılır (ADR-0002). ⌘K arama bu kararın parçası değildir.
+6. **Taslak tuvali:** Fatih'in "Canvas"ı; tasarım taslakları tuval üzerinde.
+
+## Alternatives considered
+
+Tüm repoları kurmak: tutarsız estetik ve gürültü. Radix'i tek seferde UI SDK ile değiştirmek: canlıda kırılma riski.
+
+## Consequences
+
+Tek tasarım otoritesi (impeccable) tutarlılık sağlar. UI SDK beta olduğu için sürüm güncellemesi bilinçli yapılır.
+
+## Migration impact
+
+Kod kademeli değişir; veritabanı değişmez.
+
+## Evidence
+
+[`2026-11-30-portal-yenileme-istisare.md`](../superpowers/specs/2026-11-30-portal-yenileme-istisare.md)
