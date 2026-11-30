@@ -1087,6 +1087,7 @@ Her faz bir satır ekler (bölüm 3.2 f). "Testler" sütunu `bun run test` son s
 
 | Faz | Commit(ler) | Testler (önce → sonra) | Review sonucu | Not |
 |---|---|---|---|---|
+| F00 | 7f868e2, 99fe75a, f9f2a78 | 48/255 → 48/255 | Ana oturum denetimi (uygulama kodu yok): betiklerde sır yok, package.json ve bun.lock değişmedi | Staging tohumu yazıldı (14 kişi, 118 görev, 4 sınav). Taban kırmızılar: giriş hatası görünmüyor (K01), /tasks/<id> 404, oturumsuz yol girişe gitmiyor. Tuval görüntüleri 6,5 MB. |
 
 ---
 
