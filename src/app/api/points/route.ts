@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     // ADR-0002: everyone sees active people's scores; an Ar.Gör sees only their own breakdown, managers see all and passive people.
     const canViewDetails = isManager(user)
     const assistants = await db.researchAssistant.findMany({
-      where: canViewDetails ? { department, role: { in: ['admin', 'user'] } } : { department, role: { in: ['admin', 'user'] }, isActive: true },
+      where: canViewDetails ? { department, role: { in: ['admin', 'user'] } } : { department, role: { in: ['admin', 'user'] }, OR: [{ isActive: true }, { id: user.id }] },
       orderBy: [{ isActive: 'desc' }, { totalPoints: 'asc' }, { order: 'asc' }, { id: 'asc' }],
       select: pointPersonSelect,
     })

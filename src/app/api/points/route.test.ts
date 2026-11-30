@@ -42,7 +42,7 @@ describe('points route', () => {
     expect(response.status).toBe(200)
     expect(data.canViewDetails).toBe(false)
     expect(assistants.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { department: 'GMIM', role: { in: ['admin', 'user'] }, isActive: true },
+      where: { department: 'GMIM', role: { in: ['admin', 'user'] }, OR: [{ isActive: true }, { id: 'user-1' }] },
     }))
     expect(tasks.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { assistant: { department: 'GMIM' }, status: 'approved', assistantId: 'user-1' },
