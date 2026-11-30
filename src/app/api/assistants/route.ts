@@ -44,6 +44,6 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching assistants:', error);
-    return NextResponse.json({ error: 'Failed to fetch assistants' }, { status: 500 });
+    return NextResponse.json({ error: 'Personel alınamadı' }, { status: 500 });
   }
 }

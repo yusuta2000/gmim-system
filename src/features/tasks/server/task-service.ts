@@ -190,7 +190,7 @@ export async function approveTask(input: {
     throw new TaskServiceError('FORBIDDEN', 'FORBIDDEN')
   }
   if (!['approve', 'reject'].includes(input.action)) {
-    throw new TaskServiceError('BAD_REQUEST', 'Action must be "approve" or "reject"')
+    throw new TaskServiceError('BAD_REQUEST', 'Geçersiz işlem')
   }
 
   const reviewed = await db.$transaction(async (tx) => {

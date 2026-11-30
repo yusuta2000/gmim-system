@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const { examId, categoryId } = body;
 
     if (!examId) {
-      return NextResponse.json({ error: 'examId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Sınav bilgisi gerekli' }, { status: 400 });
     }
 
     const exam = await db.exam.findUnique({
@@ -130,7 +130,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error assigning supervisors:', error);
-    return NextResponse.json({ error: 'Failed to assign supervisors' }, { status: 500 });
+    return NextResponse.json({ error: 'Gözetmenler atanamadı' }, { status: 500 });
   }
 }
 

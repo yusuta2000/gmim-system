@@ -17,7 +17,7 @@ export async function GET() {
     }
 
     console.error('Error fetching categories:', error);
-    return NextResponse.json({ error: 'Failed to fetch categories' }, { status: 500 });
+    return NextResponse.json({ error: 'Puan baremleri alınamadı' }, { status: 500 });
   }
 }
 
@@ -43,6 +43,6 @@ export async function POST(request: Request) {
     }
 
     console.error('Error creating category:', error);
-    return NextResponse.json({ error: 'Failed to create category' }, { status: 500 });
+    return NextResponse.json({ error: 'Barem eklenemedi' }, { status: 500 });
   }
 }

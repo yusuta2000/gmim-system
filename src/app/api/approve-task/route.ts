@@ -17,11 +17,11 @@ export async function PUT(request: Request) {
     const { taskId, action, points } = body as { taskId?: string; action?: 'approve' | 'reject'; points?: unknown }
 
     if (!taskId || !action) {
-      return NextResponse.json({ error: 'taskId and action are required' }, { status: 400 })
+      return NextResponse.json({ error: 'Görev ve işlem bilgisi gerekli' }, { status: 400 })
     }
 
     if (!['approve', 'reject'].includes(action)) {
-      return NextResponse.json({ error: 'Action must be "approve" or "reject"' }, { status: 400 })
+      return NextResponse.json({ error: 'Geçersiz işlem' }, { status: 400 })
     }
 
     if (points !== undefined && (typeof points !== 'number' || !Number.isInteger(points) || points < 0 || points > 1000)) {
@@ -46,7 +46,7 @@ export async function PUT(request: Request) {
     }
 
     console.error('Error updating task:', error)
-    return NextResponse.json({ error: 'Failed to update task' }, { status: 500 })
+    return NextResponse.json({ error: 'Görev güncellenemedi' }, { status: 500 })
   }
 }
 
@@ -73,6 +73,6 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching pending tasks:', error)
-    return NextResponse.json({ error: 'Failed to fetch pending tasks' }, { status: 500 })
+    return NextResponse.json({ error: 'Bekleyen görevler alınamadı' }, { status: 500 })
   }
 }

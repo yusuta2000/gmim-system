@@ -76,7 +76,7 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching exams:', error);
-    return NextResponse.json({ error: 'Failed to fetch exams' }, { status: 500 });
+    return NextResponse.json({ error: 'Sınavlar alınamadı' }, { status: 500 });
   }
 }
 
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error creating exam:', error);
-    return NextResponse.json({ error: 'Failed to create exam' }, { status: 500 });
+    return NextResponse.json({ error: 'Sınav oluşturulamadı' }, { status: 500 });
   }
 }
 

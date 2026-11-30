@@ -32,6 +32,6 @@ export async function DELETE(request: Request) {
     }
 
     console.error('Error deleting task:', error)
-    return NextResponse.json({ error: 'Failed to delete task' }, { status: 500 })
+    return NextResponse.json({ error: 'Görev silinemedi' }, { status: 500 })
   }
 }

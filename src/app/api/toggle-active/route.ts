@@ -55,6 +55,6 @@ export async function PUT(request: Request) {
     }
 
     console.error('Error toggling active status:', error);
-    return NextResponse.json({ error: 'Failed to update status' }, { status: 500 });
+    return NextResponse.json({ error: 'Durum güncellenemedi' }, { status: 500 });
   }
 }

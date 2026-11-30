@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     const { taskDescription } = body;
 
     if (!taskDescription) {
-      return NextResponse.json({ error: 'taskDescription is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Görev açıklaması gerekli' }, { status: 400 });
     }
 
     // Get all point categories
@@ -109,7 +109,7 @@ Eğer görev baremdeki hiçbir kategoriye uymuyorsa:
     }
 
     console.error('Error classifying task:', error);
-    return NextResponse.json({ error: 'Failed to classify task' }, { status: 500 });
+    return NextResponse.json({ error: 'Görev sınıflandırılamadı' }, { status: 500 });
   }
 }
 

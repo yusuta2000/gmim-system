@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching weekly schedules:', error);
-    return NextResponse.json({ error: 'Failed to fetch schedules' }, { status: 500 });
+    return NextResponse.json({ error: 'Haftalık program alınamadı' }, { status: 500 });
   }
 }
 
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error creating schedule:', error);
-    return NextResponse.json({ error: 'Failed to create schedule' }, { status: 500 });
+    return NextResponse.json({ error: 'Program oluşturulamadı' }, { status: 500 });
   }
 }
 
@@ -97,7 +97,7 @@ export async function DELETE(request: Request) {
     const id = searchParams.get('id');
 
     if (!id) {
-      return NextResponse.json({ error: 'id is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Program bilgisi gerekli' }, { status: 400 });
     }
 
     const schedule = await db.weeklySchedule.findUnique({
@@ -110,7 +110,7 @@ export async function DELETE(request: Request) {
     assertDepartmentAccess(user, schedule.assistant.department as SessionUser['department']);
 
     await db.weeklySchedule.delete({ where: { id } });
-    return NextResponse.json({ message: 'Schedule deleted' });
+    return NextResponse.json({ message: 'Program silindi' });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
       return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
@@ -120,7 +120,7 @@ export async function DELETE(request: Request) {
     }
 
     console.error('Error deleting schedule:', error);
-    return NextResponse.json({ error: 'Failed to delete schedule' }, { status: 500 });
+    return NextResponse.json({ error: 'Program silinemedi' }, { status: 500 });
   }
 }
 

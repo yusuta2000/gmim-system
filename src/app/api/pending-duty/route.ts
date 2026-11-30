@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching pending duty changes:', error);
-    return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 });
+    return NextResponse.json({ error: 'Veri alınamadı' }, { status: 500 });
   }
 }
 
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error creating duty change:', error);
-    return NextResponse.json({ error: 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: 'İşlem tamamlanamadı' }, { status: 500 });
   }
 }
 
@@ -214,6 +214,6 @@ export async function PUT(request: Request) {
     }
 
     console.error('Error processing duty change:', error);
-    return NextResponse.json({ error: 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: 'İşlem tamamlanamadı' }, { status: 500 });
   }
 }

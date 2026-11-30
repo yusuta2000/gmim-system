@@ -66,6 +66,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.code, message: error.message }, { status: workbookSyncErrorStatus(error) })
     }
     console.error('Error syncing workbook:', error)
-    return NextResponse.json({ error: 'Senkron hatası: ' + String(error) }, { status: 500 })
+    return NextResponse.json({ error: 'Dosya işlenemedi. Biraz sonra yeniden deneyin.' }, { status: 500 })
   }
 }
