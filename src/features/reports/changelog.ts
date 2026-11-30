@@ -15,6 +15,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-bildirim-eposta-baglantisi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'E-postadaki ve bildirimdeki bağlantı artık görevin kendisini açıyor',
+    summary: 'Görev ve gözetmenlik e-postalarındaki "Portal" bağlantısı ile bildirim listesindeki bağlantı, ilgili görevin sayfasını doğrudan açıyor. Oturumunuz kapalıysa giriş yaptıktan sonra aynı görev açılıyor.',
+    added: [
+      'Yeni görev, onay bekleyen görev, onaylanan görev ve gözetmenlik e-postalarında o görevin bağlantısı var; bağlantıda yalnızca görev ve bölüm bilgisi bulunuyor, ad ya da puan yok.',
+      'Eski gözetmenlik bildirimleri de artık sınav listesi yerine sizin gözetmenlik göreviniz açıyor.',
+    ],
+    fixed: [
+      {
+        before: 'E-postadaki bağlantı portalın ana sayfasına, bildirim bağlantısı Görevler listesine ya da sınav takvimine gidiyordu.',
+        after: 'Bağlantı doğrudan ilgili görevin sayfasını açıyor.',
+      },
+    ],
+    howTo: [
+      'Gelen e-postadaki ya da bildirim listesindeki bağlantıya tıklayın; görev sayfasında "Kabul et" ya da "Reddet" düğmelerini kullanın.',
+    ],
+  },
+  {
     id: '2026-12-01-gorev-sayfasi',
     date: '2026-12-01',
     type: 'minor',

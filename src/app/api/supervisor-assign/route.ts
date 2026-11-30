@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import type { RecordDepartment } from '@/lib/record-links';
 import { addSupervisor, examMarker, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
@@ -106,8 +107,8 @@ export async function POST(request: Request) {
 
     const assignments: { assistantId: string; name: string }[] = [];
     for (const assistant of toAssign) {
-      const message = await addSupervisor({ exam, assistant, actorId: user.id, category });
-      await mailSupervisor(assistant, message);
+      const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category });
+      await mailSupervisor(assistant, message, taskId, exam.department as RecordDepartment);
       assignments.push({ assistantId: assistant.id, name: assistant.name });
     }
 

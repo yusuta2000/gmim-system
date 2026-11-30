@@ -1,6 +1,7 @@
 import type { Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
+import { recordHref, type RecordDepartment } from '@/lib/record-links'
 import { linkedExamId } from '@/features/calendar/server/supervision'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
@@ -13,6 +14,11 @@ type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; cat
 type TaskTransaction = Prisma.TransactionClient
 // Task rows returned to the client carry only what the mails and checks below need; never password columns (ADR-0002).
 const responseAssistantSelect = { id: true, name: true, email: true, role: true, department: true } as const
+
+// Mail links carry only the task id and its department (decision 16); no names or points in the URL.
+function taskMailLink(task: { id: string; assistant: { department: string } }) {
+  return recordHref('task', task.id, task.assistant.department as RecordDepartment)
+}
 
 async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId: string) {
   const task = await client.task.findUnique({
@@ -150,6 +156,7 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       created.assistant.email,
       'Size yeni görev atandı',
       `Merhaba ${created.assistant.name},\n\n"${created.description}" görevi size atandı (${created.points} puan). Portala girip Görevler ekranından kabul edebilir veya reddedebilirsiniz.`,
+      { link: taskMailLink(created) },
     )
   }
   if (created.status === 'pending') {
@@ -162,6 +169,7 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       temsilciler.map((temsilci) => temsilci.email),
       `Onay bekleyen görev: ${created.assistant.name}`,
       `${created.assistant.name} onayınıza bir görev gönderdi.\n\nGörev: ${created.description}${created.hoursWorked ? `\nÇalışma süresi: ${created.hoursWorked}` : ''}\nPuan: ${points}\n\nPortalda Onaylar ekranından onaylayabilir veya reddedebilirsiniz.`,
+      { link: taskMailLink(created) },
     )
   }
   return created
@@ -226,6 +234,7 @@ export async function approveTask(input: {
       reviewed.assistant.email,
       'Göreviniz onaylandı',
       `Merhaba ${reviewed.assistant.name},\n\n"${reviewed.description}" göreviniz onaylandı. +${reviewed.points} puan eklendi.`,
+      { link: taskMailLink(reviewed) },
     )
   }
   return reviewed
@@ -313,7 +322,7 @@ export async function respondToTask(input: {
     }
   })
 
-  await sendEmail(mail.to, mail.subject, mail.text)
+  await sendEmail(mail.to, mail.subject, mail.text, { link: taskMailLink(responded) })
   return responded
 }
 

@@ -2,7 +2,9 @@
 // 390x844, e2e-user-gmim. Yalnız staging: bu betik görev oluşturabilir (--hazirla) ve kabul edebilir (--kabul).
 //
 //   bun local-artifacts/olcum-araclari/gelen-akis.mjs --base http://localhost:3000 --creds local-e2e-credentials.json \
-//     --yol acik [--hazirla] [--kabul] [--gorev <id>]
+//     --yol acik [--hazirla] [--kabul] [--gorev <id>] [--kaynak bildirim]
+//   --kaynak bildirim: kayda e-posta adresiyle değil, Bildirimler listesindeki ilk "Aç" bağlantısıyla gidilir
+//     (dokunuş 1: zil, dokunuş 2: bağlantı; kayıt adresi ya /tasks/<görevId> ya da eski bildirimlerde /tasks/<sınavId>).
 //   bun ... gelen-akis.mjs --base ... --creds ... --yol kapali [--hazirla]
 //
 // Çıktı (tek JSON satırı): { taskId, path, taps, landedOnLogin, nextKept, returnedToRecord,
@@ -114,16 +116,29 @@ try {
   if (yol === 'acik') {
     const { ctx } = await login(user, { rememberDept: true })
     const page = await ctx.newPage()
-    const res = await page.goto(base + result.path, { waitUntil: 'networkidle' })
-    result.landedOnLogin = new URL(page.url()).pathname === '/'
-    const landed = res && res.status() === 200 && (await onRecord(page))
-    result.taps = landed ? 1 : null // dokunuş 1: e-postadaki bağlantı
+    let landed
+    if (args.kaynak === 'bildirim') {
+      await page.goto(base + '/dashboard', { waitUntil: 'networkidle' })
+      await page.getByRole('button', { name: 'Bildirimler' }).click()
+      await page.getByRole('button', { name: /Aç$/ }).first().click()
+      await page.waitForURL((url) => url.pathname.startsWith('/tasks/'), { timeout: 8000 }).catch(() => {})
+      await probes.baslik(page).first().waitFor({ timeout: 8000 }).catch(() => {})
+      result.landedOnLogin = new URL(page.url()).pathname === '/'
+      result.path = new URL(page.url()).pathname
+      landed = result.path.startsWith('/tasks/') && (await probes.baslik(page).count()) > 0
+      result.taps = landed ? 2 : null // dokunuş 1: zil, dokunuş 2: bildirim bağlantısı
+    } else {
+      const res = await page.goto(base + result.path, { waitUntil: 'networkidle' })
+      result.landedOnLogin = new URL(page.url()).pathname === '/'
+      landed = res && res.status() === 200 && (await onRecord(page))
+      result.taps = landed ? 1 : null // dokunuş 1: e-postadaki bağlantı
+    }
     await visibility(page)
     if (args.kabul && landed) {
       const btn = probes.kabulEt(page).first()
       if (await btn.count()) {
         await btn.click()
-        result.taps = 2
+        result.taps = (result.taps ?? 1) + 1
         await notice(page)
         await page.waitForTimeout(1500)
         result.serverStatusAfter = await serverStatus(page, task.id)

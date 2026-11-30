@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
+import { recordHref, type RecordDepartment } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
 
 // A supervision duty is an ExamSupervisor row plus an assigned task whose notes carry this marker.
@@ -56,7 +57,7 @@ export async function addSupervisor(input: { exam: SupervisionExam; assistant: S
     orderBy: { number: 'desc' },
     select: { number: true },
   })
-  await client.task.create({
+  const task = await client.task.create({
     data: {
       number: (maxTask?.number || 0) + 1,
       description: `Gözetmenlik: ${exam.courseCode} - ${exam.courseName}`,
@@ -82,13 +83,14 @@ export async function addSupervisor(input: { exam: SupervisionExam; assistant: S
       relatedId: exam.id,
     },
   })
-  return message
+  return { message, taskId: task.id }
 }
 
-export function mailSupervisor(assistant: SupervisionAssistant, message: string) {
+export function mailSupervisor(assistant: SupervisionAssistant, message: string, taskId: string, department: RecordDepartment) {
   return sendEmail(
     assistant.email,
     'Gözetmenlik Ataması',
     `Merhaba ${assistant.name},\n\n${message}\n\nPortalda Görevler ekranından kabul edin veya reddedin. Kabul ettiğinizde puanınız eklenir.`,
+    { link: recordHref('task', taskId, department) },
   )
 }

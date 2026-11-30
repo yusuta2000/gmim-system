@@ -62,6 +62,7 @@ import { db } from '@/lib/db'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { GET as getExams, POST as createExam, DELETE as deleteExamRoute } from '@/app/api/exams/route'
 import { GET as getSchedules, POST as createSchedule, DELETE as deleteSchedule } from '@/app/api/weekly-schedule/route'
+import { sendEmail } from '@/lib/email'
 import { POST as assignSupervisors } from '@/app/api/supervisor-assign/route'
 import { POST as addSupervisor } from '@/app/api/exam-supervisors/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
@@ -249,6 +250,22 @@ describe('exam and schedule routes', () => {
 
     expect(response.status).toBe(403)
     expect(examSupervisor.create).not.toHaveBeenCalled()
+  })
+
+  it('supervisor assignment passes the new task id to the mail', async () => {
+    task.create.mockResolvedValue({ id: 'task-new' })
+
+    await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
+  })
+
+  it('single supervisor add passes the new task id to the mail', async () => {
+    task.create.mockResolvedValue({ id: 'task-new' })
+
+    await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))
+
+    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
   })
 
   it('supervisor assignment waits for the assistant to accept before adding points', async () => {

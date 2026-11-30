@@ -6,6 +6,7 @@ import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
+import type { RecordDepartment } from '@/lib/record-links';
 import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
 
 const bodySchema = z.object({
@@ -57,8 +58,8 @@ export async function POST(request: Request) {
       }
     }
 
-    const message = await addSupervisor({ exam, assistant, actorId: user.id, category });
-    await mailSupervisor(assistant, message);
+    const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category });
+    await mailSupervisor(assistant, message, taskId, exam.department as RecordDepartment);
     return NextResponse.json({ message: `${assistant.name} gözetmen olarak eklendi; kabul etmesi bekleniyor` }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {

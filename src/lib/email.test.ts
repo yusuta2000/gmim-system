@@ -23,6 +23,23 @@ describe('sendEmail', () => {
     }))
   })
 
+  it('appends the record address under the portal link when a link is given', async () => {
+    await sendEmail('a@example.com', 'Konu', 'Mesaj', { link: '/tasks/task-1?department=GMIM' })
+
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+      text: expect.stringContaining('Portal: https://itudfportal.vercel.app/tasks/task-1?department=GMIM'),
+    }))
+  })
+
+  it('uses PORTAL_URL from the environment when set', async () => {
+    vi.stubEnv('PORTAL_URL', 'https://itudfportal-staging.vercel.app/')
+    await sendEmail('a@example.com', 'Konu', 'Mesaj', { link: '/tasks/task-1' })
+
+    const text = sendMail.mock.calls[0][0].text as string
+    expect(text).toContain('Portal: https://itudfportal-staging.vercel.app/tasks/task-1')
+    expect(text).not.toContain('vercel.app//')
+  })
+
   it('hides recipients from each other in bcc mode and logs the send', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     await sendEmail(['a@example.com', 'b@example.com'], 'Konu', 'Mesaj', { bcc: true })

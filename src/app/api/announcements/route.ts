@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
+import { recordHref } from '@/lib/record-links'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
         relatedId: announcement.id,
       },
     })))
-    await sendEmail(recipients.map((recipient) => recipient.email), `Yeni duyuru: ${title}`, `${title}\n\n${content}`, { bcc: true })
+    await sendEmail(recipients.map((recipient) => recipient.email), `Yeni duyuru: ${title}`, `${title}\n\n${content}`, { bcc: true, link: recordHref('announcement', announcement.id) })
     return NextResponse.json(announcement, { status: 201 })
   } catch (error) {
     return routeError(error, 'Duyuru oluşturulamadı')
