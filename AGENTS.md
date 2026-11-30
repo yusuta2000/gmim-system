@@ -3,7 +3,7 @@
 İTÜ Denizcilik Fakültesi GMİM ve DUİM araştırma görevlilerinin görev, puan, sınav gözetmenliği, program ve duyurularını yöneten portal. Resmi olmayan, iş kolaylaştıran bir yan proje; süreç hafif tutulur (ADR-0003). Tek ajan rehberi bu dosyadır (ADR-0005). İletişim Türkçe ve kısa.
 
 - Canlı: https://itudfportal.vercel.app · Staging: https://itudfportal-staging.vercel.app
-- Repo: `github.com/yusuta2000/gmim-system` (sahibi yusuta2000; Fatih `avaarree-create` ile ortak çalışır)
+- Repo: `github.com/yusuta2000/gmim-system` (sahibi yusuta2000; Fatih `avaarree-create` ile ortak çalışır; yayın/erişim sorunları sahibine iletilir)
 - Stack: Next.js 16, React 19, TypeScript, Prisma 6, PostgreSQL (Neon), Vercel, Vitest, Bun.
 
 ## Çoğu talep kod gerektirmez
@@ -60,11 +60,12 @@ Tek veritabanı, `department` alanı (`GMIM` / `DUIM`) ile ayrılır: GET uçlar
 İki kişi aynı `main` dalına push eder; yayın = `git push origin main`, Vercel canlıyı ve staging'i kendisi yayınlar.
 
 1. İşe başlarken `git pull origin main`.
-2. Değişiklik: en küçük, geri alınabilir adım; her mantıklı adım ayrı commit. Kod işinde önce isteği ya da hatayı gösteren test.
+2. Değişiklik: en küçük, geri alınabilir adım; her mantıklı adım ayrı commit. Kod işinde önce isteği ya da hatayı gösteren test. Oturum biterken yarım iş commit'lenmiş olarak kendi dalında durur.
 3. Push'tan hemen önce: `git pull origin main` → ilgili testler (`bun run test`) + `bun run build` → Fatih'in onayı → `git push origin main`. Push sonrası Vercel sonucuna GitHub commit durumundan bakılır.
 4. Push reddedilirse (`non-fast-forward`): `git pull origin main`, çakışmayı çöz, yeniden push. Geçmiş her zaman korunur; `--force` kullanılmaz.
 5. Büyük bir parçaya başlamadan repo sahibine tek satır haber verilir. Kullanıcılara ayrıca duyuru yapılmaz.
 6. Birbirinin dosyasına dokunmayan işler ayrı oturumlarda paralel yürür; ana oturum koordine eder ve birleştirir.
+7. Her spec ve oturum brifi bir **"Skill sırası"** bölümü taşır: hangi skill, hangi adımda, hangi sırayla (ör. `fable-mode` → `tdd` → `codebase-design` → `code-review`; tasarımda `impeccable` → `hallmark` → Emil hareket skill'leri). Listedeki her skill Skill aracıyla çağrılır; adının geçmesi çağrı sayılmaz.
 
 ## Yerel çalışma (staging verisiyle)
 
@@ -96,7 +97,7 @@ Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tek
 1. **Bölüm sınırı.** GMİM talebinde yalnız `GMIM` verisi, DUİM talebinde yalnız `DUIM` verisi değişir.
 2. **Önce dry-run.** Veri yazan her betik önce yazmadan çalışır; sayılar doğrulanır, sonra `--commit`.
 3. **Sır yok.** Parola, hash, token, session, bağlantı adresi ve gerçek giriş bilgisi terminale, sohbete, belgeye, ekran görüntüsüne ve commit'e girmez; yeni sırlar `.env*` ya da Vercel secret yönetiminde kalır. Production veritabanı bilgisi repoda yoktur.
-4. **Şema değişmez.** `prisma/schema.prisma` değişikliği gözden geçirilmiş migration ister; `prisma migrate deploy` ayrı ve açık onaylı bir adımdır. Varsayılan iş, şemaya dokunmadan yapılır.
+4. **Şema değişikliği ayrı adımdır.** `prisma/schema.prisma` değişikliği gözden geçirilmiş migration ister; `prisma migrate deploy` ayrı ve açık onaylı bir adımdır. Varsayılan iş, şemaya dokunmadan yapılır.
 5. **Production'da test yok.** Test hesabı ve deneme verisi yalnız staging'de.
 6. **Kırık build yayınlanmaz.** `bun run build` geçmeden push yok.
 7. **Açtığını kapat.** Chrome, Playwright, remote-debugging pencereleri ve süreçleri iş bitince kapatılır.
