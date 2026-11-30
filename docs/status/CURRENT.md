@@ -1,8 +1,8 @@
 # Güncel Proje Durumu
 
-**Son doğrulanan tarih:** 2026-11-18
+**Son doğrulanan tarih:** 2026-11-30
 
-**Son doğrulanan uygulama commit'i:** `118414d`
+**Son doğrulanan uygulama commit'i:** `548a1c3`
 
 Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları tarihsel kanıttır; aktif iş listesi değildir.
 
@@ -35,6 +35,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Son doğrulama kanıtı
 
+- 2026-11-30: `vitest` 48 dosya / 255 test, `tsc`, `eslint`, `docs:check`, `next build` geçti; Vercel production + staging success; dağıtılmış staging'de ADR-0002 kuralları Ar.Gör/Temsilci hesaplarıyla doğrulandı.
 - 2026-11-18: `vitest` 39 dosya / 193 test, `tsc`, `next build` geçti; üç commit Vercel production ve staging'de deploy edildi.
 - 2026-10-28: `vitest` 38 dosya / 184 test, `tsc`, `next build` geçti; dört commit Vercel production ve staging'de deploy edildi.
 - 2026-10-21: `vitest` 37 dosya / 171 test, `tsc`, `next build`, docs doğrulaması geçti; production'da test görevi maili İTÜ adresine ulaştı.
@@ -49,6 +50,9 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Açık kapılar
 
+- Rol görünürlüğü (ADR-0002) canlıda; giriş güvenliği (pasif kişi girişi, oturum iptali, deneme sınırı, şifre uzunluğu) ve Next.js 16.2.11 yaması ayrı spec bekliyor.
+- Git geçmişinde staging dışı Neon parolası (güncel ağaç temiz): production rotation repo sahibinde.
+- Tasarım yenilemesi: `claude/tasarim-yonu-0ddfb0` dalı Fatih'in 4 kararını bekliyor (ADR-0006).
 - Portal mailleri İTÜ filtresinde Junk'a düşüyor: kullanıcı bazında güvenilir gönderen veya İTÜ BİDB whitelist.
 - Telafi aracı, araç öncesi elle eklenen telafileri tanımaz (Tarık 13.07–09.10.2026 için tekrar "ekle" yapılmamalı).
 - Temsilcinin kendi bildirdiği görevi onaylaması engellenmiyor; kural kararı bekliyor.
@@ -76,6 +80,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## İlgili kanıt ve prosedürler
 
+- Rol görünürlüğü, AGENTS.md, yenileme başlangıcı: [`2026-11-30-role-visibility-agents-md-and-redesign-start.md`](../logbook/2026/2026-11-30-role-visibility-agents-md-and-redesign-start.md)
 - Gözetmenlik baremi seçimi, aynı gün uyarısı, sınav silme: [`2026-11-24-exam-barem-same-day-warning-and-delete.md`](../logbook/2026/2026-11-24-exam-barem-same-day-warning-and-delete.md)
 - Sınav ayrıntıları, kabul tabanlı gözetmenlik ve yönetici yardımı: [`2026-11-18-exam-supervision-and-page-help.md`](../logbook/2026/2026-11-18-exam-supervision-and-page-help.md)
 - Yurtdışı telafisi, puanı temsilcinin belirlemesi ve mail akışları: [`2026-10-28-absence-compensation-and-mail-flows.md`](../logbook/2026/2026-10-28-absence-compensation-and-mail-flows.md)
