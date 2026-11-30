@@ -4,7 +4,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
-import { requireRole } from '@/lib/authorization/roles';
+import { assertCanManageAccount, requireRole } from '@/lib/authorization/roles';
 
 export async function PUT(request: Request) {
   try {
@@ -23,6 +23,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Araş gör bulunamadı' }, { status: 404 });
     }
     assertDepartmentAccess(user, assistant.department as SessionUser['department']);
+    assertCanManageAccount(user, assistant);
 
     const updated = await db.researchAssistant.update({
       where: { id: assistantId },

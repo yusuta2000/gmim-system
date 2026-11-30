@@ -5,6 +5,7 @@
 // a rejected request must leave the write log empty, an allowed one may write only inside the target department.
 // Expected status codes come from the rules: managers (admin/baskan/dekan) manage their own department, dekan
 // both; an Ar.Gör acts only on their own records; barem/points additions are admin and above.
+// Exempt: `login` and `logout` (their own route tests) and `ai-classify` (on the E4 removal list, writes nothing to the database).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import type { Write } from '@/test/apply-where'
@@ -433,29 +434,75 @@ describe('a manager cannot reach the other department through the body', () => {
   })
 })
 
-// Characterization, not a rule: ADR-0002 does not say whether a Temsilci may manage the accounts of the
-// Bölüm Başkanı and the Dekan. Today they can reset their password and set them passive (spec §5 decision 17);
-// role change and removal are refused. Change these tests only together with that decision.
-describe('a Temsilci and the accounts above them (today, spec §5 decision 17)', () => {
-  beforeEach(() => {
-    sessionState.current = actors.find((actor) => actor.key === 'admin-gmim')!.user
+// Account management by rank (ADR-0002 addendum 2026-12-01, spec §5 decision 17): dekan > baskan > admin > user.
+// Resetting a password or setting someone passive needs a strictly higher rank than the target's; a reset of a
+// higher or equal account would let the caller sign in as it. Own password goes through change-password.
+type AccountCase = [actor: string, target: string]
+const refusedAccounts: AccountCase[] = [
+  ['admin-gmim', 'dekan'], ['admin-gmim', 'baskan-gmim'], ['admin-gmim', 'admin-gmim'],
+  ['baskan-gmim', 'dekan'], ['baskan-gmim', 'baskan-gmim'],
+  ['dekan', 'dekan'],
+]
+const allowedAccounts: AccountCase[] = [
+  ['admin-gmim', 'user-gmim'], ['admin-gmim', 'passive-gmim'],
+  ['baskan-gmim', 'admin-gmim'], ['baskan-gmim', 'user-gmim'],
+  ['dekan', 'baskan-gmim'], ['dekan', 'baskan-duim'], ['dekan', 'admin-duim'], ['dekan', 'user-gmim'],
+]
+// A second Temsilci in the same department, so Temsilci → Temsilci is a different person.
+const otherAdmin = { id: 'admin2-gmim', role: 'admin' }
+
+describe('managing an account needs a higher rank than the account (decision 17)', () => {
+  const as = (id: string) => {
+    sessionState.current = actors.find((actor) => actor.key === id)!.user
     writes.length = 0
+  }
+  const resetPassword = (target: string) => resetPasswordPUT(send('PUT', '/api/reset-password', { assistantId: target, newPassword: 'gecici-parola' }))
+  const setPassive = (target: string) => toggleActivePUT(send('PUT', '/api/toggle-active', { assistantId: target, isActive: false }))
+
+  it.each(refusedAccounts)('%s cannot reset the password of %s', async (actor, target) => {
+    as(actor)
+    expect((await resetPassword(target)).status).toBe(403)
+    expect(writes).toEqual([])
   })
 
-  it.each(['dekan', 'baskan-gmim'])('can reset the password of %s', async (id) => {
-    expect((await resetPasswordPUT(send('PUT', '/api/reset-password', { assistantId: id, newPassword: 'gecici-parola' }))).status).toBe(200)
+  it.each(refusedAccounts)('%s cannot set %s passive', async (actor, target) => {
+    as(actor)
+    expect((await setPassive(target)).status).toBe(403)
+    expect(writes).toEqual([])
   })
 
-  it.each(['dekan', 'baskan-gmim'])('can set %s passive', async (id) => {
-    expect((await toggleActivePUT(send('PUT', '/api/toggle-active', { assistantId: id, isActive: false }))).status).toBe(200)
+  it.each(allowedAccounts)('%s can reset the password of %s', async (actor, target) => {
+    as(actor)
+    expect((await resetPassword(target)).status).toBe(200)
+    expect(writes.length).toBeGreaterThan(0)
   })
 
-  it.each(['dekan', 'baskan-gmim'])('cannot change the role of %s', async (id) => {
+  it.each(allowedAccounts)('%s can set %s passive', async (actor, target) => {
+    as(actor)
+    expect((await setPassive(target)).status).toBe(200)
+    expect(writes.length).toBeGreaterThan(0)
+  })
+
+  it('a Temsilci cannot reset the password of another Temsilci or set them passive', async () => {
+    visibilityTables.researchAssistant.push({ ...visibilityTables.researchAssistant.find((row) => row.id === 'admin-gmim')!, ...otherAdmin, email: 'admin2@example.test' })
+    try {
+      as('admin-gmim')
+      expect((await resetPassword(otherAdmin.id)).status).toBe(403)
+      expect((await setPassive(otherAdmin.id)).status).toBe(403)
+      expect(writes).toEqual([])
+    } finally {
+      visibilityTables.researchAssistant.pop()
+    }
+  })
+
+  it.each(['dekan', 'baskan-gmim'])('a Temsilci still cannot change the role of %s', async (id) => {
+    as('admin-gmim')
     expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: id }))).status).toBe(400)
     expect(writes).toEqual([])
   })
 
-  it.each(['dekan', 'baskan-gmim', 'admin-gmim'])('cannot remove %s', async (id) => {
+  it.each(['dekan', 'baskan-gmim', 'admin-gmim'])('a Temsilci still cannot remove %s', async (id) => {
+    as('admin-gmim')
     expect((await removeAssistantDELETE(send('DELETE', `/api/remove-assistant?id=${id}`))).status).toBe(400)
     expect(writes).toEqual([])
   })

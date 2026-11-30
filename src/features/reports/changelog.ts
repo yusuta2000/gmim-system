@@ -15,6 +15,25 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-hesap-yetkisi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Parola sıfırlama ve pasif yapma artık yalnız bir üst yetkiliden',
+    summary: 'Temsilciler artık başka bir temsilcinin, bölüm başkanının ya da dekanın parolasını sıfırlayamaz ve onları pasif yapamaz; bunu bir üst yetkili yapar.',
+    added: [
+      'Temsilci, araştırma görevlilerinin parolasını sıfırlayabilir ve onları pasif yapabilir. Bölüm başkanı bunu temsilciler ve araştırma görevlileri için, dekan herkes için yapabilir.',
+    ],
+    fixed: [
+      {
+        before: 'Bir temsilci, başka bir temsilcinin ya da kendinden üst bir yöneticinin parolasını sıfırlayıp o hesapla giriş yapabiliyordu.',
+        after: 'Bu işlemleri yalnız hesabın sahibinden üst yetkili yapabiliyor; kendi parolanızı Hesap sayfasından değiştirirsiniz.',
+      },
+    ],
+    howTo: [
+      'Personel sayfasında "Parola sıfırla" ve "Pasif yap" düğmeleri yalnız yetkiniz olan kişilerin kartında görünür.',
+    ],
+  },
+  {
     id: '2026-12-01-bildirim-eposta-baglantisi',
     date: '2026-12-01',
     type: 'minor',
