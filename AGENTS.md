@@ -78,7 +78,7 @@ Yerel geliştirme staging veritabanına (`e2e-staging` Neon branch'i) bağlanır
 
 ## Tasarım işi (ADR-0004)
 
-Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`). Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. Gezinme Notion gibidir: her ad/kayıt tıklanabilir, yerinde önizleme açılır, yalnız görme yetkisi olan veri gösterilir.
+Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`). Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. Tarayıcı özelliği, CSS, hız ve tarayıcı desteği kararlarında önce `modern-web-guidance`; bileşen davranışı (klavye, odak, açılır pencere) `ui-sdk`'dan. Gezinme Notion gibidir: her ad/kayıt tıklanabilir, yerinde önizleme açılır, yalnız görme yetkisi olan veri gösterilir.
 
 ## Kim karar verir
 
