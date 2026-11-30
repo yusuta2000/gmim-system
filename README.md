@@ -66,4 +66,4 @@ Yerel veri, upload, credential ve üretilmiş analiz çıktıları ignored `loca
 - Production migration, toplu veri değişikliği, credential rotation ve Git geçmişi değiştirme ayrı onay gerektirir.
 - Ortak `main` dalına push öncesinde `git pull origin main` çalıştırılır.
 - Force-push kullanılmaz.
-- `AGENTS.md` ve `CLAUDE.md` byte düzeyinde aynı tutulur.
+- Ajan rehberi yalnız [`AGENTS.md`](AGENTS.md)'dir (Claude Code dahil araçlar onu okur; ADR-0005).

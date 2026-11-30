@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -12,11 +12,10 @@ function write(root: string, path: string, content: string) {
 
 function createFixture() {
   const root = mkdtempSync(join(tmpdir(), 'gmim-docs-'))
-  const guides = '# Guide\n\nRead docs/INDEX.md and docs/status/CURRENT.md.\n'
+  const guide = '# Guide\n\nRead docs/INDEX.md and docs/status/CURRENT.md.\n'
   const logbook = `# Entry\n\n${LOGBOOK_HEADINGS.map((heading) => `## ${heading}\n\nEvidence.\n`).join('\n')}`
 
-  write(root, 'AGENTS.md', guides)
-  write(root, 'CLAUDE.md', guides)
+  write(root, 'AGENTS.md', guide)
   write(root, 'README.md', '# Project\n\n[Docs](docs/INDEX.md)\n')
   write(root, 'docs/INDEX.md', [
     '# Index',
@@ -42,7 +41,6 @@ function createFixture() {
 
   const trackedFiles = [
     'AGENTS.md',
-    'CLAUDE.md',
     'README.md',
     'SISTEM_DOKUMANTASYONU.md',
     'docs/INDEX.md',
@@ -71,9 +69,18 @@ describe('project documentation validation', () => {
     })).toEqual([])
   })
 
-  it('reports guide drift, missing log headings, broken links and secret-bearing docs safely', () => {
+  it('requires AGENTS.md as the single agent guide', () => {
     const fixture = createFixture()
-    write(fixture.root, 'CLAUDE.md', '# Different guide\n')
+    rmSync(join(fixture.root, 'AGENTS.md'))
+
+    expect(validateProjectDocs(fixture.root, {
+      trackedFiles: fixture.trackedFiles,
+      isIgnored: () => true,
+    })).toContain('required_file_missing: AGENTS.md')
+  })
+
+  it('reports missing log headings, broken links and secret-bearing docs safely', () => {
+    const fixture = createFixture()
     write(fixture.root, 'docs/logbook/2026/2026-07-12-entry.md', '# Incomplete\n\n## Context\n')
     write(fixture.root, 'docs/status/CURRENT.md', '# Current\n\n[Missing](../missing.md)\n')
     write(fixture.root, 'SISTEM_DOKUMANTASYONU.md', '# System\n\n| Giriş Bilgileri |\n')
@@ -83,7 +90,6 @@ describe('project documentation validation', () => {
       isIgnored: () => true,
     })
 
-    expect(errors).toContain('guide_mismatch: AGENTS.md and CLAUDE.md differ')
     expect(errors.some((error) => error.startsWith('logbook_heading_missing:'))).toBe(true)
     expect(errors).toContain('current_logbook_link_missing: docs/status/CURRENT.md')
     expect(errors.some((error) => error.startsWith('markdown_link_broken:'))).toBe(true)

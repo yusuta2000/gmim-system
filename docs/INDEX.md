@@ -16,6 +16,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | Belge | Amaç | Durum | Ne zaman okunur |
 |---|---|---|---|
 | [`README.md`](../README.md) | Projeye hızlı giriş | Aktif | Her yeni insan veya AI oturumu |
+| [`AGENTS.md`](../AGENTS.md) | Tek ajan rehberi (Claude Code ve diğer araçlar) | Aktif | Her AI oturumu başında |
 | [`CURRENT.md`](status/CURRENT.md) | Tek güncel durum panosu | Aktif | Her çalışma başlangıcı ve kapanışı |
 | [`SISTEM_DOKUMANTASYONU.md`](../SISTEM_DOKUMANTASYONU.md) | Ayrıntılı teknik/işletim açıklaması | Aktif, ayrıştırılacak legacy belge | Sistem davranışı veya kurulum ayrıntısı gerektiğinde |
 | [`architecture/README.md`](architecture/README.md) | Mimari belgelerin yönlendiricisi | Aktif | Kod alanı veya veri akışı incelenirken |
@@ -24,7 +25,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0002`](decisions/ADR-0002-rol-gorunurlugu.md) | Kim neyi görür (rol görünürlüğü) | Accepted | API veya ekran görünürlüğü değiştirilirken |
 | [`ADR-0003`](decisions/ADR-0003-hafif-calisma-ve-yayin-duzeni.md) | Hafif çalışma/yayın düzeni, paralel oturumlar, karar kaydı | Accepted | Her oturum başında |
 | [`ADR-0004`](decisions/ADR-0004-arayuz-yenileme-arac-ve-yon.md) | Arayüz yenilemesi araç ve yön kararları | Accepted | Tasarım/UX işine başlarken |
-| [`ADR-0005`](decisions/ADR-0005-agents-md-tek-kaynak.md) | AGENTS.md tek ajan rehberi | Accepted (uygulama bekliyor) | Ajan rehberi değiştirilirken |
+| [`ADR-0005`](decisions/ADR-0005-agents-md-tek-kaynak.md) | AGENTS.md tek ajan rehberi; CLAUDE.md kaldırıldı | Accepted | Ajan rehberi değiştirilirken |
 | [`güvenlik/görünürlük spec`](superpowers/specs/2026-11-30-guvenlik-gorunurluk-spec.md) | G1–G6 düzeltmeleri ve kabul ölçütleri | Onay bekliyor | Paket uygulanırken |
 | [`decisions/TEMPLATE.md`](decisions/TEMPLATE.md) | ADR şablonu | Aktif | Kalıcı teknik/operasyonel karar alınırken |
 | [`runbooks/TEMPLATE.md`](runbooks/TEMPLATE.md) | Operasyon şablonu | Aktif | Tekrarlanabilir işlem belgelenirken |
@@ -63,4 +64,4 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 bun run docs:check
 ```
 
-Komut rehber eşitliği, canonical dosyalar, index kayıtları, logbook başlıkları, archive metadata, Markdown bağlantıları, ignored local secret dosyaları ve yasak tracked credential/connection kalıplarını denetler. Hata değerini değil yalnız güvenli dosya/rule bilgisini gösterir.
+Komut canonical dosyaları (`AGENTS.md` dahil), index kayıtları, logbook başlıkları, archive metadata, Markdown bağlantıları, ignored local secret dosyaları ve yasak tracked credential/connection kalıplarını denetler. Hata değerini değil yalnız güvenli dosya/rule bilgisini gösterir.

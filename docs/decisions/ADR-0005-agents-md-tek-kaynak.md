@@ -1,6 +1,6 @@
 # ADR-0005 — AGENTS.md tek ajan rehberi
 
-**Status:** Accepted (uygulama bekliyor)
+**Status:** Accepted (uygulandı 2026-11-30)
 
 **Date:** 2026-11-30
 
