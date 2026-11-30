@@ -4,7 +4,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
-import { requireRole } from '@/lib/authorization/roles';
+import { isManager, requireRole } from '@/lib/authorization/roles';
 import { z } from 'zod';
 import { createExamSchema, departmentSchema } from '@/features/calendar/schemas';
 import { examMarker, linkedExamId } from '@/features/calendar/server/supervision';
@@ -35,8 +35,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const department = departmentSchema.parse(searchParams.get('department') || user.department) as SessionUser['department'];
     assertDepartmentAccess(user, department);
+    // ADR-0002: an Ar.Gör sees only the exams they supervise, and nobody else's name or status on them.
+    const manager = isManager(user);
     const exams = await db.exam.findMany({
-      where: { department },
+      where: manager ? { department } : { department, supervisors: { some: { assistantId: user.id } } },
       orderBy: { date: 'asc' },
       select: examSelect,
     });
@@ -48,12 +50,16 @@ export async function GET(request: Request) {
     return NextResponse.json(exams.map((exam) => {
       const examTasks = tasks.filter((task) => linkedExamId(task.notes) === exam.id);
       const supervisorIds = exam.supervisors.map((supervisor) => supervisor.assistantId);
+      const supervisors = exam.supervisors.map((supervisor) => ({
+        ...supervisor,
+        status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
+      }));
+      if (!manager) {
+        return { ...exam, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null };
+      }
       return {
         ...exam,
-        supervisors: exam.supervisors.map((supervisor) => ({
-          ...supervisor,
-          status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
-        })),
+        supervisors,
         declined: examTasks
           .filter((task) => task.status === 'rejected' && !supervisorIds.includes(task.assistantId))
           .map((task) => task.assistant),

@@ -287,6 +287,57 @@ describe('exam and schedule routes', () => {
     expect(data[0].declined).toEqual([{ id: 'assistant-2', name: 'Other' }])
   })
 
+  it('exam GET shows a research assistant only their own exams, without other supervisors', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    exam.findMany.mockResolvedValue([{
+      ...examRecord,
+      supervisors: [
+        { id: 's-1', assistantId: 'user-1', assistant: { id: 'user-1', name: 'Me' } },
+        { id: 's-2', assistantId: 'assistant-3', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+      ],
+    }])
+    task.findMany.mockResolvedValue([
+      { assistantId: 'user-1', status: 'assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'user-1', name: 'Me' } },
+      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
+    ])
+
+    const response = await getExams(new Request('http://localhost/api/exams?department=GMIM'))
+    const data = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(exam.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { department: 'GMIM', supervisors: { some: { assistantId: 'user-1' } } },
+    }))
+    expect(data[0].supervisors).toEqual([
+      { id: 's-1', assistantId: 'user-1', assistant: { id: 'user-1', name: 'Me' }, status: 'pending' },
+    ])
+    expect(data[0].declined).toEqual([])
+    expect(data[0].categoryId).toBeNull()
+    expect(JSON.stringify(data)).not.toContain('Someone Else')
+    expect(JSON.stringify(data)).not.toContain('Other')
+  })
+
+  it('exam GET keeps the full view for managers', async () => {
+    exam.findMany.mockResolvedValue([{
+      ...examRecord,
+      supervisors: [
+        { id: 's-1', assistantId: 'user-1', assistant: { id: 'user-1', name: 'Me' } },
+        { id: 's-2', assistantId: 'assistant-3', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+      ],
+    }])
+    task.findMany.mockResolvedValue([
+      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
+      { assistantId: 'assistant-3', status: 'approved', notes: '[SINAV] exam-1', categoryId: 'cat-weekend', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+    ])
+
+    const data = await (await getExams(new Request('http://localhost/api/exams?department=GMIM'))).json()
+
+    expect(exam.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { department: 'GMIM' } }))
+    expect(data[0].supervisors).toHaveLength(2)
+    expect(data[0].declined).toEqual([{ id: 'assistant-2', name: 'Other' }])
+    expect(data[0].categoryId).toBe('cat-weekend')
+  })
+
   it('managers can add a chosen supervisor, pending acceptance', async () => {
     const response = await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))
 
