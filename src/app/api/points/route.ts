@@ -6,6 +6,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
+import { isManager } from '@/lib/authorization/roles'
 import type { PointCategoryBreakdown, PointDetails, PointPerson, PointsResponse } from '@/features/points/types'
 
 const querySchema = z.object({ department: z.enum(['GMIM', 'DUIM']).optional() })
@@ -18,10 +19,6 @@ const taskDetailSelect = {
   assistantId: true, points: true, date: true, category: { select: { name: true } },
 } satisfies Prisma.TaskSelect
 
-function isManager(user: SessionUser) {
-  return user.role === 'admin' || user.role === 'baskan' || user.role === 'dekan'
-}
-
 export async function GET(request: Request) {
   try {
     const user = await requireSession()
@@ -30,14 +27,15 @@ export async function GET(request: Request) {
 
     const department = parsed.data.department || user.department
     assertDepartmentAccess(user, department)
+    // ADR-0002: everyone sees active people's scores; an Ar.Gör sees only their own breakdown, managers see all and passive people.
     const canViewDetails = isManager(user)
     const assistants = await db.researchAssistant.findMany({
-      where: { department, role: { in: ['admin', 'user'] } },
+      where: canViewDetails ? { department, role: { in: ['admin', 'user'] } } : { department, role: { in: ['admin', 'user'] }, isActive: true },
       orderBy: [{ isActive: 'desc' }, { totalPoints: 'asc' }, { order: 'asc' }, { id: 'asc' }],
       select: pointPersonSelect,
     })
 
-    const details = canViewDetails ? await buildDetails(department) : new Map<string, PointDetails>()
+    const details = await buildDetails(department, canViewDetails ? undefined : user.id)
     const people: PointPerson[] = assistants.map((assistant) => ({
       id: assistant.id,
       name: assistant.name,
@@ -45,7 +43,7 @@ export async function GET(request: Request) {
       isActive: assistant.isActive,
       role: assistant.role as PointPerson['role'],
       isCurrentUser: assistant.id === user.id,
-      ...(canViewDetails ? { details: details.get(assistant.id) || emptyDetails() } : {}),
+      ...(canViewDetails || assistant.id === user.id ? { details: details.get(assistant.id) || emptyDetails() } : {}),
     }))
     const response: PointsResponse = { department, canViewDetails, people }
     return NextResponse.json(response)
@@ -57,9 +55,9 @@ export async function GET(request: Request) {
   }
 }
 
-async function buildDetails(department: SessionUser['department']) {
+async function buildDetails(department: SessionUser['department'], onlyAssistantId?: string) {
   const tasks = await db.task.findMany({
-    where: { assistant: { department }, status: 'approved' },
+    where: { assistant: { department }, status: 'approved', ...(onlyAssistantId ? { assistantId: onlyAssistantId } : {}) },
     orderBy: [{ date: 'desc' }, { id: 'desc' }],
     select: taskDetailSelect,
   })
