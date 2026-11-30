@@ -87,6 +87,7 @@ Beklenen: dördü çıkış 0; build son satırlarında `✓ Compiled successful
 1. Araç kurulumu (worktree başına bir kez; dizin gitignored):
    ```sh
    mkdir -p local-artifacts/olcum-araclari
+   [ -f local-artifacts/olcum-araclari/package.json ] || echo '{"private":true}' > local-artifacts/olcum-araclari/package.json  # yoksa bun add kök package.json'ı değiştirir
    [ -d local-artifacts/olcum-araclari/node_modules/playwright-core ] || (cd local-artifacts/olcum-araclari && bun add playwright-core@1.57.0 axe-core@4.11.1)
    cp docs/design/olcum/*.mjs local-artifacts/olcum-araclari/
    ```
