@@ -23,8 +23,16 @@ export type RecordGridProps = {
   description?: string
 }
 
-// "B-204" must not break at its hyphen; a non-breaking hyphen keeps the code on one line.
-const keepCodesWhole = (text: string) => text.replace(/(\w)-(\w)/g, '$1‑$2')
+// A code like "B-204" or "Ş-12" must not break at its hyphen. It is wrapped in a no-wrap span; the text itself is
+// left as written, so search, copy and screen readers still read a plain hyphen. A time range ("10:00-12:00") is
+// not a code: a token touching a colon is skipped.
+const codePattern = /(?<![\p{L}\d:])([\p{L}\d]+-[\p{L}\d]+)(?![\p{L}\d:])/gu
+function keepCodesWhole(text: string): ReactNode[] {
+  // split with one capture group puts the codes at the odd indexes.
+  return text.split(codePattern).map((part, index) =>
+    index % 2 ? <span key={index} data-slot="code" className="whitespace-nowrap">{part}</span> : part,
+  )
+}
 
 // Canvas part KayitIzgara (brief §9.3). The record head (title, then status and kind) and ONE property grid: a label
 // column of 96px (phone) or 112px (desktop), 12px between columns and rows, and 20px more between the key rows and the

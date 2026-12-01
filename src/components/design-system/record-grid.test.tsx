@@ -44,8 +44,18 @@ describe('RecordGrid', () => {
     const place = [...host.querySelectorAll('dd')].find((dd) => dd.textContent?.includes('Tuzla'))!
     // Proportional figures (brief §9.1): no tabular numerals anywhere in the record grid.
     expect(host.innerHTML).not.toContain('tabular-nums')
-    // The hyphen in B-204 does not break across lines.
-    expect(place.textContent).toBe('Tuzla Kampüsü, B‑204')
+    // The visible text is untouched (search, copy and screen readers get B-204); the code is kept on one line.
+    expect(place.textContent).toBe('Tuzla Kampüsü, B-204')
+    expect([...place.querySelectorAll('[data-slot="code"]')].map((code) => code.textContent)).toEqual(['B-204'])
+  })
+
+  it('keeps Turkish codes whole but leaves time ranges alone', () => {
+    const host = draw(<RecordGrid {...record} keyRows={[{ label: 'Nerede', value: 'Şile Kampüsü, Ş-12 ve İ-3' }, { label: 'Saat', value: '10:00-12:00' }]} />)
+    const [place, time] = [...host.querySelectorAll('dd')]
+    expect(place.textContent).toBe('Şile Kampüsü, Ş-12 ve İ-3')
+    expect([...place.querySelectorAll('[data-slot="code"]')].map((code) => code.textContent)).toEqual(['Ş-12', 'İ-3'])
+    expect(time.textContent).toBe('10:00-12:00')
+    expect(time.querySelector('[data-slot="code"]')).toBeNull()
   })
 
   it('heads the record with a focusable title and the waiting tag before the kind', () => {
