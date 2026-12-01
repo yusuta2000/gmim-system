@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const replace = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn(), refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn(), refresh: vi.fn() }), usePathname: () => '/tasks/task-1', useSearchParams: () => new URLSearchParams() }))
 const portal = { user: { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }, department: 'GMIM' }
 vi.mock('@/components/app-shell/portal-context', () => ({
   usePortalContext: () => portal,
+  useOptionalPortalContext: () => portal,
   portalHref: (href: string) => href,
 }))
 const toastSuccess = vi.fn()
@@ -55,6 +56,8 @@ describe('task record', () => {
     expect(value('Ne zaman')).toBe('11 Aralık 2026 Cuma17:30 ile 19:30 arası')
     expect(value('Nerede')).toBe('Tuzla Kampüsü, B-204')
     expect(value('Atayan')).toBe('Zeynep Arslan')
+    // The assigner's name opens their record (spec C6); a person has no page yet, so the address is the points list.
+    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Zeynep Arslan')?.getAttribute('href')).toBe('/points')
     expect(value('Puan')).toBe('5 puan')
     expect(button('Kabul et')).toBeDefined()
     expect(button('Reddet')).toBeDefined()

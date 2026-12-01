@@ -15,6 +15,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-adlar-yerinde-aciliyor',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Adlara tıklayınca kişi ve kayıt yerinde açılıyor',
+    summary: 'Görev sayfasındaki kişi ve atayan adları artık tıklanabilir. Bilgisayarda kişi sağda bir panelde açılır, sayfadan ayrılmazsınız; telefonda tam sayfa açılır.',
+    added: [
+      'Bilgisayarda bir adın üzerinde biraz durunca küçük bir kart çıkar: puanı ve sırası.',
+      'Yöneticiler panelde kişinin bu dönemki puan dökümünü, son görevlerini, yaklaşan gözetmenliklerini ve iletişim bilgisini görür.',
+      'Araştırma görevlileri başkasının yalnız adını, puanını ve sırasını görür; iletişim bilgisi ve görevleri görünmez.',
+      'Panelin adresi kopyalanıp paylaşılabilir; açan kişi aynı kaydı görür (görme yetkisi varsa).',
+    ],
+    fixed: [],
+    howTo: [
+      'Bir görevi açın, "Kişi" ya da "Atayan" satırındaki ada tıklayın. Paneli kapatmak için sağ üstteki çarpıya basın ya da Esc tuşuna basın.',
+    ],
+  },
+  {
     id: '2026-12-01-hesap-ve-ust-cubuk',
     date: '2026-12-01',
     type: 'minor',

@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { EntityLink } from '@/components/entity/entity-link'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { invalidateFor } from '@/lib/query-invalidation'
 import type { TaskStatus } from '@/features/tasks/types'
@@ -37,7 +38,7 @@ export type TaskRecordDto = {
   exam: { id: string; courseCode: string; courseName: string; date: string; timeSlot: string; classroom: string | null } | null
 }
 
-function fetchTaskRecord(id: string): Promise<TaskRecordDto> {
+export function fetchTaskRecord(id: string): Promise<TaskRecordDto> {
   return apiFetch<TaskRecordDto>(`/api/tasks/${encodeURIComponent(id)}`)
 }
 
@@ -110,14 +111,14 @@ export function TaskRecord({ id }: { id: string }) {
   const when = task.exam?.date ?? task.date
   const status = statusText[task.status]
   // Below the key rows, after an extra 20 px (no line): who, points, notes.
-  const rows: Array<[string, string] | null> = [
-    own ? null : ['Kişi', task.assistant.name],
-    task.assignedBy ? ['Atayan', task.assignedBy.name] : null,
+  const rows: Array<[string, ReactNode] | null> = [
+    own ? null : ['Kişi', <EntityLink key="person" kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink>],
+    task.assignedBy ? ['Atayan', <EntityLink key="assigner" kind="person" id={task.assignedBy.id}>{task.assignedBy.name}</EntityLink>] : null,
     ['Puan', `${task.points} puan`],
     task.notes ? ['Açıklama', task.notes] : null,
     task.rejectionReason ? ['Ret sebebi', task.rejectionReason] : null,
   ]
-  const details = rows.filter((row): row is [string, string] => row !== null)
+  const details = rows.filter((row): row is [string, ReactNode] => row !== null)
 
   return (
     <article className="mx-auto max-w-xl">
