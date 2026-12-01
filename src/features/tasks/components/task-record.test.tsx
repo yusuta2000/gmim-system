@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act } from 'react'
 
 const replace = vi.fn()
 const push = vi.fn()
@@ -14,6 +15,7 @@ const toastSuccess = vi.fn()
 vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => toastSuccess(text), NoticeHost: () => null }))
 
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
+import { TaskRejectPage } from '@/features/tasks/components/task-reject-page'
 import { click, flush, render, type Rendered } from '@/test/render'
 
 // Brief §9.3 demo record.
@@ -29,14 +31,23 @@ let view: Rendered
 const fetchMock = vi.fn()
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
-async function show(id = 'task-1') {
+async function show(id = 'task-1', Screen: (props: { id: string }) => React.ReactNode = TaskRecord) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  view = await render(<QueryClientProvider client={client}><TaskRecord id={id} /></QueryClientProvider>)
+  view = await render(<QueryClientProvider client={client}><Screen id={id} /></QueryClientProvider>)
   await flush()
   await flush()
 }
 // The desktop panel renders under <body>, beside the page: read the whole document.
 const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
+async function typeReason(text: string) {
+  const area = document.querySelector('textarea')!
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+  await act(async () => {
+    setter.call(area, text)
+    area.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+const desktop = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
 const value = (label: string) => {
   const term = [...document.querySelectorAll('dt')].find((dt) => dt.textContent === label)
   return term?.nextElementSibling?.textContent ?? null
@@ -113,8 +124,87 @@ describe('task record', () => {
     expect(button('Reddet')?.disabled).toBe(false)
   })
 
-  it('asks for a reason before rejecting', async () => {
+  it("shows 'Kabul ederseniz 5 puan eklenir, sıranız 3'ten 9'a çıkar.' from the API values", async () => {
+    fetchMock.mockResolvedValue(json({ ...record, consequence: { kind: 'accept', points: 5, rankNow: 3, rankAfter: 9, total: 10 } }))
+    await show()
+    expect(view.container.querySelector('[data-part="action-bar"] p')?.textContent).toBe("Kabul ederseniz 5 puan eklenir, sıranız 3'ten 9'a çıkar.")
+  })
+
+  it('says the rank stays when accepting does not move it, and draws no note without a consequence', async () => {
+    fetchMock.mockResolvedValueOnce(json({ ...record, consequence: { kind: 'accept', points: 1, rankNow: 4, rankAfter: 4, total: 10 } }))
+    await show()
+    expect(view.container.querySelector('[data-part="action-bar"] p')?.textContent).toBe('Kabul ederseniz 1 puan eklenir, sıranız 4 olarak kalır.')
+    await view.unmount()
     fetchMock.mockResolvedValueOnce(json(record))
+    await show()
+    expect(view.container.querySelector('[data-part="action-bar"] p')).toBeNull()
+  })
+
+  it('on the phone, Reddet opens the reject page', async () => {
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show()
+    await click(button('Reddet')!)
+    expect(push).toHaveBeenCalledWith('/tasks/task-1/reddet')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('reject requires a reason of at most 500 characters', async () => {
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show('task-1', TaskRejectPage)
+    expect(view.container.querySelector('h1')?.textContent).toBe('Neden reddediyorsunuz?')
+    const area = document.querySelector('textarea')!
+    expect(area.maxLength).toBe(500)
+    expect(area.required).toBe(true)
+    expect(document.querySelector(`label[for="${area.id}"]`)?.textContent).toBe('Gerekçe')
+    expect(button('Reddet')?.disabled).toBe(true)
+    await typeReason('   ')
+    expect(button('Reddet')?.disabled).toBe(true)
+    await typeReason('Aynı saatte dersim var.')
+    expect(button('Reddet')?.disabled).toBe(false)
+  })
+
+  it('phone reject page returns to the record after sending', async () => {
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show('task-1', TaskRejectPage)
+    await typeReason('Aynı saatte dersim var.')
+    fetchMock.mockResolvedValueOnce(json({ message: 'Görev reddedildi' }))
+    fetchMock.mockResolvedValue(json({ ...record, status: 'rejected' }))
+    await click(button('Reddet')!)
+    await flush()
+    await flush()
+    const [url, init] = fetchMock.mock.calls[1]
+    expect(url).toBe('/api/respond-task')
+    expect(JSON.parse(init.body)).toEqual({ taskId: 'task-1', action: 'reject', rejectionReason: 'Aynı saatte dersim var.' })
+    expect(toastSuccess).toHaveBeenCalledWith('Görev reddedildi.')
+    expect(replace).toHaveBeenCalledWith('/tasks/task-1')
+  })
+
+  it('a failed reject on the phone page keeps the reason and shows the error', async () => {
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show('task-1', TaskRejectPage)
+    await typeReason('Aynı saatte dersim var.')
+    fetchMock.mockResolvedValueOnce(json({ error: 'CONFLICT', message: 'Bu görev zaten yanıtlanmış' }, 409))
+    await click(button('Reddet')!)
+    await flush()
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe('Bu görev zaten yanıtlanmış')
+    expect(document.querySelector('textarea')?.value).toBe('Aynı saatte dersim var.')
+    expect(replace).not.toHaveBeenCalled()
+    expect(toastSuccess).not.toHaveBeenCalled()
+  })
+
+  it('the reject page sends an answered task back to its record', async () => {
+    fetchMock.mockResolvedValueOnce(json({ ...record, status: 'approved' }))
+    await show('task-1', TaskRejectPage)
+    expect(replace).toHaveBeenCalledWith('/tasks/task-1')
+  })
+
+  it('asks for a reason before rejecting', async () => {
+    desktop()
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/tasks/task-1') return json(record)
+      if (url.startsWith('/api/tasks?')) return json({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 })
+      return json([])
+    })
     await show()
     await click(button('Reddet')!)
     const reason = document.querySelector('textarea')
