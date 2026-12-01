@@ -546,6 +546,26 @@ describe('GET /api/people/[id]/summary (ADR-0002, spec C6)', () => {
   })
 })
 
+// One in-department rule for every manager (review C6): the Dekan works in both departments, so every manager may open
+// the Dekan's record; anyone else is opened only from their own department (the Dekan opens all).
+describe('GET /api/people/[id]/summary for managers × targets', () => {
+  const managers = actors.filter(isManager)
+  const targets = (['peer', 'baskan', 'admin'] as const).flatMap((who) => departments.map((d) => `${who}-${prefix(d)}`)).concat('dekan')
+  const cells = managers.flatMap((actor) => targets.map((target) => [actor.key, target, actor] as const))
+  it.each(cells)('%s → %s', async (_key, target, actor) => {
+    sessionState.current = actor.user
+    const response = await personSummary(target)
+    const inDepartment = target === 'dekan' || actor.user.role === 'dekan' || departmentOfId(target) === actor.user.department
+    expect(response.status).toBe(inDepartment ? 200 : 403)
+    if (!inDepartment) return
+    const body = await response.json()
+    expect(body.id).toBe(target)
+    // Only Ar.Gör and Temsilci are in the order (rank.ts); a Bölüm Başkanı and the Dekan have no rank.
+    if (target === 'dekan' || target.startsWith('baskan')) expect(body.rank).toBeNull()
+    expect(strings(body).filter((value) => secretValues.includes(value) || /^password(Hash)?$/.test(value))).toEqual([])
+  })
+})
+
 describe('GET /api/exams/[id] for an Ar.Gör (ADR-0002 madde 1)', () => {
   beforeEach(() => { sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user })
 

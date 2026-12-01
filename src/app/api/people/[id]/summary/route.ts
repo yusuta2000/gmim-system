@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import type { SessionUser } from '@/lib/auth/session-repository'
-import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
 import { rankPeople } from '@/features/points/rank'
@@ -37,11 +36,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const self = person.id === user.id
     const ranked = RANKED_ROLES.includes(person.role)
 
-    if (manager) assertDepartmentAccess(user, department)
-    else if (!self) {
-      // The Dekan works in both departments; everyone else is seen only from their own.
-      const sameDepartment = person.role === 'dekan' || department === user.department
-      if (!sameDepartment || !person.isActive) return notFound()
+    // One rule for every reader: the Dekan works in both departments (and the Dekan reads both); anyone else is read
+    // only from their own department. Outside it a manager gets 403, an Ar.Gör 404 (existence does not leak).
+    const inDepartment = person.role === 'dekan' || user.role === 'dekan' || department === user.department
+    if (!inDepartment) return manager ? NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 }) : notFound()
+    if (!manager && !self) {
+      if (!person.isActive) return notFound()
       if (!ranked) return NextResponse.json({ id: person.id, name: person.name } satisfies PersonSummary)
     }
 
