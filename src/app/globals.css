@@ -3,7 +3,10 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
-/* Touch screens fire :hover on tap; hover styles only where a fine pointer can hover. */
+/* Tailwind's own hover is gated on (hover: hover) only. Narrowed to a fine main pointer so a phone
+   or tablet never keeps a hover state after a tap; a laptop's mouse or trackpad keeps hover even
+   with a touch screen. group-hover and peer-hover build on this variant and get the same gate
+   (src/app/hover-variant.test.ts). */
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -150,6 +153,7 @@
   --dark-ink-muted: oklch(0.720 0.010 255);
   --dark-accent-gmim: oklch(0.720 0.100 192);
   --dark-accent-duim: oklch(0.720 0.110 255);
+  --dark-danger: oklch(0.720 0.150 27);
 
   /* The one shadow, floating layers only (canvas Dil: ink tone at 6% and 16%). */
   --float-shadow: 0 1px 2px oklch(0.200 0.010 255 / 6%), 0 8px 24px -8px oklch(0.200 0.010 255 / 16%);
@@ -234,6 +238,7 @@
   --status-approved-ink: var(--dark-ink); /* koyu karşılık yok: status-approved-ink */
   --status-rejected-bg: var(--dark-surface); /* koyu karşılık yok: status-rejected-bg */
   --status-rejected-ink: var(--dark-ink); /* koyu karşılık yok: status-rejected-ink */
+  --danger: var(--dark-danger); /* üstündeki yazı on-accent = dark-canvas, 7.2:1 */
 }
 
 /* Department colour: resolved on the element that carries data-department, so every
