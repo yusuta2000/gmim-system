@@ -349,6 +349,8 @@ const endpoints: Endpoint[] = [
       ...fields('id', 'description', 'status', 'points', 'date', 'hoursWorked', 'createdAt', 'source', 'notes', 'rejectionReason'),
       category: fields('name'), assignedBy: NAME_REF, assistant: NAME_REF,
       exam: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'classroom'),
+      // What answering does (D2b): accept on the reader's own waiting task, approve for a manager on a pending one.
+      consequence: fields('kind', 'points', 'rankNow', 'rankAfter', 'total', 'totalAfter'),
     },
   },
   {
@@ -505,6 +507,24 @@ describe('GET /api/tasks/[id] for an Ar.Gör (ADR-0002 madde 4)', () => {
     const response = await taskRecord('exam-shared-gmim')
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(expect.objectContaining({ id: 'task-user-sup-gmim', assistant: { id: 'user-gmim', name: 'GMIM Ar.Gör Bir' } }))
+  })
+})
+
+describe('GET /api/tasks/[id] consequence (D2b)', () => {
+  const as = (key: string) => { sessionState.current = actors.find((actor) => actor.key === key)!.user }
+  const consequenceOf = async (id: string) => (await (await taskRecord(id)).json()).consequence
+
+  it("consequence fields appear only on the user's own waiting task and for managers", async () => {
+    as('user-gmim')
+    expect(await consequenceOf('task-user-sup-gmim')).toEqual(expect.objectContaining({ kind: 'accept', points: 4 }))
+    expect(await consequenceOf('task-user-pending-gmim')).toBeNull()
+    expect(await consequenceOf('task-user-gmim')).toBeNull()
+    for (const manager of ['admin-gmim', 'baskan-gmim', 'dekan']) {
+      as(manager)
+      expect(await consequenceOf('task-peer-pending-gmim')).toEqual({ kind: 'approve', points: 4, totalAfter: 24 })
+      expect(await consequenceOf('task-user-sup-gmim')).toBeNull()
+      expect(await consequenceOf('task-peer-gmim')).toBeNull()
+    }
   })
 })
 
