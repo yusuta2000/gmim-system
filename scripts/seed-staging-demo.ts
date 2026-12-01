@@ -83,14 +83,21 @@ async function main() {
     { id: 'demo-ann-3', department: 'DUIM', title: 'Seyir laboratuvarı programı', content: 'Yeni dönem laboratuvar programı taslağı ektedir.' },
   ]
 
+  // Demo sınava, kişiye ya da bareme bağlı her kayıt da gider (elle yapılan staging denemeleri dahil).
+  const tiedTasks = { OR: [{ id: { startsWith: 'demo-' } }, { assistantId: { startsWith: 'demo-' } }, { categoryId: { startsWith: 'demo-' } }] }
+  // Silinen görevleri demo dışı birine aitse onun toplamı da değişir: demo dışı herkesin toplamı yeniden hesaplanır
+  // (onaylı görevlerin toplamı, Excel senkronuyla aynı kural).
+  const others = await db.researchAssistant.findMany({ where: { NOT: { id: { startsWith: 'demo-' } } }, select: { id: true } })
+  const touched = await db.task.findMany({ where: { AND: [tiedTasks, { NOT: { assistantId: { startsWith: 'demo-' } } }, { NOT: { id: { startsWith: 'demo-' } } }] }, select: { assistantId: true, status: true } })
+
   console.log(`Plan: ${people.length} demo kişi, ${categories.length} kategori, ${tasks.length} görev, ${exams.length} sınav, ${supervisors.length} gözetmen, ${announcements.length} duyuru`)
+  console.log(`Demo dışı: ${touched.length} elle eklenmiş görev silinecek (${new Set(touched.map((t) => t.assistantId)).size} kişi, ${touched.filter((t) => t.status === 'approved').length} onaylı); ${others.length} kişinin toplamı yeniden hesaplanacak`)
   if (!commit) return console.log('Dry-run: hiçbir şey yazılmadı. Yazmak için --commit')
 
   await db.$transaction(async (tx) => {
     await tx.announcement.deleteMany({ where: { id: { startsWith: 'demo-' } } })
-    // Demo sınava, kişiye ya da bareme bağlı her kayıt da gider (elle yapılan staging denemeleri dahil).
     await tx.examSupervisor.deleteMany({ where: { OR: [{ id: { startsWith: 'demo-' } }, { examId: { startsWith: 'demo-' } }, { assistantId: { startsWith: 'demo-' } }] } })
-    await tx.task.deleteMany({ where: { OR: [{ id: { startsWith: 'demo-' } }, { assistantId: { startsWith: 'demo-' } }, { categoryId: { startsWith: 'demo-' } }] } })
+    await tx.task.deleteMany({ where: tiedTasks })
     await tx.exam.deleteMany({ where: { id: { startsWith: 'demo-' } } })
     await tx.researchAssistant.deleteMany({ where: { id: { startsWith: 'demo-' } } })
     await tx.pointCategory.deleteMany({ where: { id: { startsWith: 'demo-' } } })
@@ -99,7 +106,7 @@ async function main() {
     await tx.exam.createMany({ data: exams.map(({ required, date, ...e }) => ({ ...e, date: day(date), requiredSupervisors: required })) })
     await tx.examSupervisor.createMany({ data: supervisors })
     await tx.task.createMany({ data: tasks })
-    for (const a of e2e) {
+    for (const a of others) {
       const own = await tx.task.aggregate({ where: { assistantId: a.id, status: 'approved' }, _sum: { points: true } })
       await tx.researchAssistant.update({ where: { id: a.id }, data: { totalPoints: own._sum.points ?? 0 } })
     }
