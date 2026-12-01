@@ -99,10 +99,25 @@ describe('calendar for a manager', () => {
     await fill(byLabel('Ders kodu'), 'GMI 211')
     await fill(byLabel('Ders adı'), 'Termodinamik I')
     await fill(byLabel('Tarih'), '2026-12-08')
-    await fill(byLabel('Saat'), '09:30-11:30')
+    await fill(byLabel('Başlangıç'), '09:30')
+    await fill(byLabel('Bitiş'), '11:30')
     await submit(byLabel('Ders kodu').closest('form')!)
 
-    expect(sent('POST', '/api/exams')[0].body).toMatchObject({ courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08', timeSlot: '09:30-11:30', requiredSupervisors: 1, department: 'GMIM' })
+    // The weekday comes from the date (8 December 2026 is a Tuesday), so it cannot disagree with it.
+    expect(sent('POST', '/api/exams')[0].body).toMatchObject({ courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08', day: 'Salı', timeSlot: '09:30-11:30', requiredSupervisors: 1, department: 'GMIM' })
+  })
+
+  it('the exam form says what is missing under each field and sends nothing', async () => {
+    mockApi(routes([], { 'POST /api/exams': { message: 'ok' } }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    await press('Sınav ekle')
+    await fill(byLabel('Başlangıç'), '11:30')
+    await fill(byLabel('Bitiş'), '09:30')
+    await press('Sınavı kaydet')
+
+    expect(alerts()).toEqual(expect.arrayContaining(['Ders kodunu yazın.', 'Ders adını yazın.', 'Sınav tarihini seçin.', 'Bitiş, başlangıçtan sonra olmalı.']))
+    expect(document.activeElement).toBe(byLabel('Ders kodu'))
+    expect(sent('POST', '/api/exams')).toHaveLength(0)
   })
 
   it('the weekly programme can be added to by a manager', async () => {
@@ -166,10 +181,38 @@ describe('calendar address', () => {
     expect(buttons().filter((b) => /programını sil$/.test(labelOf(b)))).toHaveLength(0)
   })
 
+  it('weekly schedule shows only own entries to a user', async () => {
+    // The API answers a user with their own entries only (ADR-0002); the screen shows them without a name column.
+    const own = [{ id: 'w-9', assistantId: 'user-1', dayOfWeek: 3, timeSlot: '13:30-15:30', description: 'FIZ 101 laboratuvar', assistant: { id: 'user-1', name: 'Can Öztürk' } }]
+    mockApi({ ...routes([]), 'GET /api/weekly-schedule': own })
+    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'domain=schedule' })
+
+    expect(sent('GET', '/api/weekly-schedule')[0].query.get('department')).toBe('GMIM')
+    expect(pageText()).toContain('FIZ 101 laboratuvar')
+    expect(pageText()).not.toContain('Can Öztürk')
+    expect(buttons().filter((b) => /programını sil$/.test(labelOf(b)))).toHaveLength(0)
+  })
+
+  it('week view places blocks by time', async () => {
+    mockApi(routes([EXAM_MAT_103]))
+    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'date=2026-12-11&view=week' })
+
+    const column = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-11"]')!
+    const [block] = column.querySelectorAll<HTMLElement>('[data-part="event-block"]')
+    // MAT 103 is 09:30-11:30: an hour and a half after 08:00 at 44px an hour, two hours tall.
+    expect(block.style.top).toBe('66px')
+    expect(block.style.height).toBe('88px')
+    // The hour column is tabular figures.
+    const hours = [...desktop().querySelectorAll('[data-numeric="true"]')].map((el) => el.textContent)
+    expect(hours).toEqual(expect.arrayContaining(['08:00', '20:00']))
+  })
+
   it('manager can delete a programme entry', async () => {
     mockApi(routes([], { 'DELETE /api/weekly-schedule': { ok: true } }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'domain=schedule' })
     await press('GMI 105 laboratuvar programını sil')
+    expect(sent('DELETE', '/api/weekly-schedule')).toHaveLength(0)
+    await press('Kaydı sil')
 
     expect(sent('DELETE', '/api/weekly-schedule')[0].query.get('id')).toBe('w-1')
   })

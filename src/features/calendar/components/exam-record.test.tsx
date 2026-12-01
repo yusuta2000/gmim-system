@@ -47,6 +47,12 @@ describe('exam record for an Ar.Gör', () => {
     expect(pageText()).toContain('Kabul ettiniz')
   })
 
+  it('offers auto assign only to managers', async () => {
+    mockApi(routes(EXAM_GMI_211_FOR_CAN))
+    await open(EXAM_GMI_211_FOR_CAN, 'user')
+    expect(findButton('Uygun gözetmenleri ata')).toBeUndefined()
+  })
+
   it('user cannot add supervisors or delete, and does not ask for people or baremler', async () => {
     mockApi(routes(EXAM_GMI_211_FOR_CAN))
     await open(EXAM_GMI_211_FOR_CAN, 'user')
@@ -96,17 +102,22 @@ describe('exam record for a manager', () => {
     expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan'])
   })
 
-  it('barem suggestion is preselected, and only active exam baremler are listed', async () => {
+  it('preselects the barem suggestion and lets it change', async () => {
     const maths = exam({ id: 'exam-103', courseCode: 'MAT 103', courseName: 'Matematik I', day: 'Cuma', supervisors: [] })
-    mockApi(routes(maths))
+    mockApi(routes(maths, { 'POST /api/exam-supervisors': { message: 'Gözetmen eklendi' } }))
     await open(maths, 'admin')
 
-    const barem = byLabel<HTMLSelectElement>('Puan baremi (atanacak gözetmenlere yazılır)')
+    const barem = byLabel<HTMLSelectElement>('Puan baremi')
     expect(barem.value).toBe('tuzla-weekday-pool')
     const labels = [...barem.options].map((o) => o.textContent)
-    expect(labels).toContain('Tuzla haftaiçi 1 sınav (havuz dersleri) · 2 puan (önerilen)')
+    expect(labels).toContain('Tuzla haftaiçi 1 sınav (havuz dersleri), 2 puan (önerilen)')
     expect(labels.join()).not.toContain('Eski sınav baremi')
     expect(labels.join()).not.toContain('Toplantı')
+    // A different barem is what the supervisor gets.
+    await fill(barem, 'maslak-weekday')
+    await fill(byLabel<HTMLSelectElement>('MAT 103 için gözetmen seç'), 'u-mehmet')
+    await press('Gözetmen ekle')
+    expect(sent('POST', '/api/exam-supervisors')[0].body).toEqual({ examId: 'exam-103', assistantId: 'u-mehmet', categoryId: 'maslak-weekday' })
   })
 
   it('adds a chosen supervisor with the chosen barem', async () => {
@@ -120,7 +131,7 @@ describe('exam record for a manager', () => {
     expect(toast.success).toHaveBeenCalledWith('Gözetmen eklendi')
   })
 
-  it('same-day warning asks to confirm, and sends the confirmation only when accepted', async () => {
+  it("asks 'Yine de ata' on a same-day conflict and resends with confirmation", async () => {
     let attempts = 0
     mockApi(routes(EXAM_GMI_211, {
       'POST /api/exam-supervisors': () => (++attempts === 1 ? json({ error: 'CONFIRM_REQUIRED', message: 'Mehmet Kaplan aynı gün MAT 103 sınavında da görevli.' }, 409) : { message: 'Gözetmen eklendi' }),
@@ -168,6 +179,12 @@ describe('exam record for a manager', () => {
     expect(toast.success).toHaveBeenCalledWith('1 gözetmen atandı')
   })
 
+  it.each(['admin', 'baskan', 'dekan'] as const)('offers auto assign to %s', async (role) => {
+    mockApi(routes(EXAM_GMI_211))
+    await open(EXAM_GMI_211, role)
+    expect(findButton('Uygun gözetmenleri ata')).toBeDefined()
+  })
+
   it('an exam with all supervisors has no assign controls', async () => {
     const full = exam({ requiredSupervisors: 3 })
     mockApi(routes(full))
@@ -177,12 +194,13 @@ describe('exam record for a manager', () => {
     expect(pageText()).not.toContain('gözetmen eksik')
   })
 
-  it('deleting an exam says what happens to the supervision tasks, and asks first', async () => {
+  it('delete dialog states accepted supervisions are kept', async () => {
     mockApi(routes(EXAM_GMI_211, { 'DELETE /api/exams': { message: 'Sınav silindi' } }))
     await open(EXAM_GMI_211, 'admin')
     await press('Sınavı sil')
 
-    expect(headings()).toContain('Sınavı sil?')
+    // Değişen metin: "Sınavı sil?" → "Bu sınav silinsin mi?"
+    expect(headings()).toContain('Bu sınav silinsin mi?')
     expect(pageText()).toContain('1 bekleyen gözetmenlik görevi kaldırılacak')
     expect(pageText()).toContain('2 kabul edilmiş görev ve puanı korunacak')
     expect(sent('DELETE', '/api/exams')).toHaveLength(0)
