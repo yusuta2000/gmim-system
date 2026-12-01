@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import type { TaskFilters, TaskListResponse } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
 
 export async function fetchTasks(department: string, filters: TaskFilters): Promise<TaskListResponse> {
   const params = new URLSearchParams({
@@ -26,5 +27,6 @@ export function useTasks(department: string, filters: TaskFilters) {
     queryKey: taskKeys.list(department, filters),
     queryFn: () => fetchTasks(department, filters),
     placeholderData: keepPreviousData,
+    staleTime: FRESH.short,
   })
 }

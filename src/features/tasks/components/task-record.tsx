@@ -18,6 +18,7 @@ import type { TaskStatus } from '@/features/tasks/types'
 import { recordHref } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 import { ApiError, apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
 
 // The task record (brief §9.3): one grid, one left edge, "Ne zaman / Nerede" carried by size and weight.
 // D2a redraws it with the design-system parts; the anatomy and order stay.
@@ -63,7 +64,7 @@ export function TaskRecord({ id }: { id: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const recordDepartment = user.role === 'dekan' ? department : undefined
-  const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id) })
+  const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
   const [rejectOpen, setRejectOpen] = useState(false)
   const [reason, setReason] = useState('')
 

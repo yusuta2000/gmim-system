@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { categoryKeys } from '@/features/management/categories/category-keys'
 import { peopleKeys } from '@/features/people/queries/people-keys'
 import { apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
 
 export type TaskAssistantOption = { id: string; name: string; isActive: boolean; role: string }
 export type TaskCategoryOption = { id: string; name: string; points: number; isActive: boolean }
@@ -22,11 +23,13 @@ export function useTaskReferenceData(department: string, includeAssistants: bool
     queryKey: peopleKeys.options(department),
     queryFn: () => fetchPeopleOptions(department),
     enabled: includeAssistants,
+    staleTime: FRESH.long,
     select: (items) => items.filter((item) => item.isActive && (item.role === 'user' || item.role === 'admin')),
   })
   const categories = useQuery({
     queryKey: categoryKeys.all,
     queryFn: fetchCategories,
+    staleTime: FRESH.long,
     select: (items) => items.filter((item) => item.isActive),
   })
   return { assistants, categories }

@@ -19,7 +19,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-01',
     type: 'minor',
     title: 'Sayfalar arası geçiş hızlandı',
-    summary: 'Menüdeki bir bağlantının üzerine geldiğinizde ya da dokunduğunuzda sayfanın bilgileri önceden yükleniyor; tıkladığınızda liste çoğu zaman hazır oluyor. Bir kez açtığınız sayfa 5 dakika boyunca yeniden yüklenmeden açılıyor.',
+    summary: 'Menüdeki bir bağlantının üzerine geldiğinizde ya da dokunduğunuzda sayfanın bilgileri önceden yükleniyor; tıkladığınızda liste çoğu zaman hazır oluyor. Bir kez açtığınız sayfa kısa süre yeniden yüklenmeden açılıyor.',
     added: [
       'Menü bağlantısının üzerine gelince, klavyeyle seçince ya da telefonda dokununca o sayfanın bilgileri arka planda hazırlanıyor.',
       'Bildirim zili bir dakikada bir kendiliğinden yenileniyor; sekmeye geri döndüğünüzde de hemen kontrol ediliyor.',
@@ -39,7 +39,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
     ],
     howTo: [
-      'Başka biri sizin için bir kayıt eklediğinde, açık olan sayfada değişiklik 5 dakikaya kadar geç görünebilir. Hemen görmek için sayfayı yenileyin; kendi yaptığınız işlemler hemen yansır.',
+      'Başka biri sizin için bir kayıt eklediğinde ya da bir duyuru yaptığında, yeni kayıt yaklaşık bir dakika içinde kendiliğinden görünür; kendi yaptığınız işlemler hemen yansır.',
     ],
   },
   {

@@ -53,3 +53,29 @@ export function invalidationsFor(event: InvalidationEvent, department: string): 
 export async function invalidateFor(queryClient: QueryClient, event: InvalidationEvent, department: string) {
   await Promise.all(invalidationsFor(event, department).map((queryKey) => queryClient.invalidateQueries({ queryKey })))
 }
+
+// A new notification means someone else changed something that concerns this person. Which lists that makes stale,
+// by notification type (the types the server writes). Unknown types change nothing.
+const staleForNotification: Record<string, (department: string) => QueryKey[]> = {
+  task_pending: (d) => [approvalKeys.department(d), dashboardKeys.department(d)],
+  task_assigned: (d) => [...tasks(d), dashboardKeys.department(d), calendarKeys.exams(d)],
+  exam_assigned: (d) => [...tasks(d), dashboardKeys.department(d), calendarKeys.exams(d)],
+  // 'info' carries announcements (and "new person added" for managers).
+  info: (d) => [announcementKeys.list(d), dashboardKeys.department(d), peopleKeys.list(d)],
+  // 'success' and 'warning' report an answer to your request: a task approved or rejected, a duty change decided.
+  success: (d) => [...tasks(d), dashboardKeys.department(d), pointsKeys.department(d), peopleKeys.list(d)],
+  warning: (d) => [...tasks(d), dashboardKeys.department(d), pointsKeys.department(d), peopleKeys.list(d)],
+}
+
+export async function invalidateForNotificationTypes(queryClient: QueryClient, types: string[], department: string) {
+  const keys = [...new Set(types)].flatMap((type) => staleForNotification[type]?.(department) ?? [])
+  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+}
+
+// Types of the notifications that arrived since the last poll. `items` is newest first. First load (no previous
+// newest id) and an unchanged newest id mean nothing is new; a previous id that fell out of the list means all are.
+export function newNotificationTypes(previousNewestId: string | null, items: { id: string; type: string }[]): string[] {
+  if (previousNewestId === null || items.length === 0 || items[0].id === previousNewestId) return []
+  const seenAt = items.findIndex((item) => item.id === previousNewestId)
+  return (seenAt === -1 ? items : items.slice(0, seenAt)).map((item) => item.type)
+}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Bell, BellRing, Check, LogOut, Moon, Settings2, Sun } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { apiFetch } from '@/lib/api-client'
-import { invalidateFor } from '@/lib/query-invalidation'
+import { invalidateFor, invalidateForNotificationTypes, newNotificationTypes } from '@/lib/query-invalidation'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -55,6 +55,16 @@ export function PortalToolbar() {
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
   })
+
+  // A new notification (newest id changed) means someone changed something that concerns this person: refresh those lists now.
+  const newestSeen = useRef<string | null>(null)
+  useEffect(() => {
+    const items = notifications.data?.notifications
+    if (!items) return
+    const types = newNotificationTypes(newestSeen.current, items)
+    newestSeen.current = items[0]?.id ?? newestSeen.current
+    if (types.length) void invalidateForNotificationTypes(queryClient, types, department)
+  }, [notifications.data, queryClient, department])
 
   const markRead = useMutation({
     mutationFn: (notificationId?: string) =>

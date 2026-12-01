@@ -2,13 +2,13 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { DATA_STALE_TIME_MS } from '@/lib/route-prefetch'
+import { FRESH } from '@/lib/query-freshness'
 
 export function PortalQueryProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: DATA_STALE_TIME_MS,
+        staleTime: FRESH.short,
         retry: 1,
         refetchOnWindowFocus: false,
       },

@@ -16,11 +16,9 @@ import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { fetchTasks } from '@/features/tasks/queries/use-tasks'
 import { fetchCategories, fetchPeopleOptions } from '@/features/tasks/queries/use-task-reference-data'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { FRESH } from '@/lib/query-freshness'
 
-// How long list data counts as fresh. Shared by the query provider and by prefetching, so a warmed list is not fetched again on arrival.
-export const DATA_STALE_TIME_MS = 5 * 60_000
-
-type Target = { queryKey: QueryKey; queryFn: () => Promise<unknown> }
+type Target = { queryKey: QueryKey; queryFn: () => Promise<unknown>; staleTime?: number }
 type Viewer = Pick<SessionUser, 'role'>
 
 const isManager = (viewer: Viewer) => viewer.role === 'admin' || viewer.role === 'baskan' || viewer.role === 'dekan'
@@ -28,28 +26,28 @@ const isManager = (viewer: Viewer) => viewer.role === 'admin' || viewer.role ===
 // Per route: the first-screen queries, under the same keys and with the same fetchers the screen uses.
 // An empty list means the screen reads nothing on arrival (or only on demand), so there is nothing to warm.
 const routes: Record<string, (department: string, viewer: Viewer) => Target[]> = {
-  '/dashboard': (d) => [{ queryKey: dashboardKeys.department(d), queryFn: () => fetchDashboard(d) }],
-  '/points': (d) => [{ queryKey: pointsKeys.department(d), queryFn: () => fetchPoints(d) }],
+  '/dashboard': (d) => [{ queryKey: dashboardKeys.department(d), queryFn: () => fetchDashboard(d), staleTime: FRESH.short }],
+  '/points': (d) => [{ queryKey: pointsKeys.department(d), queryFn: () => fetchPoints(d), staleTime: FRESH.long }],
   '/tasks': (d, v) => [
-    { queryKey: taskKeys.list(d, { page: 1, pageSize: 20 }), queryFn: () => fetchTasks(d, { page: 1, pageSize: 20 }) },
-    { queryKey: categoryKeys.all, queryFn: fetchCategories },
-    ...(isManager(v) ? [{ queryKey: peopleKeys.options(d), queryFn: () => fetchPeopleOptions(d) }] : []),
+    { queryKey: taskKeys.list(d, { page: 1, pageSize: 20 }), queryFn: () => fetchTasks(d, { page: 1, pageSize: 20 }), staleTime: FRESH.short },
+    { queryKey: categoryKeys.all, queryFn: fetchCategories, staleTime: FRESH.long },
+    ...(isManager(v) ? [{ queryKey: peopleKeys.options(d), queryFn: () => fetchPeopleOptions(d), staleTime: FRESH.long }] : []),
   ],
   '/calendar': (d, v) => [
-    { queryKey: calendarKeys.exams(d), queryFn: () => fetchCalendarExams(d) },
+    { queryKey: calendarKeys.exams(d), queryFn: () => fetchCalendarExams(d), staleTime: FRESH.short },
     { queryKey: calendarKeys.schedule(d), queryFn: () => fetchWeeklySchedule(d) },
     ...(isManager(v) ? [
-      { queryKey: peopleKeys.options(d), queryFn: () => fetchPeopleOptions(d) },
-      { queryKey: categoryKeys.all, queryFn: fetchCategories },
+      { queryKey: peopleKeys.options(d), queryFn: () => fetchPeopleOptions(d), staleTime: FRESH.long },
+      { queryKey: categoryKeys.all, queryFn: fetchCategories, staleTime: FRESH.long },
     ] : []),
   ],
-  '/announcements': (d) => [{ queryKey: announcementKeys.list(d), queryFn: () => fetchAnnouncements(d) }],
+  '/announcements': (d) => [{ queryKey: announcementKeys.list(d), queryFn: () => fetchAnnouncements(d), staleTime: FRESH.long }],
   '/people': (d, v) => (isManager(v) ? [{ queryKey: peopleKeys.list(d), queryFn: () => fetchPeople(d) }] : []),
   '/management/approvals': (d, v) => (isManager(v) ? [
-    { queryKey: approvalKeys.tasks(d), queryFn: () => fetchPendingTasks(d) },
-    { queryKey: approvalKeys.duties(d), queryFn: () => fetchPendingDuties(d) },
+    { queryKey: approvalKeys.tasks(d), queryFn: () => fetchPendingTasks(d), staleTime: FRESH.short },
+    { queryKey: approvalKeys.duties(d), queryFn: () => fetchPendingDuties(d), staleTime: FRESH.short },
   ] : []),
-  '/management/categories': (_d, v) => (isManager(v) ? [{ queryKey: categoryKeys.all, queryFn: fetchCategories }] : []),
+  '/management/categories': (_d, v) => (isManager(v) ? [{ queryKey: categoryKeys.all, queryFn: fetchCategories, staleTime: FRESH.long }] : []),
   '/management/import': () => [],
   '/management/periods': () => [],
   '/management/absence': () => [],
@@ -62,5 +60,5 @@ export const prefetchHrefs = Object.keys(routes)
 export async function prefetchRoute(queryClient: QueryClient, href: string, viewer: Viewer, department: string): Promise<void> {
   const pathname = href.split('?')[0]
   const targets = routes[pathname]?.(department, viewer) ?? []
-  await Promise.all(targets.map((target) => queryClient.prefetchQuery({ ...target, staleTime: DATA_STALE_TIME_MS })))
+  await Promise.all(targets.map((target) => queryClient.prefetchQuery({ ...target, staleTime: target.staleTime ?? FRESH.short })))
 }

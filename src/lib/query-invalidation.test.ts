@@ -10,7 +10,7 @@ import { peopleKeys } from '@/features/people/queries/people-keys'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import { reportKeys } from '@/features/reports/queries/report-keys'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { invalidateFor, invalidationsFor, type InvalidationEvent } from '@/lib/query-invalidation'
+import { invalidateFor, invalidateForNotificationTypes, invalidationsFor, newNotificationTypes, type InvalidationEvent } from '@/lib/query-invalidation'
 
 const filters = { page: 1 } as Parameters<typeof taskKeys.list>[1]
 
@@ -126,5 +126,69 @@ describe('invalidation table', () => {
   it('categories have one key used by the three screens', async () => {
     expect(await staleAfter('categoryChanged')).toEqual(['categories'])
     expect(invalidationsFor('categoryChanged', 'GMIM')).toEqual([categoryKeys.all])
+  })
+})
+
+describe('bell-driven invalidation', () => {
+  async function staleAfterTypes(types: string[], department = 'GMIM') {
+    const client = new QueryClient()
+    const all = usedKeys(department)
+    for (const key of Object.values(all)) client.setQueryData(key, 'data')
+    await invalidateForNotificationTypes(client, types, department)
+    return Object.entries(all).filter(([, key]) => client.getQueryState(key)?.isInvalidated).map(([name]) => name).sort()
+  }
+
+  it('task_pending refreshes the approval queue', async () => {
+    expect(await staleAfterTypes(['task_pending'])).toEqual(expect.arrayContaining(['pending tasks', 'pending duties']))
+  })
+
+  it('exam_assigned and task_assigned refresh tasks, dashboard and calendar exams', async () => {
+    for (const type of ['exam_assigned', 'task_assigned']) {
+      expect(await staleAfterTypes([type]), type).toEqual(expect.arrayContaining(['tasks list', 'task record', 'dashboard', 'calendar exams']))
+    }
+  })
+
+  it('info (announcements) refreshes announcements', async () => {
+    expect(await staleAfterTypes(['info'])).toContain('announcements')
+  })
+
+  it('does not refresh lists a type has nothing to do with', async () => {
+    const stale = await staleAfterTypes(['info'])
+    expect(stale).not.toContain('pending tasks')
+    expect(stale).not.toContain('calendar exams')
+  })
+
+  it('combines several types and ignores unknown ones', async () => {
+    expect(await staleAfterTypes(['task_pending', 'info'])).toEqual(expect.arrayContaining(['pending tasks', 'announcements']))
+    expect(await staleAfterTypes(['something_new'])).toEqual([])
+  })
+
+  it('only touches the given department', async () => {
+    const client = new QueryClient()
+    client.setQueryData(approvalKeys.tasks('GMIM'), 'g')
+    client.setQueryData(approvalKeys.tasks('DUIM'), 'd')
+    await invalidateForNotificationTypes(client, ['task_pending'], 'DUIM')
+    expect(client.getQueryState(approvalKeys.tasks('DUIM'))?.isInvalidated).toBe(true)
+    expect(client.getQueryState(approvalKeys.tasks('GMIM'))?.isInvalidated).toBe(false)
+  })
+})
+
+describe('newNotificationTypes', () => {
+  const item = (id: string, type: string) => ({ id, type })
+
+  it('returns nothing on the first load (no previous newest id)', () => {
+    expect(newNotificationTypes(null, [item('n2', 'info')])).toEqual([])
+  })
+
+  it('returns nothing when the newest id is unchanged', () => {
+    expect(newNotificationTypes('n2', [item('n2', 'info'), item('n1', 'task_pending')])).toEqual([])
+  })
+
+  it('returns the types of items newer than the previous newest id', () => {
+    expect(newNotificationTypes('n1', [item('n3', 'info'), item('n2', 'task_pending'), item('n1', 'info')])).toEqual(['info', 'task_pending'])
+  })
+
+  it('returns every type when the previous newest id has scrolled out of the list', () => {
+    expect(newNotificationTypes('gone', [item('n2', 'info'), item('n1', 'task_pending')])).toEqual(['info', 'task_pending'])
   })
 })

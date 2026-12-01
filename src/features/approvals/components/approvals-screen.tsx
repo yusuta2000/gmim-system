@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, Check, CheckCircle2, Clock3, LoaderCircle, RefreshCw, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePortalContext } from '@/components/app-shell/portal-context'
@@ -13,8 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api-client'
-import { approvalKeys } from '@/features/approvals/queries/approval-keys'
-import { fetchPendingDuties, fetchPendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
+import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { invalidateFor } from '@/lib/query-invalidation'
 
 function read<T>(url: string, init?: RequestInit): Promise<T> { return apiFetch<T>(url, init) }
@@ -25,8 +24,8 @@ function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !ta
 export function ApprovalsScreen() {
   const { department } = usePortalContext()
   const queryClient = useQueryClient()
-  const tasks = useQuery({ queryKey: approvalKeys.tasks(department), queryFn: () => fetchPendingTasks(department) })
-  const duties = useQuery({ queryKey: approvalKeys.duties(department), queryFn: () => fetchPendingDuties(department) })
+  const tasks = usePendingTasks(department)
+  const duties = usePendingDuties(department)
   const [pointDrafts, setPointDrafts] = useState<Record<string, string>>({})
   const pointValue = (task: PendingTask) => pointDrafts[task.id] ?? (reviewerSetsPoints(task) ? '' : String(task.points))
   const taskMutation = useMutation({ mutationFn: ({ taskId, action, points }: { taskId: string; action: 'approve' | 'reject'; points?: number }) => read<{ message: string }>('/api/approve-task', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ taskId, action, points }) }), onSuccess: async (data) => { await invalidateFor(queryClient, 'taskApproved', department); toast.success(data.message) }, onError: (error) => toast.error(error.message) })

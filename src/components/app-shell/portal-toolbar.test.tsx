@@ -12,6 +12,7 @@ const toastError = vi.fn()
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args) } }))
 
 import { PortalToolbar } from '@/components/app-shell/portal-toolbar'
+import { approvalKeys } from '@/features/approvals/queries/approval-keys'
 import { click, flush, render, submit, type, type Rendered } from '@/test/render'
 
 let view: Rendered
@@ -57,6 +58,35 @@ describe('notification polling', () => {
       expect(count()).toBe(1)
       await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
       expect(count()).toBe(2)
+    } finally { vi.useRealTimers() }
+  })
+})
+
+describe('bell-driven refresh', () => {
+  const note = (id: string, type: string) => ({ id, title: 't', message: 'm', type, isRead: false, relatedId: null, createdAt: '2026-12-01T10:00:00.000Z' })
+
+  it('refreshes the lists a new notification concerns, and nothing when nothing is new', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let list = [note('n1', 'info')]
+      fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: list, unreadCount: list.length }), { status: 200 })))
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      const approvals = approvalKeys.tasks('GMIM')
+      view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
+      await flush()
+      client.setQueryData(approvals, ['x'])
+
+      // First poll result was the starting point: nothing is invalidated by it.
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      expect(client.getQueryState(approvals)?.isInvalidated).toBe(false)
+
+      list = [note('n2', 'task_pending'), note('n1', 'info')]
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      expect(client.getQueryState(approvals)?.isInvalidated).toBe(true)
+
+      client.setQueryData(approvals, ['x'])
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      expect(client.getQueryState(approvals)?.isInvalidated).toBe(false)
     } finally { vi.useRealTimers() }
   })
 })
