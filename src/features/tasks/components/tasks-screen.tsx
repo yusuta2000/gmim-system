@@ -213,7 +213,7 @@ type References = ReturnType<typeof useTaskReferenceData>
 // The same fields inline on the desktop and in the phone's sheet. Search is sent with Enter (or the sheet's Göster).
 function FilterFields({ manager, references, value, inline = false, onChange, onClear }: { manager: boolean; references: References; value: Draft; inline?: boolean; onChange: (patch: Partial<Draft>) => void; onClear?: () => void }) {
   const [search, setSearch] = useState(value.search)
-  const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink'
+  const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink any-pointer-coarse:text-base'
   return (
     <form
       role="search"
@@ -246,8 +246,14 @@ function FilterFields({ manager, references, value, inline = false, onChange, on
         <option value="">Tüm kategoriler</option>
         {references.categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
-      <Input aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} />
-      <Input aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} />
+      <label className="flex min-w-0 flex-col gap-1.5 text-meta font-medium text-ink">
+        <span>Başlangıç</span>
+        <Input aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1.5 text-meta font-medium text-ink">
+        <span>Bitiş</span>
+        <Input aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} />
+      </label>
       {inline && onClear && (
         <Button type="button" variant="ghost" onClick={onClear} className="justify-self-start">Filtreleri temizle</Button>
       )}

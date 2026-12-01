@@ -56,3 +56,25 @@ describe('AppShell department colour', () => {
     expect(document.documentElement.dataset.department).toBeUndefined()
   })
 })
+
+describe('AppShell keyboard (ADR-0009 item 3)', () => {
+  it('watches the on-screen keyboard once, for every screen: the root says when it is open', async () => {
+    const { render } = await import('@/test/render')
+    const { act } = await import('react')
+    const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 })
+    vi.stubGlobal('visualViewport', viewport)
+    vi.stubGlobal('innerHeight', 844)
+    const view = await render(withQueries(<AppShell user={user('user')} department="GMIM"><textarea aria-label="Gerekçe" /></AppShell>))
+    await act(async () => {
+      view.container.querySelector('textarea')!.focus()
+      viewport.height = 508
+      viewport.dispatchEvent(new Event('resize'))
+    })
+    expect(document.documentElement.dataset.keyboard).toBe('open')
+    // The tab bar is what CSS hides while it is open.
+    expect(view.container.querySelector('nav[aria-label="Mobil navigasyon"]')?.getAttribute('data-part')).toBe('phone-tabs')
+    await view.unmount()
+    vi.unstubAllGlobals()
+    expect(document.documentElement.dataset.keyboard).toBeUndefined()
+  })
+})

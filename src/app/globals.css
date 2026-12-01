@@ -14,6 +14,9 @@
     }
   }
 }
+/* A landscape phone: a phone width with under 500 px of height, where two fixed bars would take half the screen
+   (ADR-0009, T09). */
+@custom-variant short (@media (max-width: 1023.98px) and (max-height: 500px));
 
 /* Tailwind reads the tokens below; every value lives in :root. */
 @theme inline {
@@ -180,6 +183,9 @@
   --control-h: 2.75rem;
   /* The phone tab bar (mobile-bottom-nav.tsx): one control row, 4px above and below, a 1px top line. */
   --phone-tabs-h: calc(var(--control-h) + 0.5rem + 1px);
+  /* Phone side gutters: 20 px, or more where a landscape notch reaches in (viewport-fit=cover, ADR-0009). */
+  --edge-left: max(1.25rem, env(safe-area-inset-left));
+  --edge-right: max(1.25rem, env(safe-area-inset-right));
 
   --radius: 0.625rem;
 
@@ -204,7 +210,7 @@
   }
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   :root {
     --control-h: 2.75rem;
   }
@@ -422,6 +428,39 @@
   background-color: color-mix(in oklch, var(--surface-muted) 45%, var(--card));
 }
 
+/* Keyboard and bottom edge on the phone (ADR-0009, T03/T09/T22). keyboard-inset.ts writes --keyboard-inset and
+   data-keyboard on <html>. A record's action bar stands on --phone-tabs-space: the tab bar normally, nothing when
+   the tab bar is hidden; --phone-footer-safe is the home-indicator padding it then takes over. */
+:root {
+  --keyboard-inset: 0px;
+  --phone-tabs-space: calc(var(--phone-tabs-h) + env(safe-area-inset-bottom));
+  --phone-footer-safe: 0px;
+  /* A bottom sheet's home-indicator padding (decision-dialog.tsx, notification-panel.tsx). */
+  --sheet-safe: env(safe-area-inset-bottom);
+}
+@media (max-width: 1023.98px) and (max-height: 500px) {
+  /* Short screen: one fixed bottom surface. Under a record that is its action bar, so the tab bar steps aside. */
+  :root:has([data-part="record-footer"]) {
+    --phone-tabs-space: 0px;
+    --phone-footer-safe: env(safe-area-inset-bottom);
+  }
+  :root:has([data-part="record-footer"]) [data-part="phone-tabs"] {
+    display: none;
+  }
+}
+@media (max-width: 1023.98px) {
+  /* The keyboard covers the home indicator too, so nothing pads for it while it is open. */
+  :root[data-keyboard="open"] {
+    --phone-tabs-space: 0px;
+    --phone-footer-safe: 0px;
+    --sheet-safe: 0px;
+    --notice-offset: calc(var(--keyboard-inset) + 1rem);
+  }
+  :root[data-keyboard="open"] [data-part="phone-tabs"] {
+    display: none;
+  }
+}
+
 /* Pop-up layers (brief §1 and §2): only transform and opacity move. Radix keeps a closing layer mounted until its
    animation ends (a transition does not count), so dialog and menu exits are keyframes. */
 :root {
@@ -453,7 +492,7 @@
 .ds-menu[data-state="closed"] {
   animation: ds-pop-out 150ms var(--ease-out) forwards;
 }
-/* Peek (brief §2): 420 px from the right edge, the list beside it never moves. Its content rides in with it. */
+/* Peek (brief §2): 420 px from the right edge. Its content rides in with it. */
 .ds-peek[data-state="open"] {
   animation: ds-slide-in 260ms var(--ease-drawer);
 }
@@ -536,13 +575,21 @@
   .ds-dialog[data-state="closed"] {
     animation: ds-pop-out 180ms var(--ease-out) forwards;
   }
-  /* An open Peek takes its width from the content area, so no row of the list hides under it. */
-  body:has([data-part="record-panel"][data-state="open"]) #main-content {
-    padding-right: calc(26.25rem + 2rem);
-  }
   /* Centred under the content area, not the window: the sidebar is 15rem wide. */
   .ds-notices[data-sonner-toaster][data-x-position="center"] {
     left: calc(50% + 7.5rem);
+  }
+}
+
+@media (1024px <= width < 1280px) and (pointer: fine) {
+  .ds-peek {
+    box-shadow: var(--float-shadow);
+  }
+}
+
+@media (min-width: 1280px) and (pointer: fine) {
+  body:has([data-part="record-panel"][data-state="open"]) #main-content {
+    padding-right: calc(26.25rem + 2rem);
   }
 }
 
@@ -903,6 +950,38 @@
   }
   .login-panel-foot p {
     min-height: 2.9em;
+  }
+}
+/* Güvenli alan (ADR-0009, T14): viewport-fit=cover ile ekran çentiğin ve ana göstergenin altına uzanır. Yalnız dolgu
+   büyür; ekranın görünümü değişmez (insetler sıfırken değerler yukarıdakilerle aynı). */
+.login-cover {
+  height: calc(clamp(240px, 42dvh, 440px) + env(safe-area-inset-top));
+}
+.login-body {
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-right: max(24px, env(safe-area-inset-right));
+  padding-left: max(24px, env(safe-area-inset-left));
+}
+.login-panel {
+  padding-right: max(24px, env(safe-area-inset-right));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-left: max(24px, env(safe-area-inset-left));
+}
+@media (min-width: 768px) {
+  .login-cover {
+    height: auto;
+  }
+  .login-body {
+    padding-top: calc(40px + env(safe-area-inset-top));
+    padding-right: 48px;
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+    padding-left: max(48px, env(safe-area-inset-left));
+  }
+  .login-panel {
+    padding-top: calc(40px + env(safe-area-inset-top));
+    padding-right: max(48px, env(safe-area-inset-right));
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+    padding-left: 48px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

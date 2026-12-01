@@ -62,6 +62,7 @@ export function TaskRecord({ id }: { id: string }) {
   }
 
   if (desktop) {
+    const rowHref = recordHref('task', id, recordDepartment)
     return (
       <>
         <Suspense><TasksScreen /></Suspense>
@@ -70,6 +71,7 @@ export function TaskRecord({ id }: { id: string }) {
           title={record.data?.description}
           recordKey={`${id}:${record.data ? 'ready' : 'loading'}`}
           onClose={() => router.push(listHref, { scroll: false })}
+          returnFocus={() => document.querySelector<HTMLAnchorElement>(`main [data-part="row"] a[href="${rowHref}"]`)}
           footer={footer}
         >
           {body}

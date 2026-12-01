@@ -66,6 +66,18 @@ describe('PeekHost', () => {
     expect(panel.querySelector('dl')!.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('keeps the task page link at touch height in the record', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/tasks/t1': {
+      id: 't1', description: 'Sınav gözetmenliği', status: 'approved', points: 5, date: '2026-12-11T00:00:00.000Z',
+      source: 'auto_assigned', assistant: { id: 'user-1', name: 'Can Öztürk' },
+    } })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'peek=task:t1' })
+
+    const link = findLink('Görev sayfasını açın')!
+    expect([...link.classList]).toEqual(expect.arrayContaining(['min-h-11', 'lg:not-any-pointer-coarse:min-h-0']))
+  })
+
   it('draws no Triage footer when the reader cannot answer the task', async () => {
     const task = {
       id: 't2', description: 'Laboratuvar dersi saat çizelgesi düzenleme', status: 'assigned', points: 2, date: '2026-11-25T00:00:00.000Z',

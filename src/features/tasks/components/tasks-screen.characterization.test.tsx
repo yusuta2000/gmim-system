@@ -1,4 +1,6 @@
+import { act, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
@@ -61,6 +63,42 @@ describe('tasks list for an Ar.Gör', () => {
     expect(rows()[0].querySelector('a')?.getAttribute('href')).toBe('/tasks/task-gem')
     expect(findButton('Kabul')).toBeUndefined()
     expect(findButton('Reddet')).toBeUndefined()
+  })
+
+  it.each([
+    { target: 'the task row by ID', search: '', found: true },
+    { target: 'the list heading when the task is filtered out', search: 'status=approved', found: false },
+  ])('restores desktop focus to $target on closing the task route', async ({ search, found }) => {
+    desktop()
+    const recordPath = `/tasks/${GEM_TASK.id}`
+    const sameTitle = { ...GEM_TASK, id: 'another-task' }
+    mockApi({ ...routes(server([sameTitle, GEM_TASK, MINUTES_TASK])), [`GET /api${recordPath}`]: GEM_TASK })
+
+    function TaskRoutes() {
+      const [recordOpen, setRecordOpen] = useState(true)
+      useEffect(() => {
+        nav.push.mockImplementation((href: string) => {
+          nav.pathname = href
+          setRecordOpen(false)
+        })
+      }, [])
+      return <main>{recordOpen ? <TaskRecord id={GEM_TASK.id} /> : <TasksScreen />}</main>
+    }
+
+    await renderScreen(<TaskRoutes />, { path: recordPath, search })
+    const panel = getByRole('complementary', { name: `Kayıt: ${GEM_TASK.description}` })
+    const recordHeading = getByRole('heading', { name: GEM_TASK.description, within: panel })
+    expect(document.activeElement).toBe(recordHeading)
+    const listRow = () => results().querySelector(`a[href="${recordPath}"]`)
+    expect(Boolean(listRow())).toBe(found)
+
+    await act(async () => {
+      recordHeading.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+
+    expect(nav.push).toHaveBeenCalledWith('/tasks', { scroll: false })
+    expect(panel.isConnected).toBe(false)
+    expect(document.activeElement).toBe(found ? listRow() : getByRole('heading', { name: PAGE.tasks }))
   })
 
   it('clamps long descriptions in the list and keeps the full text in the title', async () => {
@@ -196,6 +234,20 @@ describe('task filters', () => {
     expect(nav.replace).toHaveBeenCalledWith('/tasks?status=rejected')
   })
 
+  it.each(['phone', 'desktop'] as const)('shows labelled date filters on %s', async (layout) => {
+    if (layout === 'desktop') desktop()
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+    if (layout === 'phone') await press('Filtrele')
+
+    const form = getByRole('search', { name: 'Görev filtreleri' })
+    const dates = [...form.querySelectorAll<HTMLInputElement>('input[type="date"]')]
+    const labels = dates.map((date) => date.labels?.[0])
+    expect(labels.map((label) => label?.textContent)).toEqual(['Başlangıç', 'Bitiş'])
+    expect(labels.every((label) => label && !label.hidden && !label.classList.contains('sr-only'))).toBe(true)
+    expect([...form.querySelector('select')!.classList]).toContain('any-pointer-coarse:text-base')
+  })
+
   it('the phone filter button names the chosen status', async () => {
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks', search: 'status=rejected' })
@@ -257,6 +309,14 @@ describe('tasks states', () => {
 })
 
 describe('task form', () => {
+  it('turns off autocomplete for working hours', async () => {
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+    await press('Görev bildir')
+    expect(byLabel('Çalışma süresi (isteğe bağlı)').getAttribute('autocomplete')).toBe('off')
+    expect([...byLabel<HTMLSelectElement>('Puan kategorisi').classList]).toContain('any-pointer-coarse:text-base')
+  })
+
   it('user reports a task for themselves with the category points', async () => {
     mockApi({ ...routes(own), 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
