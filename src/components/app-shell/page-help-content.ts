@@ -49,7 +49,7 @@ const USER_HELP: Record<string, PageHelp> = {
     title: 'Duyurular',
     items: [
       'Bölüm duyuruları burada toplanır; yeni duyuru size bildirim ve e-posta olarak da gelir.',
-      'Duyurulara yorumunuzu yazıp "Yorum ekle" ile gönderirsiniz.',
+      'Bir duyuruya dokunup açın; yorumunuzu duyurunun altındaki alana yazarak gönderebilirsiniz.',
     ],
   },
   '/account': ACCOUNT_HELP,

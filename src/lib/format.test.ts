@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatPoints, formatTimeSlot, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatMomentDay, formatPoints, formatTimeSlot, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -81,5 +81,12 @@ describe('format', () => {
     expect(formatTimeSlot('09.30 – 11.30')).toBe('09.30 ile 11.30 arası')
     // Anything else is shown as written.
     expect(formatTimeSlot('Öğleden sonra')).toBe('Öğleden sonra')
+  })
+})
+
+describe('formatMomentDay', () => {
+  it('reads the day in Istanbul time, so a late evening moment is the next day', () => {
+    expect(formatMomentDay('2026-12-11T21:30:00Z', 'short')).toBe('12 Ara')
+    expect(formatMomentDay('2026-11-30T09:00:00Z', 'long')).toBe('30 Kasım 2026 Pazartesi')
   })
 })

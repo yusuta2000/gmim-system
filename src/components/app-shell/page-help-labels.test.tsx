@@ -9,7 +9,7 @@ import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { dashboardAssistant, GEM_TASK, MINUTES_TASK, pointsResponse, taskPage } from '@/test/fixtures'
 import { buttons, labelOf, links, mockApi, renderScreen } from '@/test/screen'
 
-// The Ar.Gör's own screens, with data that shows every control they can use (a task waiting for their answer, an announcement to comment on).
+// The Ar.Gör's own screens, with data that shows every control they can use (a task waiting for their answer, an announcement to open).
 const screens: Record<string, { ui: ReactElement; api: Record<string, unknown> }> = {
   '/dashboard': { ui: <DashboardScreen />, api: { 'GET /api/dashboard': dashboardAssistant } },
   '/tasks': {
@@ -18,7 +18,7 @@ const screens: Record<string, { ui: ReactElement; api: Record<string, unknown> }
   },
   '/announcements': {
     ui: <AnnouncementsScreen />,
-    api: { 'GET /api/announcements': [{ id: 'ann-1', title: 'Bölüm kurulu', content: 'Perşembe.', createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:00:00.000Z', author: { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin' }, comments: [] }] },
+    api: { 'GET /api/notifications': { notifications: [], unreadCount: 0 }, 'GET /api/announcements': [{ id: 'ann-1', title: 'Bölüm kurulu', content: 'Perşembe.', createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:00:00.000Z', author: { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin' }, comments: [] }] },
   },
   '/account': { ui: <AccountScreen />, api: { 'GET /api/points': pointsResponse('user') } },
 }

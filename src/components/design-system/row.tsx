@@ -11,12 +11,19 @@ export type RowProps = {
   // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
   scroll?: boolean
   meta?: string
+  // Longer text under the meta that wraps and is not cut (a problem, a reason); line breaks are kept. Plain text only: it sits inside the row's one target.
+  detail?: string
   value?: string
   // The value is the right-hand column of numbers ("2 puan"), set in tabular figures (brief §9.1); false for text like "A-101".
   numericValue?: boolean
   status?: StatusKey
   perspective?: Perspective
   origin?: TaskOrigin
+  // A press on the row. A link row still navigates; a row with no href but an onClick is one button.
+  onClick?: () => void
+  // Set on a list that tracks reading (notifications). true: a small dot and a hidden "Okunmamış" before the title, so
+  // colour is not the only sign. false: the dot's room stays, so titles keep one left edge.
+  unread?: boolean
   selectable?: boolean
   selected?: boolean
   onSelectedChange?: (selected: boolean) => void
@@ -28,7 +35,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
+export function Row({ title, href, scroll, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -47,8 +54,11 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
           <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
         </span>
       )}
+      {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
+      {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span data-slot="title" title={title} className="line-clamp-2 text-list-title text-ink lg:line-clamp-1">
+          {unread && <span className="sr-only">Okunmamış, </span>}
           {title}
         </span>
         {(meta || status) && (
@@ -60,6 +70,7 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
             </span>
           </span>
         )}
+        {detail && <span data-slot="detail" className="whitespace-pre-line text-meta text-ink-muted wrap-anywhere">{detail}</span>}
       </span>
       {value && (
         <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
@@ -89,7 +100,9 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
           {body}
         </label>
       ) : href ? (
-        <Link href={href} scroll={scroll} className={target}>{body}</Link>
+        <Link href={href} scroll={scroll} onClick={onClick} className={target}>{body}</Link>
+      ) : onClick ? (
+        <button type="button" onClick={onClick} className={cn(target, 'w-full text-left')}>{body}</button>
       ) : (
         <div className="-mx-3 px-3">{body}</div>
       )}

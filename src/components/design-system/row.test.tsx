@@ -63,6 +63,43 @@ describe('Row', () => {
     const text = draw(<Row title="GMI 105 Teknik Resim" meta="27 Kas" value="A-101" numericValue={false} />)
     expect(getValue(text).dataset.numeric).toBe('false')
   })
+
+  it('carries a longer detail under the meta that wraps and is not cut', () => {
+    const host = draw(<Row title="Emre Aydın, 8 Aralık" meta="Çift kayıt" detail={'Sorun: aynı sınav iki kez girilmiş.\nDüğme ne yapar: fazla görevi siler.'} selectable selected />)
+    const detail = host.querySelector('[data-slot="detail"]')!
+    expect(detail.textContent).toContain('Düğme ne yapar: fazla görevi siler.')
+    // Inside the row's one target, so pressing the text toggles the selection too.
+    expect(detail.closest('label')).not.toBeNull()
+  })
+
+  it('marks an unread row for assistive technology, not by colour alone', () => {
+    const host = draw(<Row title="Yeni Duyuru" href="/announcements/a-1" unread />)
+    expect(host.querySelector('a')!.textContent).toContain('Okunmamış')
+    expect(host.querySelector('[data-part="unread-dot"]')).not.toBeNull()
+    expect(draw(<Row title="Yeni Duyuru" href="/announcements/a-1" />).textContent).not.toContain('Okunmamış')
+    // A read row in a list that tracks reading keeps the dot's room (hidden), so the titles line up.
+    const read = draw(<Row title="Yeni Duyuru" href="/announcements/a-1" unread={false} />)
+    expect(read.textContent).not.toContain('Okunmamış')
+    expect(read.querySelector('[data-part="unread-dot"]')?.getAttribute('data-unread')).toBe('false')
+  })
+
+  it('without a link, a row with onClick is one button', async () => {
+    const onClick = vi.fn()
+    const { container, unmount } = await render(<ul><Row title="Şifreniz Sıfırlandı" meta="10:00" onClick={onClick} /></ul>)
+    const button = container.querySelector('button')!
+    expect(button.textContent).toContain('Şifreniz Sıfırlandı')
+    await click(button)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await unmount()
+  })
+
+  it('a link row reports a press without stopping the navigation', async () => {
+    const onClick = vi.fn()
+    const { container, unmount } = await render(<ul><Row title="Yeni Görev" href="/tasks/t-1" onClick={onClick} /></ul>)
+    await click(container.querySelector('a')!)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await unmount()
+  })
 })
 
 function getValue(host: HTMLElement) {

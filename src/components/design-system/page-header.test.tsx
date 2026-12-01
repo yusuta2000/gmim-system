@@ -10,4 +10,11 @@ describe('PageHeader', () => {
     expect(heading.textContent).toBe('Görevler')
     expect(host.querySelector('header button')?.textContent).toBe('Görev ekle')
   })
+
+  it('may carry one meta line under the title, inside the header', () => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(<PageHeader title="Puan baremleri" meta="Baremler iki bölümde ortaktır." />)
+    expect(host.querySelector('header p')?.textContent).toBe('Baremler iki bölümde ortaktır.')
+    expect(host.querySelector('h1')?.textContent).toBe('Puan baremleri')
+  })
 })

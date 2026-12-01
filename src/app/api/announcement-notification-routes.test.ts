@@ -163,6 +163,12 @@ describe('announcement and notification routes', () => {
     }))
   })
 
+  it('announcement mail links to the announcement record', async () => {
+    await createAnnouncement(jsonRequest('/api/announcements', { title: 'Title', content: 'Body', department: 'GMIM' }))
+
+    expect(sendEmail).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.anything(), expect.objectContaining({ link: '/announcements/announcement-1' }))
+  })
+
   it('announcement POST mails all active assistants of the department, author included', async () => {
     researchAssistant.findMany.mockResolvedValue([
       { id: 'user-1', email: 'user@example.com' },
@@ -174,7 +180,7 @@ describe('announcement and notification routes', () => {
     expect(researchAssistant.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { isActive: true, role: { in: ['user', 'admin'] }, department: 'GMIM' },
     }))
-    expect(sendEmail).toHaveBeenCalledWith(['user@example.com', 'admin@example.com'], expect.stringContaining('Title'), expect.stringContaining('Body'), { bcc: true, link: '/announcements' })
+    expect(sendEmail).toHaveBeenCalledWith(['user@example.com', 'admin@example.com'], expect.stringContaining('Title'), expect.stringContaining('Body'), { bcc: true, link: '/announcements/announcement-1' })
   })
 
   it('announcement PUT comments as the session user and rejects cross-department comments', async () => {
