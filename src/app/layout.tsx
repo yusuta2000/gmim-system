@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "@/components/ui/sonner";
+import { NoticeHost } from "@/components/design-system/notice";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -48,7 +48,7 @@ export default function RootLayout({
         className={`${inter.variable} font-sans antialiased bg-background text-foreground`}
       >
         {children}
-        <Toaster />
+        <NoticeHost />
       </body>
     </html>
   );

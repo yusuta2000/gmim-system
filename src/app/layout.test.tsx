@@ -51,10 +51,10 @@ afterEach(() => {
 })
 
 describe('root layout', () => {
-  it('mounts the Sonner toaster', () => {
+  it('mounts the notice host (Sonner) with a Turkish region name', () => {
     const markup = renderToStaticMarkup(<>{bodyChildren()}</>)
     // Sonner's live region; the Radix toaster renders a different region label.
-    expect(markup).toContain('<section aria-label="Notifications alt+T"')
+    expect(markup).toContain('<section aria-label="Bildirimler alt+T"')
     expect(markup).not.toContain('Notifications (F8)')
   })
 
