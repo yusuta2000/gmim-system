@@ -106,16 +106,14 @@ export async function POST(request: Request) {
         ],
       },
     });
-    for (const manager of managers) {
-      await db.notification.create({
-        data: {
-          title: 'Daimi Görev Değişikliği Onayı',
-          message: `${assistant?.name} daimi görev değişikliği talep ediyor: ${changeType === 'add' ? 'Ekleme' : changeType === 'edit' ? 'Düzenleme' : 'Silme'} - "${dutyName}"`,
-          type: 'task_pending',
-          assistantId: manager.id,
-        },
-      });
-    }
+    await db.notification.createMany({
+      data: managers.map((manager) => ({
+        title: 'Daimi Görev Değişikliği Onayı',
+        message: `${assistant?.name} daimi görev değişikliği talep ediyor: ${changeType === 'add' ? 'Ekleme' : changeType === 'edit' ? 'Düzenleme' : 'Silme'} - "${dutyName}"`,
+        type: 'task_pending',
+        assistantId: manager.id,
+      })),
+    });
 
     return NextResponse.json({ message: 'Değişiklik talebi gönderildi, temsilci onayı bekleniyor', change });
   } catch (error) {

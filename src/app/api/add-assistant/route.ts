@@ -76,16 +76,14 @@ export async function POST(request: Request) {
         ],
       },
     });
-    for (const m of managers) {
-      await db.notification.create({
-        data: {
-          title: 'Yeni Araş Gör Eklendi',
-          message: `${name} sisteme eklendi. E-posta: ${email}${initialPoints > 0 ? ` · Başlangıç puanı: ${initialPoints} (ortalama)` : ''}`,
-          type: 'info',
-          assistantId: m.id,
-        },
-      });
-    }
+    await db.notification.createMany({
+      data: managers.map((m) => ({
+        title: 'Yeni Araş Gör Eklendi',
+        message: `${name} sisteme eklendi. E-posta: ${email}${initialPoints > 0 ? ` · Başlangıç puanı: ${initialPoints} (ortalama)` : ''}`,
+        type: 'info',
+        assistantId: m.id,
+      })),
+    });
 
     const { password: _, passwordHash: __, ...safe } = assistant;
     return NextResponse.json({ message: `${name} başarıyla eklendi`, assistant: safe }, { status: 201 });

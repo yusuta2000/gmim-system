@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { addSupervisor, examMarker, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
@@ -105,11 +105,17 @@ export async function POST(request: Request) {
     const secondExam = toAssign.filter((assistant) => duties.some((duty) => duty.assistantId === assistant.id)).map((assistant) => assistant.name);
 
     const assignments: { assistantId: string; name: string }[] = [];
+    const notifications: Awaited<ReturnType<typeof addSupervisor>>['notification'][] = [];
+    const mails: Array<() => Promise<void>> = [];
     for (const assistant of toAssign) {
-      const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category });
-      await mailSupervisor(assistant, message, taskId, exam.department);
+      const { message, taskId, notification } = await addSupervisor({ exam, assistant, actorId: user.id, category, deferNotification: true });
+      notifications.push(notification);
+      mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
       assignments.push({ assistantId: assistant.id, name: assistant.name });
     }
+    await db.notification.createMany({ data: notifications });
+    // E-mail goes out after the response is sent; the manager does not wait for SMTP.
+    after(() => Promise.all(mails.map((send) => send())));
 
     const updatedExam = await db.exam.findUnique({
       where: { id: examId },

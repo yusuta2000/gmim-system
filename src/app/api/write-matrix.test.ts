@@ -40,6 +40,11 @@ vi.mock('@/lib/auth/password', () => ({
   verifyPassword: async (hash: string, password: string) => hash === `hash-${password}`,
 }))
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn(async () => undefined) }))
+// `after()` needs a live request; outside one it runs the callback at once.
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (callback: () => unknown) => { void callback() },
+}))
 vi.mock('@/features/reports/server/load-report', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/reports/server/load-report')>()),
   isFixPlanOwner: async (id: string) => id === 'admin-gmim',

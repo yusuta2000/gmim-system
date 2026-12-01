@@ -45,6 +45,13 @@ vi.mock('@/lib/db', () => {
 
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }))
 
+// `after()` needs a live request; here it records the callback and runs it only when a test asks (`runAfter`), or at once by default.
+const afterState = vi.hoisted(() => ({ deferred: false, queued: [] as Array<() => unknown> }))
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (callback: () => unknown) => { if (afterState.deferred) afterState.queued.push(callback); else void callback() },
+}))
+
 vi.mock('@/lib/auth/session', () => {
   class UnauthenticatedError extends Error {
     constructor() {
@@ -128,6 +135,8 @@ function jsonRequest(path: string, body: unknown) {
 describe('exam and schedule routes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    afterState.deferred = false
+    afterState.queued.length = 0
     requireSessionMock.mockResolvedValue(adminUser)
     exam.findMany.mockResolvedValue([examRecord])
     exam.findUnique.mockResolvedValue(examRecord)
@@ -258,6 +267,38 @@ describe('exam and schedule routes', () => {
     await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
 
     expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
+  })
+
+  it('schedules e-mail with after() instead of awaiting it', async () => {
+    afterState.deferred = true
+    task.create.mockResolvedValue({ id: 'task-new' })
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(response.status).toBe(200)
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(afterState.queued).toHaveLength(1)
+    await afterState.queued[0]()
+    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
+  })
+
+  it('writes notifications for all assignees in one call', async () => {
+    const second = { ...assistant, id: 'assistant-2', name: 'Second', email: 'second@example.com', totalPoints: 1 }
+    exam.findUnique.mockResolvedValue({ ...examRecord, requiredSupervisors: 2 })
+    researchAssistant.findMany.mockResolvedValue([assistant, second])
+    task.create.mockResolvedValueOnce({ id: 'task-1' }).mockResolvedValueOnce({ id: 'task-2' })
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(response.status).toBe(200)
+    expect(notification.create).not.toHaveBeenCalled()
+    expect(notification.createMany).toHaveBeenCalledTimes(1)
+    expect(notification.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ assistantId: 'assistant-1', type: 'exam_assigned', relatedId: 'exam-1' }),
+        expect.objectContaining({ assistantId: 'assistant-2', type: 'exam_assigned', relatedId: 'exam-1' }),
+      ],
+    })
   })
 
   it('single supervisor add passes the new task id to the mail', async () => {

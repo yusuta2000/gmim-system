@@ -49,7 +49,8 @@ export async function sameDayExamDuties(exam: { date: Date; courseCode: string }
     }))
 }
 
-export async function addSupervisor(input: { exam: SupervisionExam; assistant: SupervisionAssistant; actorId: string; category: BaremCategory | null }, client: Prisma.TransactionClient = db) {
+// `deferNotification`: the caller writes the returned notification itself (one createMany for a whole batch).
+export async function addSupervisor(input: { exam: SupervisionExam; assistant: SupervisionAssistant; actorId: string; category: BaremCategory | null; deferNotification?: boolean }, client: Prisma.TransactionClient = db) {
   const { exam, assistant, category } = input
   await client.examSupervisor.create({ data: { examId: exam.id, assistantId: assistant.id } })
   const maxTask = await client.task.findFirst({
@@ -74,16 +75,15 @@ export async function addSupervisor(input: { exam: SupervisionExam; assistant: S
   })
 
   const message = `${exam.courseCode} - ${exam.courseName} sınavına gözetmen olarak atandınız. Tarih: ${new Date(exam.date).toLocaleDateString('tr-TR')}, Saat: ${exam.timeSlot}`
-  await client.notification.create({
-    data: {
-      title: 'Gözetmenlik Ataması - Yanıt Bekleniyor',
-      message: `${message}. Görevler ekranından kabul edin veya reddedin.`,
-      type: 'exam_assigned',
-      assistantId: assistant.id,
-      relatedId: exam.id,
-    },
-  })
-  return { message, taskId: task.id }
+  const notification = {
+    title: 'Gözetmenlik Ataması - Yanıt Bekleniyor',
+    message: `${message}. Görevler ekranından kabul edin veya reddedin.`,
+    type: 'exam_assigned',
+    assistantId: assistant.id,
+    relatedId: exam.id,
+  }
+  if (!input.deferNotification) await client.notification.create({ data: notification })
+  return { message, taskId: task.id, notification }
 }
 
 export function mailSupervisor(assistant: SupervisionAssistant, message: string, taskId: string, department: string) {
