@@ -15,6 +15,29 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-yeni-gezinme',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Yeni menü düzeni',
+    summary: 'Sol menü ve telefondaki alt sekmeler yeni tasarıma geçti. Bütün sayfalar eski adreslerinde açılıyor; yalnız sıraları ve bazı adları değişti.',
+    added: [
+      'Sol menü sırası: Gelen kutusu, Görevler, Onaylar, Takvim, Puan Tablosu, Duyurular, Personel; altında "Yönetim" başlığıyla Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi ve Raporlar.',
+      'Onaylar menüde onayınızı bekleyen kayıt sayısını gösteriyor.',
+      'Telefonda yöneticiler için beş sekme: Gelen, Görevler, Onaylar, Puanlar, Diğer. Diğer sayfası kalan bütün bölümleri tek listede topluyor.',
+      'Telefonda araştırma görevlileri için beş sekme: Gelen, Görevler, Takvim, Puanlar, Duyurular.',
+    ],
+    fixed: [
+      {
+        before: 'Telefondaki alt menünün yazıları çok küçüktü ve Puan Tablosu ile Duyurular "Daha" menüsünün içinde kalıyordu.',
+        after: 'Yazılar daha büyük; araştırma görevlileri bütün bölümlerini tek dokunuşla açıyor.',
+      },
+    ],
+    howTo: [
+      'Telefonda Takvim, Duyurular, Personel ve yönetim sayfaları için alt çubukta Diğer sekmesine dokunun.',
+      '"Gelen kutusu" şimdilik bildiğiniz Ana Sayfa\'yı açıyor; gelen işlerinizi gösteren yeni ekran sonraki güncellemede gelecek.',
+    ],
+  },
+  {
     id: '2026-12-01-yeni-renkler-ve-yazi-tipi',
     date: '2026-12-01',
     type: 'minor',
