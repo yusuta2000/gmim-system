@@ -1,0 +1,120 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, relative } from 'node:path'
+import { compile } from 'tailwindcss'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { Row } from '@/components/design-system/row'
+
+// The motion contract (spec E1, critique §6): under prefers-reduced-motion nothing moves; the only motion left is a
+// 150 ms opacity fade. The stylesheet is compiled by Tailwind (as the build does) and read by the browser's CSS parser.
+async function compiledCss() {
+  const require = createRequire(join(process.cwd(), 'package.json'))
+  const compiler = await compile(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8'), {
+    base: process.cwd(),
+    loadStylesheet: async (id: string) => {
+      if (id !== 'tailwindcss') return { path: id, base: process.cwd(), content: '' }
+      const path = require.resolve('tailwindcss/index.css')
+      return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
+    },
+  })
+  return compiler.build(['pressable'])
+}
+
+const reduced: CSSStyleRule[] = []
+const keyframes = new Map<string, string[]>()
+
+beforeAll(async () => {
+  const style = document.createElement('style')
+  style.textContent = await compiledCss()
+  document.head.append(style)
+  const walk = (rules: CSSRuleList, inReduced: boolean) => {
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSKeyframesRule) {
+        keyframes.set(rule.name, Array.from(rule.cssRules).flatMap((frame) => Array.from((frame as CSSKeyframeRule).style)))
+      } else if (rule instanceof CSSMediaRule) {
+        walk(rule.cssRules, inReduced || /prefers-reduced-motion:\s*reduce/.test(rule.conditionText ?? rule.media.mediaText))
+      } else if (rule instanceof CSSStyleRule) {
+        if (inReduced) reduced.push(rule)
+      } else if ('cssRules' in rule) {
+        walk((rule as CSSGroupingRule).cssRules, inReduced)
+      }
+    }
+  }
+  for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules, false)
+})
+
+const ms = (value: string) => (value.endsWith('ms') ? parseFloat(value) : parseFloat(value) * 1000)
+const instant = (value: string) => ms(value) <= 0.01
+
+// One transition or animation entry: its timing words and the rest.
+function entries(value: string) {
+  return value.split(/,(?![^(]*\))/).map((part) => part.trim().split(/\s+(?![^(]*\))/))
+}
+
+describe('reduced motion', () => {
+  it('reduced motion keeps only a 150 ms opacity transition', () => {
+    // The parser really reads the shorthands (a silent '' would pass every rule below).
+    expect(reduced.filter((rule) => rule.style.getPropertyValue('animation')).length).toBeGreaterThanOrEqual(2)
+    expect(reduced.some((rule) => rule.style.getPropertyValue('transition'))).toBe(true)
+    for (const rule of reduced) {
+      const transition = rule.style.getPropertyValue('transition')
+      if (transition) {
+        for (const words of entries(transition)) {
+          const time = words.find((word) => /^[\d.]+m?s$/.test(word))!
+          if (instant(time)) continue
+          expect(words[0], `${rule.selectorText} transition`).toBe('opacity')
+          expect(ms(time), `${rule.selectorText} transition`).toBe(150)
+        }
+      }
+      const animation = rule.style.getPropertyValue('animation')
+      if (animation && animation !== 'none') {
+        for (const words of entries(animation)) {
+          const time = words.find((word) => /^[\d.]+m?s$/.test(word))!
+          const name = words.find((word) => keyframes.has(word))
+          expect(name, `${rule.selectorText} animation`).toBeDefined()
+          expect(keyframes.get(name!), `${name} moves only opacity`).toEqual(['opacity'])
+          expect(ms(time), `${rule.selectorText} animation`).toBe(150)
+        }
+      }
+      const transform = rule.style.getPropertyValue('transform')
+      if (transform) expect(transform, rule.selectorText).toBe('none')
+    }
+  })
+
+  it('everything else is cut to an instant change', () => {
+    const all = reduced.find((rule) => rule.selectorText.split(',').map((s) => s.trim()).includes('*'))
+    expect(all?.style.getPropertyValue('transition-duration')).toBe('0.01ms')
+    expect(all?.style.getPropertyValue('animation-duration')).toBe('0.01ms')
+  })
+
+  it('a row leaving a list still fades for 150 ms and does not fold away', () => {
+    document.body.innerHTML = `<ul>${renderToStaticMarkup(<Row title="Staj defteri ön kontrolü" meta="Can Öztürk, 27 Kas" leaving />)}</ul>`
+    const li = document.querySelector('[data-part="row"]')!
+    const own = reduced.filter((rule) => li.matches(rule.selectorText) && !rule.selectorText.includes('*'))
+    expect(own.map((rule) => rule.style.getPropertyValue('transition')).join(' ')).toMatch(/opacity 150ms/)
+    expect(own.some((rule) => rule.style.getPropertyValue('grid-template-rows') === '1fr')).toBe(true)
+    document.body.replaceChildren()
+  })
+})
+
+// Spec E1: every transition names what it moves (an all-properties transition animates layout and colour by accident).
+// The banned words are split here so this file does not match its own search (`rg` in the spec's acceptance).
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) return sourceFiles(path)
+    return /\.(tsx?|css)$/.test(name) ? [path] : []
+  })
+}
+
+describe('transitions', () => {
+  it('no transition' + ': all anywhere in src', () => {
+    const banned = new RegExp(['transition' + '-all', 'transition' + ':\\s*all'].join('|'))
+    const hits = sourceFiles(join(process.cwd(), 'src'))
+      .flatMap((path) => readFileSync(path, 'utf8').split('\n').map((line, i) => [path, i + 1, line] as const))
+      .filter(([, , line]) => banned.test(line))
+      .map(([path, line]) => `${relative(process.cwd(), path)}:${line}`)
+    expect(hits).toEqual([])
+  })
+})
