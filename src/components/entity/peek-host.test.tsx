@@ -42,7 +42,10 @@ describe('PeekHost', () => {
     await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=person:p3' })
     expect(queryAllByRole('list', { name: 'Puan listesi' })).toEqual([])
     expect(getByRole('heading', { name: 'Can Öztürk' })).toBeTruthy()
-    expect(findLink('Puanlar')?.getAttribute('href')).toBe('/points')
+    expect(document.querySelector('h1')?.textContent).toBe('Puan Tablosu')
+    expect(findLink('Puan Tablosu')?.getAttribute('href')).toBe('/points')
+    // Canvas T 11: an Ar.Gör is told why there is nothing more.
+    expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
   })
 
   it('says the record is not there when the server answers 404', async () => {

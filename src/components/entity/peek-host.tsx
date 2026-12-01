@@ -28,9 +28,11 @@ export function PeekHost({ children }: { children: React.ReactNode }) {
 
   if (peek && desktop === null) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
   if (peek && desktop === false) {
-    const list = [...getPhoneTabs(user), ...getNavigationItems(user)].find((item) => isCurrentPath(pathname, item.href))
+    const list = [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href))
     return (
       <RecordContainer mode="page" backHref={closeHref} backLabel={list?.label ?? 'Geri'}>
+        {/* The page keeps its name as the one h1; the record's title is the h2 under it, as in the panel. */}
+        <h1 className="sr-only">{list?.label ?? 'Kayıt'}</h1>
         {record.body}
       </RecordContainer>
     )

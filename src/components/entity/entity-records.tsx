@@ -86,7 +86,7 @@ function RecordBody({ peek, data }: { peek: Peek; data: unknown }) {
 }
 
 function PersonBody({ person }: { person: PersonSummary }) {
-  const { department, linkDepartment } = usePortal()
+  const { department, linkDepartment, manager, userId } = usePortal()
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const recentTasks: PersonTaskRow[] | undefined = person.recentTasks?.map((task) => ({
@@ -110,7 +110,7 @@ function PersonBody({ person }: { person: PersonSummary }) {
     { label: 'E-posta', value: person.contact.email },
     { label: 'Telefon', value: person.contact.phone },
   ].filter((row): row is { label: string; value: string } => !!row.value)
-  return (
+  const record = (
     <PersonRecord
       name={person.name}
       role={person.role && roleLabel(person.role, department)}
@@ -122,6 +122,14 @@ function PersonBody({ person }: { person: PersonSummary }) {
       upcomingSupervisions={upcomingSupervisions}
       contact={contact}
     />
+  )
+  if (manager || person.id === userId || person.totalPoints === undefined) return record
+  // Canvas T 11: an Ar.Gör is told why a colleague's record stops at the rank (ADR-0002).
+  return (
+    <div className="flex flex-col gap-8">
+      {record}
+      <p className="text-body text-ink-muted">Başka bir kişinin yalnız puanını ve sırasını görürsünüz.</p>
+    </div>
   )
 }
 
