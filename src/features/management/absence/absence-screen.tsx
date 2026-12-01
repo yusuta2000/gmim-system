@@ -6,6 +6,7 @@ import { AlertTriangle, LoaderCircle, Plane } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -38,6 +39,7 @@ export function AbsenceScreen() {
   const [assistantId, setAssistantId] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const people = points.data?.people.filter((person) => person.isActive) || []
 
   const preview = useMutation({
@@ -64,6 +66,7 @@ export function AbsenceScreen() {
       await invalidateFor(queryClient, 'absenceAdded', department)
     },
     onError: (error) => toast.error(error.message),
+    onSettled: () => setConfirming(false),
   })
 
   const data = preview.data
@@ -139,9 +142,15 @@ export function AbsenceScreen() {
             ) : data.minimum ? (
               <div className="flex flex-col gap-3 rounded-xl bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm"><strong>{data.assistant.name}</strong> hesabına <strong className="tabular-nums">{data.minimum.points} puan</strong> eklenecek ({data.minimum.name}).</p>
-                <Button className="min-h-11 gap-2" disabled={commit.isPending || preview.isPending} onClick={() => { if (window.confirm(`${data.assistant.name} hesabına ${data.minimum?.points} puan eklensin mi?`)) commit.mutate(data) }}>
+                <Button className="min-h-11 gap-2" disabled={commit.isPending || preview.isPending} onClick={() => setConfirming(true)}>
                   {commit.isPending ? <LoaderCircle className="size-4 animate-spin" /> : null}Telafi puanını ekle
                 </Button>
+                <DecisionDialog
+                  open={confirming}
+                  onOpenChange={setConfirming}
+                  title={`${data.assistant.name} hesabına ${data.minimum.points} puan eklensin mi?`}
+                  actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutate(data) } }}
+                />
               </div>
             ) : (
               <p className="text-sm text-text-secondary">Karşılaştırmaya dahil kimse yok; en az bir kişiyi işaretleyin.</p>

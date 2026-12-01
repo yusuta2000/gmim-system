@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { PAGE } from '@/test/copy'
 import { AbsenceScreen } from '@/features/management/absence/absence-screen'
 import { pointsResponse } from '@/test/fixtures'
 import { click, flush } from '@/test/render'
-import { alerts, byLabel, fill, findButton, headings, json, mockApi, pageText, press, renderScreen, sent, toast } from '@/test/screen'
+import { alerts, byLabel, fill, findButton, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const row = (id: string, name: string, points: number, extra: Record<string, unknown> = {}) => ({ id, name, points, joinedDuringRange: false, absentDuringRange: false, excluded: false, ...extra })
 const compensation = {
@@ -62,23 +62,25 @@ describe('absence compensation', () => {
 
   it('telafi sends expectedPoints and the excluded list, only after the person confirms', async () => {
     mockApi(routes({ 'POST /api/absence-compensation': { message: 'Telafi puanı eklendi' } }))
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     await renderScreen(<AbsenceScreen />, { role: 'admin' })
     await calculate()
     await press('Telafi puanını ekle')
 
-    expect(confirm).toHaveBeenCalledWith('Deniz Çelik hesabına 3 puan eklensin mi?')
+    getByRole('alertdialog', { name: 'Deniz Çelik hesabına 3 puan eklensin mi?' })
+    expect(sent('POST', '/api/absence-compensation')).toHaveLength(0)
+    await press('Puanı ekle')
     expect(sent('POST', '/api/absence-compensation')[0].body).toEqual({ assistantId: 'u-deniz', start: '2026-09-01', end: '2026-09-30', excludedIds: ['u-selin'], expectedPoints: 3 })
     expect(toast.success).toHaveBeenCalledWith('Telafi puanı eklendi')
   })
 
   it('sends nothing when the confirmation is declined', async () => {
     mockApi(routes({ 'POST /api/absence-compensation': { message: 'x' } }))
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
     await renderScreen(<AbsenceScreen />, { role: 'admin' })
     await calculate()
     await press('Telafi puanını ekle')
+    await press('Vazgeç')
 
+    expect(queryAllByRole('alertdialog')).toHaveLength(0)
     expect(sent('POST', '/api/absence-compensation')).toHaveLength(0)
   })
 

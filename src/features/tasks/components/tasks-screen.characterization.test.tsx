@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
@@ -101,23 +101,27 @@ describe('tasks list for a manager', () => {
     expect(call.body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'u-ayse', kind: 'assign' })
   })
 
-  it('deleting asks first, and sends nothing when declined', async () => {
+  it('deleting asks first in a dialog, and sends nothing when declined', async () => {
     mockApi({ ...routes(everyone), 'DELETE /api/delete-task': { ok: true } })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press(`${GEM_TASK.description} görevini sil`)
 
-    expect(confirm).toHaveBeenCalled()
+    const dialog = getByRole('alertdialog', { name: 'Bu görev kaydı silinsin mi?' })
+    expect(dialog.textContent).toContain('Onaylanmış puan varsa geri alınır.')
+    await press('Vazgeç')
+    expect(queryAllByRole('alertdialog')).toHaveLength(0)
     expect(sent('DELETE', '/api/delete-task')).toHaveLength(0)
   })
 
   it('deleting sends the task id once confirmed', async () => {
     mockApi({ ...routes(everyone), 'DELETE /api/delete-task': { ok: true } })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press(`${OTHER_TASK.description} görevini sil`)
+    await press('Görevi sil')
 
+    expect(sent('DELETE', '/api/delete-task')).toHaveLength(1)
     expect(sent('DELETE', '/api/delete-task')[0].query.get('id')).toBe('task-mudek')
+    expect(queryAllByRole('alertdialog')).toHaveLength(0)
   })
 })
 
