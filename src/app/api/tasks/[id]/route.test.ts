@@ -83,6 +83,11 @@ describe('GET /api/tasks/[id]', () => {
     }))
   })
 
+  it("says how the task came, so an answered assignment reads as the person's own answer", async () => {
+    session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    expect((await get('task-1')).body.source).toBe('auto_assigned')
+  })
+
   it("returns 404 and no task fields when a user asks for another user's task", async () => {
     session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
     const { status, body } = await get('task-other')

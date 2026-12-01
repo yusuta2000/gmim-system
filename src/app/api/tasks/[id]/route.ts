@@ -68,6 +68,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       date: task.date,
       hoursWorked: task.hoursWorked,
       createdAt: task.createdAt,
+      source: task.source,
       notes,
       rejectionReason,
       category: task.category,

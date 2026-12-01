@@ -345,7 +345,8 @@ const endpoints: Endpoint[] = [
     dataDepartment: 'requested',
     call: (d) => taskRecord(`task-user-sup-${prefix(d)}`),
     allowed: {
-      ...fields('id', 'description', 'status', 'points', 'date', 'hoursWorked', 'createdAt', 'notes', 'rejectionReason'),
+      // source: how the task came (assigned or reported), so the record says "Kabul ettiniz" rather than "Onaylandı" (D2a).
+      ...fields('id', 'description', 'status', 'points', 'date', 'hoursWorked', 'createdAt', 'source', 'notes', 'rejectionReason'),
       category: fields('name'), assignedBy: NAME_REF, assistant: NAME_REF,
       exam: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'classroom'),
     },
