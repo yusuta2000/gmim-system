@@ -80,7 +80,7 @@ export function PeopleScreen() {
           {managers.length > 0 && (
             <section aria-label="Bölüm yönetimi" className="min-w-0">
               <SectionLabel>Bölüm yönetimi</SectionLabel>
-              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} scroll={false} meta={meta(person)} />)}</ul>
+              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} scroll={false} meta={meta(person)} wrapMeta />)}</ul>
             </section>
           )}
           <section aria-label="Araştırma görevlileri ve temsilciler" className="min-w-0">
@@ -97,6 +97,7 @@ export function PeopleScreen() {
                     href={open(person)}
                     scroll={false}
                     meta={meta(person)}
+                    wrapMeta
                     aside={(
                       <Menu
                           trigger={(
@@ -124,7 +125,7 @@ export function PeopleScreen() {
         title={`${removing?.name ?? ''} sistemden kaldırılsın mı?`}
         description="Kişinin görevleri, daimi görevleri, programı ve bildirimleri kalıcı olarak silinir; geri alınamaz. Ayrılan biri için pasife almak çoğu zaman yeterlidir."
         returnFocus={() => list.current}
-        actions={{ danger: true, primary: { label: 'Kalıcı olarak kaldır', pending: removePerson.isPending, onClick: () => (removing ? removePerson.mutateAsync(removing.id).catch(() => undefined) : undefined) } }}
+        actions={{ danger: true, primary: { label: 'Kaldır', pending: removePerson.isPending, onClick: () => (removing ? removePerson.mutateAsync(removing.id).catch(() => undefined) : undefined) } }}
       >
         {removePerson.isError ? <p role="alert" className={fieldError}>{removePerson.error.message}</p> : null}
       </DecisionDialog>

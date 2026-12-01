@@ -79,9 +79,11 @@ describe('people screen', () => {
 
     await openMenu('Can Öztürk')
     await choose('Kaldır')
-    const confirm = findButton('Kalıcı olarak kaldır')!
+    // The dialog's own Kaldır is the danger button (a short label fits a phone's half width).
+    const confirm = queryAllByRole('button', { within: getByRole('alertdialog') }).find((b) => b.textContent === 'Kaldır')!
     expect(confirm.getAttribute('data-danger')).toBe('true')
-    await press('Kalıcı olarak kaldır')
+    await click(confirm)
+    await flush()
     expect(sent('DELETE', '/api/remove-assistant').map((call) => call.query.get('id'))).toEqual(['user-1'])
     expect(toast.custom).toHaveBeenCalledTimes(1)
   })

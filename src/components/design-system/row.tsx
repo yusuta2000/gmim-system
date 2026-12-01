@@ -22,6 +22,8 @@ export type RowProps = {
   onSelectedChange?: (selected: boolean) => void
   // A control beside the row, outside its one target (Onaylar's editable points). It replaces `value`.
   aside?: React.ReactNode
+  // Wrap the meta line instead of cutting it: an e-mail is told apart by its end (Personel, spec D9).
+  wrapMeta?: boolean
 }
 
 // Canvas part Satir. One list row: title, a meta line, one value on the right (brief §9.2, at most three parts).
@@ -30,7 +32,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange, aside }: RowProps) {
+export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange, aside, wrapMeta = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -56,7 +58,7 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
         {(meta || status) && (
           <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta text-ink-muted">
             {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
-            <span className="min-w-0 truncate">
+            <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
               {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
               {finished && meta ? `, ${meta}` : meta}
             </span>
