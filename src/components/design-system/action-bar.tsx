@@ -22,22 +22,24 @@ export type ActionBarProps = {
 // One decision: an optional secondary choice and the primary one. Shared by ActionBar and FocusCard, so the "one filled
 // button" rule and the busy state live in one place. `muted` draws the primary as secondary while another surface owns
 // the screen's one primary button (brief §9.9 K3: Peek open over the inbox).
-export function ActionButtons({ secondary, primary, muted = false, className }: { secondary?: Action; primary: Action; muted?: boolean; className?: string }) {
+// `danger` fills the primary with the danger colour; only DecisionDialog passes it (spec §4.0: danger lives there alone).
+export function ActionButtons({ secondary, primary, muted = false, danger = false, className }: { secondary?: Action; primary: Action; muted?: boolean; danger?: boolean; className?: string }) {
   const busy = !!(primary.pending || secondary?.pending)
   return (
     <div className={cn('flex gap-2', className)}>
       {secondary && <ActionButton action={secondary} emphasis="secondary" busy={busy} />}
-      <ActionButton action={primary} emphasis={muted ? 'secondary' : 'primary'} busy={busy} />
+      <ActionButton action={primary} emphasis={muted ? 'secondary' : 'primary'} danger={danger && !muted} busy={busy} />
     </div>
   )
 }
 
-function ActionButton({ action, emphasis, busy }: { action: Action; emphasis: 'primary' | 'secondary'; busy: boolean }) {
+function ActionButton({ action, emphasis, danger = false, busy }: { action: Action; emphasis: 'primary' | 'secondary'; danger?: boolean; busy: boolean }) {
   return (
     <Button
       type="button"
-      variant={emphasis === 'primary' ? 'default' : 'secondary'}
+      variant={danger ? 'destructive' : emphasis === 'primary' ? 'default' : 'secondary'}
       data-emphasis={emphasis}
+      data-danger={danger || undefined}
       aria-busy={action.pending || undefined}
       disabled={busy || action.disabled}
       onClick={action.onClick}
