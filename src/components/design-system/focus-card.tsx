@@ -35,8 +35,10 @@ export function FocusCard({ title, href, meta, figure, detail, secondary, primar
       <section aria-label={label} className="flex min-w-0 flex-col gap-4 rounded-panel bg-dept-soft p-4">
         <div className="flex min-w-0 flex-col gap-1">
           {href ? (
-            <Link href={href} className="line-clamp-3 text-focus-title text-balance wrap-anywhere text-ink underline-offset-3 hover:underline">
-              {title}
+            // A one-line title is 26px tall; on a phone 9px above and below (cancelled by the margin) make it a 44px target.
+            // The padding sits on the link and the clamp on the text inside, so a fourth line never shows in the padding.
+            <Link href={href} title={title} className="block text-ink underline-offset-3 hover:underline max-lg:-my-[9px] max-lg:py-[9px]">
+              <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere">{title}</span>
             </Link>
           ) : (
             <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere text-ink">{title}</span>
