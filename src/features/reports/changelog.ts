@@ -15,6 +15,31 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-yeni-renkler-ve-yazi-tipi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Yeni renkler ve yazı tipi',
+    summary: 'Portal yeni tasarımın renklerine ve yazı tipine geçti; bölüm rengi her yerde aynı. Sayfaların yerleşimi değişmedi; ekranlar önümüzdeki güncellemelerde tek tek yenilenecek.',
+    added: [
+      'Yazılar Türkçe harfleri tam destekleyen yeni bir yazı tipiyle gösteriliyor.',
+      'Sol menü koyu lacivert yerine açık renkte.',
+      'Düğmeler basıldığında hafifçe küçülerek tıklamanın alındığını gösteriyor.',
+    ],
+    fixed: [
+      {
+        before: 'Bölüm rengi bazı düğmelere, açılan pencerelere ve bildirimlere ulaşmıyordu; DUİM ekranında bile camgöbeği görünebiliyordu.',
+        after: 'Seçili bölümün rengi bütün düğmelerde, pencerelerde ve bildirimlerde aynı.',
+      },
+      {
+        before: 'Koyu temayı seçenler sayfa her açıldığında bir an beyaz ekran görüyordu.',
+        after: 'Seçtiğiniz tema sayfa açılırken hemen uygulanıyor; kaydırma çubukları ve form alanları da temaya uyuyor.',
+      },
+    ],
+    howTo: [
+      'Temayı üst çubuktaki ay ya da güneş düğmesiyle değiştirebilirsiniz; seçiminiz bu cihazda hatırlanır.',
+    ],
+  },
+  {
     id: '2026-12-01-sayfalar-arasi-gecis-hizlandi',
     date: '2026-12-01',
     type: 'minor',
