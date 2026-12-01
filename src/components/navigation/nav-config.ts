@@ -96,3 +96,7 @@ export function roleLabel(role: SessionUser['role']): string {
   if (role === 'dekan') return 'Dekan'
   return 'Araştırma Görevlisi'
 }
+
+export function departmentName(department: SessionUser['department']): string {
+  return department === 'DUIM' ? 'DUİM' : 'GMİM'
+}

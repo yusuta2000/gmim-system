@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import { NavItem } from '@/components/design-system/nav-item'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { getSidebarSections, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
+import { getSidebarSections, isCurrentPath } from '@/components/navigation/nav-config'
 import { navigationIcons } from '@/components/navigation/navigation-icons'
 import { usePendingApprovalCount } from '@/components/navigation/use-pending-approval-count'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
@@ -38,11 +38,6 @@ export function DesktopSidebar({ user }: { user: PortalSessionUser }) {
           </div>
         ))}
       </nav>
-
-      <div className="border-t border-hairline px-5 py-3">
-        <p className="truncate text-list-title">{user.name}</p>
-        <p className="text-meta text-ink-muted">{roleLabel(user.role)}</p>
-      </div>
     </aside>
   )
 }

@@ -1,5 +1,57 @@
-// Short how-to text shown to managers from the "?" button, keyed by page path.
+import type { SessionUser } from '@/lib/auth/session-repository'
+
+// Short how-to text per page path: managers get the management actions, an Ar.Gör only what they can do.
 export type PageHelp = { title: string; items: string[] }
+
+const ACCOUNT_HELP: PageHelp = {
+  title: 'Hesap',
+  items: [
+    'Şifrenizi buradan değiştirirsiniz: önce mevcut şifrenizi, sonra en az 4 karakterlik yeni şifrenizi yazın.',
+    'Görünüm açık ya da koyu olabilir; seçiminiz bu cihazda hatırlanır.',
+    '"Çıkış yap" oturumunuzu bu cihazda kapatır.',
+  ],
+}
+
+const USER_HELP: Record<string, PageHelp> = {
+  '/dashboard': {
+    title: 'Ana Sayfa',
+    items: [
+      'Üstte sizden beklenen sıradaki iş görünür; butonu ilgili ekranı açar.',
+      'Altta kendi puanınız, görev sayılarınız ve son görevleriniz özetlenir.',
+    ],
+  },
+  '/tasks': {
+    title: 'Görevler',
+    items: [
+      'Burada yalnız kendi görevleriniz görünür.',
+      'Size atanan görevi Kabul et ya da Reddet ile yanıtlarsınız; kabul edince puanınıza eklenir.',
+      'Yaptığınız bir işi "Kayıt bildir" ile gönderirsiniz; temsilci onaylayınca puanınıza eklenir.',
+    ],
+  },
+  '/calendar': {
+    title: 'Takvim',
+    items: [
+      'Yalnız gözetmen olarak görevli olduğunuz sınavlar ve sizin yanıtınız görünür.',
+      'Bir sınava dokununca tarih, saat ve yer açılır.',
+      'Gözetmenliği Görevler ekranında kabul edersiniz; puan kabul edince eklenir.',
+    ],
+  },
+  '/points': {
+    title: 'Puan Tablosu',
+    items: [
+      'Bölümdeki herkesin adı, puanı ve sırası görünür. Sıra 1 en düşük puandır ve yeni görev ilk ona verilir.',
+      'Kendi satırınıza dokununca puanınızın kategorilere göre dökümü açılır.',
+    ],
+  },
+  '/announcements': {
+    title: 'Duyurular',
+    items: [
+      'Bölüm duyuruları burada toplanır; yeni duyuru size bildirim ve e-posta olarak da gelir.',
+      'Duyurulara yorum yazabilirsiniz.',
+    ],
+  },
+  '/account': ACCOUNT_HELP,
+}
 
 const PAGE_HELP: Record<string, PageHelp> = {
   '/dashboard': {
@@ -105,8 +157,10 @@ const PAGE_HELP: Record<string, PageHelp> = {
       'Liste hiçbir kaydı değiştirmez. Düzeltmeyi Görevler ekranından elle yapın.',
     ],
   },
+  '/account': ACCOUNT_HELP,
 }
 
-export function pageHelpFor(pathname: string): PageHelp | null {
-  return PAGE_HELP[pathname.replace(/\/+$/, '') || '/'] ?? null
+export function pageHelpFor(pathname: string, role: SessionUser['role'] = 'admin'): PageHelp | null {
+  const path = pathname.replace(/\/+$/, '') || '/'
+  return (role === 'user' ? USER_HELP : PAGE_HELP)[path] ?? null
 }

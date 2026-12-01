@@ -25,7 +25,9 @@ describe('AppShell', () => {
     ))
 
     expect(html).toContain('data-department="GMIM"')
-    expect(html).toContain('Ada Lovelace')
+    // The person's name lives in the top bar's account control (PortalToolbar), not in the sidebar.
+    expect(html).toContain('GMİM')
+    expect(html).not.toContain('Ada Lovelace')
     expect(html).toContain('href="/dashboard"')
     expect(html).toContain('href="/tasks"')
     expect(html).toContain('aria-current="page"')

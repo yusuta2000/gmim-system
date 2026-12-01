@@ -23,7 +23,7 @@ export function PortalLayoutClient({ user, children }: { user: PortalSessionUser
 function PortalChrome({ children }: { children: ReactNode }) {
   const { user, department } = usePortalContext()
   return (
-    <AppShell user={user} department={department} utilityActions={<PortalToolbar />}>
+    <AppShell user={user} department={department} topBar={<PortalToolbar />}>
       {children}
     </AppShell>
   )
