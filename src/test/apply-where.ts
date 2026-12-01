@@ -223,7 +223,7 @@ export function createFakeDb(tables: Tables, options: { writes?: Write[] } = {})
       return shape(tables, name, row, args)
     },
     count: async (args?: Args) => query(tables, name, { where: args?.where }).length,
-    groupBy: async (args: Args & { by: string[]; _sum?: Record<string, boolean> }) => {
+    groupBy: async (args: Args & { by: string[]; _sum?: Record<string, boolean>; _count?: { _all?: boolean }; _max?: Record<string, boolean> }) => {
       const groups = new Map<string, Row[]>()
       for (const row of query(tables, name, { where: args.where })) {
         const key = JSON.stringify(args.by.map((field) => row[field]))
@@ -232,6 +232,8 @@ export function createFakeDb(tables: Tables, options: { writes?: Write[] } = {})
       return [...groups.values()].map((rows) => ({
         ...Object.fromEntries(args.by.map((field) => [field, rows[0][field]])),
         _sum: Object.fromEntries(Object.keys(args._sum ?? {}).map((field) => [field, rows.reduce((sum, row) => sum + (row[field] as number), 0)])),
+        ...(args._count ? { _count: { _all: rows.length } } : {}),
+        ...(args._max ? { _max: Object.fromEntries(Object.keys(args._max).map((field) => [field, rows.map((row) => row[field] as Date | number).reduce((max, value) => (value.valueOf() > max.valueOf() ? value : max))])) } : {}),
       }))
     },
     ...(writes ? writeMethods(tables, name, writes) : {}),

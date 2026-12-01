@@ -16,10 +16,6 @@ const pointPersonSelect = {
   id: true, name: true, totalPoints: true, order: true, isActive: true, role: true,
 } satisfies Prisma.ResearchAssistantSelect
 
-const taskDetailSelect = {
-  assistantId: true, points: true, date: true, category: { select: { name: true } },
-} satisfies Prisma.TaskSelect
-
 export async function GET(request: Request) {
   try {
     const user = await requireSession()
@@ -58,24 +54,34 @@ export async function GET(request: Request) {
   }
 }
 
+// Totals come from the database grouped by person and category, so the route reads one row per pair instead of every approved task.
 async function buildDetails(department: SessionUser['department'], onlyAssistantId?: string) {
-  const tasks = await db.task.findMany({
-    where: { assistant: { department }, status: 'approved', ...(onlyAssistantId ? { assistantId: onlyAssistantId } : {}) },
-    orderBy: [{ date: 'desc' }, { id: 'desc' }],
-    select: taskDetailSelect,
-  })
+  const [groups, categories] = await Promise.all([
+    db.task.groupBy({
+      by: ['assistantId', 'categoryId'],
+      where: { assistant: { department }, status: 'approved', ...(onlyAssistantId ? { assistantId: onlyAssistantId } : {}) },
+      _sum: { points: true },
+      _count: { _all: true },
+      _max: { date: true },
+    }),
+    db.pointCategory.findMany({ select: { id: true, name: true } }),
+  ])
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]))
   const details = new Map<string, PointDetails>()
-  for (const task of tasks) {
-    const item = details.get(task.assistantId) || emptyDetails()
-    item.approvedTaskCount += 1
-    item.approvedPoints += task.points
+  for (const group of groups) {
+    const points = group._sum.points ?? 0
+    const count = group._count._all
+    const item = details.get(group.assistantId) || emptyDetails()
+    item.approvedTaskCount += count
+    item.approvedPoints += points
     item.averagePoints = item.approvedPoints / item.approvedTaskCount
-    if (!item.lastTaskDate) item.lastTaskDate = task.date.toISOString()
-    const categoryName = task.category?.name || 'Diğer'
+    const last = group._max.date?.toISOString() ?? null
+    if (last && (!item.lastTaskDate || last > item.lastTaskDate)) item.lastTaskDate = last
+    const categoryName = (group.categoryId && categoryNames.get(group.categoryId)) || 'Diğer'
     const category = item.categories.find((entry) => entry.name === categoryName)
-    if (category) { category.points += task.points; category.count += 1 }
-    else item.categories.push({ name: categoryName, points: task.points, count: 1 })
-    details.set(task.assistantId, item)
+    if (category) { category.points += points; category.count += count }
+    else item.categories.push({ name: categoryName, points, count })
+    details.set(group.assistantId, item)
   }
   for (const item of details.values()) item.categories.sort(compareCategories)
   return details
