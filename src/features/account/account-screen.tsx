@@ -1,9 +1,13 @@
 'use client'
 
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { ChevronLeft } from 'lucide-react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
+import { cameFrom } from '@/components/app-shell/previous-path'
 import { HelpList } from '@/components/app-shell/page-help'
-import { usePortalContext } from '@/components/app-shell/portal-context'
-import { departmentName, getNavigationItems, roleLabel } from '@/components/navigation/nav-config'
+import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { departmentName, getNavigationItems, getPhoneTabs, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PasswordForm } from '@/features/account/password-form'
@@ -22,6 +26,7 @@ export function AccountScreen() {
 
   return (
     <div className="max-w-2xl">
+      <BackLink />
       <h1 className="text-page-title">{user.name}</h1>
       <p className="mt-1 text-meta text-ink-muted">{`${roleLabel(user.role)}, ${departmentName(user.department)}`}</p>
 
@@ -55,6 +60,25 @@ export function AccountScreen() {
 
       <Button variant="outline" className="mt-8 lg:mt-10" onClick={() => void logout()}>Çıkış yap</Button>
     </div>
+  )
+}
+
+// Phone only, as on the canvas (brief §2: a page without its own tab says where it leads back to). Desktop keeps the sidebar.
+function BackLink() {
+  const { user, department } = usePortalContext()
+  const router = useRouter()
+  const from = cameFrom('/account')
+  const destinations = [...getNavigationItems(user), ...getPhoneTabs(user)]
+  const label = from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : 'Gelen kutusu'
+  return (
+    <Link
+      href={from ?? portalHref('/dashboard', user, department)}
+      onClick={(event) => { if (from) { event.preventDefault(); router.back() } }}
+      className="-ml-1 mb-4 inline-flex min-h-11 items-center gap-1 text-list-title text-dept-ink hover:underline lg:hidden"
+    >
+      <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
+      {label}
+    </Link>
   )
 }
 
