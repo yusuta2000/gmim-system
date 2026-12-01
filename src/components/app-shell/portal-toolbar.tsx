@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Bell, BellRing, Check, LogOut, Moon, Settings2, Sun } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { apiFetch } from '@/lib/api-client'
+import { setPageTheme, usePageTheme } from '@/lib/theme'
 import { invalidateFor, invalidateForNotificationTypes, newNotificationTypes } from '@/lib/query-invalidation'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -35,30 +36,11 @@ function getNotifications(userId: string): Promise<NotificationResponse> {
   return apiFetch<NotificationResponse>(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
 }
 
-// The theme lives on <html>: the script in the root layout sets it before first paint, the toggle
-// below changes it. Reading it from the page (server: light) keeps the first render in step.
-function subscribeTheme(onChange: () => void) {
-  const observer = new MutationObserver(onChange)
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-  return () => observer.disconnect()
-}
-const themeOnPage = () => (document.documentElement.classList.contains('dark') ? 'dark' : 'light')
-
-function applyTheme(theme: 'light' | 'dark') {
-  document.documentElement.classList.toggle('dark', theme === 'dark')
-  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
-  try {
-    localStorage.setItem('gmim_theme', theme)
-  } catch {
-    // Storage blocked: the theme still applies for this page.
-  }
-}
-
 export function PortalToolbar() {
   const { user, department, setDepartment } = usePortalContext()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const theme = useSyncExternalStore(subscribeTheme, themeOnPage, () => 'light')
+  const theme = usePageTheme()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -139,7 +121,7 @@ export function PortalToolbar() {
         size="icon"
         className="size-11"
         aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-        onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
+        onClick={() => setPageTheme(theme === 'dark' ? 'light' : 'dark')}
       >
         {theme === 'dark' ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
       </Button>

@@ -69,17 +69,17 @@ describe('root layout', () => {
     expect(head[meta]?.props.content).toBe('light dark')
     expect(script).toBeGreaterThan(meta)
 
-    // The saved choice is applied before anything paints: class for the palette, meta for browser UI.
+    // The saved choice is applied before anything paints (the class carries palette and color-scheme).
+    // The meta stays as rendered: React hydrates <head> and would duplicate a changed meta.
     localStorage.setItem('gmim_theme', 'dark')
     runThemeScript()
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('dark')
+    expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('light dark')
 
     localStorage.clear()
     document.documentElement.className = ''
     runThemeScript()
     expect(document.documentElement.classList.contains('dark')).toBe(false)
-    expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('light')
   })
 
   it('uses the Inter variable on body', () => {

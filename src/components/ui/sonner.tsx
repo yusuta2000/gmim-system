@@ -1,14 +1,14 @@
 "use client"
 
-import { useTheme } from "next-themes"
+import { usePageTheme } from "@/lib/theme"
 import { Toaster as Sonner, ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const theme = usePageTheme()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={theme}
       className="toaster group"
       position="bottom-center"
       mobileOffset={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}

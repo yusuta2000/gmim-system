@@ -10,8 +10,10 @@ const inter = Inter({
 });
 
 // Runs before first paint: applies the saved theme so a dark choice never flashes light.
-// The meta tells the browser which scheme its own UI (scrollbars, form controls) should use.
-const themeScript = `try{var d=localStorage.getItem("gmim_theme")==="dark";document.documentElement.classList.toggle("dark",d);document.querySelector('meta[name="color-scheme"]').content=d?"dark":"light"}catch(e){}`;
+// Browser UI (scrollbars, form controls) follows the CSS color-scheme that .dark sets. The meta
+// only says both schemes exist; it is not changed here, because React hydrates <head> and would
+// add a second meta next to a changed one.
+const themeScript = `try{document.documentElement.classList.toggle("dark",localStorage.getItem("gmim_theme")==="dark")}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "İTÜ DF Ar.Gör Portalı",
