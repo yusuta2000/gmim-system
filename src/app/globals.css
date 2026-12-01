@@ -391,6 +391,12 @@
     background-color: var(--dept-soft);
     color: var(--ink);
   }
+  /* The text cursor in fields takes the department colour, like the focus ring. */
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--dept);
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
