@@ -251,7 +251,7 @@ export function MonthGrid(props: MonthGridProps) {
                           <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
                         </button>
                       ) : (
-                        <span aria-hidden="true" data-numeric="true" className="h-6 px-1 text-meta font-medium text-ink-subtle tabular-nums">{Number(day.slice(8))}</span>
+                        <span aria-hidden="true" data-numeric="true" className="inline-flex h-6 items-center self-start px-1 text-meta font-medium text-ink-subtle tabular-nums">{Number(day.slice(8))}</span>
                       )}
                       {list.slice(0, MAX_BLOCKS).map((event) => (
                         <EventBlock key={event.id} event={event} {...opens}>
