@@ -15,6 +15,43 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-yeni-gorunum-butun-ekranlar',
+    date: '2026-12-01',
+    type: 'major',
+    title: 'Yeni görünüm bütün ekranlarda: her kaydın kendi sayfası, toplu onay, sade listeler',
+    summary: 'Görevler, Onaylar, Takvim, Puan Tablosu, Duyurular, Personel, yönetim ekranları, Raporlar ve giriş yeni düzene geçti. Her görev, sınav, kişi ve duyurunun kendi sayfası var; e-posta ve bildirimler doğrudan o sayfayı açar. Silme ve onay gibi geri dönüşü olmayan işlemler artık bir pencerede onay ister.',
+    added: [
+      'Görev sayfasında, kabul etmeden önce kaç puan ekleneceği ve sıranızın nasıl değişeceği yazar ("Kabul ederseniz 5 puan eklenir, sıranız 3\'ten 9\'a çıkar.").',
+      'Görevler bölümlere ayrıldı: yanıt bekleyenler en üstte; yöneticide onay bekleyen, yanıt bekleyen ve son sonuçlananlar ayrı.',
+      'Onaylar\'da birden çok kaydı seçip tek seferde onaylayabilir ya da reddedebilirsiniz (bir seferde en fazla 25). Bekleyen kayıtta "Onaylanırsa … puana çıkar" yazar.',
+      'Takvimde ay, hafta ve liste görünümü var; takvim en yakın sınav gününde açılır. Her sınavın kendi sayfası var (bilgisayarda yan panelde).',
+      'Puan Tablosu tek liste: en üstte sıradaki kişi, kendi satırınızda "(siz)". Bir kişiye dokununca kendi sayfası açılır. Excel indirme "İndir" menüsünde.',
+      'Her duyurunun kendi sayfası var; en yeni okunmamış duyuru listenin üstünde durur. Yorumlar duyuru sayfasındadır.',
+      'Bildirime dokununca ilgili görev, sınav ya da duyuru doğrudan açılır ve bildirim okunmuş sayılır; okunmamışlar nokta ile ayrılır.',
+      'Personel artık liste. Ada tıklayınca kişinin kaydı yanda açılır; işlemler satırdaki "⋯" menüsündedir, Kaldır en sonda ve onay ister.',
+      'Raporlar\'da her değişiklik kaydı açılıp kapanır (en yenisi açık); düzeltme planını kimin göreceği sunucu ayarından gelir, ekranda kişi adı yazmaz.',
+      'Girişte tek ad var: "İTÜ DF Ar.Gör Portalı". Bölüm iki satırdan seçilir ve hatırlanır.',
+    ],
+    fixed: [
+      { before: 'Onaylar\'da Reddet tek tıkla gerekçesiz reddediyordu.', after: 'Ret gerekçe soruyor ve gerekçe kişiye bildirimle gidiyor.' },
+      { before: 'Telefonda ret gerekçesi alttan açılan küçük bir pencerede yazılıyordu.', after: 'Gerekçe ayrı bir sayfada yazılıyor.' },
+      { before: 'Görevler\'de filtreler telefonda ekranın yarısını kaplıyordu; kabul, ret ve silme listedeydi.', after: 'Filtreler "Filtrele" düğmesinde; kabul, ret ve silme göreve dokununca açılan sayfada.' },
+      { before: 'Sınav küçük bir pencerede açılıyordu; araştırma görevlisine "sınav ekleyin" deniyordu.', after: 'Sınav kendi sayfasında açılıyor; araştırma görevlisine sınav ekleme önerilmiyor.' },
+      { before: 'Program kaydı tek tıkla siliniyordu.', after: 'Silmeden önce onay soruluyor. Sınav ve program formlarında tarih ve saat seçilerek girilir, eksik alan altında yazılır.' },
+      { before: 'Puan Tablosu\'nda kişinin dökümü satırın içinde açılıyordu; üstte özet kutuları vardı.', after: 'Döküm kişinin kendi sayfasında; liste tek ve sade.' },
+      { before: 'Bildirime dokununca sayfanın başına gidiliyordu.', after: 'Bildirim ilgili kaydı açıyor.' },
+      { before: 'Bir kişiyi kaldırma yarıda kalabiliyordu; duyuruya yorum yazmış kişi kaldırılamıyordu.', after: 'Ya hepsi silinir ya hiçbiri; duyuru yazmış kişi için pasife alma öneriliyor. Uzun e-postalar artık kesilmiyor.' },
+      { before: 'Dönem geçişi tek ekranda alanlarla doluydu; barem eklerken puan boş bırakılınca 0 puanla ekleniyordu.', after: 'Dönem geçişi önce bir seçim, sonra pencerede bölüm adını yazma ve parola ile onaylanıyor; puan boşsa hata gösteriliyor.' },
+      { before: 'Veri Aktarımı\'nda senkron tek tıkla çalışıyordu.', after: 'Önizlemeden sonra ayrıca bir onay penceresi açılıyor. Yurtdışı Telafisi\'nde kişi satırına dokunarak işaretlenir, en düşük puanlı kişi satırda yazar.' },
+      { before: 'Açılışta bölüm ekranı bir an yanlış görünebiliyordu.', after: 'Doğru ekran ilk anda geliyor; tarayıcı e-posta ve şifreyi doğru dolduruyor.' },
+    ],
+    howTo: [
+      'Onaylar\'da satırların başındaki kutularla kayıtları seçin; alttaki çubuktan "Onayla" ya da "Reddet". Puanı satırda değiştirebilirsiniz.',
+      'Bir görevi, sınavı, kişiyi ya da duyuruyu açmak için adına dokunun. Bilgisayarda kayıt sağdaki panelde açılır, liste yerinde kalır.',
+      'Personel\'de bir kişiyle ilgili işlem için satırın sonundaki "⋯" menüsünü açın.',
+    ],
+  },
+  {
     id: '2026-12-01-gorev-kaydi',
     date: '2026-12-01',
     type: 'minor',
