@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { PanelRight } from 'lucide-react'
+import { Check, PanelRight } from 'lucide-react'
 import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, PageHeader, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
@@ -73,7 +73,7 @@ export function ApprovalsScreen() {
   const count = chosen.length
 
   return (
-    <div className={cn('mx-auto w-full min-w-0 max-w-3xl', count > 0 && 'pb-32')}>
+    <div className={cn('w-full min-w-0 max-w-180', count > 0 && 'pb-32')}>
       <PageHeader title="Onaylar" />
 
       {tasks.isPending || duties.isPending ? (
@@ -89,13 +89,17 @@ export function ApprovalsScreen() {
               <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
             ) : (
               <>
-                <label className="mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label text-ink-muted lg:min-h-0">
+                {/* The whole line is the target (44 px on a phone); the box is drawn like a Row's. */}
+                <label className="group/select relative mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label text-ink-muted lg:min-h-8">
                   <input
                     type="checkbox"
                     checked={allChosen}
                     onChange={(event) => setSelected(event.currentTarget.checked ? list.map((task) => task.id) : [])}
-                    className="size-5 accent-[var(--dept)] lg:size-4"
+                    className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
                   />
+                  <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-tag border border-control-border bg-surface text-on-accent group-has-checked/select:border-dept group-has-checked/select:bg-dept group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept lg:size-4">
+                    <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
+                  </span>
                   Tümünü seç
                 </label>
                 <ul>
@@ -108,7 +112,7 @@ export function ApprovalsScreen() {
                       selected={selected.includes(task.id)}
                       onSelectedChange={(on) => toggle(task.id, on)}
                       aside={(
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5 lg:gap-1">
                         {/* The notes and hours are in the record: it opens beside the list (Peek), with its own decision. */}
                         <Link
                           href={peekHref(pathname, search, { kind: 'task', id: task.id })}
@@ -130,9 +134,9 @@ export function ApprovalsScreen() {
                             placeholder="?"
                             disabled={review.isPending}
                             onChange={(event) => setPointDrafts((drafts) => ({ ...drafts, [task.id]: event.target.value }))}
-                            className="h-9 w-14 rounded-control border border-transparent bg-transparent px-1.5 text-right text-meta text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
+                            className="h-11 w-11 rounded-control border border-transparent lg:h-9 lg:w-14 bg-transparent px-1.5 text-right text-meta text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
                           />
-                          puan
+                          <span className="hidden lg:inline">puan</span>
                         </label>
                         </div>
                       )}
@@ -143,8 +147,8 @@ export function ApprovalsScreen() {
             )}
           </section>
 
-          <section aria-labelledby="duty-changes" className="min-w-0">
-            <div id="duty-changes"><SectionLabel>Daimi görev değişiklikleri</SectionLabel></div>
+          <section aria-label="Daimi görev değişiklikleri" className="min-w-0">
+            <SectionLabel>Daimi görev değişiklikleri</SectionLabel>
             {duties.isError ? (
               <p role="alert" className="text-body text-status-rejected-ink">Daimi görev onayları alınamadı.</p>
             ) : !duties.data?.length ? (

@@ -104,7 +104,7 @@ export function TasksScreen() {
   const recordDepartment = user.role === 'dekan' ? department : undefined
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl">
+    <div className="w-full min-w-0 max-w-180">
       <PageHeader
         title="Görevler"
         actions={(
