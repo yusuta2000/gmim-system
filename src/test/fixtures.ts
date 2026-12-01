@@ -30,7 +30,7 @@ const exam211 = { id: 'exam-211', courseCode: 'GMI 211', courseName: 'Termodinam
 
 export const GEM_TASK: TaskDto = {
   id: 'task-gem', number: 41, description: 'GEM 312E Gemi Makineleri II final sınavı gözetmenliği, kağıt toplama ve tutanak hazırlığı',
-  hoursWorked: '17:30-19:30', date: '2026-12-11T00:00:00.000Z', points: 5, status: 'assigned', source: 'manual', notes: null, rejectionReason: null,
+  hoursWorked: '17:30-19:30', date: '2026-12-11T00:00:00.000Z', points: 5, status: 'assigned', source: 'temsilci_assigned', notes: null, rejectionReason: null,
   assistantId: can.id, categoryId: 'cat-gozetmen', createdAt: '2026-11-30T10:00:00.000Z', assistant: assistant(can),
   category: { id: 'cat-gozetmen', name: 'Gözetmenlik, mesai dışı', points: 5 },
 }

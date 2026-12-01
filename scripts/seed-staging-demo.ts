@@ -48,7 +48,7 @@ async function main() {
       const t = taskTemplates[(wi + k) % taskTemplates.length]
       const cat = categories.find((c) => c.id === t.cat)!
       const status = statuses[(wi + k) % statuses.length]
-      tasks.push({ id: `demo-task-${w.id}-${k}`, assistantId: w.id, number: 1000 + k, description: t.text, date: day(`${months[k % 3]}-${String(3 + ((wi * 5 + k * 7) % 25)).padStart(2, '0')}`), points: cat.points, status, source: status === 'assigned' ? 'assigned' : 'external', categoryId: cat.id })
+      tasks.push({ id: `demo-task-${w.id}-${k}`, assistantId: w.id, number: 1000 + k, description: t.text, date: day(`${months[k % 3]}-${String(3 + ((wi * 5 + k * 7) % 25)).padStart(2, '0')}`), points: cat.points, status, source: status === 'assigned' ? 'temsilci_assigned' : 'external', categoryId: cat.id })
     }
   })
 

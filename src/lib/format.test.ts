@@ -21,6 +21,11 @@ describe('format', () => {
     expect(formatDateTime('2026-12-10T10:00:00Z', 'relative', now)).toBe('2 gün önce')
     expect(formatDateTime('2026-11-27T10:00:00Z', 'relative', now)).toBe('27 Kas 13:00')
   })
+
+  it('reads a moment a little in the future as just now (server clock ahead)', () => {
+    const now = new Date('2026-12-12T10:00:00Z')
+    expect(formatDateTime('2026-12-12T10:00:30Z', 'relative', now)).toBe('az önce')
+  })
   it('labels the DUİM dekan as Dekan & Bölüm Bşk.', () => {
     expect(roleLabel('dekan', 'DUIM')).toBe('Dekan & Bölüm Bşk.')
     expect(roleLabel('dekan', 'GMIM')).toBe('Dekan')
@@ -62,5 +67,6 @@ describe('format', () => {
     expect(taskOrigin('auto_assigned')).toBe('assignment')
     expect(taskOrigin('external')).toBe('report')
     expect(taskOrigin('import')).toBe('report')
+    expect(taskOrigin('absence_compensation')).toBe('report')
   })
 })

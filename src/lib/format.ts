@@ -29,7 +29,8 @@ export function formatDateTime(moment: string | Date, length: 'short' | 'long' |
   const date = new Date(moment)
   if (length === 'relative') {
     const ago = now.getTime() - date.getTime()
-    if (ago >= 0 && ago < MINUTE) return 'az önce'
+    // A moment up to a minute ahead is clock skew (the server's clock ahead of this device), not the future.
+    if (ago > -MINUTE && ago < MINUTE) return 'az önce'
     if (ago >= 0 && ago < HOUR) return relative.format(-Math.floor(ago / MINUTE), 'minute')
     if (ago >= 0 && ago < DAY) return relative.format(-Math.floor(ago / HOUR), 'hour')
     if (ago >= 0 && ago < 7 * DAY) return relative.format(-Math.floor(ago / DAY), 'day')
@@ -59,6 +60,10 @@ export type Perspective = 'self' | 'manager'
 // reject -> rejected), or the person reported it and a reviewer decided (task-service.ts).
 export type TaskOrigin = 'assignment' | 'report'
 
+// Task.source values the app writes: 'temsilci_assigned' (a manager assigned it, task-service.ts),
+// 'auto_assigned' (exam supervision, supervision.ts), 'external' (the person or a manager reported it),
+// 'import' (Excel sync, workbook-sync.ts), 'absence_compensation' (abroad compensation, absence-compensation.ts).
+// Only the first two are answered by the person.
 export function taskOrigin(source: string): TaskOrigin {
   return source === 'temsilci_assigned' || source === 'auto_assigned' ? 'assignment' : 'report'
 }
