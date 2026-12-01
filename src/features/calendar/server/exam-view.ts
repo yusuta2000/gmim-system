@@ -1,0 +1,58 @@
+import type { Prisma } from '@prisma/client'
+import { db } from '@/lib/db'
+import type { SessionUser } from '@/lib/auth/session-repository'
+import { isManager } from '@/lib/authorization/roles'
+import { examMarker, linkedExamId } from '@/features/calendar/server/supervision'
+
+const examSelect = {
+  id: true,
+  courseCode: true,
+  courseName: true,
+  instructor: true,
+  date: true,
+  day: true,
+  timeSlot: true,
+  classroom: true,
+  requiredSupervisors: true,
+  notes: true,
+  supervisors: {
+    select: {
+      id: true,
+      assistantId: true,
+      assistant: { select: { id: true, name: true } },
+    },
+  },
+} satisfies Prisma.ExamSelect
+
+// The exams matching `where`, as the calendar and the exam Peek show them to this reader. The caller's `where` decides
+// which exams the reader may see (ADR-0002 madde 1); this decides what is on each: an Ar.Gör gets only their own
+// supervisor row and status, nobody who declined and no barem; a manager gets everyone.
+export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionUser) {
+  const manager = isManager(user)
+  const exams = await db.exam.findMany({ where, orderBy: { date: 'asc' }, select: examSelect })
+  // Supervision tasks tell whether each supervisor accepted; duties from before acceptance existed count as accepted.
+  const tasks = exams.length ? await db.task.findMany({
+    where: { source: 'auto_assigned', OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
+    select: { assistantId: true, status: true, notes: true, categoryId: true, assistant: { select: { id: true, name: true } } },
+  }) : []
+  return exams.map((exam) => {
+    const examTasks = tasks.filter((task) => linkedExamId(task.notes) === exam.id)
+    const supervisorIds = exam.supervisors.map((supervisor) => supervisor.assistantId)
+    const supervisors = exam.supervisors.map((supervisor) => ({
+      ...supervisor,
+      status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
+    }))
+    if (!manager) {
+      return { ...exam, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null }
+    }
+    return {
+      ...exam,
+      supervisors,
+      declined: examTasks
+        .filter((task) => task.status === 'rejected' && !supervisorIds.includes(task.assistantId))
+        .map((task) => task.assistant),
+      // Barem already used for this exam's supervisors, so the next assignment defaults to the same one.
+      categoryId: examTasks.find((task) => task.status !== 'rejected' && task.categoryId)?.categoryId ?? null,
+    }
+  })
+}

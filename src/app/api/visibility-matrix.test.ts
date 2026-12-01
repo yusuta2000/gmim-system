@@ -40,10 +40,12 @@ import { GET as assistantsGET } from '@/app/api/assistants/route'
 import { GET as categoriesGET } from '@/app/api/categories/route'
 import { GET as dashboardGET } from '@/app/api/dashboard/route'
 import { GET as examsGET } from '@/app/api/exams/route'
+import { GET as examRecordGET } from '@/app/api/exams/[id]/route'
 import { GET as exportExcelGET } from '@/app/api/export-excel/route'
 import { GET as notificationsGET } from '@/app/api/notifications/route'
 import { GET as pendingDutyGET } from '@/app/api/pending-duty/route'
 import { GET as peopleGET } from '@/app/api/people/route'
+import { GET as personSummaryGET } from '@/app/api/people/[id]/summary/route'
 import { GET as pointsGET } from '@/app/api/points/route'
 import { GET as examSupervisionGET } from '@/app/api/reports/exam-supervision/route'
 import { GET as fixPlanGET } from '@/app/api/reports/fix-plan/route'
@@ -93,6 +95,13 @@ const isManager = (actor: Actor) => actor.user.role !== 'user'
 const request = (path: string, department: Department, query = '') =>
   new Request(`http://localhost${path}?department=${department}${query ? `&${query}` : ''}`)
 const taskRecord = (id: string) => taskRecordGET(new Request(`http://localhost/api/tasks/${id}`), { params: Promise.resolve({ id }) })
+const personSummary = (id: string) => personSummaryGET(new Request(`http://localhost/api/people/${id}/summary`), { params: Promise.resolve({ id }) })
+const examRecord = (id: string) => examRecordGET(new Request(`http://localhost/api/exams/${id}`), { params: Promise.resolve({ id }) })
+// Records an Ar.Gör cannot see are 404 in any department (existence does not leak); a manager outside their
+// department is 403, as on the lists; the Dekan sees both.
+const recordAccess = (actor: Actor, d: Department) => (!isManager(actor) ? (d === actor.user.department ? 200 : 404) : actor.user.role === 'dekan' || d === actor.user.department ? 200 : 403)
+// What anyone may know about a colleague (ADR-0002 madde 2): name, total, rank.
+const PERSON_PUBLIC = ['id', 'name', 'rank', 'total', 'totalPoints']
 
 const endpoints: Endpoint[] = [
   {
@@ -174,6 +183,25 @@ const endpoints: Endpoint[] = [
       expect(body[0].categoryId).toBeNull()
     },
   },
+  {
+    // One exam for the Peek (spec C6): an Ar.Gör only an exam they supervise, with only their own row on it.
+    name: 'exams/[id]',
+    access: recordAccess,
+    dataDepartment: 'requested',
+    call: (d) => examRecord(`exam-shared-${prefix(d)}`),
+    allowed: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true },
+    check: (body, actor, d) => {
+      const p = prefix(d)
+      expect(body.id).toBe(`exam-shared-${p}`)
+      if (isManager(actor)) {
+        expect(body.supervisors.map((row: { assistantId: string }) => row.assistantId).sort()).toEqual([`peer-${p}`, `user-${p}`])
+        return
+      }
+      expect(body.supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
+      expect(body.declined).toEqual([])
+      expect(body.categoryId).toBeNull()
+    },
+  },
   ...(['ranking', 'tasks', 'exams'] as const).map((type): Endpoint => ({
     name: `export-excel type=${type}`,
     access: 'managers',
@@ -212,6 +240,33 @@ const endpoints: Endpoint[] = [
     dataDepartment: 'requested',
     call: (d) => peopleGET(request('/api/people', d, 'mode=options')),
     allowed: fields('id', 'name', 'role', 'isActive', 'department'),
+  },
+  {
+    // The Peek and preview card of a colleague (spec C6). Ar.Gör: name, total and rank only; managers also the role,
+    // contact, breakdown, last five tasks and upcoming supervisions.
+    name: 'people/[id]/summary',
+    access: recordAccess,
+    dataDepartment: 'requested',
+    call: (d) => personSummary(`peer-${prefix(d)}`),
+    allowed: {
+      ...fields('id', 'name', 'totalPoints', 'rank', 'total', 'role', 'isActive'),
+      contact: CONTACT,
+      breakdown: fields('name', 'points', 'count'),
+      recentTasks: fields('id', 'description', 'status', 'date', 'points', 'source'),
+      upcomingSupervisions: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'status'),
+    },
+    check: (body, actor, d) => {
+      const p = prefix(d)
+      expect(body).toEqual(expect.objectContaining({ id: `peer-${p}`, name: `${d} Ar.Gör İki`, totalPoints: 20, rank: 3, total: 3 }))
+      if (!isManager(actor)) {
+        expect(Object.keys(body).sort()).toEqual(PERSON_PUBLIC)
+        return
+      }
+      expect(body.contact).toEqual({ email: `peer-${p}@example.test`, phone: `555-peer-${p}` })
+      expect(body.recentTasks.map((task: { id: string }) => task.id).sort()).toEqual([`task-peer-${p}`, `task-peer-pending-${p}`, `task-peer-sup-${p}`, `task-peer-sup2-${p}`])
+      expect(body.upcomingSupervisions.map((exam: { id: string }) => exam.id).sort()).toEqual([`exam-peer-${p}`, `exam-shared-${p}`])
+      expect(body.breakdown).toEqual([{ name: 'Genel görev', points: 4, count: 1 }, { name: 'Gözetmenlik (1 sınav)', points: 4, count: 1 }])
+    },
   },
   {
     name: 'points',
@@ -451,5 +506,58 @@ describe('GET /api/tasks/[id] for an Ar.Gör (ADR-0002 madde 4)', () => {
     const response = await taskRecord('exam-shared-gmim')
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(expect.objectContaining({ id: 'task-user-sup-gmim', assistant: { id: 'user-gmim', name: 'GMIM Ar.Gör Bir' } }))
+  })
+})
+
+describe('GET /api/people/[id]/summary (ADR-0002, spec C6)', () => {
+  const as = (key: string) => { sessionState.current = actors.find((actor) => actor.key === key)!.user }
+  beforeEach(() => as('user-gmim'))
+
+  it('gives an Ar.Gör their own breakdown and nothing a manager sees', async () => {
+    const response = await personSummary('user-gmim')
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(Object.keys(body).sort()).toEqual([...PERSON_PUBLIC, 'breakdown'].sort())
+    expect(body).toEqual(expect.objectContaining({ totalPoints: 10, rank: 1, total: 3 }))
+    expect(body.breakdown).toEqual([{ name: 'Genel görev', points: 4, count: 1 }])
+  })
+
+  it('is 404 for an Ar.Gör asking about a passive colleague', async () => {
+    expect((await personSummary('passive-gmim')).status).toBe(404)
+  })
+
+  it('gives an Ar.Gör only the name of a Bölüm Başkanı or the Dekan (they are not ranked)', async () => {
+    expect(await (await personSummary('baskan-gmim')).json()).toEqual({ id: 'baskan-gmim', name: 'GMIM Başkan' })
+    as('user-duim')
+    expect(await (await personSummary('dekan')).json()).toEqual({ id: 'dekan', name: 'Fakülte Dekanı' })
+  })
+
+  it('is 404 for an id that does not exist, for every role', async () => {
+    for (const actor of actors) {
+      sessionState.current = actor.user
+      expect((await personSummary('nobody')).status).toBe(404)
+    }
+  })
+
+  it('shows a manager a passive person without a rank', async () => {
+    as('admin-gmim')
+    const body = await (await personSummary('passive-gmim')).json()
+    expect(body).toEqual(expect.objectContaining({ id: 'passive-gmim', isActive: false, rank: null, total: 3 }))
+  })
+})
+
+describe('GET /api/exams/[id] for an Ar.Gör (ADR-0002 madde 1)', () => {
+  beforeEach(() => { sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user })
+
+  it('is 404 for an exam they do not supervise', async () => {
+    expect((await examRecord('exam-peer-gmim')).status).toBe(404)
+    expect((await examRecord('exam-empty-gmim')).status).toBe(404)
+  })
+
+  it('is 404 for an id that does not exist, for every role', async () => {
+    for (const actor of actors) {
+      sessionState.current = actor.user
+      expect((await examRecord('nothing')).status).toBe(404)
+    }
   })
 })

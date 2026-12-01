@@ -8,26 +8,7 @@ import { isManager, requireRole } from '@/lib/authorization/roles';
 import { z } from 'zod';
 import { createExamSchema, departmentSchema } from '@/features/calendar/schemas';
 import { examMarker, linkedExamId } from '@/features/calendar/server/supervision';
-
-const examSelect = {
-  id: true,
-  courseCode: true,
-  courseName: true,
-  instructor: true,
-  date: true,
-  day: true,
-  timeSlot: true,
-  classroom: true,
-  requiredSupervisors: true,
-  notes: true,
-  supervisors: {
-    select: {
-      id: true,
-      assistantId: true,
-      assistant: { select: { id: true, name: true } },
-    },
-  },
-} as const;
+import { loadExamViews } from '@/features/calendar/server/exam-view';
 
 export async function GET(request: Request) {
   try {
@@ -36,37 +17,8 @@ export async function GET(request: Request) {
     const department = departmentSchema.parse(searchParams.get('department') || user.department) as SessionUser['department'];
     assertDepartmentAccess(user, department);
     // ADR-0002: an Ar.Gör sees only the exams they supervise, and nobody else's name or status on them.
-    const manager = isManager(user);
-    const exams = await db.exam.findMany({
-      where: manager ? { department } : { department, supervisors: { some: { assistantId: user.id } } },
-      orderBy: { date: 'asc' },
-      select: examSelect,
-    });
-    // Supervision tasks tell whether each supervisor accepted; duties from before acceptance existed count as accepted.
-    const tasks = exams.length ? await db.task.findMany({
-      where: { source: 'auto_assigned', OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
-      select: { assistantId: true, status: true, notes: true, categoryId: true, assistant: { select: { id: true, name: true } } },
-    }) : [];
-    return NextResponse.json(exams.map((exam) => {
-      const examTasks = tasks.filter((task) => linkedExamId(task.notes) === exam.id);
-      const supervisorIds = exam.supervisors.map((supervisor) => supervisor.assistantId);
-      const supervisors = exam.supervisors.map((supervisor) => ({
-        ...supervisor,
-        status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
-      }));
-      if (!manager) {
-        return { ...exam, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null };
-      }
-      return {
-        ...exam,
-        supervisors,
-        declined: examTasks
-          .filter((task) => task.status === 'rejected' && !supervisorIds.includes(task.assistantId))
-          .map((task) => task.assistant),
-        // Barem already used for this exam's supervisors, so the next assignment defaults to the same one.
-        categoryId: examTasks.find((task) => task.status !== 'rejected' && task.categoryId)?.categoryId ?? null,
-      };
-    }));
+    const where = isManager(user) ? { department } : { department, supervisors: { some: { assistantId: user.id } } };
+    return NextResponse.json(await loadExamViews(where, user));
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
       return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
