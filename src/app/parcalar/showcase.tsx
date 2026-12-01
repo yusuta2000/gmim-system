@@ -57,7 +57,7 @@ function Frame({ children, beside }: { children: React.ReactNode; beside?: React
       <header className="sticky top-0 z-20 flex h-14 items-center border-b border-hairline bg-surface pl-5 lg:h-12 lg:pl-8">
         <span className="text-list-title font-semibold">GMİM</span>
       </header>
-      <main id="main-content" tabIndex={-1} className="px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-8">
+      <main id="main-content" tabIndex={-1} className="px-5 py-6 pb-24 lg:px-8 lg:pb-8">
         <div className="max-w-180">{children}</div>
       </main>
       {beside}

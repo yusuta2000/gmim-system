@@ -36,7 +36,7 @@ export function AppShell({ user, department, children, topBar, embedded = false 
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-hairline bg-surface pl-5 pr-2 lg:h-12 lg:pl-8 lg:pr-4">
           {topBar ?? <span className="min-w-0 flex-1 truncate text-list-title font-semibold">{departmentName(department)}</span>}
         </header>
-        <main id="main-content" tabIndex={-1} className="px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-8">
+        <main id="main-content" tabIndex={-1} className="px-5 py-6 pb-24 lg:px-8 lg:pb-8">
           {children}
         </main>
       </div>
