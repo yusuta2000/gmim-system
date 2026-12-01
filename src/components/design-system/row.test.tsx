@@ -56,4 +56,15 @@ describe('Row', () => {
     expect(onSelectedChange).toHaveBeenCalledWith(true)
     await unmount()
   })
+  it('sets the right-hand value in tabular figures unless told it is not a number', () => {
+    // Brief §9.1: tabular figures only in a column of numbers compared top to bottom.
+    const numeric = draw(<Row title="Bölüm kurulu toplantı tutanağı" meta="27 Kas" value="2 puan" />)
+    expect(getValue(numeric).dataset.numeric).toBe('true')
+    const text = draw(<Row title="GMI 105 Teknik Resim" meta="27 Kas" value="A-101" numericValue={false} />)
+    expect(getValue(text).dataset.numeric).toBe('false')
+  })
 })
+
+function getValue(host: HTMLElement) {
+  return host.querySelector<HTMLElement>('[data-slot="value"]')!
+}

@@ -10,6 +10,8 @@ export type RowProps = {
   href?: string
   meta?: string
   value?: string
+  // The value is the right-hand column of numbers ("2 puan"), set in tabular figures (brief §9.1); false for text like "A-101".
+  numericValue?: boolean
   status?: StatusKey
   perspective?: Perspective
   origin?: TaskOrigin
@@ -24,7 +26,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, meta, value, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
+export function Row({ title, href, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -57,7 +59,11 @@ export function Row({ title, href, meta, value, status, perspective = 'self', or
           </span>
         )}
       </span>
-      {value && <span className="shrink-0 whitespace-nowrap text-meta text-ink-muted">{value}</span>}
+      {value && (
+        <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
+          {value}
+        </span>
+      )}
     </span>
   )
 
@@ -71,7 +77,7 @@ export function Row({ title, href, meta, value, status, perspective = 'self', or
   return (
     <li data-part="row" className="group/row list-none">
       {selectable ? (
-        <label className={cn(target, 'group/select relative cursor-pointer')}>
+        <label className={cn(target, 'group/select relative cursor-pointer lg:min-h-11')}>
           <input
             type="checkbox"
             checked={selected}
