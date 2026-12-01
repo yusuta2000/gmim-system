@@ -15,6 +15,33 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-hesap-ve-ust-cubuk',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Hesap sayfası ve sade üst çubuk',
+    summary: 'Üst çubukta artık yalnız bölüm adı, bildirimler ve hesabınız var. Şifre, görünüm, yardım ve çıkış tek yerde toplandı.',
+    added: [
+      'Hesap sayfası: adınız, rolünüz, bölümünüz; puanınız ve sıranız ile onaylı görevlerinizin kategori dökümü; şifre değiştirme; açık ya da koyu görünüm; her ekran için yardım; çıkış.',
+      'Bilgisayarda sağ üstteki adınıza tıklayınca hesap menüsü açılır: Hesap, Şifre değiştir, tema, Bu sayfada yardım, Çıkış yap.',
+      'Araştırma görevlileri de artık her ekranın yardımını görebiliyor; kendi yapabilecekleri anlatılıyor.',
+      'Dekan hesabında üst çubukta GMİM ve DUİM yan yana; diğerine geçince aynı sayfada kalınır.',
+    ],
+    fixed: [
+      {
+        before: 'Üst çubukta tema, şifre, yardım ve çıkış için ayrı ayrı simgeler vardı; telefonda yer kaplıyordu.',
+        after: 'Telefonda sağ üstteki baş harflerinize dokununca hesap sayfası açılır; hepsi orada.',
+      },
+      {
+        before: 'Olmayan bir adrese gidince ya da bir sayfa açılamayınca İngilizce ya da boş bir ekran çıkabiliyordu.',
+        after: 'Türkçe ve sade bir açıklama ile tek düğme çıkıyor: "Ana sayfaya dön" ya da "Yeniden dene". Menü yerinde kalıyor.',
+      },
+    ],
+    howTo: [
+      'Şifrenizi değiştirmek için telefonda sağ üstteki baş harflerinize, bilgisayarda adınıza dokunun.',
+      'Bir ekranın nasıl kullanıldığını görmek için hesap menüsünde "Bu sayfada yardım"ı ya da Hesap sayfasındaki Yardım bölümünü açın.',
+    ],
+  },
+  {
     id: '2026-12-01-yeni-gezinme',
     date: '2026-12-01',
     type: 'minor',
