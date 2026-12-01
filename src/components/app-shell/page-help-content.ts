@@ -36,6 +36,7 @@ const USER_HELP: Record<string, PageHelp> = {
       'Yalnız gözetmen olarak görevli olduğunuz sınavlar ve sizin yanıtınız görünür.',
       'Bir sınava dokununca tarih, saat ve yer açılır.',
       'Gözetmenliği Görevler ekranında kabul edersiniz; puan kabul edince eklenir.',
+      'Sınavın tarihi, saati ya da sınıfı değişirse size bildirim gelir; göreviniz yeni bilgiye kendiliğinden geçer.',
     ],
   },
   '/points': {
@@ -92,6 +93,8 @@ const PAGE_HELP: Record<string, PageHelp> = {
       'Pencerede kişiyi seçip "Gözetmen ekle" deyin. "Uygun gözetmenleri ata" en düşük puanlı ve programı müsait kişileri otomatik seçer.',
       'Atamadan önce "Puan baremi"ni kontrol edin. Sistem sınavın gününe, saatine ve dersine göre bir barem önerir (hafta sonu, mesai dışı, havuz dersleri, yeterlik, Maslak/Tuzla); listeden değiştirebilirsiniz.',
       'Kişinin aynı gün başka sınav görevi varsa onay istenir; aynı ders aynı gün ikinci kez atanıyorsa çift puan uyarısı çıkar.',
+      'Sınavın tarihi, saati ya da sınıfı değişirse silmeyin: "Düzenle" ile değiştirin. Gözetmenler sınavda kalır, görevleri yeni bilgiye geçer ve kendilerine haber gider. Gün ya da saat değişince barem de değişiyorsa, yeni baremin uygulanıp uygulanmayacağı sorulur.',
+      'Gözetmen adının yanındaki menüden "Değiştir" ile yerine başkasını atarsınız; "Çıkar" kişiyi sınavdan çıkarır. Kabul etmiş kişi çıkarılırsa gözetmenlik puanı düşer.',
       '"Sınavı sil" bekleyen gözetmenlik görevlerini kaldırır; kabul edilmiş görevler ve puanları korunur.',
       'Gözetmenlik puanı kişi Görevler ekranında kabul edince eklenir; reddederse sınavdan çıkar ve açık yeniden oluşur.',
       '"Program ekle" ile ar.görlerin ders saatlerini girin; otomatik atama çakışan kişiyi seçmez.',

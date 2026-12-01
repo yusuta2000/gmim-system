@@ -15,6 +15,29 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-sinav-ve-gozetmen-duzenleme',
+    date: '2026-12-01',
+    type: 'major',
+    title: 'Sınav ve gözetmen artık yerinde düzenlenir',
+    summary: 'Tarihi değişen sınavı silip yeniden açmanız gerekmez; gözetmeni de sınavın içinden değiştirir ya da çıkarırsınız.',
+    added: [
+      'Sınavın kaydında "Düzenle": ders, tarih, saat, sınıf, gerekli gözetmen sayısı ve not değiştirilebilir. Gözetmenler sınavda kalır; görevleri yeni tarih ve saate geçer.',
+      'Tarih, saat ya da sınıf değişince gözetmenlere portalda bildirim ve e-posta gider. Yalnız ders adı ya da not düzeltilirse kimseye haber gitmez.',
+      'Yeni gün ya da saat başka bir barem gerektiriyorsa (örneğin hafta sonuna taşınan sınav), yeni baremin gözetmenlere uygulanıp uygulanmayacağı sorulur. Kabul etmiş gözetmenin puanı fark kadar değişir.',
+      'Gözetmen adının yanındaki menüde "Değiştir" (yerine başkasını atar) ve "Çıkar" (kişiyi sınavdan çıkarır). Kabul etmiş kişi çıkarılırsa gözetmenlik puanı düşer.',
+      'İki temsilci aynı sınavı aynı anda düzenlerse ikincisine "Sınav bu arada değişmiş" denir; kimsenin değişikliği sessizce kaybolmaz.',
+    ],
+    fixed: [
+      { before: 'Tarihi değişen sınav silinip yeniden açılınca, kabul etmiş gözetmenlerin görevi eski tarihte kalıyor ve sınavla bağı kopuyordu; aynı kişi yeniden atanırsa ikinci kez puan alabiliyordu.', after: 'Sınav düzenlenir; görevler ve puanlar sınava bağlı kalır.' },
+      { before: 'Gözetmeni çıkarmanın tek yolu Görevler ekranında o kişinin görevini bulup silmekti; değiştirme yolu yoktu.', after: 'Sınavın içinden tek adımda çıkarılır ya da değiştirilir.' },
+      { before: 'Puanı sıfır olan bir baremle gözetmen atanınca görev 4 puan yazılıyordu.', after: 'Baremin puanı neyse o yazılır.' },
+    ],
+    howTo: [
+      'Takvim\'de sınava tıklayın, "Düzenle"ye basın, değiştirip kaydedin.',
+      'Gözetmeni değiştirmek için sınavın kaydında kişinin adının yanındaki menüyü açın, "Değiştir" ya da "Çıkar"ı seçin.',
+    ],
+  },
+  {
     id: '2026-12-01-yeni-giris-ekrani',
     date: '2026-12-01',
     type: 'minor',

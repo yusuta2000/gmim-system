@@ -9,6 +9,7 @@ import { EntityLink } from '@/components/entity/entity-link'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
+import { SupervisorRowMenu } from '@/features/calendar/components/supervisor-actions'
 import { SupervisorForm } from '@/features/calendar/components/supervisor-form'
 import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
@@ -52,9 +53,14 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
   const own = exam.supervisors.find((row) => row.assistantId === viewerId)
   const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
   const supervisors = exam.supervisors.map((row) => (
-    <span key={row.id} className="block">
-      <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
-      <span className="text-ink-muted">{row.status === 'pending' ? ', yanıt bekliyor' : ', kabul etti'}</span>
+    <span key={row.id} className="flex items-center justify-between gap-2">
+      {/* flex, not inline: a long name wraps inside its link, and the status follows. On the phone the link pulls 12 px
+          up and down to reach 44 px (EntityLink); the top padding gives that back and the bottom pull is dropped, so a wrapped name never overlaps its status or the next row. */}
+      <span className="flex min-w-0 flex-wrap items-baseline max-lg:pt-3 max-lg:[&>a]:mb-0">
+        <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
+        <span className="text-ink-muted">{row.status === 'pending' ? ', yanıt bekliyor' : ', kabul etti'}</span>
+      </span>
+      <SupervisorRowMenu exam={exam} row={row} />
     </span>
   ))
   const managerRows = manager

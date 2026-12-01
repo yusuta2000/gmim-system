@@ -4,6 +4,9 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { DecisionDialog } from '@/components/design-system'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
+import type { CalendarExam, ExamUpdateResult } from '@/features/calendar/types'
 import { apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { cn } from '@/lib/utils'
@@ -32,7 +35,7 @@ export const post = <T,>(url: string, body: unknown) => apiFetch<T>(url, { metho
 
 type ExamErrors = Partial<Record<'courseCode' | 'courseName' | 'date' | 'start' | 'end' | 'requiredSupervisors', string>>
 
-function validate(data: FormData): ExamErrors {
+function validate(data: FormData, minRequired = 1): ExamErrors {
   const text = (name: string) => String(data.get(name) ?? '').trim()
   const errors: ExamErrors = {}
   if (!text('courseCode')) errors.courseCode = 'Ders kodunu yazın.'
@@ -43,28 +46,94 @@ function validate(data: FormData): ExamErrors {
   else if (text('start') && text('end') <= text('start')) errors.end = 'Bitiş, başlangıçtan sonra olmalı.'
   const required = Number(text('requiredSupervisors'))
   if (!Number.isInteger(required) || required < 1 || required > 20) errors.requiredSupervisors = '1 ile 20 arasında bir sayı yazın.'
+  else if (required < minRequired) errors.requiredSupervisors = `En az ${minRequired} olmalı; önce gözetmen çıkarın.`
   return errors
 }
 
-// "Sınav ekle" (canvas: a dialog on desktop, a bottom sheet on the phone). Date and times are native pickers; the
-// weekday is read from the date, so it can never disagree with it.
-export function ExamForm({ department, open, onOpenChange }: { department: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+// 'HH:MM' for both ends of a stored slot ("9:30-11:30" reads as 09:30 and 11:30), so a time input can show it.
+function slotParts(timeSlot: string): [string, string] {
+  const match = timeSlot.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/)
+  if (!match) return ['', '']
+  return [`${match[1].padStart(2, '0')}:${match[2]}`, `${match[3].padStart(2, '0')}:${match[4]}`]
+}
+
+// What the form says now against the exam as loaded: only the fields that differ go to PATCH (spec 3.1).
+function changedFields(data: FormData, exam: CalendarExam) {
+  const text = (name: string) => String(data.get(name) ?? '').trim()
+  const [start, end] = slotParts(exam.timeSlot)
+  const pairs: [string, unknown, unknown][] = [
+    ['courseCode', text('courseCode'), exam.courseCode],
+    ['courseName', text('courseName'), exam.courseName],
+    ['instructor', text('instructor'), exam.instructor],
+    ['date', text('date'), exam.date.slice(0, 10)],
+    ['timeSlot', `${text('start')}-${text('end')}`, `${start}-${end}`],
+    ['classroom', text('classroom') || null, exam.classroom || null],
+    ['requiredSupervisors', Number(text('requiredSupervisors')), exam.requiredSupervisors],
+    ['notes', text('notes') || null, exam.notes || null],
+  ]
+  return Object.fromEntries(pairs.filter(([, next, was]) => next !== was).map(([name, next]) => [name, next]))
+}
+
+// "Sınav ekle" and "Sınavı düzenle" (canvas: a dialog on desktop, a bottom sheet on the phone). Date and times are native
+// pickers; the weekday is read from the date, so it can never disagree with it. With `exam` the same form edits it.
+export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
+  department: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  exam?: CalendarExam
+  onSaved?: (result: ExamUpdateResult) => void
+}) {
   const queryClient = useQueryClient()
+  const portal = usePortalContext()
   const form = useRef<HTMLFormElement>(null)
   const [errors, setErrors] = useState<ExamErrors>({})
+  const [notifyNote, setNotifyNote] = useState('')
+  const supervisorCount = exam?.supervisors.length ?? 0
+  const [start, end] = exam ? slotParts(exam.timeSlot) : ['', '']
   const create = useMutation({
     mutationFn: (payload: Record<string, unknown>) => post('/api/exams', { ...payload, department }),
     onSuccess: async () => { await invalidateFor(queryClient, 'examChanged', department); onOpenChange(false); toast.success('Sınav eklendi') },
     onError: (error) => toast.error(error.message),
   })
+  const update = useMutation({
+    mutationFn: (patch: Record<string, unknown>) => apiFetch<ExamUpdateResult>(`/api/exams/${encodeURIComponent(exam!.id)}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...patch, expectedUpdatedAt: exam!.updatedAt }),
+    }),
+    onSuccess: async (result) => {
+      await refreshExam(queryClient, 'examChanged', department, portal.department, exam!.id)
+      onOpenChange(false)
+      const told = result.notified > 0 ? `Sınav güncellendi, ${result.notified} gözetmene haber verildi.` : 'Sınav güncellendi.'
+      if (result.sameDay.length) toast.success(told, { description: `Aynı gün başka sınavı olan: ${result.sameDay.join(', ')}` })
+      else toast.success(told)
+      onSaved?.(result)
+    },
+    onError: async (error) => {
+      toast.error(error.message)
+      if (!isConflict(error)) return
+      onOpenChange(false)
+      await refreshExam(queryClient, 'examChanged', department, portal.department, exam!.id)
+    },
+  })
+
+  // A changed date, time or room tells the supervisors; the form says how many before it is saved.
+  function updateNote() {
+    if (!exam || !supervisorCount) return
+    const changed = changedFields(new FormData(form.current!), exam)
+    setNotifyNote(['date', 'timeSlot', 'classroom'].some((name) => name in changed) ? `${supervisorCount} gözetmene haber verilecek.` : '')
+  }
 
   function submit() {
     const data = new FormData(form.current!)
-    const found = validate(data)
+    const found = validate(data, Math.max(1, supervisorCount))
     setErrors(found)
     if (Object.keys(found).length) {
       form.current!.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
       return
+    }
+    if (exam) {
+      const patch = changedFields(data, exam)
+      if (!Object.keys(patch).length) { onOpenChange(false); return }
+      return update.mutateAsync(patch).catch(() => undefined)
     }
     const text = (name: string) => String(data.get(name) ?? '').trim()
     return create.mutateAsync({
@@ -77,23 +146,26 @@ export function ExamForm({ department, open, onOpenChange }: { department: strin
   return (
     <DecisionDialog
       open={open}
-      onOpenChange={(next) => { if (!next) setErrors({}); onOpenChange(next) }}
-      title="Yeni sınav"
-      description={`${department === 'DUIM' ? 'DUİM' : 'GMİM'} takvimine eklenir.`}
-      actions={{ primary: { label: 'Sınavı kaydet', onClick: submit, pending: create.isPending } }}
+      onOpenChange={(next) => { if (!next) { setErrors({}); setNotifyNote('') } onOpenChange(next) }}
+      title={exam ? 'Sınavı düzenle' : 'Yeni sınav'}
+      description={exam ? `${exam.courseCode} ${exam.courseName}` : `${department === 'DUIM' ? 'DUİM' : 'GMİM'} takvimine eklenir.`}
+      actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: create.isPending || update.isPending } }}
     >
-      <form ref={form} noValidate onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
-        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" className={controlClass} />}</Field>
-        <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" className={controlClass} />}</Field>
-        <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" className={controlClass} />}</Field>
-        <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" className={controlClass} />}</Field>
-        <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" className={controlClass} />}</Field>
-        <Field label="Gerekli gözetmen" error={errors.requiredSupervisors}>{(p) => <input {...p} name="requiredSupervisors" type="number" inputMode="numeric" min={1} max={20} defaultValue={1} className={controlClass} />}</Field>
-        <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" className={controlClass} />}</Field>
-        <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" className={controlClass} />}</Field>
+      <form ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
+        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" defaultValue={exam?.courseCode} className={controlClass} />}</Field>
+        <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" defaultValue={exam?.courseName} className={controlClass} />}</Field>
+        <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={controlClass} />}</Field>
+        <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" defaultValue={exam?.classroom ?? ''} className={controlClass} />}</Field>
+        <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" defaultValue={exam?.date.slice(0, 10)} className={controlClass} />}</Field>
+        <Field label="Gerekli gözetmen" hint={supervisorCount ? `Şu an ${supervisorCount} gözetmen var; bunun altına inilemez.` : undefined} error={errors.requiredSupervisors}>
+          {(p) => <input {...p} name="requiredSupervisors" type="number" inputMode="numeric" min={Math.max(1, supervisorCount)} max={20} defaultValue={exam?.requiredSupervisors ?? 1} className={controlClass} />}
+        </Field>
+        <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" defaultValue={start} className={controlClass} />}</Field>
+        <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" defaultValue={end} className={controlClass} />}</Field>
         <div className="lg:col-span-2">
-          <Field label="Not (isteğe bağlı)">{(p) => <textarea {...p} name="notes" rows={3} className={cn(controlClass, 'h-auto py-2 lg:h-auto')} />}</Field>
+          <Field label="Not (isteğe bağlı)">{(p) => <textarea {...p} name="notes" rows={3} defaultValue={exam?.notes ?? ''} className={cn(controlClass, 'h-auto py-2 lg:h-auto')} />}</Field>
         </div>
+        {exam && <div role="status" className="text-meta text-ink-muted empty:hidden lg:col-span-2">{notifyNote}</div>}
         {/* Enter in a field submits, as in any form. */}
         <button type="submit" hidden />
       </form>

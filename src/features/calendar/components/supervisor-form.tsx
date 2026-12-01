@@ -7,15 +7,15 @@ import { DecisionDialog, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { categoryKeys } from '@/features/management/categories/category-keys'
-import { peopleKeys } from '@/features/people/queries/people-keys'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
+import { ExamEditAction } from '@/features/calendar/components/exam-edit'
 import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
+import { supervisorCandidates, usePersonOptions } from '@/features/calendar/components/supervisor-actions'
 import type { CalendarExam } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { FRESH } from '@/lib/query-freshness'
 
-type PersonOption = { id: string; name: string; role: string; isActive: boolean }
 type SupervisorPayload = { examId: string; assistantId: string; categoryId: string; confirm?: boolean }
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
@@ -28,11 +28,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   // A dekan can open the other department's exam: its people are the ones to assign.
   const department = exam.department ?? portal.department
   const queryClient = useQueryClient()
-  const people = useQuery({
-    queryKey: peopleKeys.options(department),
-    queryFn: () => apiFetch<PersonOption[]>(`/api/people?department=${department}&mode=options`),
-    staleTime: FRESH.long,
-  })
+  const people = usePersonOptions(department)
   const categories = useQuery({
     queryKey: categoryKeys.all,
     queryFn: () => apiFetch<(BaremCategory & { isActive: boolean })[]>('/api/categories'),
@@ -44,7 +40,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
   const [chosenCategory, setChosenCategory] = useState('')
   const categoryId = chosenCategory || (exam.categoryId && barem.options.some((option) => option.id === exam.categoryId) ? exam.categoryId : barem.suggestedId) || ''
-  const candidates = (people.data ?? []).filter((person) => person.isActive && ['user', 'admin'].includes(person.role) && !exam.supervisors.some((item) => item.assistantId === person.id))
+  const candidates = supervisorCandidates(people.data, exam)
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -81,6 +77,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
 
   return (
     <div className="flex flex-col gap-8">
+      <ExamEditAction exam={exam} />
       {gap > 0 && (
         <section aria-label="Gözetmen ata" className="flex flex-col gap-4">
           <SectionLabel>Gözetmen ata</SectionLabel>
