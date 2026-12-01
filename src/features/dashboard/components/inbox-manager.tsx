@@ -50,6 +50,7 @@ export function InboxManager({ data }: { data: Data }) {
                 href={peekHref(pathname, search, { kind: 'person', id: person.id })}
                 scroll={false}
                 self={person.id === user.id}
+                embedded
               />
             ))}
           </ul>

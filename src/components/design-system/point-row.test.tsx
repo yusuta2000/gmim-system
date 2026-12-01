@@ -48,4 +48,19 @@ describe('PointRow', () => {
     expect(draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" />).querySelector('a')?.getAttribute('href')).toBe('/people/p-4')
     expect(draw(<PointRow rank={1} name="Can Öztürk" points={7} />).querySelector('a')).toBeNull()
   })
+
+  it('caps the Puan Tablosu at 640px and fills a strip embedded in another list column', () => {
+    // Brief §9.7: the table is one narrow column of at most 640px. Inside the inbox (720px column) the strip ends at the
+    // same right edge as the focus card and the update rows, and its points read like a Row value ("8 puan").
+    const table = draw(<PointRow rank={1} name="Emre Aydın" points={8} />).querySelector('li')!
+    expect(table.getAttribute('data-width')).toBe('capped')
+    expect(table.querySelector('[data-slot="points"]')?.textContent).toBe('8')
+
+    const strip = draw(<PointRow rank={1} name="Emre Aydın" points={8} embedded />).querySelector('li')!
+    expect(strip.getAttribute('data-width')).toBe('fill')
+    const points = strip.querySelector('[data-slot="points"]')!
+    expect(points.textContent).toBe('8 puan')
+    expect(points.getAttribute('data-numeric')).toBe('true')
+    expect(points.getAttribute('data-emphasis')).toBe('value')
+  })
 })

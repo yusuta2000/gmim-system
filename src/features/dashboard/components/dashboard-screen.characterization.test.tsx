@@ -194,8 +194,10 @@ describe('inbox for a manager', () => {
     const strip = getByRole('list', { name: 'Sıradaki görevliler' })
     const rows = queryAllByRole('listitem', { within: strip }).filter((row) => row.querySelector('[data-slot="rank"]'))
     expect(rows.map((row) => [row.querySelector('[data-slot="rank"]')?.textContent, row.querySelector('[data-slot="name"]')?.textContent, row.querySelector('[data-slot="points"]')?.textContent])).toEqual([
-      ['1', 'Emre Aydın', '8'], ['2', 'Mehmet Kaplan', '10'], ['3', 'Can Öztürk', '10'], ['4', 'Burak Demir', '10'], ['5', 'Selin Korkmaz', '10'],
+      ['1', 'Emre Aydın', '8 puan'], ['2', 'Mehmet Kaplan', '10 puan'], ['3', 'Can Öztürk', '10 puan'], ['4', 'Burak Demir', '10 puan'], ['5', 'Selin Korkmaz', '10 puan'],
     ])
+    // The strip fills the inbox column, so it ends where the focus card and the update rows end (one right edge).
+    expect(rows.map((row) => row.getAttribute('data-width'))).toEqual(['fill', 'fill', 'fill', 'fill', 'fill'])
     expect(pageText()).not.toMatch(BANNED_RANKING_WORDS)
     expect(pageText()).not.toMatch(/sıralama/i)
   })
