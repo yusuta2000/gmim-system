@@ -15,6 +15,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-yumusak-gecisler',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Geçişler daha yumuşak',
+    summary: 'Onaylar ekranında karar verilen kayıtlar artık bir anda kaybolmuyor; durum etiketlerinin rengi yumuşakça değişiyor.',
+    added: [
+      'Onaylanan ya da reddedilen kayıt, sunucu işlemi kaydettikten sonra solarak kapanır; alttaki satırlar boşluğu yumuşakça doldurur.',
+      'Yazı alanlarındaki imleç bölüm renginde.',
+      'Cihazınızda "hareketi azalt" açıksa yalnız kısa bir solma görürsünüz.',
+    ],
+    fixed: [
+      { before: 'Onaylanan satır bir anda yok oluyor, alttakiler zıplıyordu.', after: 'Satır solarak kapanıyor, alttakiler yerine kayıyor.' },
+      { before: 'Onaydan sonra klavyeyle çalışanın yeri kayboluyordu.', after: 'İşlem bitince klavye odağı sayfa başlığına döner.' },
+    ],
+    howTo: ['Ayrıca bir şey yapmanız gerekmez.'],
+  },
+  {
     id: '2026-12-01-yeni-gorunum-butun-ekranlar',
     date: '2026-12-01',
     type: 'major',
