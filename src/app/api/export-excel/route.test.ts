@@ -44,4 +44,26 @@ describe('export-excel ranking sheet', () => {
       [null, 'Pasif Kişi'],
     ])
   })
+
+  it('keeps several passive people after the ranked ones, in the order they came', async () => {
+    assistants.findMany.mockResolvedValue([
+      person('pasif-b', 'Pasif B', 0, 0, false),
+      person('can', 'Can Öztürk', 10, 3),
+      person('pasif-a', 'Pasif A', 3, 1, false),
+      person('emre', 'Emre Aydın', 8, 1),
+      person('pasif-c', 'Pasif C', 1, 2, false),
+    ])
+
+    const response = await GET(new Request('http://localhost/api/export-excel?type=ranking&department=GMIM'))
+    const workbook = XLSX.read(Buffer.from(await response.arrayBuffer()))
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Puan Tablosu'])
+
+    expect(rows.map((row) => [row['Sıra'] || null, row['Ad Soyad']])).toEqual([
+      [1, 'Emre Aydın'],
+      [2, 'Can Öztürk'],
+      [null, 'Pasif B'],
+      [null, 'Pasif A'],
+      [null, 'Pasif C'],
+    ])
+  })
 })

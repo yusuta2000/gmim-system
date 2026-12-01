@@ -51,7 +51,13 @@ export async function GET(request: Request) {
       });
       // Same rank as the points table; passive people are listed last with no rank.
       const ranks = new Map(rankPeople(assistants).map((entry) => [entry.id, entry.rank]));
-      const ordered = [...assistants].sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
+      // Ranked people by rank, then unranked ones in the order they came (Array.sort is stable).
+      const ordered = [...assistants].sort((a, b) => {
+        const rankA = ranks.get(a.id);
+        const rankB = ranks.get(b.id);
+        if (rankA === undefined || rankB === undefined) return (rankA === undefined ? 1 : 0) - (rankB === undefined ? 1 : 0);
+        return rankA - rankB;
+      });
       const data = ordered.map((a) => ({
         'Sıra': ranks.get(a.id) ?? '',
         'Ad Soyad': a.name,
