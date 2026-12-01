@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/db', () => ({
   db: {
+    // Removing a person runs in one transaction (D9); here the transaction client is the same mock.
+    $transaction: vi.fn(async (callback: (tx: unknown) => unknown) => callback((await import('@/lib/db')).db)),
     researchAssistant: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -27,6 +29,9 @@ vi.mock('@/lib/db', () => ({
       deleteMany: vi.fn(),
     },
     task: {
+      deleteMany: vi.fn(),
+    },
+    announcementComment: {
       deleteMany: vi.fn(),
     },
   },
@@ -92,6 +97,7 @@ const targetAssistant = {
   department: 'GMIM',
   tasks: [{ id: 'task-1' }],
   permanentDuties: [{ id: 'duty-1' }],
+  _count: { tasks: 1, permanentDuties: 1, announcements: 0 },
 }
 
 function addRequest(body: unknown) {

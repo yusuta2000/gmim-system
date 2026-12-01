@@ -179,7 +179,7 @@ describe('task routes', () => {
         assistant: { department: 'GMIM' },
         assistantId: 'target-1',
         categoryId: 'category-1',
-        status: 'approved',
+        status: { in: ['approved'] },
         description: { contains: 'rapor', mode: 'insensitive' },
         date: {
           gte: new Date('2026-01-01T00:00:00.000Z'),

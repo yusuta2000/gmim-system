@@ -26,7 +26,7 @@ const USER_HELP: Record<string, PageHelp> = {
     title: 'Görevler',
     items: [
       'Burada yalnız kendi görevleriniz görünür.',
-      'Size atanan görevi "Kabul" ya da "Reddet" ile yanıtlarsınız; kabul edince puanınıza eklenir.',
+      'Yanıt bekleyen görevler en üsttedir. Göreve dokununca kaydı açılır; orada kabul eder ya da gerekçesiyle reddedersiniz. Kabul edince puanınıza eklenir.',
       '"Görev bildir" düğmesiyle yaptığınız işi gönderirsiniz; temsilci onaylayınca puanınıza eklenir.',
     ],
   },
@@ -78,9 +78,9 @@ const PAGE_HELP: Record<string, PageHelp> = {
     items: [
       '"Görev oluştur" → Görev ata: yapılacak iş; kişi Görevler ekranında kabul edince puan eklenir.',
       '"Görev oluştur" → Kayıt bildir: yapılmış iş; Onaylar ekranında onaylanınca puan eklenir. "Puanı temsilci belirlesin" işaretlenirse puanı onaylayan girer.',
-      'Filtrelerle açıklama, durum, kişi, kategori ve tarih aralığına göre arayın.',
-      'Çöp kutusu kaydı siler; onaylı puan varsa geri alınır. Gözetmenlik görevi silinirse kişi sınavdan da çıkar.',
-      'Size atanan görevi Kabul / Reddet ile yanıtlarsınız.',
+      'Liste üç bölümdür: onay bekleyen, yanıt bekleyen ve son sonuçlananlar. Filtrelerle açıklama, durum, kişi, kategori ve tarih aralığına göre arayın; telefonda "Filtrele" düğmesindedir.',
+      'Göreve tıklayınca kaydı açılır. Kayıttaki Görevi sil düğmesi kaydı siler; onaylı puan varsa geri alınır. Gözetmenlik görevi silinirse kişi sınavdan da çıkar.',
+      'Size atanan görevi kaydında kabul eder ya da gerekçesiyle reddedersiniz.',
     ],
   },
   '/calendar': {

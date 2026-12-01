@@ -158,6 +158,17 @@ const endpoints: Endpoint[] = [
     call: (d) => approveTaskPUT(send('PUT', '/api/approve-task', { taskId: `task-user-pending-${p(d)}`, action: 'approve' })),
   },
   {
+    // Onaylar's batch (D4): both pending tasks of a department in one request.
+    name: 'approve-task PUT (batch)',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => approveTaskPUT(send('PUT', '/api/approve-task', { taskIds: [`task-user-pending-${p(d)}`, `task-peer-pending-${p(d)}`], action: 'approve' })),
+  },
+  {
+    name: 'approve-task PUT (batch reject with reason)',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => approveTaskPUT(send('PUT', '/api/approve-task', { taskIds: [`task-user-pending-${p(d)}`, `task-peer-pending-${p(d)}`], action: 'reject', rejectionReason: 'Barem dışı' })),
+  },
+  {
     name: 'categories POST',
     access: 'anyManager', ok: 201, writesIn: 'home',
     call: () => categoriesPOST(send('POST', '/api/categories', { name: 'Yeni barem', points: 3 })),
@@ -415,6 +426,16 @@ describe('an Ar.Gör cannot act on a colleague in their own department', () => {
   it('change-password: a wrong current password is 401 and writes nothing', async () => {
     const response = await changePasswordPUT(send('PUT', '/api/change-password', { currentPassword: 'peer-gmim', newPassword: 'yeni-parola' }))
     expect(response.status).toBe(401)
+    expect(writes).toEqual([])
+  })
+})
+
+describe('approve-task batch across departments (D4)', () => {
+  beforeEach(() => { writes.length = 0 })
+  it('rejects the whole batch if one task belongs to another department (admin)', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'admin-gmim')!.user
+    const response = await approveTaskPUT(send('PUT', '/api/approve-task', { taskIds: ['task-user-pending-gmim', 'task-user-pending-duim'], action: 'approve' }))
+    expect(response.status).toBe(403)
     expect(writes).toEqual([])
   })
 })

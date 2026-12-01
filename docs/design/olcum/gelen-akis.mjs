@@ -154,8 +154,12 @@ try {
     result.nextKept = u.pathname === '/' && u.searchParams.get('next') === result.path
     // Giriş sayfasına inilmediyse (bugün 404) elle kök sayfaya git; amaç girişten sonra kayda dönülüp dönülmediğini ölçmek.
     if (!result.landedOnLogin) await page.goto(base + '/', { waitUntil: 'networkidle' })
-    const deptBtn = page.locator(`button[data-department="${user.department}"]`)
-    if (await deptBtn.count()) await deptBtn.click()
+    // Bölüm seçimi: eski ekranda düğme, D14'ten sonra satır bağlantısı (next korunur).
+    const deptBtn = page.locator(`button[data-department="${user.department}"], main a[href*="department=${user.department}"]`)
+    if (await deptBtn.count()) {
+      await deptBtn.first().click()
+      await page.locator('#login-email').waitFor({ timeout: 8000 })
+    }
     await page.fill('#login-email', user.email)
     await page.fill('#login-password', user.password)
     await page.locator('form button[type="submit"]').click()

@@ -1,9 +1,10 @@
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { PeopleScreen } from '@/features/people/components/people-screen'
 import { person } from '@/test/fixtures'
 import { click, flush, submit } from '@/test/render'
 import { PAGE } from '@/test/copy'
-import { buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { alerts, buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const duty = { id: 'duty-1', name: 'Staj komisyonu', description: null }
 const list = [
@@ -13,68 +14,114 @@ const list = [
   person('user-1', 'Can Öztürk', 'user', { permanentDuties: [duty] }),
   person('u-eski', 'Hakan Eski', 'user', { isActive: false }),
 ]
-const cardOf = (name: string) => getByRole('group', { name })
-const labelsIn = (name: string) => queryAllByRole('button', { within: cardOf(name) }).map((b) => labelOf(b))
+const rowOf = (name: string) => queryAllByRole('listitem').find((li) => li.querySelector('[data-slot="title"]')?.textContent === name)!
+// The row's "⋯" menu: opened from the keyboard (Radix opens on Enter), its entries read in order.
+async function openMenu(name: string) {
+  const trigger = findButton(`${name} için işlemler`)!
+  trigger.focus()
+  await act(async () => { trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+  await flush()
+}
+const menuEntries = () => queryAllByRole('menuitem', { within: getByRole('menu') }).map((item) => item.textContent)
+async function choose(label: string) {
+  await click(queryAllByRole('menuitem', { within: getByRole('menu') }).find((item) => item.textContent === label)!)
+  await flush()
+  await flush()
+}
 
 describe('people screen', () => {
-  it('manager sees names and e-mail, grouped as department management and assistants', async () => {
+  it('manager sees names, role and e-mail in rows, grouped as department management and assistants', async () => {
     mockApi({ 'GET /api/people': list })
     await renderScreen(<PeopleScreen />, { role: 'baskan' })
 
     expect(headings()).toEqual(expect.arrayContaining([PAGE.people, 'Bölüm yönetimi', 'Araştırma görevlileri ve temsilciler']))
-    expect(pageText()).toContain('user-1@example.test')
-    expect(pageText()).toContain('3 kişi')
-    expect(cardOf('Özcan Dekan').textContent).toContain('Dekan')
-    expect(cardOf('Bölüm Başkanı').textContent).toContain('Bölüm Başkanı')
+    expect(rowOf('Can Öztürk').querySelector('[data-slot="meta"]')?.textContent).toBe('Ar.Gör., user-1@example.test')
+    expect(rowOf('Hakan Eski').querySelector('[data-slot="meta"]')?.textContent).toBe('Pasif, Ar.Gör., u-eski@example.test')
+    expect(rowOf('Özcan Dekan').textContent).toContain('Dekan')
+    expect(rowOf('Bölüm Başkanı').textContent).toContain('Bölüm Başkanı')
     expect(sent('GET', '/api/people')[0].query.get('department')).toBe('GMIM')
+  })
+
+  it("a person's name opens their record beside the list", async () => {
+    mockApi({ 'GET /api/people': list })
+    await renderScreen(<PeopleScreen />, { role: 'admin', path: '/people' })
+    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/people?peek=person:user-1')
   })
 
   it('names the Dekan as Dekan and Bölüm Başkanı in DUİM', async () => {
     mockApi({ 'GET /api/people': list })
     await renderScreen(<PeopleScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
 
-    expect(cardOf('Özcan Dekan').textContent).toContain('Dekan & Bölüm Bşk.')
+    expect(rowOf('Özcan Dekan').textContent).toContain('Dekan & Bölüm Bşk.')
   })
 
-  it('management cards have no account buttons for anyone', async () => {
+  it('management rows have no account menu for anyone', async () => {
     mockApi({ 'GET /api/people': list })
     await renderScreen(<PeopleScreen />, { role: 'dekan' })
 
-    expect(labelsIn('Özcan Dekan')).toEqual([])
-    expect(labelsIn('Bölüm Başkanı')).toEqual([])
+    expect(findButton('Özcan Dekan için işlemler')).toBeUndefined()
+    expect(findButton('Bölüm Başkanı için işlemler')).toBeUndefined()
   })
 
-  it('an Ar.Gör card offers every account action to a Temsilci', async () => {
-    mockApi({ 'GET /api/people': list })
+  it('menu lists Kaldır last and asks for confirmation', async () => {
+    mockApi({ 'GET /api/people': list, 'DELETE /api/remove-assistant': { message: 'Can Öztürk sistemden kaldırıldı' } })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
+    await openMenu('Can Öztürk')
 
-    expect(labelsIn('Can Öztürk')).toEqual(['Görev ekle', 'Staj komisyonu görevini sil', 'Pasif yap', 'Temsilci yap', 'Parola sıfırla', 'Kaldır'])
-    expect(labelsIn('Hakan Eski')).toContain('Aktif yap')
-    expect(cardOf('Hakan Eski').textContent).toContain('Pasif')
+    expect(menuEntries()).toEqual(['Parola sıfırla', 'Temsilci yap', 'Pasife al', 'Daimi görevler', 'Kaldır'])
+    await choose('Kaldır')
+    const dialog = getByRole('alertdialog')
+    expect(dialog.textContent).toContain('Can Öztürk sistemden kaldırılsın mı?')
+    expect(dialog.textContent).toContain('geri alınamaz')
+    expect(sent('DELETE', '/api/remove-assistant')).toHaveLength(0)
+    await press('Vazgeç')
+    expect(sent('DELETE', '/api/remove-assistant')).toHaveLength(0)
+
+    await openMenu('Can Öztürk')
+    await choose('Kaldır')
+    // The dialog's own Kaldır is the danger button (a short label fits a phone's half width).
+    const confirm = queryAllByRole('button', { within: getByRole('alertdialog') }).find((b) => b.textContent === 'Kaldır')!
+    expect(confirm.getAttribute('data-danger')).toBe('true')
+    await click(confirm)
+    await flush()
+    expect(sent('DELETE', '/api/remove-assistant').map((call) => call.query.get('id'))).toEqual(['user-1'])
+    expect(toast.custom).toHaveBeenCalledTimes(1)
   })
 
-  it('a Temsilci card offers role removal, and not to the Temsilci themselves', async () => {
-    mockApi({ 'GET /api/people': list })
+  it('a passive person offers Aktif et; a Temsilci row offers role removal, never to the Temsilci themselves, and no Kaldır', async () => {
+    mockApi({ 'GET /api/people': [...list, person('admin-2', 'İkinci Temsilci', 'admin')] })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
+    const close = async () => {
+      await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+      await flush()
+    }
 
-    expect(labelsIn('Zeynep Arslan')).toContain('Temsilciliği kaldır')
-    expect(findButton('Temsilciliği kaldır')?.disabled).toBe(true)
-    expect(labelsIn('Zeynep Arslan')).not.toContain('Kaldır')
+    await openMenu('Hakan Eski')
+    expect(menuEntries()).toContain('Aktif et')
+    await close()
+    await openMenu('İkinci Temsilci')
+    // A Temsilci manages only Ar.Gör accounts (decision 17): no password or passive for another Temsilci.
+    expect(menuEntries()).toEqual(['Temsilciliği kaldır', 'Daimi görevler'])
+    await close()
+    await openMenu('Zeynep Arslan')
+    expect(menuEntries()).toEqual(['Daimi görevler'])
   })
 
   it('makes someone passive and says what the server answered', async () => {
     mockApi({ 'GET /api/people': list, 'PUT /api/toggle-active': { message: 'Kişi pasife alındı' } })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
-    await press('Pasif yap')
+    await openMenu('Can Öztürk')
+    await choose('Pasife al')
 
     expect(sent('PUT', '/api/toggle-active')[0].body).toEqual({ assistantId: 'user-1', isActive: false })
-    expect(toast.success).toHaveBeenCalledWith('Kişi pasife alındı')
+    expect(toast.custom).toHaveBeenCalledTimes(1)
   })
 
   it('reset password sends the new password for that person only', async () => {
     mockApi({ 'GET /api/people': list, 'PUT /api/reset-password': { message: 'Parola sıfırlandı' } })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
-    await press('Parola sıfırla')
+    await openMenu('Can Öztürk')
+    await choose('Parola sıfırla')
 
     expect(headings()).toContain('Parolayı sıfırla')
     await fill(byLabel('Yeni parola'), 'gecici-1234')
@@ -82,49 +129,52 @@ describe('people screen', () => {
     expect(sent('PUT', '/api/reset-password')[0].body).toEqual({ assistantId: 'user-1', newPassword: 'gecici-1234' })
   })
 
-  it('removing a person asks first and sends nothing until confirmed', async () => {
-    mockApi({ 'GET /api/people': list, 'DELETE /api/remove-assistant': { message: 'Kişi kaldırıldı' } })
-    await renderScreen(<PeopleScreen />, { role: 'admin' })
-    await press('Kaldır')
-
-    expect(headings()).toContain('Personeli sistemden kaldır?')
-    expect(sent('DELETE', '/api/remove-assistant')).toHaveLength(0)
-    await press('Vazgeç')
-    expect(sent('DELETE', '/api/remove-assistant')).toHaveLength(0)
-    await press('Kaldır')
-    await press('Kalıcı olarak kaldır')
-    expect(sent('DELETE', '/api/remove-assistant')[0].query.get('id')).toBe('user-1')
-  })
-
-  it('adds a person to the department being shown', async () => {
+  it('add assistant sends the current department', async () => {
     mockApi({ 'GET /api/people': list, 'POST /api/add-assistant': { message: 'Kişi eklendi' } })
     await renderScreen(<PeopleScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
     await press('Yeni araştırma görevlisi')
     await fill(byLabel('Ad soyad'), 'Elif Şahin')
     await fill(byLabel('E-posta'), 'elif@example.test')
-    await submit(byLabel('Ad soyad').closest('form')!)
+    await press('Kişiyi ekle')
 
     expect(sent('POST', '/api/add-assistant')[0].body).toMatchObject({ name: 'Elif Şahin', email: 'elif@example.test', department: 'DUIM' })
   })
 
-  it('adds a permanent duty through the duty change request', async () => {
-    mockApi({ 'GET /api/people': list, 'POST /api/pending-duty': { message: 'Görev eklendi' } })
+  it('the add form says what is missing under the field and sends nothing', async () => {
+    mockApi({ 'GET /api/people': list, 'POST /api/add-assistant': { message: 'Kişi eklendi' } })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
-    await click(queryAllByRole('button', { name: 'Görev ekle', within: cardOf('Can Öztürk') })[0])
-    await flush()
-    await fill(byLabel('Görev adı'), 'Laboratuvar sorumlusu')
-    await submit(byLabel('Görev adı').closest('form')!)
+    await press('Yeni araştırma görevlisi')
+    await fill(byLabel('Ad soyad'), 'Elif Şahin')
+    await fill(byLabel('E-posta'), 'elif')
+    await press('Kişiyi ekle')
 
-    expect(sent('POST', '/api/pending-duty')[0].body).toMatchObject({ assistantId: 'user-1', changeType: 'add', dutyName: 'Laboratuvar sorumlusu' })
+    expect(byLabel('E-posta').nextElementSibling?.textContent).toBe('Geçerli bir e-posta yazın.')
+    expect(sent('POST', '/api/add-assistant')).toHaveLength(0)
   })
 
-  it('shows the server refusal as an error notice', async () => {
+  it('adds and removes a permanent duty through the duty change request', async () => {
+    mockApi({ 'GET /api/people': list, 'POST /api/pending-duty': { message: 'Görev eklendi' } })
+    await renderScreen(<PeopleScreen />, { role: 'admin' })
+    await openMenu('Can Öztürk')
+    await choose('Daimi görevler')
+    await fill(byLabel('Yeni görev adı'), 'Laboratuvar sorumlusu')
+    await press('Görevi ekle')
+    await press('Staj komisyonu görevini sil')
+
+    expect(sent('POST', '/api/pending-duty').map((call) => call.body)).toEqual([
+      expect.objectContaining({ assistantId: 'user-1', changeType: 'add', dutyName: 'Laboratuvar sorumlusu' }),
+      expect.objectContaining({ assistantId: 'user-1', changeType: 'delete', dutyId: 'duty-1' }),
+    ])
+  })
+
+  it('shows the server refusal under the list and says no success', async () => {
     mockApi({ 'GET /api/people': list, 'PUT /api/toggle-active': json({ error: 'FORBIDDEN', message: 'Bu işlem için yetkiniz yok.' }, 403) })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
-    await press('Pasif yap')
+    await openMenu('Can Öztürk')
+    await choose('Pasife al')
 
-    expect(toast.error).toHaveBeenCalledWith('Bu işlem için yetkiniz yok.')
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(alerts()).toEqual(['Bu işlem için yetkiniz yok.'])
+    expect(toast.custom).not.toHaveBeenCalled()
   })
 
   it('shows the empty state text', async () => {

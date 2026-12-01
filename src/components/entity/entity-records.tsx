@@ -13,7 +13,7 @@ import type { CalendarExam } from '@/features/calendar/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { awaitsOwnAnswer, fetchTaskRecord, TaskRecordBody, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
+import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskReview, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel, taskOrigin, type Status } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
@@ -79,7 +79,9 @@ export function useEntityRecord(peek: Peek | null): { title?: string; body: Reac
     }
   }
   const task = peek.kind === 'task' ? (query.data as TaskRecordDto) : null
-  const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : undefined
+  // The reader's own answer, or (D4) a manager's decision on a pending record. The API sends the approve consequence
+  // only to managers, so awaitsReview never holds for an Ar.Gör.
+  const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : task && awaitsReview(task) ? <TaskReview task={task} /> : undefined
   return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} />, footer }
 }
 

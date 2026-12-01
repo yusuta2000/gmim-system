@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }))
 
+import { act } from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import PortalClient from '@/app/portal-client'
 import { flush, render, submit, type, type Rendered } from '@/test/render'
 
@@ -105,3 +108,72 @@ describe('return after login', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).department).toBe('DUIM')
   })
 })
+
+describe('department choice (D14)', () => {
+  const rows = () => [...document.querySelectorAll('[data-part="row"]')]
+
+  it('server markup and first client render match', async () => {
+    // A stored choice from the old screen must not change the first draw: it is read after hydration.
+    const container = document.createElement('div')
+    // The server has no storage: draw its markup with an empty one, then hydrate where the old choice is stored.
+    container.innerHTML = renderToString(<PortalClient />)
+    localStorage.setItem('gmim_selected_dept', 'DUIM')
+    document.body.appendChild(container)
+    const recoverable = vi.fn()
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let root!: ReturnType<typeof hydrateRoot>
+    await act(async () => { root = hydrateRoot(container, <PortalClient />, { onRecoverableError: recoverable }) })
+    expect(recoverable).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+    // After hydration the stored choice is used.
+    expect(container.querySelector('main')?.getAttribute('data-department')).toBe('DUIM')
+    await act(async () => root.unmount())
+    container.remove()
+    errors.mockRestore()
+  })
+
+  it('department rows show short and full names', async () => {
+    view = await render(<PortalClient />)
+    expect(view.container.querySelector('h1')?.textContent).toBe('İTÜ DF Ar.Gör Portalı')
+    expect(rows().map((row) => [row.querySelector('[data-slot="title"]')?.textContent, row.querySelector('[data-slot="meta"]')?.textContent])).toEqual([
+      ['GMİM', 'Gemi Makineleri İşletme Mühendisliği'],
+      ['DUİM', 'Deniz Ulaştırma İşletme Mühendisliği'],
+    ])
+    // No icon tile over the title (detector icon-tile-stack).
+    expect(view.container.querySelector('svg')).toBeNull()
+  })
+
+  it('choosing a department sets data-department', async () => {
+    view = await render(<PortalClient />)
+    expect(rows()[1].querySelector('a')?.getAttribute('href')).toBe('/?department=DUIM')
+    await view.unmount()
+    view = await render(<PortalClient department="DUIM" />)
+    expect(view.container.querySelector('main')?.getAttribute('data-department')).toBe('DUIM')
+    expect(view.container.querySelector('#login-email')).not.toBeNull()
+    // The choice is kept in a cookie, so the server draws the same screen next time.
+    expect(document.cookie).toContain('portal_department=DUIM')
+  })
+
+  it('next survives the department choice', async () => {
+    view = await render(<PortalClient next="/tasks/task-1" />)
+    expect(rows()[0].querySelector('a')?.getAttribute('href')).toBe('/?department=GMIM&next=%2Ftasks%2Ftask-1')
+  })
+
+  it('moves an old stored choice to the cookie once', async () => {
+    localStorage.setItem('gmim_selected_dept', 'DUIM')
+    view = await render(<PortalClient />)
+    await flush()
+    expect(view.container.querySelector('main')?.getAttribute('data-department')).toBe('DUIM')
+    expect(localStorage.getItem('gmim_selected_dept')).toBeNull()
+    expect(document.cookie).toContain('portal_department=DUIM')
+  })
+
+  it('the login form is one column with autofill names and the error under the field', async () => {
+    view = await render(<PortalClient department="GMIM" />)
+    const email = view.container.querySelector('#login-email') as HTMLInputElement
+    const password = view.container.querySelector('#login-password') as HTMLInputElement
+    expect([email.type, email.autocomplete, email.required, email.name]).toEqual(['email', 'username', true, 'email'])
+    expect([password.type, password.autocomplete, password.required, password.name]).toEqual(['password', 'current-password', true, 'password'])
+  })
+})
+

@@ -5,7 +5,7 @@ vi.mock('@/lib/db', () => ({
   db: {
     task: { findUnique: vi.fn(), findFirst: vi.fn() },
     exam: { findUnique: vi.fn() },
-    researchAssistant: { findUnique: vi.fn() },
+    researchAssistant: { findUnique: vi.fn(), findMany: vi.fn() },
   },
 }))
 
@@ -24,9 +24,9 @@ type Fn = ReturnType<typeof vi.fn>
 const session = requireSession as unknown as Fn
 const tasks = db.task as unknown as { findUnique: Fn; findFirst: Fn }
 const exams = db.exam as unknown as { findUnique: Fn }
-const people = db.researchAssistant as unknown as { findUnique: Fn }
+const people = db.researchAssistant as unknown as { findUnique: Fn; findMany: Fn }
 
-const owner = { ...storedAssistant, id: 'user-1', name: 'Ada Yılmaz', department: 'GMIM' }
+const owner = { ...storedAssistant, id: 'user-1', name: 'Ada Yılmaz', department: 'GMIM', totalPoints: 10, order: 3 }
 const assigner = { ...storedAssistant, id: 'admin-1', name: 'Can Öztürk', role: 'admin', email: 'can@example.com', phone: '5551112233' }
 const exam = {
   id: 'exam-1', courseCode: 'GMI 211', courseName: 'Termodinamik', instructor: 'Hoca', date: new Date('2026-12-08T00:00:00.000Z'),
@@ -70,6 +70,8 @@ describe('GET /api/tasks/[id]', () => {
     })
     exams.findUnique.mockImplementation(async (args: { where: { id: string }; select?: Record<string, unknown> }) => (args.where.id === exam.id ? project(exam, args) : null))
     people.findUnique.mockImplementation(async (args: { where: { id: string }; select?: Record<string, unknown> }) => (args.where.id === assigner.id ? project(assigner, args) : null))
+
+    people.findMany.mockResolvedValue([])
   })
 
   it("returns the user's own task", async () => {
@@ -207,5 +209,50 @@ describe('GET /api/tasks/[id]', () => {
     const { status, body } = await get('exam-1')
     expect(status).toBe(404)
     expect(body).toEqual({ error: 'NOT_FOUND' })
+  })
+
+  describe('consequence (D2b)', () => {
+    // Ada has 10 points and is third: two people have fewer. Ranking is 1 = lowest points.
+    const department = [
+      { id: 'p-a', totalPoints: 1, order: 1, isActive: true },
+      { id: 'p-b', totalPoints: 2, order: 2, isActive: true },
+      { id: 'user-1', totalPoints: 10, order: 3, isActive: true },
+      { id: 'p-c', totalPoints: 11, order: 4, isActive: true },
+      { id: 'p-d', totalPoints: 12, order: 5, isActive: true },
+      { id: 'p-e', totalPoints: 13, order: 6, isActive: true },
+      { id: 'p-f', totalPoints: 14, order: 7, isActive: true },
+      { id: 'p-g', totalPoints: 14, order: 8, isActive: true },
+      { id: 'p-h', totalPoints: 14, order: 9, isActive: true },
+      { id: 'p-i', totalPoints: 16, order: 10, isActive: true },
+      { id: 'p-passive', totalPoints: 0, order: 11, isActive: false },
+    ]
+    beforeEach(() => { people.findMany.mockResolvedValue(department) })
+
+    it("returns the accept consequence for the user's own waiting task", async () => {
+      rows.set('task-1', taskRow({ points: 5 }))
+      session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+      const { body } = await get('task-1')
+      // 10 + 5 = 15: eight active people have fewer, so Ada becomes ninth of ten.
+      expect(body.consequence).toEqual({ kind: 'accept', points: 5, rankNow: 3, rankAfter: 9, total: 10 })
+      expect(people.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ department: 'GMIM' }) }))
+    })
+
+    it('returns the approval consequence to a manager', async () => {
+      rows.set('task-1', taskRow({ status: 'pending', points: 4, source: 'external' }))
+      session.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })
+      expect((await get('task-1')).body.consequence).toEqual({ kind: 'approve', points: 4, totalAfter: 14 })
+    })
+
+    it('returns no consequence when the reviewer sets the points', async () => {
+      rows.set('task-1', taskRow({ status: 'pending', points: 0, category: null, source: 'external' }))
+      session.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })
+      expect((await get('task-1')).body.consequence).toBeNull()
+    })
+
+    it("returns no consequence to a manager on an answer that is not theirs to give", async () => {
+      session.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })
+      expect((await get('task-1')).body.consequence).toBeNull()
+      expect(people.findMany).not.toHaveBeenCalled()
+    })
   })
 })

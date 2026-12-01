@@ -56,6 +56,28 @@ export function formatPoints(points: number): string {
   return `${points} puan`
 }
 
+// The word a number ends on when read aloud decides its ending: üç → 3'ten, 3'e; dokuz → 9'dan, 9'a.
+const UNITS = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz']
+const TENS = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan']
+
+function lastSpokenWord(n: number): string {
+  const whole = Math.abs(Math.trunc(n))
+  if (whole === 0) return UNITS[0]
+  if (whole % 10) return UNITS[whole % 10]
+  if (whole % 100) return TENS[(whole % 100) / 10]
+  if (whole % 1000) return 'yüz'
+  return 'bin'
+}
+
+export function numberWithCase(n: number, grammaticalCase: 'from' | 'to'): string {
+  const word = lastSpokenWord(n)
+  const back = /[aıou][^aeıioöuü]*$/.test(word)
+  const endsInVowel = /[aeıioöuü]$/.test(word)
+  if (grammaticalCase === 'to') return `${n}'${endsInVowel ? 'y' : ''}${back ? 'a' : 'e'}`
+  const hard = /[çfhkpsştş]$/.test(word)
+  return `${n}'${hard ? 't' : 'd'}${back ? 'a' : 'e'}n`
+}
+
 export type Role = 'user' | 'admin' | 'baskan' | 'dekan'
 
 // The one dekan account is also DUİM's Bölüm Başkanı (AGENTS.md roles).

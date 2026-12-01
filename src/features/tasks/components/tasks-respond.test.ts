@@ -1,33 +1,23 @@
-import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import { TasksScreen } from '@/features/tasks/components/tasks-screen'
-import { GEM_TASK, MINUTES_TASK, OTHER_TASK, taskPage } from '@/test/fixtures'
-import { buttons, labelOf, mockApi, renderScreen } from '@/test/screen'
+import { awaitsOwnAnswer, type TaskRecordDto } from '@/features/tasks/components/task-record'
 
-const answers = () => buttons().filter((b) => ['Kabul', 'Reddet'].includes(labelOf(b))).map(labelOf)
-const show = (items: ReturnType<typeof taskPage>, role: 'user' | 'admin') => {
-  mockApi({ 'GET /api/tasks': items, 'GET /api/categories': [], 'GET /api/people': [] })
-  return renderScreen(createElement(TasksScreen), { role, path: '/tasks' })
-}
+// Who may answer a task. Since D3 the answer lives on the task record (the list rows only open it); the rule is the same.
+const task = (assistantId: string, status: TaskRecordDto['status']) => ({ assistant: { id: assistantId, name: 'Can Öztürk' }, status }) as TaskRecordDto
 
 describe('task respond contract', () => {
-  it('lets the assignee answer a task that waits for them', async () => {
-    await show(taskPage([GEM_TASK]), 'user')
-    expect(answers()).toEqual(['Kabul', 'Reddet'])
+  it('lets the assignee answer a task that waits for them', () => {
+    expect(awaitsOwnAnswer(task('user-1', 'assigned'), 'user-1')).toBe(true)
   })
 
-  it('lets a manager answer a task assigned to themselves', async () => {
-    await show(taskPage([{ ...GEM_TASK, assistantId: 'admin-1' }]), 'admin')
-    expect(answers()).toEqual(['Kabul', 'Reddet'])
+  it('lets a manager answer a task assigned to themselves', () => {
+    expect(awaitsOwnAnswer(task('admin-1', 'assigned'), 'admin-1')).toBe(true)
   })
 
-  it('does not let a manager answer for someone else', async () => {
-    await show(taskPage([OTHER_TASK, { ...GEM_TASK, assistantId: 'u-ayse' }]), 'admin')
-    expect(answers()).toEqual([])
+  it('does not let a manager answer for someone else', () => {
+    expect(awaitsOwnAnswer(task('u-ayse', 'assigned'), 'admin-1')).toBe(false)
   })
 
-  it('offers no answer for a task that is already decided', async () => {
-    await show(taskPage([MINUTES_TASK, { ...GEM_TASK, status: 'rejected' }]), 'user')
-    expect(answers()).toEqual([])
+  it('offers no answer for a task that is already decided', () => {
+    for (const status of ['approved', 'rejected', 'pending'] as const) expect(awaitsOwnAnswer(task('user-1', status), 'user-1')).toBe(false)
   })
 })

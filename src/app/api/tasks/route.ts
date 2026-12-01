@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       ...(manager ? { assistant: { department } } : { assistantId: user.id }),
       ...(manager && query.assistantId ? { assistantId: query.assistantId } : {}),
       ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-      ...(query.status ? { status: query.status } : {}),
+      ...(query.status ? { status: { in: query.status } } : {}),
       ...(query.search ? { description: { contains: query.search, mode: 'insensitive' } } : {}),
       ...(query.dateFrom || query.dateTo ? {
         date: {

@@ -1,109 +1,270 @@
 'use client'
 
 import { useRef, useState, type FormEvent } from 'react'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, KeyRound, LoaderCircle, Plus, RefreshCw, Shield, Trash2, UserCheck, UserMinus, UserRound } from 'lucide-react'
-import { toast } from 'sonner'
-import { usePortalContext } from '@/components/app-shell/portal-context'
-import { canManageAccount } from '@/lib/authorization/roles'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
+import { MoreHorizontal, X } from 'lucide-react'
+import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { peekHref } from '@/components/entity/peek-address'
+import { canManageAccount } from '@/lib/authorization/roles'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
+import { roleLabel, type Role } from '@/lib/format'
 import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
 
-function requestJson<T>(url: string, init: RequestInit): Promise<T> {
-  return apiFetch<T>(url, init)
-}
+type Message = { message: string }
+const label = 'text-meta font-medium text-ink'
+const fieldError = 'text-meta text-status-rejected-ink'
 
-function roleLabel(role: string, department: string) {
-  if (role === 'admin') return 'Temsilci'
-  if (role === 'baskan') return 'Bölüm Başkanı'
-  if (role === 'dekan') return department === 'DUIM' ? 'Dekan & Bölüm Bşk.' : 'Dekan'
-  return 'Ar.Gör.'
-}
-
+// Personel (canvas M 15): one Row per person (the canvas's points column is left out: the management list stays
+// without points, see people/route.test.ts; the Peek shows them), the person's record opens beside the list (Peek), every account action
+// sits in the row's "⋯" menu with Kaldır last, behind a danger dialog. Contact details are here because the screen and
+// its API are for managers only (ADR-0002).
 export function PeopleScreen() {
   const { department, user } = usePortalContext()
   const people = usePeople(department)
   const queryClient = useQueryClient()
-  const [addOpen, setAddOpen] = useState(false)
-  const [passwordTarget, setPasswordTarget] = useState<PersonDto | null>(null)
-  const [removeTarget, setRemoveTarget] = useState<PersonDto | null>(null)
-  const [dutyPerson, setDutyPerson] = useState<PersonDto | null>(null)
-  const nameRef = useRef<HTMLInputElement>(null)
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  const [adding, setAdding] = useState(false)
+  const [passwordFor, setPasswordFor] = useState<PersonDto | null>(null)
+  const [removing, setRemoving] = useState<PersonDto | null>(null)
+  const [dutiesFor, setDutiesFor] = useState<PersonDto | null>(null)
+  const list = useRef<HTMLUListElement>(null)
 
   const refresh = (event: InvalidationEvent) => invalidateFor(queryClient, event, department)
-  const addPerson = useMutation({
-    mutationFn: (body: Record<string, unknown>) => requestJson<{ message: string }>('/api/add-assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, department }) }),
-    onSuccess: async (data) => { await refresh('peopleChanged'); setAddOpen(false); toast.success(data.message) },
-    onError: (error) => { toast.error(error.message); requestAnimationFrame(() => nameRef.current?.focus()) },
-  })
   const toggleActive = useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => requestJson<{ message: string }>('/api/toggle-active', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assistantId: id, isActive }) }),
-    onSuccess: async (data) => { await refresh('peopleChanged'); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => apiFetch<Message>('/api/toggle-active', { method: 'PUT', json: { assistantId: id, isActive } }),
+    onSuccess: async (data) => { notify(data.message); await refresh('peopleChanged') },
   })
   const toggleRole = useMutation({
-    mutationFn: (id: string) => requestJson<{ message: string }>('/api/toggle-role', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assistantId: id }) }),
-    onSuccess: async (data) => { await refresh('roleOrDutyChanged'); toast.success(data.message) }, onError: (error) => toast.error(error.message),
-  })
-  const resetPassword = useMutation({
-    mutationFn: ({ id, password }: { id: string; password: string }) => requestJson<{ message: string }>('/api/reset-password', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assistantId: id, newPassword: password }) }),
-    onSuccess: (data) => { setPasswordTarget(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    mutationFn: (id: string) => apiFetch<Message>('/api/toggle-role', { method: 'PUT', json: { assistantId: id } }),
+    onSuccess: async (data) => { notify(data.message); await refresh('roleOrDutyChanged') },
   })
   const removePerson = useMutation({
-    mutationFn: (id: string) => requestJson<{ message: string }>(`/api/remove-assistant?id=${id}`, { method: 'DELETE' }),
-    onSuccess: async (data) => { await refresh('personRemoved'); setRemoveTarget(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
+    mutationFn: (id: string) => apiFetch<Message>(`/api/remove-assistant?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    onSuccess: async (data) => { notify(data.message); setRemoving(null); await refresh('personRemoved') },
   })
-  const changeDuty = useMutation({
-    mutationFn: (body: Record<string, unknown>) => requestJson<{ message: string }>('/api/pending-duty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, isDirectAdmin: true }) }),
-    onSuccess: async (data) => { await refresh('roleOrDutyChanged'); setDutyPerson(null); toast.success(data.message) }, onError: (error) => toast.error(error.message),
-  })
+  const rowError = toggleActive.error ?? toggleRole.error
 
-  function submitAdd(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (addPerson.isPending) return
-    const data = new FormData(event.currentTarget)
-    addPerson.mutate({ name: data.get('name'), email: data.get('email'), password: data.get('password') || undefined })
+  const managers = people.data?.filter((person) => ['dekan', 'baskan'].includes(person.role)) ?? []
+  const assistants = people.data?.filter((person) => ['admin', 'user'].includes(person.role)) ?? []
+  const meta = (person: PersonDto) => [person.isActive ? null : 'Pasif', roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
+  const open = (person: PersonDto) => peekHref(pathname, search, { kind: 'person', id: person.id })
+
+  function actionsFor(person: PersonDto): MenuItem[] {
+    const manageable = canManageAccount(user.role, person.role)
+    const items: MenuItem[] = []
+    if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
+    if (person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
+    if (manageable) items.push({ label: person.isActive ? 'Pasife al' : 'Aktif et', onSelect: () => toggleActive.mutate({ id: person.id, isActive: !person.isActive }) })
+    items.push({ label: 'Daimi görevler', onSelect: () => setDutiesFor(person) })
+    if (person.role === 'user') items.push('separator', { label: 'Kaldır', onSelect: () => { removePerson.reset(); setRemoving(person) } })
+    return items
   }
 
-  const managers = people.data?.filter((person) => ['dekan', 'baskan'].includes(person.role)) || []
-  const assistants = people.data?.filter((person) => ['admin', 'user'].includes(person.role)) || []
-
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Personel</h1><p className="mt-1 text-sm text-text-secondary">{department} personel hesaplarını ve daimi görevlerini yönetin.</p></div>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild><Button className="min-h-11 gap-2"><Plus className="size-4" />Yeni araştırma görevlisi</Button></DialogTrigger>
-          <DialogContent><DialogHeader><DialogTitle>Yeni araştırma görevlisi</DialogTitle><DialogDescription>Kişi {department} bölümüne eklenir. Boş parola alanında sistem geçici parola üretir.</DialogDescription></DialogHeader><form className="space-y-4" onSubmit={submitAdd} noValidate><div className="space-y-2"><Label htmlFor="person-name">Ad soyad *</Label><Input ref={nameRef} id="person-name" name="name" required /></div><div className="space-y-2"><Label htmlFor="person-email">E-posta *</Label><Input id="person-email" name="email" type="email" autoComplete="email" required /></div><div className="space-y-2"><Label htmlFor="person-password">Geçici parola</Label><Input id="person-password" name="password" type="password" autoComplete="new-password" minLength={4} /></div><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setAddOpen(false)}>Vazgeç</Button><Button type="submit" disabled={addPerson.isPending}>{addPerson.isPending && <LoaderCircle className="size-4 animate-spin" />}Kişiyi ekle</Button></div></form></DialogContent>
-        </Dialog>
-      </header>
+    <div className="w-full min-w-0 max-w-180">
+      <PageHeader title="Personel" actions={<Button type="button" onClick={() => setAdding(true)}>Yeni araştırma görevlisi</Button>} />
 
-      {people.isLoading ? <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-48" /><Skeleton className="h-48" /></div> : people.isError ? <Alert variant="destructive"><AlertCircle className="size-4" /><AlertTitle>Personel yüklenemedi</AlertTitle><AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span>{people.error.message}</span><Button variant="outline" className="w-fit gap-2" onClick={() => people.refetch()}><RefreshCw className="size-4" />Yeniden dene</Button></AlertDescription></Alert> : (
-        <>
-          {managers.length > 0 && <section><h2 className="mb-3 text-sm font-semibold text-text-secondary">Bölüm yönetimi</h2><div className="grid gap-4 md:grid-cols-2">{managers.map((person) => <Card key={person.id} role="group" aria-label={person.name}><CardHeader><div className="flex items-start gap-3"><div className="flex size-11 items-center justify-center rounded-full bg-department-soft font-semibold text-department">{person.name.split(' ').map((part) => part[0]).join('').slice(0, 2)}</div><div><CardTitle className="text-base">{person.name}</CardTitle><CardDescription>{person.email}</CardDescription></div></div></CardHeader><CardContent><Badge variant="secondary" className="gap-1"><Shield className="size-3.5" />{roleLabel(person.role, department)}</Badge></CardContent></Card>)}</div></section>}
-          <section><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold text-text-secondary">Araştırma görevlileri ve temsilciler</h2><span className="text-sm text-text-secondary">{assistants.length} kişi</span></div>{assistants.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{assistants.map((person) => {
-            const manageable = canManageAccount(user.role, person.role)
-            const busy = (toggleActive.isPending && toggleActive.variables?.id === person.id) || (toggleRole.isPending && toggleRole.variables === person.id)
-            return <Card key={person.id} role="group" aria-label={person.name} className={!person.isActive ? 'opacity-70' : undefined}><CardHeader><div className="flex items-start justify-between gap-3"><div className="min-w-0"><CardTitle className="truncate text-base">{person.name}</CardTitle><CardDescription className="truncate">{person.email}</CardDescription></div><Badge variant={person.isActive ? 'outline' : 'destructive'}>{person.isActive ? 'Aktif' : 'Pasif'}</Badge></div><div className="flex flex-wrap gap-2 pt-2"><Badge variant="secondary">{roleLabel(person.role, department)}</Badge><Badge variant="outline">{person.faculty} · {person.department}</Badge></div></CardHeader><CardContent className="space-y-4"><div><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-medium">Daimi görevler</h3><Button type="button" variant="ghost" className="min-h-11 px-2 text-xs" onClick={() => setDutyPerson(person)}><Plus className="size-3.5" />Görev ekle</Button></div>{person.permanentDuties.length ? <ul className="mt-2 space-y-2">{person.permanentDuties.map((duty) => <li key={duty.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm"><span>{duty.name}</span><Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 text-destructive" aria-label={`${duty.name} görevini sil`} disabled={changeDuty.isPending} onClick={() => changeDuty.mutate({ assistantId: person.id, changeType: 'delete', dutyName: duty.name, dutyId: duty.id })}><Trash2 className="size-4" /></Button></li>)}</ul> : <p className="mt-2 text-sm text-text-secondary">Daimi görev yok.</p>}</div><div className="flex flex-wrap gap-2 border-t border-border pt-4">{manageable && <Button type="button" variant="outline" className="min-h-11 gap-1.5" disabled={busy} onClick={() => toggleActive.mutate({ id: person.id, isActive: !person.isActive })}>{person.isActive ? <UserMinus className="size-4" /> : <UserCheck className="size-4" />}{person.isActive ? 'Pasif yap' : 'Aktif yap'}</Button>}<Button type="button" variant="outline" className="min-h-11 gap-1.5" disabled={busy || person.id === user.id} onClick={() => toggleRole.mutate(person.id)}><Shield className="size-4" />{person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap'}</Button>{manageable && <Button type="button" variant="outline" className="min-h-11 gap-1.5" onClick={() => setPasswordTarget(person)}><KeyRound className="size-4" />Parola sıfırla</Button>}{person.role === 'user' && <Button type="button" variant="ghost" className="min-h-11 gap-1.5 text-destructive" onClick={() => setRemoveTarget(person)}><Trash2 className="size-4" />Kaldır</Button>}</div></CardContent></Card>
-          })}</div> : <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center"><UserRound className="mx-auto size-8 text-text-secondary" /><h3 className="mt-3 font-semibold">Personel kaydı yok</h3><p className="mt-1 text-sm text-text-secondary">Yeni araştırma görevlisi ekleyerek başlayın.</p></div>}</section>
-        </>
+      {people.isPending ? (
+        <ListSkeleton rows={6} />
+      ) : people.isError ? (
+        <ErrorBlock message="Personel yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => people.refetch()} />
+      ) : (
+        <div className="flex flex-col gap-8 lg:gap-10">
+          {managers.length > 0 && (
+            <section aria-label="Bölüm yönetimi" className="min-w-0">
+              <SectionLabel>Bölüm yönetimi</SectionLabel>
+              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} scroll={false} meta={meta(person)} wrapMeta />)}</ul>
+            </section>
+          )}
+          <section aria-label="Araştırma görevlileri ve temsilciler" className="min-w-0">
+            <SectionLabel>Araştırma görevlileri ve temsilciler</SectionLabel>
+            {rowError && <p role="alert" className={`mb-2 ${fieldError}`}>{rowError.message}</p>}
+            {assistants.length === 0 ? (
+              <EmptyLine text="Personel kaydı yok. Yeni araştırma görevlisi ekleyerek başlayın." />
+            ) : (
+              <ul ref={list} tabIndex={-1} className="outline-none">
+                {assistants.map((person) => (
+                  <Row
+                    key={person.id}
+                    title={person.name}
+                    href={open(person)}
+                    scroll={false}
+                    meta={meta(person)}
+                    wrapMeta
+                    aside={(
+                      <Menu
+                          trigger={(
+                            <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:size-9">
+                              <MoreHorizontal aria-hidden="true" className="size-4" />
+                            </Button>
+                          )}
+                          items={actionsFor(person)}
+                        />
+                    )}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
 
-      <Dialog open={Boolean(dutyPerson)} onOpenChange={(open) => !open && setDutyPerson(null)}><DialogContent><DialogHeader><DialogTitle>Daimi görev ekle</DialogTitle><DialogDescription>{dutyPerson?.name} için görev adı girin.</DialogDescription></DialogHeader><form className="space-y-4" onSubmit={(event) => { event.preventDefault(); const dutyName = String(new FormData(event.currentTarget).get('dutyName') || ''); if (dutyPerson && dutyName.trim()) changeDuty.mutate({ assistantId: dutyPerson.id, changeType: 'add', dutyName }) }}><div className="space-y-2"><Label htmlFor="duty-name">Görev adı *</Label><Input id="duty-name" name="dutyName" required /></div><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setDutyPerson(null)}>Vazgeç</Button><Button type="submit" disabled={changeDuty.isPending}>{changeDuty.isPending && <LoaderCircle className="size-4 animate-spin" />}Görevi ekle</Button></div></form></DialogContent></Dialog>
-
-      <Dialog open={Boolean(passwordTarget)} onOpenChange={(open) => !open && setPasswordTarget(null)}><DialogContent><DialogHeader><DialogTitle>Parolayı sıfırla</DialogTitle><DialogDescription>{passwordTarget?.name} için en az dört karakterli geçici parola belirleyin.</DialogDescription></DialogHeader><form className="space-y-4" onSubmit={(event) => { event.preventDefault(); const password = String(new FormData(event.currentTarget).get('password') || ''); if (passwordTarget) resetPassword.mutate({ id: passwordTarget.id, password }) }}><div className="space-y-2"><Label htmlFor="reset-person-password">Yeni parola *</Label><Input id="reset-person-password" name="password" type="password" autoComplete="new-password" minLength={4} required /></div><div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setPasswordTarget(null)}>Vazgeç</Button><Button type="submit" disabled={resetPassword.isPending}>{resetPassword.isPending && <LoaderCircle className="size-4 animate-spin" />}Parolayı sıfırla</Button></div></form></DialogContent></Dialog>
-
-      <AlertDialog open={Boolean(removeTarget)} onOpenChange={(open) => !open && setRemoveTarget(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Personeli sistemden kaldır?</AlertDialogTitle><AlertDialogDescription>{removeTarget?.name} ve ilişkili görev/program kayıtları kalıcı olarak silinecek. Pasife almak çoğu durumda daha güvenlidir.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Vazgeç</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={removePerson.isPending} onClick={() => removeTarget && removePerson.mutate(removeTarget.id)}>{removePerson.isPending && <LoaderCircle className="size-4 animate-spin" />}Kalıcı olarak kaldır</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+      <AddPersonDialog open={adding} onOpenChange={setAdding} department={department} onAdded={() => refresh('peopleChanged')} />
+      <PasswordDialog person={passwordFor} onClose={() => setPasswordFor(null)} />
+      <DutiesDialog person={dutiesFor ? (people.data?.find((p) => p.id === dutiesFor.id) ?? dutiesFor) : null} onClose={() => setDutiesFor(null)} onChanged={() => refresh('roleOrDutyChanged')} />
+      <DecisionDialog
+        open={Boolean(removing)}
+        onOpenChange={(next) => { if (!next) setRemoving(null) }}
+        title={`${removing?.name ?? ''} sistemden kaldırılsın mı?`}
+        description="Kişinin görevleri, daimi görevleri, programı, duyuru yorumları ve bildirimleri kalıcı olarak silinir; geri alınamaz. Ayrılan biri için pasife almak çoğu zaman yeterlidir."
+        returnFocus={() => list.current}
+        actions={{ danger: true, primary: { label: 'Kaldır', pending: removePerson.isPending, onClick: () => (removing ? removePerson.mutateAsync(removing.id).catch(() => undefined) : undefined) } }}
+      >
+        {removePerson.isError ? <p role="alert" className={fieldError}>{removePerson.error.message}</p> : null}
+      </DecisionDialog>
     </div>
+  )
+}
+
+function AddPersonDialog({ open, onOpenChange, department, onAdded }: { open: boolean; onOpenChange: (open: boolean) => void; department: string; onAdded: () => Promise<unknown> }) {
+  const form = useRef<HTMLFormElement>(null)
+  const [errors, setErrors] = useState<{ name?: string; email?: string; form?: string }>({})
+  const add = useMutation({
+    mutationFn: (body: Record<string, unknown>) => apiFetch<Message>('/api/add-assistant', { method: 'POST', json: { ...body, department } }),
+    onSuccess: async (data) => { notify(data.message); setErrors({}); onOpenChange(false); await onAdded() },
+    onError: (error) => setErrors({ form: error.message }),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const name = String(data.get('name') || '').trim()
+    const email = String(data.get('email') || '').trim()
+    const found: typeof errors = {}
+    if (!name) found.name = 'Ad soyad yazın.'
+    if (!/^\S+@\S+\.\S+$/.test(email)) found.email = 'Geçerli bir e-posta yazın.'
+    setErrors(found)
+    if (found.name || found.email) {
+      event.currentTarget.querySelector<HTMLElement>(found.name ? '#person-name' : '#person-email')?.focus()
+      return
+    }
+    add.mutate({ name, email, password: String(data.get('password') || '') || undefined })
+  }
+  return (
+    <DecisionDialog
+      open={open}
+      onOpenChange={(next) => { if (!next) setErrors({}); onOpenChange(next) }}
+      title="Yeni araştırma görevlisi"
+      description={`Kişi ${department === 'DUIM' ? 'DUİM' : 'GMİM'} bölümüne eklenir. Parola boş kalırsa sistem geçici parola üretir.`}
+      actions={{ primary: { label: 'Kişiyi ekle', onClick: () => form.current?.requestSubmit(), pending: add.isPending } }}
+    >
+      <form ref={form} className="flex min-w-0 flex-col gap-4" onSubmit={submit} noValidate>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="person-name" className={label}>Ad soyad</label>
+          <Input id="person-name" name="name" required autoComplete="off" aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? 'person-name-error' : undefined} />
+          {errors.name && <p id="person-name-error" role="alert" className={fieldError}>{errors.name}</p>}
+        </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="person-email" className={label}>E-posta</label>
+          <Input id="person-email" name="email" type="email" autoComplete="off" required aria-invalid={errors.email ? true : undefined} aria-describedby={errors.email ? 'person-email-error' : undefined} />
+          {errors.email && <p id="person-email-error" role="alert" className={fieldError}>{errors.email}</p>}
+        </div>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="person-password" className={label}>Geçici parola (isteğe bağlı)</label>
+          <Input id="person-password" name="password" type="password" autoComplete="new-password" minLength={4} />
+        </div>
+        {errors.form && <p role="alert" className={fieldError}>{errors.form}</p>}
+      </form>
+    </DecisionDialog>
+  )
+}
+
+function PasswordDialog({ person, onClose }: { person: PersonDto | null; onClose: () => void }) {
+  const form = useRef<HTMLFormElement>(null)
+  const [error, setError] = useState('')
+  const reset = useMutation({
+    mutationFn: ({ id, password }: { id: string; password: string }) => apiFetch<Message>('/api/reset-password', { method: 'PUT', json: { assistantId: id, newPassword: password } }),
+    onSuccess: (data) => { notify(data.message); setError(''); onClose() },
+    onError: (failure) => setError(failure.message),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const password = String(new FormData(event.currentTarget).get('password') || '')
+    if (password.length < 4) {
+      setError('Parola en az dört karakter olmalı.')
+      event.currentTarget.querySelector<HTMLElement>('#reset-person-password')?.focus()
+      return
+    }
+    if (person) reset.mutate({ id: person.id, password })
+  }
+  return (
+    <DecisionDialog
+      open={Boolean(person)}
+      onOpenChange={(next) => { if (!next) { setError(''); onClose() } }}
+      title="Parolayı sıfırla"
+      description={`${person?.name ?? ''} için en az dört karakterli geçici parola belirleyin.`}
+      actions={{ primary: { label: 'Parolayı sıfırla', onClick: () => form.current?.requestSubmit(), pending: reset.isPending } }}
+    >
+      <form ref={form} className="flex flex-col gap-2" onSubmit={submit} noValidate>
+        <label htmlFor="reset-person-password" className={label}>Yeni parola</label>
+        <Input id="reset-person-password" name="password" type="password" autoComplete="new-password" minLength={4} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'reset-person-password-error' : undefined} />
+        {error && <p id="reset-person-password-error" role="alert" className={fieldError}>{error}</p>}
+      </form>
+    </DecisionDialog>
+  )
+}
+
+// A person's permanent duties: the list with a remove button each, and a field to add one.
+function DutiesDialog({ person, onClose, onChanged }: { person: PersonDto | null; onClose: () => void; onChanged: () => Promise<unknown> }) {
+  const form = useRef<HTMLFormElement>(null)
+  const [error, setError] = useState('')
+  const change = useMutation({
+    mutationFn: (body: Record<string, unknown>) => apiFetch<Message>('/api/pending-duty', { method: 'POST', json: { ...body, isDirectAdmin: true } }),
+    onSuccess: async (data) => { notify(data.message); setError(''); form.current?.reset(); await onChanged() },
+    onError: (failure) => setError(failure.message),
+  })
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const dutyName = String(new FormData(event.currentTarget).get('dutyName') || '').trim()
+    if (!dutyName) {
+      setError('Görev adı yazın.')
+      return
+    }
+    if (person) change.mutate({ assistantId: person.id, changeType: 'add', dutyName })
+  }
+  return (
+    <DecisionDialog
+      open={Boolean(person)}
+      onOpenChange={(next) => { if (!next) { setError(''); onClose() } }}
+      title="Daimi görevler"
+      description={person?.name}
+      actions={{ cancelLabel: 'Kapat', primary: { label: 'Görevi ekle', onClick: () => form.current?.requestSubmit(), pending: change.isPending && change.variables?.changeType === 'add' } }}
+    >
+      {person?.permanentDuties.length ? (
+        <ul>
+          {person.permanentDuties.map((duty) => (
+            <li key={duty.id} className="flex min-w-0 items-center justify-between gap-2 border-b border-hairline py-1 last:border-transparent">
+              <span className="min-w-0 text-body text-ink wrap-anywhere">{duty.name}</span>
+              <Button type="button" variant="ghost" size="icon" aria-label={`${duty.name} görevini sil`} className="size-11 shrink-0 text-ink-muted lg:size-9" disabled={change.isPending} onClick={() => change.mutate({ assistantId: person.id, changeType: 'delete', dutyName: duty.name, dutyId: duty.id })}>
+                <X aria-hidden="true" className="size-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyLine text="Daimi görev yok." />
+      )}
+      <form ref={form} className="flex flex-col gap-2" onSubmit={submit} noValidate>
+        <label htmlFor="duty-name" className={label}>Yeni görev adı</label>
+        <Input id="duty-name" name="dutyName" required aria-invalid={error ? true : undefined} aria-describedby={error ? 'duty-name-error' : undefined} />
+        {error && <p id="duty-name-error" role="alert" className={fieldError}>{error}</p>}
+      </form>
+    </DecisionDialog>
   )
 }

@@ -13,7 +13,8 @@ export async function fetchTasks(department: string, filters: TaskFilters): Prom
     pageSize: String(filters.pageSize || 20),
   })
   if (filters.search) params.set('search', filters.search)
-  if (filters.status) params.set('status', filters.status)
+  if (filters.statuses?.length) params.set('status', filters.statuses.join(','))
+  else if (filters.status) params.set('status', filters.status)
   if (filters.assistantId) params.set('assistantId', filters.assistantId)
   if (filters.categoryId) params.set('categoryId', filters.categoryId)
   if (filters.dateFrom) params.set('dateFrom', filters.dateFrom)

@@ -1,30 +1,50 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronLeft, ChevronRight, ClipboardList, Loader2, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react'
-import { DecisionDialog } from '@/components/design-system/decision-dialog'
+import { useQueries } from '@tanstack/react-query'
+import { ListFilter, Search } from 'lucide-react'
+import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, PageHeader, Row, SectionLabel, useDesktopPointer } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { TaskForm } from '@/features/tasks/components/task-form'
-import { invalidateFor } from '@/lib/query-invalidation'
+import { TaskFormDialog } from '@/features/tasks/components/task-form'
+import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
-import { useTasks } from '@/features/tasks/queries/use-tasks'
+import { fetchTasks } from '@/features/tasks/queries/use-tasks'
 import type { TaskDto, TaskFilters, TaskStatus } from '@/features/tasks/types'
-import { cn } from '@/lib/utils'
-import { apiFetch } from '@/lib/api-client'
+import { formatDay, formatPoints, isWaiting, statusLabel, taskOrigin } from '@/lib/format'
+import { FRESH } from '@/lib/query-freshness'
+import { recordHref } from '@/lib/record-links'
 
 const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: 'Tüm durumlar' }, { value: 'pending', label: 'Onay bekliyor' }, { value: 'assigned', label: 'Yanıt bekliyor' }, { value: 'approved', label: 'Onaylandı' }, { value: 'rejected', label: 'Reddedildi' },
 ]
-const statusStyle: Record<TaskStatus, string> = { pending: 'bg-warning-muted text-warning-foreground', assigned: 'bg-info-muted text-info-foreground', approved: 'bg-success-muted text-success-foreground', rejected: 'bg-destructive-muted text-destructive-foreground' }
-const dateFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })
+
+// The list in sections (canvas T 07, M 02). Waiting work first and whole; the rest is the paged history.
+// A section's rows do not repeat its name as a tag (brief §9.9 K8).
+type Section = { key: string; label?: string; statuses: TaskStatus[]; paged: boolean; tagged: boolean }
+const ALL: TaskStatus[] = ['pending', 'assigned', 'approved', 'rejected']
+function sectionsFor(manager: boolean, picked: TaskStatus | undefined): Section[] {
+  if (picked) return [{ key: picked, statuses: [picked], paged: true, tagged: false }]
+  if (manager) {
+    return [
+      { key: 'pending', label: 'Onay bekleyen', statuses: ['pending'], paged: false, tagged: false },
+      { key: 'assigned', label: 'Yanıt bekleyen', statuses: ['assigned'], paged: false, tagged: false },
+      { key: 'done', label: 'Son sonuçlananlar', statuses: ['approved', 'rejected'], paged: true, tagged: true },
+    ]
+  }
+  return [
+    { key: 'assigned', label: 'Yanıt bekleyen', statuses: ['assigned'], paged: false, tagged: false },
+    { key: 'other', label: 'Diğer görevler', statuses: ALL.filter((status) => status !== 'assigned'), paged: true, tagged: true },
+  ]
+}
+
+// Waiting sections are short by nature; the cap keeps one request bounded (the API allows 50).
+const WAITING_SHOWN = 50
+
+type Draft = { search: string; status: string; assistantId: string; categoryId: string; dateFrom: string; dateTo: string }
+const FILTER_KEYS = ['search', 'status', 'assistantId', 'categoryId', 'dateFrom', 'dateTo'] as const
 
 export function TasksScreen() {
   const { user, department } = usePortalContext()
@@ -32,83 +52,223 @@ export function TasksScreen() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const desktop = useDesktopPointer()
   const [formOpen, setFormOpen] = useState(false)
-  const [search, setSearch] = useState(searchParams.get('search') || '')
-  const filters = useMemo<TaskFilters>(() => ({
-    page: Math.max(1, Number(searchParams.get('page')) || 1), pageSize: 20,
-    search: searchParams.get('search') || undefined,
-    status: (searchParams.get('status') as TaskStatus) || undefined,
-    assistantId: manager ? searchParams.get('assistantId') || undefined : undefined,
-    categoryId: searchParams.get('categoryId') || undefined,
-    dateFrom: searchParams.get('dateFrom') || undefined,
-    dateTo: searchParams.get('dateTo') || undefined,
-  }), [manager, searchParams])
-  const tasks = useTasks(department, filters)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+
+  const page = Math.max(1, Number(searchParams.get('page')) || 1)
+  const current: Draft = {
+    search: searchParams.get('search') || '',
+    status: searchParams.get('status') || '',
+    assistantId: manager ? searchParams.get('assistantId') || '' : '',
+    categoryId: searchParams.get('categoryId') || '',
+    dateFrom: searchParams.get('dateFrom') || '',
+    dateTo: searchParams.get('dateTo') || '',
+  }
+  const picked = ALL.includes(current.status as TaskStatus) ? (current.status as TaskStatus) : undefined
+  const base: Omit<TaskFilters, 'page'> = {
+    search: current.search || undefined,
+    assistantId: current.assistantId || undefined,
+    categoryId: current.categoryId || undefined,
+    dateFrom: current.dateFrom || undefined,
+    dateTo: current.dateTo || undefined,
+  }
+  const sections = sectionsFor(manager, picked)
+  const results = useQueries({
+    queries: sections.map((section) => {
+      const filters: TaskFilters = { ...base, statuses: section.statuses, page: section.paged ? page : 1, pageSize: section.paged ? 20 : WAITING_SHOWN }
+      return { queryKey: taskKeys.list(department, filters), queryFn: () => fetchTasks(department, filters), staleTime: FRESH.short }
+    }),
+  })
   const references = useTaskReferenceData(department, manager)
 
-  function updateFilters(updates: Record<string, string | undefined>) {
+  // Filters live in the address, so Back and a shared link restore them. The dekan's department stays.
+  function applyFilters(updates: Partial<Record<(typeof FILTER_KEYS)[number] | 'page', string>>) {
     const next = new URLSearchParams(searchParams.toString())
-    Object.entries(updates).forEach(([key, value]) => value ? next.set(key, value) : next.delete(key))
+    Object.entries(updates).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)))
     if (!('page' in updates)) next.delete('page')
-    router.replace(`${pathname}?${next.toString()}`)
+    const query = next.toString()
+    router.replace(query ? `${pathname}?${query}` : pathname)
   }
+  const clearFilters = () => applyFilters(Object.fromEntries(FILTER_KEYS.map((key) => [key, ''])))
 
-  const hasFilters = Boolean(filters.search || filters.status || filters.assistantId || filters.categoryId || filters.dateFrom || filters.dateTo)
+  const active = FILTER_KEYS.filter((key) => current[key])
+  const hasFilters = active.length > 0
+  const filterButtonLabel = active.length === 1 && picked
+    ? statusLabel(picked, manager ? 'manager' : 'self', 'report')
+    : active.length ? `Filtrele (${active.length})` : 'Filtrele'
+
+  const pending = results.some((result) => result.isPending)
+  const failed = results.find((result) => result.isError)
+  const empty = !pending && !failed && results.every((result) => result.data?.items.length === 0)
+  const recordDepartment = user.role === 'dekan' ? department : undefined
+
   return (
-    <div className="mx-auto min-w-0 max-w-7xl space-y-5">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="text-sm font-medium text-primary">{department} çalışma alanı</p><h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Görevler</h1><p className="mt-1 text-sm text-text-secondary">Görev kayıtlarını filtreleyin, izleyin ve tek yerden yönetin.</p></div>
-        <Button onClick={() => setFormOpen(true)}><Plus aria-hidden="true" />{manager ? 'Görev oluştur' : 'Görev bildir'}</Button>
-      </header>
+    <div className="w-full min-w-0 max-w-180">
+      <PageHeader
+        title="Görevler"
+        actions={(
+          <>
+            {desktop === false && (
+              <Button type="button" variant="secondary" onClick={() => setFiltersOpen(true)}>
+                <ListFilter aria-hidden="true" />{filterButtonLabel}
+              </Button>
+            )}
+            <Button type="button" onClick={() => setFormOpen(true)}>{manager ? 'Görev oluştur' : 'Görev bildir'}</Button>
+          </>
+        )}
+      />
 
-      <section aria-label="Görev filtreleri" className="min-w-0 rounded-xl border border-border bg-surface p-4">
-        <form className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4" onSubmit={(event) => { event.preventDefault(); updateFilters({ search: search.trim() || undefined }) }}>
-          <div className="relative min-w-0 sm:col-span-2"><Search aria-hidden="true" className="absolute left-3 top-2.5 size-4 text-text-secondary" /><Input aria-label="Görevlerde ara" value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" placeholder="Görev açıklamasında ara" /></div>
-          <select aria-label="Duruma göre filtrele" value={filters.status || ''} onChange={(event) => updateFilters({ status: event.target.value || undefined })} className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm">{statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
-          {manager ? <select aria-label="Kişiye göre filtrele" value={filters.assistantId || ''} onChange={(event) => updateFilters({ assistantId: event.target.value || undefined })} className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"><option value="">Tüm kişiler</option>{references.assistants.data?.map((assistant) => <option key={assistant.id} value={assistant.id}>{assistant.name}</option>)}</select> : null}
-          <select aria-label="Kategoriye göre filtrele" value={filters.categoryId || ''} onChange={(event) => updateFilters({ categoryId: event.target.value || undefined })} className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"><option value="">Tüm kategoriler</option>{references.categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select>
-          <Input aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={filters.dateFrom || ''} max={filters.dateTo} onChange={(event) => updateFilters({ dateFrom: event.target.value || undefined })} />
-          <Input aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={filters.dateTo || ''} min={filters.dateFrom} onChange={(event) => updateFilters({ dateTo: event.target.value || undefined })} />
-          <div className="flex min-w-0 w-full gap-2"><Button type="submit" variant="secondary">Ara</Button>{hasFilters ? <Button type="button" variant="ghost" size="icon" aria-label="Filtreleri temizle" onClick={() => { setSearch(''); const departmentParam = user.role === 'dekan' ? `?department=${department}` : ''; router.replace(`${pathname}${departmentParam}`) }}><X aria-hidden="true" /></Button> : null}</div>
-        </form>
+      {desktop && (
+        <FilterFields
+          key={searchParams.toString()}
+          manager={manager}
+          references={references}
+          value={current}
+          inline
+          onChange={(patch) => applyFilters(patch)}
+          onClear={hasFilters ? clearFilters : undefined}
+        />
+      )}
+
+      <section aria-label="Görev kayıtları" className="flex min-w-0 flex-col gap-8 lg:gap-10">
+        {pending ? (
+          <ListSkeleton rows={5} />
+        ) : failed ? (
+          <ErrorBlock message="Görevler yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => results.forEach((result) => { if (result.isError) result.refetch() })} />
+        ) : empty ? (
+          hasFilters ? (
+            <p className="py-3.5 text-body text-ink-muted lg:py-2.5">
+              Filtrelere uyan görev yok.{' '}
+              <button type="button" onClick={clearFilters} className="font-medium text-dept-ink underline-offset-4 hover:underline">Tümünü göster</button>
+            </p>
+          ) : (
+            <EmptyLine text="Henüz görev kaydı yok." />
+          )
+        ) : (
+          sections.map((section, index) => {
+            const data = results[index].data!
+            if (data.items.length === 0) return null
+            return (
+              <div key={section.key} className="min-w-0">
+                {section.label && <SectionLabel>{section.label}</SectionLabel>}
+                <ul>
+                  {data.items.map((task) => (
+                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} href={recordHref('task', task.id, recordDepartment)} />
+                  ))}
+                </ul>
+                {!section.paged && data.total > data.items.length && (
+                  <p className="pt-2 text-meta text-ink-muted">{data.total - data.items.length} görev daha var; durum filtresiyle hepsini görün.</p>
+                )}
+                {section.paged && data.totalPages > 1 && (
+                  <nav aria-label="Görev sayfaları" className="flex items-center justify-between gap-3 pt-3">
+                    <p className="text-meta text-ink-muted">Sayfa {data.page} / {data.totalPages}</p>
+                    <div className="flex gap-2">
+                      <Button variant="secondary" disabled={data.page <= 1} onClick={() => applyFilters({ page: String(data.page - 1) })}>Önceki</Button>
+                      <Button variant="secondary" disabled={data.page >= data.totalPages} onClick={() => applyFilters({ page: String(data.page + 1) })}>Sonraki</Button>
+                    </div>
+                  </nav>
+                )}
+              </div>
+            )
+          })
+        )}
       </section>
 
-      <section aria-labelledby="task-results-title" className="overflow-hidden rounded-xl border border-border bg-surface">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3 sm:px-5"><div><h2 id="task-results-title" className="font-semibold">Görev kayıtları</h2><p className="text-xs text-text-secondary">{tasks.data ? `${tasks.data.total} kayıt` : 'Yükleniyor'}</p></div>{tasks.isFetching && !tasks.isPending ? <Loader2 aria-label="Görevler güncelleniyor" className="size-4 animate-spin text-text-secondary" /> : null}</div>
-        {tasks.isPending ? <TaskListSkeleton /> : tasks.isError ? <div className="px-5 py-12 text-center"><p className="font-medium">Görevler yüklenemedi</p><p className="mt-1 text-sm text-text-secondary">Bağlantıyı kontrol edip tekrar deneyin.</p><Button className="mt-4" variant="outline" onClick={() => tasks.refetch()}><RefreshCw aria-hidden="true" />Yeniden dene</Button></div> : tasks.data.items.length === 0 ? <div className="px-5 py-12 text-center"><ClipboardList aria-hidden="true" className="mx-auto size-8 text-text-secondary" /><p className="mt-3 font-medium">{hasFilters ? 'Filtrelere uyan görev yok' : 'Henüz görev kaydı yok'}</p><p className="mt-1 text-sm text-text-secondary">{hasFilters ? 'Filtreleri temizleyerek tüm kayıtları görebilirsiniz.' : 'İlk görev kaydı oluşturulduğunda burada görünecek.'}</p></div> : <TaskList items={tasks.data.items} userId={user.id} manager={manager} department={department} />}
-        {tasks.data && tasks.data.totalPages > 1 ? <nav aria-label="Görev sayfaları" className="flex items-center justify-between border-t border-border px-4 py-3"><p className="text-sm text-text-secondary">Sayfa {tasks.data.page} / {tasks.data.totalPages}</p><div className="flex gap-2"><Button variant="outline" size="sm" disabled={tasks.data.page <= 1} onClick={() => updateFilters({ page: String(tasks.data!.page - 1) })}><ChevronLeft aria-hidden="true" />Önceki</Button><Button variant="outline" size="sm" disabled={tasks.data.page >= tasks.data.totalPages} onClick={() => updateFilters({ page: String(tasks.data!.page + 1) })}>Sonraki<ChevronRight aria-hidden="true" /></Button></div></nav> : null}
-      </section>
-
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto p-0 sm:max-w-2xl"><DialogHeader className="border-b border-border px-5 py-4 pr-12"><DialogTitle>{manager ? 'Yeni görev oluştur' : 'Yeni görev bildir'}</DialogTitle><DialogDescription>{manager ? 'Bir araştırma görevlisine görev atayın veya onun adına kayıt bildirin.' : 'Tamamladığınız işi temsilci onayına gönderin.'}</DialogDescription></DialogHeader><div className="px-5 pb-5"><TaskForm onCancel={() => setFormOpen(false)} onSuccess={() => setFormOpen(false)} /></div></DialogContent>
-      </Dialog>
+      {desktop === false && (
+        <PhoneFilters
+          key={`${searchParams.toString()}:${filtersOpen}`}
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          manager={manager}
+          references={references}
+          value={current}
+          onApply={(draft) => { applyFilters(draft); setFiltersOpen(false) }}
+        />
+      )}
+      <TaskFormDialog open={formOpen} onOpenChange={setFormOpen} />
     </div>
   )
 }
 
-function TaskList({ items, userId, manager, department }: { items: TaskDto[]; userId: string; manager: boolean; department: string }) {
-  const queryClient = useQueryClient()
-  const [rejectTarget, setRejectTarget] = useState<TaskDto | null>(null)
-  const [rejectionReason, setRejectionReason] = useState('')
-  const [deleteTarget, setDeleteTarget] = useState<TaskDto | null>(null)
-  const list = useRef<HTMLUListElement>(null)
-  const action = useMutation({
-    mutationFn: async ({ task, operation, reason }: { task: TaskDto; operation: 'accept' | 'reject' | 'delete'; reason?: string }) => {
-      if (operation === 'delete') await apiFetch(`/api/delete-task?id=${task.id}`, { method: 'DELETE' })
-      else await apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: task.id, action: operation, ...(operation === 'reject' ? { rejectionReason: reason } : {}) } })
-    },
-    onSuccess: (_data, { operation }) => {
-      setRejectTarget(null)
-      setRejectionReason('')
-      return invalidateFor(queryClient, operation === 'delete' ? 'taskDeleted' : 'taskResponded', department)
-    },
-    // A failed delete closes the dialog too, so the error under the row is what the person sees.
-    onSettled: (_data, _error, { operation }) => { if (operation === 'delete') setDeleteTarget(null) },
-  })
-  return <><ul ref={list} tabIndex={-1} className="divide-y divide-border outline-none">{items.map((task) => {
-    const canRespond = task.assistantId === userId && task.status === 'assigned'
-    return <li key={task.id} className="p-4 sm:px-5"><div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="font-medium text-text-primary">{task.description}</p><span className={cn('rounded-md px-2 py-0.5 text-xs font-medium', statusStyle[task.status])}>{statusOptions.find((option) => option.value === task.status)?.label}</span></div><p className="mt-1 text-xs text-text-secondary">#{task.number} · {task.assistant.name} · {dateFormatter.format(new Date(task.date))}{task.category ? ` · ${task.category.name}` : ''}</p>{task.notes ? <p className="mt-2 text-sm text-text-secondary">{task.notes}</p> : null}{task.rejectionReason ? <div className="mt-3 rounded-lg border border-destructive/25 bg-destructive-muted px-3 py-2"><p className="text-xs font-semibold text-destructive-foreground">Ret sebebi</p><p className="mt-1 text-sm text-destructive-foreground">{task.rejectionReason}</p></div> : null}</div><div className="flex items-center justify-between gap-3 lg:justify-end"><span className="font-semibold tabular-nums">{task.points} puan</span>{canRespond ? <div className="flex gap-2"><Button size="sm" onClick={() => action.mutate({ task, operation: 'accept' })} disabled={action.isPending}><Check aria-hidden="true" />Kabul</Button><Button size="sm" variant="outline" onClick={() => setRejectTarget(task)} disabled={action.isPending}>Reddet</Button></div> : null}{manager ? <Button size="icon" variant="ghost" aria-label={`${task.description} görevini sil`} disabled={action.isPending} onClick={() => setDeleteTarget(task)}><Trash2 aria-hidden="true" /></Button> : null}</div></div>{action.isError && action.variables?.task.id === task.id ? <p role="alert" className="mt-2 text-sm text-destructive-foreground">{action.error instanceof Error ? action.error.message : 'İşlem tamamlanamadı'}</p> : null}</li>
-  })}</ul><Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => { if (!open && !action.isPending) { setRejectTarget(null); setRejectionReason('') } }}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Görevi reddet</DialogTitle><DialogDescription>Görevi neden kabul edemediğinizi yazın. Bu açıklama görev kaydında ve temsilci bildiriminde görünecek.</DialogDescription></DialogHeader><div className="space-y-2"><Label htmlFor="task-rejection-reason">Ret sebebi</Label><Textarea id="task-rejection-reason" value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} placeholder="Örn. Ders programımla çakışıyor" maxLength={500} autoFocus /><p className="text-right text-xs text-text-secondary">{rejectionReason.trim().length}/500</p></div><div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => { setRejectTarget(null); setRejectionReason('') }} disabled={action.isPending}>Vazgeç</Button><Button type="button" variant="destructive" disabled={action.isPending || !rejectionReason.trim()} onClick={() => rejectTarget && action.mutate({ task: rejectTarget, operation: 'reject', reason: rejectionReason.trim() })}>{action.isPending ? 'Reddediliyor…' : 'Hayır, görevi reddet'}</Button></div></DialogContent></Dialog><DecisionDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }} title="Bu görev kaydı silinsin mi?" returnFocus={() => list.current} description="Onaylanmış puan varsa geri alınır." actions={{ danger: true, primary: { label: 'Görevi sil', pending: action.isPending && action.variables?.operation === 'delete', onClick: () => deleteTarget ? action.mutateAsync({ task: deleteTarget, operation: 'delete' }) : undefined } }} /></>
+function TaskRow({ task, viewerId, manager, tagged, href }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean; href: string }) {
+  const own = task.assistantId === viewerId
+  const waiting = isWaiting(task.status)
+  const day = formatDay(task.date, waiting ? 'weekday' : 'short')
+  return (
+    <Row
+      title={task.description}
+      href={href}
+      meta={manager && !own ? `${task.assistant.name}, ${day}` : day}
+      value={formatPoints(task.points)}
+      status={tagged ? task.status : undefined}
+      perspective={own ? 'self' : 'manager'}
+      origin={taskOrigin(task.source)}
+    />
+  )
 }
 
-function TaskListSkeleton() { return <div role="status" aria-label="Görevler yükleniyor" aria-busy="true" className="divide-y divide-border">{Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-2 p-5"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-4 w-1/3" /></div>)}</div> }
+type References = ReturnType<typeof useTaskReferenceData>
+
+// The same fields inline on the desktop and in the phone's sheet. Search is sent with Enter (or the sheet's Göster).
+function FilterFields({ manager, references, value, inline = false, onChange, onClear }: { manager: boolean; references: References; value: Draft; inline?: boolean; onChange: (patch: Partial<Draft>) => void; onClear?: () => void }) {
+  const [search, setSearch] = useState(value.search)
+  const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink'
+  return (
+    <form
+      role="search"
+      aria-label="Görev filtreleri"
+      className={inline ? 'mb-8 grid min-w-0 grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))] gap-2' : 'flex min-w-0 flex-col gap-3'}
+      onSubmit={(event) => { event.preventDefault(); onChange({ search: search.trim() }) }}
+    >
+      <div className="relative min-w-0">
+        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+        <Input
+          aria-label="Görevlerde ara"
+          type="search"
+          enterKeyHint="search"
+          value={search}
+          onChange={(event) => { setSearch(event.target.value); if (!inline) onChange({ search: event.target.value }) }}
+          className="pl-9"
+          placeholder="Açıklamada ara"
+        />
+      </div>
+      <select aria-label="Duruma göre filtrele" value={value.status} onChange={(event) => onChange({ status: event.target.value })} className={select}>
+        {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+      {manager && (
+        <select aria-label="Kişiye göre filtrele" value={value.assistantId} onChange={(event) => onChange({ assistantId: event.target.value })} className={select}>
+          <option value="">Tüm kişiler</option>
+          {references.assistants.data?.map((assistant) => <option key={assistant.id} value={assistant.id}>{assistant.name}</option>)}
+        </select>
+      )}
+      <select aria-label="Kategoriye göre filtrele" value={value.categoryId} onChange={(event) => onChange({ categoryId: event.target.value })} className={select}>
+        <option value="">Tüm kategoriler</option>
+        {references.categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+      </select>
+      <Input aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} />
+      <Input aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} />
+      {inline && onClear && (
+        <Button type="button" variant="ghost" onClick={onClear} className="justify-self-start">Filtreleri temizle</Button>
+      )}
+    </form>
+  )
+}
+
+// The phone's filter (canvas T 08): a bottom sheet holding a draft, applied together with Göster.
+function PhoneFilters({ open, onOpenChange, manager, references, value, onApply }: { open: boolean; onOpenChange: (open: boolean) => void; manager: boolean; references: References; value: Draft; onApply: (draft: Draft) => void }) {
+  const [draft, setDraft] = useState(value)
+  const cleared: Draft = { search: '', status: '', assistantId: '', categoryId: '', dateFrom: '', dateTo: '' }
+  const dirty = FILTER_KEYS.some((key) => draft[key])
+  return (
+    <DecisionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Filtrele"
+      actions={{ primary: { label: 'Göster', onClick: () => onApply({ ...draft, search: draft.search.trim() }) } }}
+    >
+      <FilterFields manager={manager} references={references} value={draft} onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))} />
+      {dirty && <Button type="button" variant="ghost" className="self-start" onClick={() => onApply(cleared)}>Filtreleri temizle</Button>}
+    </DecisionDialog>
+  )
+}

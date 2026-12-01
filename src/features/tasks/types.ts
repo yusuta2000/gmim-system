@@ -37,6 +37,8 @@ export type TaskFilters = {
   pageSize?: number
   search?: string
   status?: TaskStatus
+  // A Görevler section asks for several statuses at once (D3); `status` is the one the person picked in the filter.
+  statuses?: TaskStatus[]
   assistantId?: string
   categoryId?: string
   dateFrom?: string

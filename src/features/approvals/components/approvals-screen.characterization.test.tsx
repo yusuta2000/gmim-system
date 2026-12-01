@@ -1,30 +1,44 @@
 import { describe, expect, it } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
 import { PAGE } from '@/test/copy'
-import { alerts, byLabel, click, fill, flush, findButton, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { act } from 'react'
+import { alerts, byLabel, click, fill, flush, findButton, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const mudek = { id: 'task-mudek', description: 'MÜDEK öz değerlendirme raporu tablo girişi', date: '2026-11-27T00:00:00.000Z', points: 4, hoursWorked: '3 saat', notes: 'Tablolar 2 ve 3', assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım' }, category: { id: 'cat-rapor', name: 'Rapor' } }
 const unscored = { id: 'task-erasmus', description: 'Erasmus+ başvurularının ön değerlendirmesi', date: '2026-11-26T00:00:00.000Z', points: 0, hoursWorked: null, notes: null, assistant: { id: 'u-elif', name: 'Elif Şahin' }, category: null }
 const duty = { id: 'duty-1', changeType: 'add', dutyName: 'Staj komisyonu', assistant: { id: 'u-emre', name: 'Emre Aydın' } }
 
 const routes = (tasks: unknown, duties: unknown = []) => ({ 'GET /api/approve-task': tasks, 'GET /api/pending-duty': duties })
-const approveButtons = () => queryAllByRole('button', { name: 'Onayla' })
+
+// Rows are picked with their checkbox (the whole row is its target); the decision is in the bar at the foot.
+const choose = async (description: string) => {
+  const box = queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent?.includes(description)) as HTMLInputElement
+  await click(box)
+  await flush()
+}
+const bar = () => document.querySelector('[data-part="action-bar"]')
+const inDialog = (label: string) => queryAllByRole('button', { within: getByRole('dialog') }).find((button) => button.textContent === label) as HTMLButtonElement
+async function typeReason(text: string) {
+  await fill(byLabel<HTMLTextAreaElement>('Gerekçe'), text)
+}
 
 describe('approvals screen', () => {
-  it('manager sees each waiting task with who, when and the extra details', async () => {
+  it('manager sees each waiting task with who and when, and its points in place', async () => {
     mockApi(routes([mudek, unscored], [duty]))
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
 
     expect(headings()).toContain(PAGE.approvals)
-    expect(pageText()).toContain('MÜDEK öz değerlendirme raporu tablo girişi')
-    expect(pageText()).toContain('Ayşe Yıldırım')
-    expect(pageText()).toContain('27.11.2026')
-    expect(pageText()).toContain('Saat: 3 saat')
-    expect(pageText()).toContain('Kategori: Rapor')
-    expect(pageText()).toContain('Not: Tablolar 2 ve 3')
-    expect(pageText()).toContain('2 bekliyor')
+    const rows = queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) })
+    expect(rows.map((row) => row.querySelector('[data-slot="meta"]')?.textContent)).toEqual(['Ayşe Yıldırım, 27 Kas', 'Elif Şahin, 26 Kas, puanı siz belirleyin'])
+    // K2: no status tag on an approval row; the section says they wait.
+    expect(rows.some((row) => row.querySelector('[data-tag]'))).toBe(false)
+    expect(byLabel(`${mudek.description} puanı`).value).toBe('4')
+    // Notes and hours are one tap away, in the record beside the list.
+    expect(rows[0].querySelector(`a[aria-label="${mudek.description} kaydını aç"]`)?.getAttribute('href')).toBe('/?peek=task:task-mudek')
     expect(pageText()).toContain('Staj komisyonu')
     expect(pageText()).toContain('Ekleme')
+    // Nothing selected: no decision bar.
+    expect(bar()).toBeNull()
   })
 
   it('asks the department it is showing', async () => {
@@ -35,61 +49,111 @@ describe('approvals screen', () => {
     expect(sent('GET', '/api/pending-duty')[0].query.get('department')).toBe('DUIM')
   })
 
-  it('approving sends the task and its points, and says so only after the server answers', async () => {
-    let first = true
-    mockApi({ 'GET /api/approve-task': () => (first ? [mudek] : []), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { first = false; return { message: 'Görev onaylandı, 4 puan eklendi' } } })
+  it("selecting three rows shows '3 kaydı onayla'", async () => {
+    const third = { ...mudek, id: 'task-staj', description: 'Staj defteri ön kontrolü', points: 3, assistant: { id: 'u-can', name: 'Can Öztürk' } }
+    mockApi(routes([mudek, third, { ...unscored, points: 2, category: { id: 'c', name: 'Genel' } }]))
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
-    await press('Onayla')
+    await choose(mudek.description)
+    await choose(third.description)
+    await choose(unscored.description)
 
-    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: 'task-mudek', action: 'approve', points: 4 })
-    expect(toast.success).toHaveBeenCalledWith('Görev onaylandı, 4 puan eklendi')
-    expect(pageText()).toContain('Bekleyen görev yok')
+    expect(bar()?.textContent).toContain('3 kayıt seçili, toplam 9 puan')
+    expect(findButton('3 kaydı onayla')).toBeDefined()
+    // Tümünü seç clears when all are chosen.
+    await click(queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent === 'Tümünü seç')!)
+    await flush()
+    expect(bar()).toBeNull()
+  })
+
+  it('decides at most 25 at a time: select-all takes the first 25 and says so', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...mudek, id: `task-${i}`, description: `Kayıt ${i + 1}` }))
+    mockApi({ ...routes(many), 'PUT /api/approve-task': { message: 'ok', count: 25 } })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await click(queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent?.startsWith('Tümünü seç'))!)
+    await flush()
+
+    expect(bar()?.textContent).toContain('25 kayıt seçili')
+    expect(pageText()).toContain('Bir seferde en fazla 25 kayıt')
+    await choose('Kayıt 30')
+    expect(findButton('26 kaydı onayla')?.disabled).toBe(true)
+    await choose('Kayıt 30')
+    await press('25 kaydı onayla')
+    expect((sent('PUT', '/api/approve-task')[0].body as { taskIds: string[] }).taskIds).toHaveLength(25)
+  })
+
+  it('the notice appears only after the server confirms, then the rows leave', async () => {
+    let answer!: (body: unknown) => void
+    let decided = false
+    mockApi({ 'GET /api/approve-task': () => (decided ? [] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => new Promise((resolve) => { answer = resolve }) })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await click(queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent === 'Tümünü seç')!)
+    await fill(byLabel(`${unscored.description} puanı`), '3')
+    await press('2 kaydı onayla')
+
+    expect(findButton('Gönderiliyor')?.disabled).toBe(true)
+    expect(toast.custom).not.toHaveBeenCalled()
+    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskIds: ['task-mudek', 'task-erasmus'], action: 'approve', points: { 'task-mudek': 4, 'task-erasmus': 3 } })
+    decided = true
+    await act(async () => { answer({ message: 'Görev onaylandı', count: 2 }) })
+    await flush()
+    await flush()
+    expect(toast.custom).toHaveBeenCalledTimes(1)
+    expect(pageText()).toContain('Onay bekleyen kayıt yok')
+    expect(bar()).toBeNull()
   })
 
   it('points field is editable before approval', async () => {
-    mockApi({ ...routes([mudek]), 'PUT /api/approve-task': { message: 'ok' } })
+    mockApi({ ...routes([mudek]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
-    expect(byLabel('Puan').value).toBe('4')
-    await fill(byLabel('Puan'), '6')
-    await press('Onayla')
+    await fill(byLabel(`${mudek.description} puanı`), '6')
+    await choose(mudek.description)
+    await press('1 kaydı onayla')
 
-    expect(sent('PUT', '/api/approve-task')[0].body).toMatchObject({ action: 'approve', points: 6 })
+    expect(sent('PUT', '/api/approve-task')[0].body).toMatchObject({ action: 'approve', points: { 'task-mudek': 6 } })
   })
 
   it('a task with no points and no category asks the reviewer for points before approving', async () => {
-    mockApi({ ...routes([unscored]), 'PUT /api/approve-task': { message: 'ok' } })
+    mockApi({ ...routes([unscored]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    expect(byLabel(`${unscored.description} puanı`).value).toBe('')
+    await choose(unscored.description)
 
-    expect(pageText()).toContain('Puanı siz belirleyin')
-    expect(byLabel('Puan').value).toBe('')
-    expect(findButton('Onayla')?.disabled).toBe(true)
-    await fill(byLabel('Puan'), '3')
-    expect(findButton('Onayla')?.disabled).toBe(false)
-    await press('Onayla')
-    expect(sent('PUT', '/api/approve-task')[0].body).toMatchObject({ taskId: 'task-erasmus', points: 3 })
+    expect(bar()?.textContent).toContain('Seçtiğiniz kayıtlardan birine puan verin.')
+    expect(findButton('1 kaydı onayla')?.disabled).toBe(true)
+    await fill(byLabel(`${unscored.description} puanı`), '3')
+    expect(findButton('1 kaydı onayla')?.disabled).toBe(false)
+    await press('1 kaydı onayla')
+    expect(sent('PUT', '/api/approve-task')[0].body).toMatchObject({ taskIds: ['task-erasmus'], points: { 'task-erasmus': 3 } })
   })
 
-  it('rejecting sends the reject action for that task only', async () => {
-    mockApi({ ...routes([mudek, unscored]), 'PUT /api/approve-task': { message: 'Görev reddedildi' } })
+  it('reject asks for a reason and sends it', async () => {
+    mockApi({ ...routes([mudek, unscored]), 'PUT /api/approve-task': { message: 'Görev reddedildi', count: 1 } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
-    const rejectButtons = queryAllByRole('button', { name: 'Reddet' })
-    expect(approveButtons()).toHaveLength(2)
-    await click(rejectButtons[1])
+    await choose(unscored.description)
+    await press('Reddet')
+
+    expect(getByRole('dialog').textContent).toContain('Gerekçe bildirim olarak şu kişiye gider: Elif Şahin.')
+    expect(inDialog('Reddet').disabled).toBe(true)
+    await typeReason('Barem dışı iş')
+    await click(inDialog('Reddet'))
     await flush()
 
-    expect(sent('PUT', '/api/approve-task').map((call) => call.body)).toEqual([{ taskId: 'task-erasmus', action: 'reject' }])
+    expect(sent('PUT', '/api/approve-task').map((call) => call.body)).toEqual([{ taskIds: ['task-erasmus'], action: 'reject', rejectionReason: 'Barem dışı iş' }])
   })
 
-  it('shows the server error as a notice and no success when approving fails', async () => {
+  it('a failed batch keeps the rows selected and shows the error', async () => {
     mockApi({ ...routes([mudek]), 'PUT /api/approve-task': json({ error: 'CONFLICT', message: 'Bu görev zaten işlenmiş' }, 409) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
-    await press('Onayla')
+    await choose(mudek.description)
+    await press('1 kaydı onayla')
 
-    expect(toast.error).toHaveBeenCalledWith('Bu görev zaten işlenmiş')
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(alerts()).toEqual(['Bu görev zaten işlenmiş'])
+    expect(toast.custom).not.toHaveBeenCalled()
+    expect(findButton('1 kaydı onayla')?.disabled).toBe(false)
+    expect((queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent?.includes(mudek.description)) as HTMLInputElement).checked).toBe(true)
   })
 
-  it('approves and rejects a permanent duty change', async () => {
+  it('pending duty changes are still listed and approvable', async () => {
     mockApi({ ...routes([], [duty]), 'PUT /api/pending-duty': { message: 'Değişiklik onaylandı' } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await press('Onayla')
@@ -105,7 +169,7 @@ describe('approvals screen', () => {
     mockApi(routes([], []))
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
 
-    expect(pageText()).toContain('Bekleyen görev yok')
+    expect(pageText()).toContain('Onay bekleyen kayıt yok')
     expect(pageText()).toContain('Bekleyen değişiklik yok')
   })
 
@@ -126,14 +190,14 @@ describe('approvals screen', () => {
 
     expect(pageText()).toContain('Daimi görev onayları alınamadı')
     expect(pageText()).toContain('MÜDEK öz değerlendirme raporu tablo girişi')
-    expect(alerts()).toEqual(['Daimi görev onayları alınamadı'])
+    expect(alerts()).toEqual(['Daimi görev onayları alınamadı.'])
   })
 
   it('shows no empty or error text while loading', async () => {
     mockApi({ 'GET /api/approve-task': () => new Promise(() => {}), 'GET /api/pending-duty': () => new Promise(() => {}) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
 
-    expect(pageText()).not.toContain('Bekleyen görev yok')
+    expect(pageText()).not.toContain('Onay bekleyen kayıt yok')
     expect(pageText()).not.toContain('yüklenemedi')
   })
 })
