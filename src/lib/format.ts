@@ -1,0 +1,80 @@
+// One place for the words and dates the portal shows (spec C4a). Screens never call Intl or toLocale* themselves.
+//
+// Two kinds of time:
+// - A day (exam date, task date) is stored as midnight UTC and means a calendar day, so it is read in UTC and never shifts.
+// - A moment (createdAt, updatedAt) is a real instant and is shown in Istanbul time; the server runs in UTC.
+
+const ISTANBUL = 'Europe/Istanbul'
+
+const dayLong = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })
+const dayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+export function formatDay(day: string | Date, length: 'short' | 'long'): string {
+  const date = new Date(day)
+  return (length === 'long' ? dayLong : dayShort).format(date)
+}
+
+const momentDayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: ISTANBUL })
+const momentDayLong = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: ISTANBUL })
+const momentTime = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ISTANBUL })
+const relative = new Intl.RelativeTimeFormat('tr-TR', { numeric: 'always' })
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+// "12 Ara 00:30", "12 Aralık 2026 Cumartesi 00:30"; relative: "az önce", "5 dakika önce", "3 saat önce", "2 gün önce",
+// and after a week the short form. `now` is for tests and for callers that tick.
+export function formatDateTime(moment: string | Date, length: 'short' | 'long' | 'relative', now: Date = new Date()): string {
+  const date = new Date(moment)
+  if (length === 'relative') {
+    const ago = now.getTime() - date.getTime()
+    if (ago >= 0 && ago < MINUTE) return 'az önce'
+    if (ago >= 0 && ago < HOUR) return relative.format(-Math.floor(ago / MINUTE), 'minute')
+    if (ago >= 0 && ago < DAY) return relative.format(-Math.floor(ago / HOUR), 'hour')
+    if (ago >= 0 && ago < 7 * DAY) return relative.format(-Math.floor(ago / DAY), 'day')
+  }
+  const day = (length === 'long' ? momentDayLong : momentDayShort).format(date)
+  return `${day} ${momentTime.format(date)}`
+}
+
+export function formatPoints(points: number): string {
+  return `${points} puan`
+}
+
+export type Role = 'user' | 'admin' | 'baskan' | 'dekan'
+
+// The one dekan account is also DUİM's Bölüm Başkanı (AGENTS.md roles).
+export function roleLabel(role: Role, department: 'GMIM' | 'DUIM'): string {
+  if (role === 'admin') return 'Temsilci'
+  if (role === 'baskan') return 'Bölüm Başkanı'
+  if (role === 'dekan') return department === 'DUIM' ? 'Dekan & Bölüm Bşk.' : 'Dekan'
+  return 'Ar.Gör.'
+}
+
+export type Status = 'assigned' | 'pending' | 'approved' | 'rejected' | 'completed'
+// Who reads the status: the person the task belongs to, or a manager looking at someone else's task.
+export type Perspective = 'self' | 'manager'
+// How the task reached its status: a manager assigned it and the person answered (accept -> approved,
+// reject -> rejected), or the person reported it and a reviewer decided (task-service.ts).
+export type TaskOrigin = 'assignment' | 'report'
+
+export function taskOrigin(source: string): TaskOrigin {
+  return source === 'temsilci_assigned' || source === 'auto_assigned' ? 'assignment' : 'report'
+}
+
+// Waiting statuses ask someone to act and are drawn as a small tag; the rest are finished and drawn as coloured text.
+export function isWaiting(status: Status): boolean {
+  return status === 'assigned' || status === 'pending'
+}
+
+export function statusLabel(status: Status, perspective: Perspective, origin: TaskOrigin = 'report'): string {
+  const own = perspective === 'self' && origin === 'assignment'
+  switch (status) {
+    case 'assigned': return perspective === 'self' ? 'Yanıtınızı bekliyor' : 'Yanıt bekliyor'
+    case 'pending': return 'Onay bekliyor'
+    case 'approved': return own ? 'Kabul ettiniz' : 'Onaylandı'
+    case 'rejected': return own ? 'Reddettiniz' : 'Reddedildi'
+    case 'completed': return 'Tamamlandı'
+  }
+}
