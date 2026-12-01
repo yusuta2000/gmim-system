@@ -57,6 +57,7 @@ import type { CalendarDomain, CalendarExam, CalendarView, WeeklyScheduleEntry } 
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { ApiError, apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
 
 const DAY_NAMES: Record<number, string> = { 1: 'Pazartesi', 2: 'Salı', 3: 'Çarşamba', 4: 'Perşembe', 5: 'Cuma', 6: 'Cumartesi', 7: 'Pazar' }
 const DAY_NUMBERS = Object.fromEntries(Object.entries(DAY_NAMES).map(([key, value]) => [value, Number(key)]))
@@ -234,6 +235,7 @@ export function CalendarScreen() {
     queryKey: peopleKeys.options(department),
     queryFn: async () => mutationJson<PersonOption[]>(`/api/people?department=${department}&mode=options`, {}),
     enabled: canManage,
+    staleTime: FRESH.long,
   })
 
   function replaceParams(changes: Record<string, string | null>) {
@@ -262,6 +264,7 @@ export function CalendarScreen() {
     queryFn: async () => mutationJson<(BaremCategory & { isActive: boolean })[]>('/api/categories', {}),
     select: (items) => items.filter((item) => item.isActive),
     enabled: canManage,
+    staleTime: FRESH.long,
   })
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CalendarExam | null>(null)

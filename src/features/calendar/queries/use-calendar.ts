@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { calendarKeys } from './calendar-keys'
 import { apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
 import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/types'
 
 export function fetchCalendarExams(department: string): Promise<CalendarExam[]> {
@@ -14,7 +15,7 @@ export function fetchWeeklySchedule(department: string): Promise<WeeklyScheduleE
 }
 
 export function useCalendarExams(department: string) {
-  return useQuery({ queryKey: calendarKeys.exams(department), queryFn: () => fetchCalendarExams(department) })
+  return useQuery({ queryKey: calendarKeys.exams(department), queryFn: () => fetchCalendarExams(department), staleTime: FRESH.short })
 }
 
 export function useWeeklySchedule(department: string) {

@@ -301,6 +301,58 @@ describe('exam and schedule routes', () => {
     })
   })
 
+  describe('with two assignees', () => {
+    const second = { ...assistant, id: 'assistant-2', name: 'Second', email: 'second@example.com', totalPoints: 1 }
+    beforeEach(() => {
+      exam.findUnique.mockResolvedValue({ ...examRecord, requiredSupervisors: 2 })
+      researchAssistant.findMany.mockResolvedValue([assistant, second])
+    })
+
+    it('is all or nothing: when the second assignee fails, no notification and no e-mail is sent (transaction rolls the rows back)', async () => {
+      afterState.deferred = true
+      task.create.mockResolvedValueOnce({ id: 'task-1' }).mockRejectedValueOnce(new Error('db down'))
+
+      const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+      expect(response.status).toBe(500)
+      expect(db.$transaction).toHaveBeenCalledTimes(1)
+      expect(notification.createMany).not.toHaveBeenCalled()
+      expect(afterState.queued).toHaveLength(0)
+      expect(sendEmail).not.toHaveBeenCalled()
+    })
+
+    it('does all writes through the transaction client, and schedules mail only after it committed', async () => {
+      afterState.deferred = true
+      const order: string[] = []
+      ;(db.$transaction as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(async (fn: (tx: typeof db) => unknown) => {
+        const result = await fn(db)
+        order.push('commit')
+        return result
+      })
+      afterState.queued.push = ((callback: () => unknown) => { order.push('after'); return Array.prototype.push.call(afterState.queued, callback) }) as typeof afterState.queued.push
+      try {
+        await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+      } finally { delete (afterState.queued as { push?: unknown }).push }
+
+      expect(order).toEqual(['commit', 'after'])
+    })
+
+    it('sends the mails one after another', async () => {
+      afterState.deferred = true
+      task.create.mockResolvedValueOnce({ id: 'task-1' }).mockResolvedValueOnce({ id: 'task-2' })
+      let releaseFirst!: () => void
+      ;(sendEmail as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<void>((resolve) => { releaseFirst = resolve }))
+
+      await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+      const running = afterState.queued[0]()
+      await Promise.resolve(); await Promise.resolve()
+      expect(sendEmail).toHaveBeenCalledTimes(1)
+      releaseFirst()
+      await running
+      expect(sendEmail).toHaveBeenCalledTimes(2)
+    })
+  })
+
   it('single supervisor add passes the new task id to the mail', async () => {
     task.create.mockResolvedValue({ id: 'task-new' })
 

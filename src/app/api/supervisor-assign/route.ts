@@ -104,18 +104,23 @@ export async function POST(request: Request) {
     }
     const secondExam = toAssign.filter((assistant) => duties.some((duty) => duty.assistantId === assistant.id)).map((assistant) => assistant.name);
 
-    const assignments: { assistantId: string; name: string }[] = [];
-    const notifications: Awaited<ReturnType<typeof addSupervisor>>['notification'][] = [];
-    const mails: Array<() => Promise<void>> = [];
-    for (const assistant of toAssign) {
-      const { message, taskId, notification } = await addSupervisor({ exam, assistant, actorId: user.id, category, deferNotification: true });
-      notifications.push(notification);
-      mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
-      assignments.push({ assistantId: assistant.id, name: assistant.name });
-    }
-    await db.notification.createMany({ data: notifications });
+    // All or nothing: supervisor rows, tasks and notifications are written in one transaction, so a failure for
+    // one assignee leaves nobody half-assigned. Mail is scheduled only after the commit, and goes out one by one.
+    const { assignments, mails } = await db.$transaction(async (tx) => {
+      const assignments: { assistantId: string; name: string }[] = [];
+      const notifications: Awaited<ReturnType<typeof addSupervisor>>['notification'][] = [];
+      const mails: Array<() => Promise<void>> = [];
+      for (const assistant of toAssign) {
+        const { message, taskId, notification } = await addSupervisor({ exam, assistant, actorId: user.id, category, deferNotification: true }, tx);
+        notifications.push(notification);
+        mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
+        assignments.push({ assistantId: assistant.id, name: assistant.name });
+      }
+      await tx.notification.createMany({ data: notifications });
+      return { assignments, mails };
+    }, { timeout: 20_000 });
     // E-mail goes out after the response is sent; the manager does not wait for SMTP.
-    after(() => Promise.all(mails.map((send) => send())));
+    after(async () => { for (const send of mails) await send(); });
 
     const updatedExam = await db.exam.findUnique({
       where: { id: examId },
