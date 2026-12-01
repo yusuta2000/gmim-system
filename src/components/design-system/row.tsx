@@ -20,6 +20,8 @@ export type RowProps = {
   selectable?: boolean
   selected?: boolean
   onSelectedChange?: (selected: boolean) => void
+  // A control beside the row, outside its one target (Onaylar's editable points). It replaces `value`.
+  aside?: React.ReactNode
 }
 
 // Canvas part Satir. One list row: title, a meta line, one value on the right (brief §9.2, at most three parts).
@@ -28,12 +30,12 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
+export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange, aside }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
   const body = (
-    <span className="flex min-w-0 items-center gap-3 border-b border-hairline py-3.5 group-last/row:border-transparent lg:py-2.5">
+    <span className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
       {selectable && (
         // The drawn box; the real checkbox lies over the whole row (below), so the target is the row, never 20px.
         <span
@@ -61,7 +63,7 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
           </span>
         )}
       </span>
-      {value && (
+      {value && !aside && (
         <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
           {value}
         </span>
@@ -76,23 +78,31 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
     'hover:bg-surface-hover',
   )
 
+  const row = selectable ? (
+    <label className={cn(target, 'group/select relative block cursor-pointer lg:min-h-11')}>
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
+        className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
+      />
+      {body}
+    </label>
+  ) : href ? (
+    <Link href={href} scroll={scroll} className={target}>{body}</Link>
+  ) : (
+    <div className="-mx-3 px-3">{body}</div>
+  )
+
+  // With an aside the hairline runs under both, so the row still reads as one line.
   return (
     <li data-part="row" className="group/row list-none">
-      {selectable ? (
-        <label className={cn(target, 'group/select relative cursor-pointer lg:min-h-11')}>
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
-            className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
-          />
-          {body}
-        </label>
-      ) : href ? (
-        <Link href={href} scroll={scroll} className={target}>{body}</Link>
-      ) : (
-        <div className="-mx-3 px-3">{body}</div>
-      )}
+      {aside ? (
+        <div className="flex min-w-0 items-center gap-3 border-b border-hairline group-last/row:border-transparent">
+          <div className="min-w-0 flex-1">{row}</div>
+          <div data-slot="aside" className="shrink-0">{aside}</div>
+        </div>
+      ) : row}
     </li>
   )
 }

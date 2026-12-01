@@ -247,6 +247,37 @@ describe('task record', () => {
     expect(button('Görevi sil')).toBeUndefined()
   })
 
+  it("a manager on a pending record sees what approving does, and rejects only with a reason", async () => {
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    const pending = { ...record, status: 'pending', source: 'external', points: 4, consequence: { kind: 'approve', points: 4, totalAfter: 14 } }
+    fetchMock.mockResolvedValueOnce(json(pending))
+    await show()
+    const bar = view.container.querySelector('[data-part="action-bar"]')!
+    expect(bar.querySelector('p')?.textContent).toBe('Onaylanırsa 4 puan eklenir, Ada Yılmaz 14 puana çıkar.')
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Onayla'])
+
+    await click(button('Reddet')!)
+    const send = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent === 'Reddet') as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    await typeReason('Tutanak imzasız')
+    fetchMock.mockResolvedValueOnce(json({ message: 'Görev reddedildi', count: 1 }))
+    fetchMock.mockResolvedValue(json({ ...pending, status: 'rejected', consequence: null }))
+    await click(send)
+    await flush()
+    await flush()
+    const [url, init] = fetchMock.mock.calls[1]
+    expect(url).toBe('/api/approve-task')
+    expect(JSON.parse(init.body)).toEqual({ taskId: 'task-1', action: 'reject', rejectionReason: 'Tutanak imzasız' })
+    expect(toastSuccess).toHaveBeenCalledWith('Kayıt reddedildi.')
+  })
+
+  it('draws no manager bar on a pending record whose points the reviewer sets', async () => {
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    fetchMock.mockResolvedValueOnce(json({ ...record, status: 'pending', points: 0, category: null, consequence: null }))
+    await show()
+    expect(view.container.querySelector('[data-part="action-bar"]')).toBeNull()
+  })
+
   it('says the task cannot be found on 404', async () => {
     fetchMock.mockResolvedValue(json({ error: 'NOT_FOUND' }, 404))
     await show('baska')

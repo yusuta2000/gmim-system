@@ -7,7 +7,7 @@ import { ErrorBlock, RecordContainer, RecordSkeleton, useDesktopPointer } from '
 import { cameFrom } from '@/components/app-shell/previous-path'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
-import { awaitsOwnAnswer, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskTriage } from '@/features/tasks/components/task-record'
+import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { ApiError } from '@/lib/api-client'
@@ -56,7 +56,9 @@ export function TaskRecord({ id }: { id: string }) {
         {user.role !== 'user' && <TaskDelete task={record.data} afterDelete={() => router.push(listHref, { scroll: false })} />}
       </>
     )
-    footer = awaitsOwnAnswer(record.data, user.id) ? <TaskTriage task={record.data} viewerId={user.id} /> : null
+    footer = awaitsOwnAnswer(record.data, user.id)
+      ? <TaskTriage task={record.data} viewerId={user.id} />
+      : user.role !== 'user' && awaitsReview(record.data) ? <TaskReview task={record.data} /> : null
   }
 
   if (desktop) {

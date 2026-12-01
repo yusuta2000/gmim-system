@@ -1,36 +1,202 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, Check, CheckCircle2, Clock3, LoaderCircle, RefreshCw, X } from 'lucide-react'
-import { toast } from 'sonner'
-import { usePortalContext } from '@/components/app-shell/portal-context'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Badge } from '@/components/ui/badge'
+import { PanelRight } from 'lucide-react'
+import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, PageHeader, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { apiFetch } from '@/lib/api-client'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { peekHref } from '@/components/entity/peek-address'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
+import { RejectReasonField } from '@/features/tasks/components/task-record'
+import { apiFetch } from '@/lib/api-client'
+import { formatDay, formatPoints } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-
-function read<T>(url: string, init?: RequestInit): Promise<T> { return apiFetch<T>(url, init) }
+import { cn } from '@/lib/utils'
 
 // A self-report with no points and no category was left for the reviewer to score.
 function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !task.category }
 
+const changeLabel: Record<string, string> = { add: 'Ekleme', delete: 'Silme' }
+
+// Onaylar (canvas M 03, M 11): pick the rows, then one decision for all of them in the bar at the foot. The points are
+// the row's own value, editable in place. Success is said only after the server wrote every one (invariant 11); no
+// "Geri al" (decision 11). A reject always says why (K25).
 export function ApprovalsScreen() {
   const { department } = usePortalContext()
   const queryClient = useQueryClient()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
   const tasks = usePendingTasks(department)
   const duties = usePendingDuties(department)
+  const [selected, setSelected] = useState<string[]>([])
   const [pointDrafts, setPointDrafts] = useState<Record<string, string>>({})
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+
+  const list = tasks.data ?? []
+  // Rows the server no longer lists (someone else decided them) drop out of the selection.
+  const chosen = list.filter((task) => selected.includes(task.id))
   const pointValue = (task: PendingTask) => pointDrafts[task.id] ?? (reviewerSetsPoints(task) ? '' : String(task.points))
-  const taskMutation = useMutation({ mutationFn: ({ taskId, action, points }: { taskId: string; action: 'approve' | 'reject'; points?: number }) => read<{ message: string }>('/api/approve-task', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ taskId, action, points }) }), onSuccess: async (data) => { await invalidateFor(queryClient, 'taskApproved', department); toast.success(data.message) }, onError: (error) => toast.error(error.message) })
-  const dutyMutation = useMutation({ mutationFn: ({ changeId, action }: { changeId: string; action: 'approve' | 'reject' }) => read<{ message: string }>('/api/pending-duty', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ changeId, action }) }), onSuccess: async (data) => { await invalidateFor(queryClient, 'roleOrDutyChanged', department); toast.success(data.message) }, onError: (error) => toast.error(error.message) })
-  const loading = tasks.isLoading || duties.isLoading
-  const fullError = tasks.isError && duties.isError
-  return <div className="space-y-6"><header><h1 className="text-2xl font-semibold tracking-tight">Onaylar</h1><p className="mt-1 text-sm text-text-secondary">Bekleyen görev ve daimi görev değişikliklerini inceleyin.</p></header>{loading ? <div className="space-y-3"><Skeleton className="h-32" /><Skeleton className="h-32" /></div> : fullError ? <Alert variant="destructive"><AlertCircle className="size-4" /><AlertTitle>Onaylar yüklenemedi</AlertTitle><AlertDescription><Button variant="outline" className="mt-2 gap-2" onClick={() => { tasks.refetch(); duties.refetch() }}><RefreshCw className="size-4" />Yeniden dene</Button></AlertDescription></Alert> : <>{tasks.isError && <Alert><AlertCircle className="size-4" /><AlertTitle>Görev onayları alınamadı</AlertTitle></Alert>}<section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">Görevler</h2><Badge variant="secondary">{tasks.data?.length || 0} bekliyor</Badge></div>{tasks.data?.length ? <div className="space-y-3">{tasks.data.map((task) => { const busy = taskMutation.isPending && taskMutation.variables?.taskId === task.id; return <Card key={task.id}><CardHeader className="pb-3"><div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><CardTitle className="text-base">{task.description}</CardTitle><CardDescription>{task.assistant.name} · {new Date(task.date).toLocaleDateString('tr-TR')}</CardDescription></div>{reviewerSetsPoints(task) ? <Badge variant="outline">Puanı siz belirleyin</Badge> : <Badge>{task.points} puan</Badge>}</div></CardHeader><CardContent className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="text-sm text-text-secondary">{task.hoursWorked && <p>Saat: {task.hoursWorked}</p>}{task.category && <p>Kategori: {task.category.name}</p>}{task.notes && <p>Not: {task.notes}</p>}</div><div className="flex items-end gap-2"><div className="w-24 space-y-1"><Label htmlFor={`approve-points-${task.id}`} className="text-xs">Puan</Label><Input id={`approve-points-${task.id}`} type="number" min={0} max={1000} step={1} value={pointValue(task)} onChange={(event) => setPointDrafts((drafts) => ({ ...drafts, [task.id]: event.target.value }))} className="min-h-11" /></div><Button className="min-h-11 gap-1.5" disabled={busy || pointValue(task) === ''} onClick={() => taskMutation.mutate({ taskId: task.id, action: 'approve', points: Number(pointValue(task)) })}>{busy ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}Onayla</Button><Button variant="outline" className="min-h-11 gap-1.5 text-destructive" disabled={busy} onClick={() => taskMutation.mutate({ taskId: task.id, action: 'reject' })}><X className="size-4" />Reddet</Button></div></CardContent></Card>})}</div> : <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center"><CheckCircle2 className="mx-auto size-8 text-success" /><h3 className="mt-3 font-semibold">Bekleyen görev yok</h3></div>}</section>{duties.isError && <Alert><AlertCircle className="size-4" /><AlertTitle>Daimi görev onayları alınamadı</AlertTitle></Alert>}<section><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-semibold">Daimi görev değişiklikleri</h2><Badge variant="secondary">{duties.data?.length || 0} bekliyor</Badge></div>{duties.data?.length ? <div className="space-y-3">{duties.data.map((change) => { const busy = dutyMutation.isPending && dutyMutation.variables?.changeId === change.id; return <Card key={change.id}><CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{change.dutyName}</p><p className="mt-1 text-sm text-text-secondary">{change.assistant.name} · {change.changeType === 'add' ? 'Ekleme' : change.changeType === 'delete' ? 'Silme' : 'Düzenleme'}</p></div><div className="flex gap-2"><Button className="min-h-11" disabled={busy} onClick={() => dutyMutation.mutate({ changeId: change.id, action: 'approve' })}>Onayla</Button><Button variant="outline" className="min-h-11 text-destructive" disabled={busy} onClick={() => dutyMutation.mutate({ changeId: change.id, action: 'reject' })}>Reddet</Button></div></CardContent></Card>})}</div> : <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center"><Clock3 className="mx-auto size-8 text-text-secondary" /><h3 className="mt-3 font-semibold">Bekleyen değişiklik yok</h3></div>}</section></>}</div>
+  const missingPoints = chosen.some((task) => pointValue(task) === '')
+  const total = chosen.reduce((sum, task) => sum + (Number(pointValue(task)) || 0), 0)
+
+  const review = useMutation({
+    mutationFn: (action: 'approve' | 'reject') => apiFetch<{ count: number }>('/api/approve-task', {
+      method: 'PUT',
+      json: action === 'approve'
+        ? { taskIds: chosen.map((task) => task.id), action, points: Object.fromEntries(chosen.map((task) => [task.id, Number(pointValue(task))])) }
+        : { taskIds: chosen.map((task) => task.id), action, rejectionReason: reason.trim() },
+    }),
+    onSuccess: async (data, action) => {
+      notify(action === 'approve' ? `${data.count} kayıt onaylandı.` : `${data.count} kayıt reddedildi.`)
+      setRejecting(false)
+      setReason('')
+      setSelected([])
+      setPointDrafts({})
+      await invalidateFor(queryClient, 'taskApproved', department)
+    },
+  })
+  const duty = useMutation({
+    mutationFn: ({ changeId, action }: { changeId: string; action: 'approve' | 'reject' }) => apiFetch<{ message: string }>('/api/pending-duty', { method: 'PUT', json: { changeId, action } }),
+    onSuccess: async (_data, { action }) => {
+      notify(action === 'approve' ? 'Değişiklik onaylandı.' : 'Değişiklik reddedildi.')
+      await invalidateFor(queryClient, 'roleOrDutyChanged', department)
+    },
+  })
+
+  const toggle = (id: string, on: boolean) => setSelected((current) => (on ? [...current, id] : current.filter((value) => value !== id)))
+  const allChosen = list.length > 0 && chosen.length === list.length
+  const people = [...new Set(chosen.map((task) => task.assistant.name))]
+  const count = chosen.length
+
+  return (
+    <div className={cn('mx-auto w-full min-w-0 max-w-3xl', count > 0 && 'pb-32')}>
+      <PageHeader title="Onaylar" />
+
+      {tasks.isPending || duties.isPending ? (
+        <ListSkeleton rows={4} />
+      ) : tasks.isError && duties.isError ? (
+        <ErrorBlock message="Onaylar yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
+      ) : (
+        <div className="flex flex-col gap-8 lg:gap-10">
+          <section aria-label="Onay bekleyen kayıtlar" className="min-w-0">
+            {tasks.isError ? (
+              <p role="alert" className="text-body text-status-rejected-ink">Görev onayları alınamadı.</p>
+            ) : list.length === 0 ? (
+              <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
+            ) : (
+              <>
+                <label className="mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label text-ink-muted lg:min-h-0">
+                  <input
+                    type="checkbox"
+                    checked={allChosen}
+                    onChange={(event) => setSelected(event.currentTarget.checked ? list.map((task) => task.id) : [])}
+                    className="size-5 accent-[var(--dept)] lg:size-4"
+                  />
+                  Tümünü seç
+                </label>
+                <ul>
+                  {list.map((task) => (
+                    <Row
+                      key={task.id}
+                      title={task.description}
+                      meta={reviewerSetsPoints(task) ? `${task.assistant.name}, ${formatDay(task.date, 'short')}, puanı siz belirleyin` : `${task.assistant.name}, ${formatDay(task.date, 'short')}`}
+                      selectable
+                      selected={selected.includes(task.id)}
+                      onSelectedChange={(on) => toggle(task.id, on)}
+                      aside={(
+                        <div className="flex items-center gap-1">
+                        {/* The notes and hours are in the record: it opens beside the list (Peek), with its own decision. */}
+                        <Link
+                          href={peekHref(pathname, search, { kind: 'task', id: task.id })}
+                          scroll={false}
+                          aria-label={`${task.description} kaydını aç`}
+                          className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:size-9"
+                        >
+                          <PanelRight aria-hidden="true" className="size-4" />
+                        </Link>
+                        <label className="flex items-center gap-1 text-meta text-ink-muted">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={1000}
+                            step={1}
+                            aria-label={`${task.description} puanı`}
+                            value={pointValue(task)}
+                            placeholder="?"
+                            disabled={review.isPending}
+                            onChange={(event) => setPointDrafts((drafts) => ({ ...drafts, [task.id]: event.target.value }))}
+                            className="h-9 w-14 rounded-control border border-transparent bg-transparent px-1.5 text-right text-meta text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
+                          />
+                          puan
+                        </label>
+                        </div>
+                      )}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section aria-labelledby="duty-changes" className="min-w-0">
+            <div id="duty-changes"><SectionLabel>Daimi görev değişiklikleri</SectionLabel></div>
+            {duties.isError ? (
+              <p role="alert" className="text-body text-status-rejected-ink">Daimi görev onayları alınamadı.</p>
+            ) : !duties.data?.length ? (
+              <EmptyLine text="Bekleyen değişiklik yok." />
+            ) : (
+              <ul>
+                {duties.data.map((change) => {
+                  const busy = duty.isPending && duty.variables?.changeId === change.id
+                  return (
+                    <Row
+                      key={change.id}
+                      title={change.dutyName}
+                      meta={`${change.assistant.name}, ${changeLabel[change.changeType] ?? 'Düzenleme'}`}
+                      aside={(
+                        <div className="flex gap-2">
+                          <Button variant="secondary" disabled={duty.isPending} onClick={() => duty.mutate({ changeId: change.id, action: 'reject' })}>Reddet</Button>
+                          <Button variant="secondary" disabled={duty.isPending} aria-busy={busy || undefined} onClick={() => duty.mutate({ changeId: change.id, action: 'approve' })}>{busy && duty.variables?.action === 'approve' ? 'Gönderiliyor' : 'Onayla'}</Button>
+                        </div>
+                      )}
+                    />
+                  )
+                })}
+              </ul>
+            )}
+            {duty.isError && <p role="alert" className="mt-2 text-meta text-status-rejected-ink">{duty.error.message}</p>}
+          </section>
+        </div>
+      )}
+
+      {count > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-h)+env(safe-area-inset-bottom)+0.75rem)] z-30 px-4 lg:bottom-6 lg:left-60">
+          <div className="mx-auto w-full max-w-xl">
+            {review.isError && !rejecting && <p role="alert" className="mb-2 rounded-control bg-surface px-3 py-2 text-meta text-status-rejected-ink">{review.error.message}</p>}
+            <ActionBar
+              floating
+              note={missingPoints ? 'Seçtiğiniz kayıtlardan birine puan verin.' : `${count} kayıt seçili, toplam ${formatPoints(total)}`}
+              secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending }}
+              primary={{ label: `${count} kaydı onayla`, onClick: () => review.mutateAsync('approve').catch(() => undefined), pending: review.isPending && review.variables === 'approve', disabled: missingPoints }}
+            />
+          </div>
+        </div>
+      )}
+
+      <DecisionDialog
+        open={rejecting}
+        onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}
+        title="Neden reddediyorsunuz?"
+        description={`Gerekçe bildirim olarak şu ${people.length > 1 ? 'kişilere' : 'kişiye'} gider: ${people.join(', ')}.`}
+        actions={{ primary: { label: count > 1 ? `${count} kaydı reddet` : 'Reddet', onClick: () => review.mutateAsync('reject').catch(() => undefined), pending: review.isPending && review.variables === 'reject', disabled: !reason.trim() } }}
+      >
+        <RejectReasonField id="approvals-reject-reason" placeholder="Örneğin: tutanak imzasız teslim edildi." value={reason} onChange={setReason} disabled={review.isPending} error={review.isError && rejecting ? review.error.message : undefined} />
+      </DecisionDialog>
+    </div>
+  )
 }

@@ -203,3 +203,52 @@ export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDe
     </div>
   )
 }
+
+// The manager's note under a pending record (canvas M 02): the person's new total, from the server.
+export function approveNote(consequence: TaskConsequence | null | undefined, personName: string): string | undefined {
+  if (consequence?.kind !== 'approve') return undefined
+  return `Onaylanırsa ${formatPoints(consequence.points)} eklenir, ${personName} ${consequence.totalAfter} puana çıkar.`
+}
+
+// A manager's decision on a pending record (D4): only when the server could say what approving does, so a report whose
+// points the reviewer sets is scored on Onaylar, where the points field is.
+export function awaitsReview(task: TaskRecordDto): boolean {
+  return task.status === 'pending' && task.consequence?.kind === 'approve'
+}
+
+export function TaskReview({ task }: { task: TaskRecordDto }) {
+  const { department } = usePortalContext()
+  const queryClient = useQueryClient()
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
+  const review = useMutation({
+    mutationFn: (action: 'approve' | 'reject') => apiFetch('/api/approve-task', { method: 'PUT', json: { taskId: task.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) } }),
+    onSuccess: (_data, action) => {
+      notify(action === 'approve' ? `Onaylandı, ${formatPoints(task.points)} eklendi.` : 'Kayıt reddedildi.')
+      setRejecting(false)
+      setReason('')
+      return invalidateFor(queryClient, 'taskApproved', department)
+    },
+  })
+  if (!awaitsReview(task)) return null
+  const send = (action: 'approve' | 'reject') => review.mutateAsync(action).catch(() => undefined)
+  return (
+    <>
+      {review.isError && !rejecting && <p role="alert" className="mb-2 text-meta text-status-rejected-ink">{review.error.message}</p>}
+      <ActionBar
+        note={approveNote(task.consequence, task.assistant.name)}
+        secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending }}
+        primary={{ label: 'Onayla', onClick: () => send('approve'), pending: review.isPending && review.variables === 'approve' }}
+      />
+      <DecisionDialog
+        open={rejecting}
+        onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}
+        title="Neden reddediyorsunuz?"
+        description={`Gerekçe bildirim olarak şu kişiye gider: ${task.assistant.name}.`}
+        actions={{ primary: { label: 'Reddet', onClick: () => send('reject'), pending: review.isPending && review.variables === 'reject', disabled: !reason.trim() } }}
+      >
+        <RejectReasonField id="task-review-reason" placeholder="Örneğin: tutanak imzasız teslim edildi." value={reason} onChange={setReason} disabled={review.isPending} error={review.isError && rejecting ? review.error.message : undefined} />
+      </DecisionDialog>
+    </>
+  )
+}
