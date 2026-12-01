@@ -1,113 +1,117 @@
-import { describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 import { PointsScreen } from '@/features/points/components/points-screen'
-import { DEMO_AVERAGE_POINTS, DEMO_PEOPLE, DEMO_TOTAL_POINTS, pointsResponse } from '@/test/fixtures'
-import { click, flush } from '@/test/render'
+import { DEMO_PEOPLE, pointsResponse } from '@/test/fixtures'
+import { flush } from '@/test/render'
 import { BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
-import { findLink, getByRole, headings, json, labelled, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+import { findButton, findLink, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 
-const queue = () => getByRole('region', { name: POINTS.queueRegion })
-const queueRows = () => queryAllByRole('listitem', { within: queue() })
-// The first list item that holds the name is the row itself (details nest inside it).
-const rowOf = (name: string) => queryAllByRole('listitem').find((li) => li.textContent?.includes(name))!
-const toggleOf = (name: string) => queryAllByRole('button', { within: rowOf(name) })[0] ?? null
-const summaryHas = (label: string, value: number) => queryAllByRole('group', { name: `${label}: ${value}`, within: getByRole('region', { name: 'Puan tablosu özeti' }) }).length === 1
+// Puan Tablosu (D7, brief §9.7): the next person, then one narrow list of PointRow. A row opens the person's record
+// (`/points/<id>`, or the Peek on a desktop mouse), where the API decides what the reader sees (ADR-0002).
+const list = () => getByRole('list', { name: POINTS.listName })
+const rows = () => [...list().querySelectorAll<HTMLElement>('[data-part="point-row"]')].filter((row) => !row.hasAttribute('aria-hidden'))
+const slot = (row: Element, name: string) => row.querySelector(`[data-slot="${name}"]`)?.textContent
+// Radix opens a menu on Enter or pointer down, as the Menu part's own tests do.
+async function openMenu(label: string) {
+  const trigger = findButton(label)!
+  trigger.focus()
+  await act(async () => { trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+  await flush()
+}
+const rowOf = (name: string) => rows().find((row) => slot(row, 'name')?.startsWith(name))!
 
 describe('points table for an Ar.Gör', () => {
   it('user sees every active person with name, total and rank, in rank order', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    const rows = queueRows()
-    expect(rows).toHaveLength(10)
+    expect(rows()).toHaveLength(10)
     DEMO_PEOPLE.forEach((person, index) => {
-      expect(labelled(rows[index], POINTS.queueRankLabel(index + 1, 10)), person.name).toHaveLength(1)
-      expect(rows[index].textContent).toContain(person.name)
-      expect(queryAllByRole('group', { name: `${person.points} puan`, within: rows[index] }), person.name).toHaveLength(1)
+      expect(slot(rows()[index], 'rank'), person.name).toBe(String(index + 1))
+      expect(slot(rows()[index], 'name')).toContain(person.name)
+      expect(slot(rows()[index], 'points'), person.name).toBe(String(person.points))
     })
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('GMIM')
   })
 
-  it('user sees the department totals, with the average rounded', async () => {
+  it('shows the next person block with rank 1, points and the rule text', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(summaryHas('Aktif kişi', 10)).toBe(true)
-    expect(summaryHas('Toplam puan', DEMO_TOTAL_POINTS)).toBe(true)
-    expect(summaryHas('Ortalama puan', DEMO_AVERAGE_POINTS)).toBe(true)
+    const block = getByRole('region', { name: POINTS.nextPerson })
+    expect(block.textContent).toContain('Emre Aydın')
+    expect(block.textContent).toContain('8 puan')
+    expect(block.textContent).toContain(POINTS.rule)
   })
 
-  it('user sees who is first in line and which row is theirs', async () => {
+  it('marks the own row with (siz) and a Temsilci with the role, never with a box', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(rowOf('Emre Aydın').textContent).toContain(POINTS.firstInLine)
-    expect(rowOf('Can Öztürk').textContent).toContain('Siz')
-    expect(rowOf('Can Öztürk').textContent).toContain('10 kişi içinde 3. görevlendirme önceliği')
-    expect(rowOf('Zeynep Arslan').textContent).toContain('Temsilci')
-    expect(rowOf('Mehmet Kaplan').textContent).not.toContain('Siz')
+    expect(slot(rowOf('Can Öztürk'), 'self')).toBe(' (siz)')
+    expect(rowOf('Mehmet Kaplan').querySelector('[data-slot="self"]')).toBeNull()
+    expect(slot(rowOf('Zeynep Arslan'), 'role')).toBe('Temsilci')
   })
 
-  it('user can open only their own breakdown', async () => {
+  it("each row opens the person's record", async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(toggleOf('Emre Aydın')).toBeNull()
-    const own = toggleOf('Can Öztürk')!
-    expect(own.getAttribute('aria-expanded')).toBe('false')
-    await click(own)
-    expect(own.getAttribute('aria-expanded')).toBe('true')
-    expect(rowOf('Can Öztürk').textContent).toContain('Kategori dağılımı')
-    expect(rowOf('Can Öztürk').textContent).toContain('Gözetmenlik, mesai dışı')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre')
+    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/points/user-1')
   })
 
-  it('user gets no Excel download and no passive people', async () => {
+  it('on a desktop mouse a row opens the Peek and keeps the page where it is', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
+
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points?peek=person:u-emre')
+  })
+
+  it('Excel download and inactive section are manager only (user)', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(findLink('Excel indir')).toBeUndefined()
-    expect(headings()).not.toContain(POINTS.inactiveHeading)
+    expect(findButton('İndir')).toBeUndefined()
+    expect(findLink(/Excel/)).toBeUndefined()
+    expect(headings()).not.toContain(POINTS.inactiveSection)
   })
 })
 
 describe('points table for a manager', () => {
-  it.each(['admin', 'baskan', 'dekan'] as const)('%s can open every breakdown and download the ranking', async (role) => {
+  it.each(['admin', 'baskan', 'dekan'] as const)('Excel download and inactive section are manager only (%s)', async (role) => {
     mockApi({ 'GET /api/points': pointsResponse('manager', { inactive: true }) })
     await renderScreen(<PointsScreen />, { role })
 
-    expect(findLink('Excel indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=GMIM')
-    for (const person of DEMO_PEOPLE) expect(toggleOf(person.name), person.name).not.toBeNull()
-    await click(toggleOf('Emre Aydın')!)
-    expect(rowOf('Emre Aydın').textContent).toContain('Kategori dağılımı')
+    await openMenu('İndir')
+    expect(findLink('Sıralamayı Excel olarak indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=GMIM')
+    const passive = getByRole('region', { name: POINTS.inactiveSection })
+    expect(passive.textContent).toContain('Hakan Eski')
+    expect(passive.textContent).toContain('21 puan')
+    // Passive people are outside the order.
+    expect(rows()).toHaveLength(10)
+    expect(list().textContent).not.toContain('Hakan Eski')
   })
 
-  it('manager sees passive people apart, outside the ranking and the totals', async () => {
-    mockApi({ 'GET /api/points': pointsResponse('manager', { inactive: true }) })
-    await renderScreen(<PointsScreen />, { role: 'admin' })
-
-    expect(headings()).toContain(POINTS.inactiveHeading)
-    expect(rowOf('Hakan Eski').textContent).toContain('Pasif')
-    expect(rowOf('Hakan Eski').textContent).toContain('21')
-    expect(labelled(rowOf('Hakan Eski'), POINTS.notRanked)).toHaveLength(1)
-    expect(queueRows()).toHaveLength(10)
-    expect(summaryHas('Toplam puan', DEMO_TOTAL_POINTS)).toBe(true)
-  })
-
-  it('dekan keeps the department in the Excel link', async () => {
+  it('dekan keeps the department in the Excel link and in record links', async () => {
     mockApi({ 'GET /api/points': { ...pointsResponse('manager'), department: 'DUIM' } })
     await renderScreen(<PointsScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
 
-    expect(findLink('Excel indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
+    await openMenu('İndir')
+    expect(findLink('Sıralamayı Excel olarak indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre?department=DUIM')
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('DUIM')
   })
 })
 
 describe('points table states', () => {
-  it('says the table is not a success ranking, and uses no trophy language', async () => {
+  it('says what the order means, and uses no trophy language', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />)
 
-    expect(pageText()).toContain(POINTS.notSuccessRanking)
-    expect(pageText().replace(POINTS.notSuccessRanking, '')).not.toMatch(BANNED_RANKING_WORDS)
+    expect(pageText()).toContain(POINTS.rule)
+    expect(pageText()).not.toMatch(BANNED_RANKING_WORDS)
   })
 
   it('shows a status region while loading', async () => {
@@ -129,9 +133,9 @@ describe('points table states', () => {
     mockApi({ 'GET /api/points': () => (++attempt === 1 ? json({ error: 'X' }, 500) : pointsResponse('user')) })
     await renderScreen(<PointsScreen />)
 
-    expect(headings()).toContain(POINTS.loadError)
+    expect(pageText()).toContain(POINTS.loadError)
     await press('Yeniden dene')
     await flush()
-    expect(getByRole('region', { name: POINTS.queueRegion })).toBeDefined()
+    expect(queryAllByRole('list', { name: POINTS.listName })).toHaveLength(1)
   })
 })
