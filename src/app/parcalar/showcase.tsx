@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -9,16 +10,19 @@ import {
   EmptyLine,
   ErrorBlock,
   FocusCard,
+  HoverPreview,
   ListSkeleton,
   Menu,
   notify,
   PageHeader,
   PersonRecord,
   PointRow,
+  RecordContainer,
   RecordGrid,
   RecordSkeleton,
   Row,
   SectionLabel,
+  useDesktopPointer,
 } from '@/components/design-system'
 import { formatDay, formatPoints } from '@/lib/format'
 
@@ -39,6 +43,54 @@ const standings = [
 ]
 const ranks = [1, 2, 3, 4, 7, 8]
 
+// Canvas M 02 and M 17: two tasks waiting for approval, opened in the Peek; the person's name carries the preview card.
+const peekTasks = [
+  { id: 't1', title: 'MÜDEK öz değerlendirme raporu tablo girişi', person: 'Can Öztürk', kind: 'Akreditasyon', due: '2026-11-27T00:00:00Z', place: 'Çevrim içi', points: 4, description: 'Ölçme ve değerlendirme tabloları son iki yılın verileriyle dolduruldu.' },
+  { id: 't2', title: 'Staj defteri ön kontrolü, üçüncü grup', person: 'Ayşe Yıldırım', kind: 'Staj komisyonu', due: '2026-11-30T00:00:00Z', place: 'Ayazağa, Gemi İnşaatı binası', points: 3, description: 'Üçüncü grubun 14 defteri imza ve tarih yönünden kontrol edildi.' },
+]
+
+function PersonPreview({ name }: { name: string }) {
+  return (
+    <HoverPreview trigger={<a href="#kisi" className="text-ink underline-offset-3 hover:underline max-lg:-my-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">{name}</a>}>
+      <p className="font-semibold">{name}</p>
+      <p className="text-meta text-ink-muted">Araştırma görevlisi</p>
+      <p className="mt-2">10 puan, sıra 3 / 10</p>
+      <p className="mt-2 text-meta text-ink-muted">Sıradaki gözetmenlik GEM 312E, 11 Ara</p>
+    </HoverPreview>
+  )
+}
+
+function PeekRecord({ task }: { task: (typeof peekTasks)[number] }) {
+  return (
+    <RecordGrid
+      title={task.title}
+      fullTitle
+      status="pending"
+      perspective="manager"
+      kind={task.kind}
+      keyRows={[
+        { label: 'Teslim', value: formatDay(task.due, 'long') },
+        { label: 'Nerede', value: task.place },
+      ]}
+      rows={[
+        { label: 'Kişi', value: <PersonPreview name={task.person} /> },
+        { label: 'Puan', value: formatPoints(task.points) },
+      ]}
+      description={task.description}
+    />
+  )
+}
+
+function peekBar(task: (typeof peekTasks)[number]) {
+  return (
+    <ActionBar
+      note={`Onaylanırsa ${formatPoints(task.points)} eklenir.`}
+      secondary={{ label: 'Reddet', onClick: () => undefined }}
+      primary={{ label: 'Onayla', onClick: () => undefined }}
+    />
+  )
+}
+
 export function PartsShowcase() {
   const [selected, setSelected] = useState<Record<string, boolean>>({ a1: true })
   // `?katman=ret|sil|bildirim` opens that layer on load, so the screen script can photograph it without clicking. The
@@ -56,6 +108,33 @@ export function PartsShowcase() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('katman') === 'bildirim') notify('Kabul edildi, 5 puan eklendi.')
   }, [])
+  // `?peek=<id>` is the open record, so back, forward and a copied address all land on the same Peek.
+  const router = useRouter()
+  const desktop = useDesktopPointer()
+  const peekId = useSearchParams().get('peek')
+  const peek = peekTasks.find((task) => task.id === peekId)
+  // The closing panel keeps drawing the record it showed until its exit ends.
+  const [shown, setShown] = useState(peek)
+  if (peek && peek !== shown) setShown(peek)
+  const closePeek = () => router.push('/parcalar', { scroll: false })
+  // Opening a record from the list keeps the list where it is (C6 moves this into the peek host).
+  const openPeek = (event: React.MouseEvent) => {
+    const link = (event.target as Element).closest('a')
+    if (!desktop || !link || event.metaKey || event.ctrlKey || event.shiftKey) return
+    event.preventDefault()
+    router.push(link.getAttribute('href')!, { scroll: false })
+  }
+
+  if (peek && !desktop) {
+    return (
+      <main className="mx-auto max-w-180 px-5 py-4">
+        <RecordContainer mode="page" backHref="/parcalar" backLabel="Parçalar">
+          <PeekRecord task={peek} />
+          {peekBar(peek)}
+        </RecordContainer>
+      </main>
+    )
+  }
 
   return (
     <main className="mx-auto max-w-180 px-5 py-6 lg:px-8">
@@ -191,6 +270,20 @@ export function PartsShowcase() {
           ]}
           contact={[{ label: 'E-posta', value: 'emre.aydin@ornek.test' }]}
         />
+      </section>
+
+      <section className="mt-8 lg:mt-10">
+        <SectionLabel>Peek</SectionLabel>
+        <ul onClick={openPeek}>
+          {peekTasks.map((task) => (
+            <Row key={task.id} title={task.title} href={`/parcalar?peek=${task.id}`} meta={`${task.person}, teslim ${formatDay(task.due, 'short')}`} value={formatPoints(task.points)} />
+          ))}
+        </ul>
+        {desktop && shown && (
+          <RecordContainer mode="panel" open={!!peek} recordKey={shown.id} onClose={closePeek} footer={peekBar(shown)}>
+            <PeekRecord task={shown} />
+          </RecordContainer>
+        )}
       </section>
 
       <section className="mt-8 lg:mt-10">
