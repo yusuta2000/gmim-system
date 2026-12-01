@@ -143,7 +143,7 @@ const endpoints: Endpoint[] = [
       priority: fields('title', 'description', 'href', 'label', 'count', 'tone'),
       metrics: fields('label', 'value', 'detail'),
       recentTasks: fields('id', 'description', 'status', 'date', 'points', 'assistantName'),
-      ranking: fields('id', 'name', 'totalPoints'),
+      ranking: fields('id', 'name', 'totalPoints', 'rank'),
       upcomingExams: fields('id', 'courseCode', 'date', 'supervisorGap'),
     },
     check: (body, actor) => {
@@ -219,7 +219,7 @@ const endpoints: Endpoint[] = [
     dataDepartment: 'requested',
     call: (d) => pointsGET(request('/api/points', d)),
     allowed: {
-      ...fields('department', 'canViewDetails'),
+      ...fields('department', 'canViewDetails', 'rankedCount'),
       people: {
         ...fields('id', 'name', 'totalPoints', 'isActive', 'role', 'isCurrentUser', 'rank'),
         details: { ...fields('approvedTaskCount', 'approvedPoints', 'averagePoints', 'lastTaskDate'), categories: fields('name', 'points', 'count') },

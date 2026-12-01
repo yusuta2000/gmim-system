@@ -76,6 +76,44 @@ describe('points route', () => {
     }))
   })
 
+  // Brief §4 demo list, in the order the database returns it (passive people last). The expected ranks are the
+  // brief's own numbers: 1 = lowest points = next to get a task; equal totals keep list order.
+  const demoList = [
+    { id: 'emre', name: 'Emre Aydın', totalPoints: 8, order: 1, isActive: true, role: 'user' },
+    { id: 'mehmet', name: 'Mehmet Kaplan', totalPoints: 10, order: 2, isActive: true, role: 'user' },
+    { id: 'can', name: 'Can Öztürk', totalPoints: 10, order: 3, isActive: true, role: 'user' },
+    { id: 'burak', name: 'Burak Demir', totalPoints: 10, order: 4, isActive: true, role: 'user' },
+    { id: 'selin', name: 'Selin Korkmaz', totalPoints: 10, order: 5, isActive: true, role: 'user' },
+    { id: 'ayse', name: 'Ayşe Yıldırım', totalPoints: 12, order: 6, isActive: true, role: 'user' },
+    { id: 'zeynep', name: 'Zeynep Arslan', totalPoints: 13, order: 7, isActive: true, role: 'admin' },
+    { id: 'muhammed', name: 'Muhammed Mustafa Abdurrahmanoğulları', totalPoints: 13, order: 8, isActive: true, role: 'user' },
+    { id: 'elif', name: 'Elif Şahin', totalPoints: 15, order: 9, isActive: true, role: 'user' },
+    { id: 'deniz', name: 'Deniz Çelik', totalPoints: 17, order: 10, isActive: true, role: 'user' },
+    { id: 'pasif', name: 'Pasif Kişi', totalPoints: 1, order: 11, isActive: false, role: 'user' },
+  ]
+  const demoRanks = ['emre', 'mehmet', 'can', 'burak', 'selin', 'ayse', 'zeynep', 'muhammed', 'elif', 'deniz']
+
+  it('lists active people in rank order for the demo list (characterization)', async () => {
+    session.mockResolvedValue({ id: 'zeynep', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' })
+    assistants.findMany.mockResolvedValue(demoList)
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+
+    expect(data.people.filter((person: { isActive: boolean }) => person.isActive).map((person: { id: string }) => person.id)).toEqual(demoRanks)
+  })
+
+  it('ranks match rankPeople for the demo list', async () => {
+    session.mockResolvedValue({ id: 'can', name: 'Can Öztürk', role: 'user', department: 'GMIM' })
+    assistants.findMany.mockResolvedValue(demoList)
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+    const rankById = Object.fromEntries(data.people.map((person: { id: string; rank: number | null }) => [person.id, person.rank]))
+
+    expect(demoRanks.map((id) => rankById[id])).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(rankById.pasif).toBeNull()
+    expect(data.rankedCount).toBe(10)
+  })
+
   it('rejects cross-department access', async () => {
     session.mockResolvedValue({ id: 'admin-1', name: 'Bora', role: 'admin', department: 'GMIM' })
 

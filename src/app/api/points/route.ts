@@ -7,6 +7,7 @@ import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
+import { rankPeople } from '@/features/points/rank'
 import type { PointCategoryBreakdown, PointDetails, PointPerson, PointsResponse } from '@/features/points/types'
 
 const querySchema = z.object({ department: z.enum(['GMIM', 'DUIM']).optional() })
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
     })
 
     const details = await buildDetails(department, canViewDetails ? undefined : user.id)
+    const ranks = new Map(rankPeople(assistants).map((entry) => [entry.id, entry.rank]))
     const people: PointPerson[] = assistants.map((assistant) => ({
       id: assistant.id,
       name: assistant.name,
@@ -43,9 +45,10 @@ export async function GET(request: Request) {
       isActive: assistant.isActive,
       role: assistant.role as PointPerson['role'],
       isCurrentUser: assistant.id === user.id,
+      rank: ranks.get(assistant.id) ?? null,
       ...(canViewDetails || assistant.id === user.id ? { details: details.get(assistant.id) || emptyDetails() } : {}),
     }))
-    const response: PointsResponse = { department, canViewDetails, people }
+    const response: PointsResponse = { department, canViewDetails, rankedCount: ranks.size, people }
     return NextResponse.json(response)
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
