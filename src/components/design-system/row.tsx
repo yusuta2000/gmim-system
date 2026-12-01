@@ -31,6 +31,9 @@ export type RowProps = {
   aside?: React.ReactNode
   // Wrap the meta line instead of cutting it: an e-mail is told apart by its end (Personel, spec D9).
   wrapMeta?: boolean
+  // The row was decided and is on its way out: it fades and folds its height (220 ms) so the rows below close the gap
+  // (globals.css .ds-row). It takes no input meanwhile. The screen drops it once the exit is over.
+  leaving?: boolean
 }
 
 // Canvas part Satir. One list row: title, a meta line, one value on the right (brief §9.2, at most three parts).
@@ -39,7 +42,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false }: RowProps) {
+export function Row({ title, href, scroll, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -111,7 +114,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
 
   // With an aside the hairline runs under both, so the row still reads as one line.
   return (
-    <li data-part="row" className="group/row list-none">
+    <li data-part="row" data-leaving={leaving ? '' : undefined} inert={leaving} className="ds-row group/row list-none">
       {aside ? (
         <div className="flex min-w-0 items-center gap-3 border-b border-hairline group-last/row:border-transparent">
           <div className="min-w-0 flex-1">{row}</div>

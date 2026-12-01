@@ -98,8 +98,53 @@ describe('approvals screen', () => {
     await flush()
     await flush()
     expect(toast.custom).toHaveBeenCalledTimes(1)
-    expect(pageText()).toContain('Onay bekleyen kayıt yok')
     expect(bar()).toBeNull()
+    // The decided rows fade and fold away in place (220 ms, spec E1) while the rest close the gap; they take no input.
+    const leaving = queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) })
+    expect(leaving.map((row) => row.dataset.leaving)).toEqual(['', ''])
+    expect(leaving.every((row) => row.hasAttribute('inert'))).toBe(true)
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 260)) })
+    await flush()
+    expect(pageText()).toContain('Onay bekleyen kayıt yok')
+  })
+
+  it('only the decided rows leave; the others stay and can be chosen', async () => {
+    let decided = false
+    mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } } })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await choose(mudek.description)
+    await press('1 kaydı onayla')
+    await flush()
+
+    const rows = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) })
+    expect(rows().map((row) => [row.textContent?.includes(mudek.description), row.dataset.leaving])).toEqual([[true, ''], [false, undefined]])
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 260)) })
+    await flush()
+    expect(rows().map((row) => row.dataset.leaving)).toEqual([undefined])
+    expect(pageText()).toContain(unscored.description)
+  })
+
+  it('a decided row does not come back while the list is still catching up', async () => {
+    // The refreshed list can take longer than the exit; until it lands, the decided row stays out.
+    let refreshed!: (body: unknown) => void
+    let decided = false
+    mockApi({
+      'GET /api/approve-task': () => (decided ? new Promise((resolve) => { refreshed = resolve }) : [mudek, unscored]),
+      'GET /api/pending-duty': [],
+      'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } },
+    })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await choose(mudek.description)
+    await press('1 kaydı onayla')
+    await flush()
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 260)) })
+    await flush()
+
+    const titles = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) }).map((row) => row.querySelector('[data-slot="title"]')?.textContent)
+    expect(titles()).toEqual([unscored.description])
+    await act(async () => { refreshed([unscored]) })
+    await flush()
+    expect(titles()).toEqual([unscored.description])
   })
 
   it('points field is editable before approval', async () => {

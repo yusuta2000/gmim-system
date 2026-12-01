@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,6 +18,8 @@ import { cn } from '@/lib/utils'
 
 // The server decides at most this many in one request (one transaction).
 const BATCH_LIMIT = 25
+// A decided row fades and folds in place this long (globals.css .ds-row) before the list drops it.
+const ROW_EXIT_MS = 220
 
 // A self-report with no points and no category was left for the reviewer to score.
 function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !task.category }
@@ -38,8 +40,15 @@ export function ApprovalsScreen() {
   const [pointDrafts, setPointDrafts] = useState<Record<string, string>>({})
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  // Each decision the server confirmed, and when. Its rows stay out of any list fetched before it (a slow refresh).
+  const [decided, setDecided] = useState<{ ids: string[]; at: number }[]>([])
+  // The list as it stood at the decision, drawn until the decided rows' exit is over (spec E1, critique §6 #2).
+  const [exitFrom, setExitFrom] = useState<PendingTask[] | null>(null)
 
-  const list = tasks.data ?? []
+  const stale = decided.filter((decision) => tasks.dataUpdatedAt <= decision.at).flatMap((decision) => decision.ids)
+  const leaving = new Set(decided.flatMap((decision) => decision.ids))
+  const list = (tasks.data ?? []).filter((task) => !stale.includes(task.id))
+  const shown = exitFrom ?? list
   // Rows the server no longer lists (someone else decided them) drop out of the selection.
   const chosen = list.filter((task) => selected.includes(task.id))
   const pointValue = (task: PendingTask) => pointDrafts[task.id] ?? (reviewerSetsPoints(task) ? '' : String(task.points))
@@ -48,14 +57,21 @@ export function ApprovalsScreen() {
   const total = chosen.reduce((sum, task) => sum + (Number(pointValue(task)) || 0), 0)
 
   const review = useMutation({
-    mutationFn: (action: 'approve' | 'reject') => apiFetch<{ count: number }>('/api/approve-task', {
-      method: 'PUT',
-      json: action === 'approve'
-        ? { taskIds: chosen.map((task) => task.id), action, points: Object.fromEntries(chosen.map((task) => [task.id, Number(pointValue(task))])) }
-        : { taskIds: chosen.map((task) => task.id), action, rejectionReason: reason.trim() },
-    }),
+    mutationFn: async (action: 'approve' | 'reject') => {
+      const ids = chosen.map((task) => task.id)
+      const result = await apiFetch<{ count: number }>('/api/approve-task', {
+        method: 'PUT',
+        json: action === 'approve'
+          ? { taskIds: ids, action, points: Object.fromEntries(chosen.map((task) => [task.id, Number(pointValue(task))])) }
+          : { taskIds: ids, action, rejectionReason: reason.trim() },
+      })
+      return { ...result, ids }
+    },
     onSuccess: async (data, action) => {
       notify(action === 'approve' ? `${data.count} kayıt onaylandı.` : `${data.count} kayıt reddedildi.`)
+      // Only now, with the server's answer, do the rows leave (invariant 11). A second decision mid-exit joins the first.
+      setDecided((current) => [...current, { ids: data.ids, at: Date.now() }])
+      setExitFrom((current) => current ?? tasks.data ?? [])
       setRejecting(false)
       setReason('')
       setSelected([])
@@ -70,6 +86,12 @@ export function ApprovalsScreen() {
       await invalidateFor(queryClient, 'roleOrDutyChanged', department)
     },
   })
+
+  useEffect(() => {
+    if (!exitFrom) return
+    const timer = setTimeout(() => setExitFrom(null), ROW_EXIT_MS)
+    return () => clearTimeout(timer)
+  }, [exitFrom, decided])
 
   const toggle = (id: string, on: boolean) => setSelected((current) => (on ? [...current, id] : current.filter((value) => value !== id)))
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
@@ -89,7 +111,7 @@ export function ApprovalsScreen() {
           <section aria-label="Onay bekleyen kayıtlar" className="min-w-0">
             {tasks.isError ? (
               <p role="alert" className="text-body text-status-rejected-ink">Görev onayları alınamadı.</p>
-            ) : list.length === 0 ? (
+            ) : shown.length === 0 ? (
               <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
             ) : (
               <>
@@ -107,9 +129,10 @@ export function ApprovalsScreen() {
                   {list.length > BATCH_LIMIT ? `Tümünü seç (ilk ${BATCH_LIMIT})` : 'Tümünü seç'}
                 </label>
                 <ul>
-                  {list.map((task) => (
+                  {shown.map((task) => (
                     <Row
                       key={task.id}
+                      leaving={!!exitFrom && leaving.has(task.id)}
                       title={task.description}
                       meta={reviewerSetsPoints(task) ? `${task.assistant.name}, ${formatDay(task.date, 'short')}, puanı siz belirleyin` : `${task.assistant.name}, ${formatDay(task.date, 'short')}`}
                       selectable

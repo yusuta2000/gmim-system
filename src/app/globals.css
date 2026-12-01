@@ -469,6 +469,28 @@
 .ds-arrive {
   animation: ds-fade-in 200ms var(--ease-out);
 }
+/* A decided row leaves in place (Onaylar, critique §6 #2): it fades while its height folds, so the rows below close
+   the gap in the same 220 ms instead of jumping after it. One grid track lets the height animate to 0 without
+   measuring; the child may shrink below its content only while leaving, so focus rings and the hover tint are never
+   clipped otherwise. */
+.ds-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+}
+.ds-row > * {
+  min-height: 0;
+}
+.ds-row[data-leaving] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.ds-row[data-leaving] > * {
+  overflow: hidden;
+}
 /* The preview card grows out of the name it describes. */
 .ds-preview {
   transform-origin: var(--radix-hover-card-content-transform-origin);
@@ -544,6 +566,13 @@
   }
   .ds-notices[data-sonner-toaster] [data-sonner-toast] {
     transition: opacity 150ms var(--ease-out) !important;
+  }
+  /* The row only fades; the gap closes at once when the screen drops it. */
+  .ds-row {
+    transition: opacity 150ms var(--ease-out) !important;
+  }
+  .ds-row[data-leaving] {
+    grid-template-rows: 1fr;
   }
 }
 
