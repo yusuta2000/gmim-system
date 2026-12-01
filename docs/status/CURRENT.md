@@ -59,6 +59,13 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 - Telafi aracı, araç öncesi elle eklenen telafileri tanımaz (Tarık 13.07–09.10.2026 için tekrar "ekle" yapılmamalı).
 - Temsilcinin kendi bildirdiği görevi onaylaması engellenmiyor; kural kararı bekliyor.
 - MAT sınavının elle açılmış gözetmenlik görevleri sınava bağlı değil (0/4); temsilci arayüzden silip "Gözetmen ekle" ile yeniden ekleyecek.
+- Sınav ve gözetmen düzenleme (ADR-0008) uygulanıyor: [spec](../superpowers/specs/2026-12-01-sinav-gozetmen-duzenleme-spec.md). Bu işin dışında bırakılanlar:
+  - Kapalı dönem koruması gözetmenlik görevlerinde fiilen çalışmıyor: `periodId` sütunu yalnız taslak migration'da, gözetmenlik görevine dönem yazılmıyor. Dönem kuralı ayrı spec (şema adımı repo sahibinde).
+  - Eşzamanlı tıklama yarışlarının gerçek veritabanında testi (bugün yalnız mock testleri var); staging'e karşı ayrı test düzeni gerekir.
+  - Sil-yeniden-yap ile sınavla bağı kopmuş (yetim) kabul edilmiş gözetmenlik görevlerini bulan salt okuma sorgusu.
+  - Ar.Gör'ün kabul ettiği gözetmenlikten "gelemiyorum" ile çıkma yolu.
+  - Diğer düzenleme açıkları (haftalık program, görev, kişi bilgisi, barem; silmede geri al; değişiklik geçmişi) ve eksik özellikler (Excel'den sınav programı, sınav kopyala, hatırlatma, takas): [istişare §5b–5c](../superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md).
+  - Telefon takvimi aboneliği (.ics, kişiye özel gizli adres; şema değişikliği ister) ve kullanıcıya bu özelliği tanıtan hatırlatma (ör. ilk gözetmenlik atamasında "Takvimine ekle").
 - Geçmiş gözetmenlik puanları (çift kayıt, eski sabit 4 puan): portalda Raporlar → "Gözetmenlik kontrol listesi" (salt okunur); düzeltmeyi temsilci (Sinan) Görevler ekranından elle yapacak.
 - `SISTEM_DOKUMANTASYONU.md` Bölüm 10 güvenlik açıkları listesi eskimiş (Argon2/session/auth tamamlandı); güncellenmeli.
 - Workbook senkron prod'a deploy edildi; kalan: gerçek hesapla UI'da önizleme→commit tam dumanı ve DUİM için ilk senkron.

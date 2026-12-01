@@ -65,7 +65,7 @@ Tek veritabanı, `department` alanı (`GMIM` / `DUIM`) ile ayrılır: GET uçlar
 4. Push reddedilirse (`non-fast-forward`): `git pull origin main`, çakışmayı çöz, yeniden push. Geçmiş her zaman korunur; `--force` kullanılmaz.
 5. Büyük bir parçaya başlamadan repo sahibine tek satır haber verilir. Kullanıcılara ayrıca duyuru yapılmaz.
 6. Birbirinin dosyasına dokunmayan işler ayrı oturumlarda paralel yürür; ana oturum koordine eder ve birleştirir.
-7. Her spec ve oturum brifi bir **"Skill sırası"** bölümü taşır: hangi skill, hangi adımda, hangi sırayla (ör. `fable-mode` → `tdd` → `codebase-design` → `code-review`; tasarımda `impeccable` → `hallmark` → Emil hareket skill'leri). Listedeki her skill Skill aracıyla çağrılır; adının geçmesi çağrı sayılmaz.
+7. Her spec ve oturum brifi bir **"Skill sırası"** bölümü taşır: hangi skill, hangi adımda, hangi sırayla (ör. `tdd` → `codebase-design` → `code-review`; tasarımda `impeccable` → `hallmark` → Emil hareket skill'leri). Listedeki her skill Skill aracıyla çağrılır; adının geçmesi çağrı sayılmaz.
 
 ## Yerel çalışma (staging verisiyle)
 
