@@ -125,4 +125,21 @@ describe('account page', () => {
     expect(titles).toEqual(['Gelen kutusu', 'Görevler', 'Takvim', 'Puan Tablosu', 'Duyurular', 'Hesap'])
     expect(pageText()).not.toContain('Çöp kutusu')
   })
+
+  it('the help of the page the person came from is first and open; the others stay closed', async () => {
+    forgetPaths()
+    recordPath('/calendar?view=week')
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    const details = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')]
+    expect(details.map((el) => el.querySelector('summary')?.textContent)).toEqual(['Takvim', 'Gelen kutusu', 'Görevler', 'Puan Tablosu', 'Duyurular', 'Hesap'])
+    expect(details.map((el) => el.open)).toEqual([true, false, false, false, false, false])
+  })
+
+  it('no help is open when the person came from nowhere', async () => {
+    forgetPaths()
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    expect([...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')].some((el) => el.open)).toBe(false)
+  })
 })

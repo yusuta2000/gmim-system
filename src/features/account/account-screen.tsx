@@ -23,6 +23,10 @@ export function AccountScreen() {
   const logout = useLogout()
   const helpPages = [...getNavigationItems(user).map((item) => item.href), '/account']
     .flatMap((href) => { const help = pageHelpFor(href, user.role); return help ? [{ href, help }] : [] })
+  // The help of the page the person came from goes first and starts open (T02).
+  const from = cameFrom('/account')?.split('?')[0]
+  const openHref = from ? helpPages.find(({ href }) => isCurrentPath(from, href))?.href : undefined
+  helpPages.sort((a, b) => Number(b.href === openHref) - Number(a.href === openHref))
 
   return (
     <div className="max-w-2xl">
@@ -50,7 +54,7 @@ export function AccountScreen() {
         <h2 id="account-help" className="pb-2 text-section-label text-ink-muted">Yardım</h2>
         <div>
           {helpPages.map(({ href, help }) => (
-            <details key={href} className="group border-b border-hairline last:border-b-0">
+            <details key={href} open={href === openHref} className="group border-b border-hairline last:border-b-0">
               <summary className="flex min-h-[var(--control-h)] cursor-pointer items-center py-2 text-list-title">{help.title}</summary>
               <div className="pb-4"><HelpList help={help} /></div>
             </details>

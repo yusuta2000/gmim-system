@@ -42,6 +42,9 @@ async function choose(label: string) {
   await click(item)
   await flush()
 }
+const openSheet = async () => { await click(document.querySelector('button[aria-label^="Hesabım"]')!); await flush() }
+const sheetRows = () => [...document.querySelectorAll('[data-sheet] [data-part="account-row"]')].map((row) => row.textContent)
+const sheetRow = (label: string) => [...document.querySelectorAll('[data-sheet] [data-part="account-row"]')].find((row) => row.textContent === label)!
 const menuItems = () => [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)
 async function renderToolbar() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -74,12 +77,88 @@ describe('department in the top bar', () => {
 })
 
 describe('account in the top bar', () => {
-  it('the avatar opens the account page on a phone and names the person', async () => {
+  it('the avatar opens a bottom sheet on a phone, named with the person and the role', async () => {
     noNotifications()
     await renderToolbar()
-    const account = document.querySelector('a[href="/account"]')
-    expect(account?.getAttribute('aria-label')).toBe('Hesabım: Ada Yılmaz')
-    expect(account?.textContent).toBe('AY')
+    const avatar = document.querySelector<HTMLButtonElement>('button[aria-label="Hesabım: Ada Yılmaz"]')!
+    expect(avatar.textContent).toBe('AY')
+    await click(avatar)
+    await flush()
+    const sheet = document.querySelector('[role="dialog"][data-sheet]')!
+    expect(sheet.querySelector('h2')?.textContent).toBe('Ada Yılmaz')
+    expect(sheet.textContent).toContain('Araştırma Görevlisi')
+    expect(sheet.querySelector('[data-part="dialog-footer"]')).toBeNull()
+    expect([...sheet.querySelectorAll('button')].some((b) => b.textContent === 'Kapat')).toBe(true)
+  })
+
+  it('the sheet offers the same rows, in the same order, as the desktop menu', async () => {
+    nav.pathname = '/tasks'
+    noNotifications()
+    await renderToolbar()
+    await openAccountMenu()
+    const menu = menuItems()
+    await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+    await click(document.querySelector('button[aria-label="Hesabım: Ada Yılmaz"]')!)
+    await flush()
+    expect(sheetRows()).toEqual(menu)
+    expect(menu).toEqual(['Hesap', 'Şifre değiştir', 'Koyu temaya geç', 'Bu sayfada yardım', 'Çıkış yap'])
+  })
+
+  it('the sheet has no help row on a page without help, and Hesap leads to the account page', async () => {
+    nav.pathname = '/account/unknown-page'
+    noNotifications()
+    await renderToolbar()
+    await openSheet()
+    expect(sheetRows()).toEqual(['Hesap', 'Şifre değiştir', 'Koyu temaya geç', 'Çıkış yap'])
+    expect(document.querySelector('[data-sheet] a[href="/account"]')?.textContent).toBe('Hesap')
+  })
+
+  it('Çıkış yap in the sheet logs out: two touches from the avatar', async () => {
+    noNotifications()
+    await renderToolbar()
+    await openSheet()                                   // touch 1
+    fetchMock.mockClear()
+    await click(sheetRow('Çıkış yap'))                  // touch 2
+    await flush()
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/logout')).toHaveLength(1)
+  })
+
+  it('the sheet rows are at least 48 px tall', async () => {
+    noNotifications()
+    await renderToolbar()
+    await openSheet()
+    for (const row of document.querySelectorAll('[data-sheet] [data-part="account-row"]')) expect(row.className).toContain('min-h-12')
+  })
+
+  it('password change opens from the sheet as a dialog without a foot, and closes the sheet', async () => {
+    noNotifications()
+    await renderToolbar()
+    await openSheet()
+    await click(sheetRow('Şifre değiştir'))
+    await flush()
+    const dialogs = document.querySelectorAll('[role="dialog"]')
+    expect(dialogs).toHaveLength(1)
+    expect(dialogs[0].querySelector('h2')?.textContent).toBe('Şifre değiştir')
+    expect(dialogs[0].querySelector('[data-part="dialog-footer"]')).toBeNull()
+    expect(dialogs[0].hasAttribute('data-sheet')).toBe(true)
+    expect(document.getElementById('portal-current-password')).not.toBeNull()
+  })
+
+  it('help opens from the sheet without a foot and returns focus to the avatar when closed', async () => {
+    nav.pathname = '/tasks'
+    noNotifications()
+    await renderToolbar()
+    const avatar = document.querySelector<HTMLButtonElement>('button[aria-label="Hesabım: Ada Yılmaz"]')!
+    await openSheet()
+    await click(sheetRow('Bu sayfada yardım'))
+    await flush()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.querySelector('h2')?.textContent).toBe('Görevler ekranı nasıl kullanılır?')
+    expect(dialog.querySelector('[data-part="dialog-footer"]')).toBeNull()
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Kapat')!)
+    await flush()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.activeElement).toBe(avatar)
   })
 
   it('the desktop account menu offers password change, theme, help and logout', async () => {

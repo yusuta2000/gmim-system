@@ -12,9 +12,9 @@ import { NotificationPanel } from '@/components/app-shell/notification-panel'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { PageHelpDialog } from '@/components/app-shell/page-help'
 import { departmentName, isManager, roleLabel } from '@/components/navigation/nav-config'
-import { Menu } from '@/components/design-system/menu'
+import { DecisionDialog } from '@/components/design-system/decision-dialog'
+import { Menu, type MenuItem } from '@/components/design-system/menu'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
 import { apiFetch } from '@/lib/api-client'
@@ -23,6 +23,8 @@ import { invalidateFor, invalidateForNotificationTypes, newNotificationTypes } f
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
 import { cn } from '@/lib/utils'
+
+const sheetRowClass = 'flex min-h-12 w-full items-center rounded-control px-3 text-left text-body text-ink hover:bg-surface-hover'
 
 function getNotifications(userId: string): Promise<NotificationResponse> {
   return apiFetch<NotificationResponse>(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
@@ -43,6 +45,9 @@ export function PortalToolbar() {
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const phoneTrigger = useRef<HTMLButtonElement>(null)
+  const desktopTrigger = useRef<HTMLButtonElement>(null)
   const help = pageHelpFor(pathname, user.role)
 
   const notifications = useQuery({
@@ -79,6 +84,18 @@ export function PortalToolbar() {
   }
 
   const accountHref = portalHref('/account', user, department)
+  // The one list: the desktop menu and the phone sheet both draw it (spec P1).
+  const accountItems: MenuItem[] = [
+    { label: 'Hesap', href: accountHref },
+    'separator',
+    { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
+    { label: theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç', onSelect: () => setPageTheme(theme === 'dark' ? 'light' : 'dark') },
+    ...(help ? [{ label: 'Bu sayfada yardım', onSelect: () => setHelpOpen(true) }] : []),
+    'separator',
+    { label: 'Çıkış yap', onSelect: () => void logout() },
+  ]
+  // Dialogs opened from the menu or the sheet give focus back to whichever trigger is on screen (the other is display:none).
+  const visibleTrigger = () => [phoneTrigger.current, desktopTrigger.current].find((el) => el && el.offsetParent !== null) ?? phoneTrigger.current ?? desktopTrigger.current
 
   return (
     <>
@@ -101,47 +118,50 @@ export function PortalToolbar() {
         markingAll={markRead.isPending}
       />
 
-      <Link
-        href={accountHref}
+      <button
+        ref={phoneTrigger}
+        type="button"
         aria-label={`Hesabım: ${user.name}`}
+        aria-haspopup="dialog"
+        onClick={() => setSheetOpen(true)}
         className="pressable flex size-11 items-center justify-center rounded-control hover:bg-surface-hover lg:hidden"
       >
         <Avatar name={user.name} />
-      </Link>
+      </button>
 
       <Menu
         trigger={
           <button
+            ref={desktopTrigger}
             type="button"
             aria-label={`Hesap menüsü: ${user.name}`}
-            className="pressable hidden min-h-8 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex"
+            className="pressable hidden min-h-11 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex lg:not-any-pointer-coarse:min-h-8"
           >
             <Avatar name={user.name} />
             <span className="whitespace-nowrap">{user.name} <span className="text-meta text-ink-muted">{roleLabel(user.role)}</span></span>
           </button>
         }
-        items={[
-          { label: 'Hesap', href: accountHref },
-          'separator',
-          { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
-          { label: theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç', onSelect: () => setPageTheme(theme === 'dark' ? 'light' : 'dark') },
-          ...(help ? [{ label: 'Bu sayfada yardım', onSelect: () => setHelpOpen(true) }] : []),
-          'separator',
-          { label: 'Çıkış yap', onSelect: () => void logout() },
-        ]}
+        items={accountItems}
       />
 
-      <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Şifre değiştir</DialogTitle>
-            <DialogDescription>Mevcut şifrenizi doğrulayarak yeni şifrenizi belirleyin.</DialogDescription>
-          </DialogHeader>
-          <PasswordForm idPrefix="portal" onDone={() => setPasswordOpen(false)} />
-        </DialogContent>
-      </Dialog>
+      {/* Phone: the same list as the desktop menu, as a bottom sheet with a Kapat in the header. */}
+      <DecisionDialog open={sheetOpen} onOpenChange={setSheetOpen} title={user.name} description={roleLabel(user.role)} returnFocus={visibleTrigger}>
+        <div className="flex flex-col">
+          {accountItems.map((item, index) => {
+            if (item === 'separator') return <div key={`separator-${index}`} role="separator" className="my-1 h-px bg-hairline" />
+            if ('href' in item) {
+              return <Link key={item.label} data-part="account-row" href={item.href} onClick={() => setSheetOpen(false)} className={sheetRowClass}>{item.label}</Link>
+            }
+            return <button key={item.label} type="button" data-part="account-row" onClick={() => { setSheetOpen(false); item.onSelect() }} className={sheetRowClass}>{item.label}</button>
+          })}
+        </div>
+      </DecisionDialog>
 
-      {help && <PageHelpDialog help={help} manager={isManager(user)} open={helpOpen} onOpenChange={setHelpOpen} />}
+      <DecisionDialog open={passwordOpen} onOpenChange={setPasswordOpen} title="Şifre değiştir" description="Mevcut şifrenizi doğrulayarak yeni şifrenizi belirleyin." returnFocus={visibleTrigger}>
+        <PasswordForm idPrefix="portal" onDone={() => setPasswordOpen(false)} />
+      </DecisionDialog>
+
+      {help && <PageHelpDialog help={help} manager={isManager(user)} open={helpOpen} onOpenChange={setHelpOpen} returnFocus={visibleTrigger} />}
     </>
   )
 }
