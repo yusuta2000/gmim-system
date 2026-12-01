@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Row } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DEPARTMENT_COOKIE } from '@/app/portal-department'
-import { safeNextPath, SITE_PATH_BASE } from '@/lib/next-path'
+import { DEPARTMENT_COOKIE, departmentIn } from '@/app/portal-department'
+import { safeNextPath } from '@/lib/next-path'
 import { apiFetch } from '@/lib/api-client'
 
 const departments = {
@@ -19,11 +19,6 @@ type Department = keyof typeof departments
 const OLD_KEY = 'gmim_selected_dept'
 const YEAR = 60 * 60 * 24 * 365
 
-function departmentIn(path: string | null): Department | null {
-  const value = path ? new URL(path, SITE_PATH_BASE).searchParams.get('department') : null
-  return value === 'GMIM' || value === 'DUIM' ? value : null
-}
-
 function remember(department: Department | null) {
   document.cookie = department
     ? `${DEPARTMENT_COOKIE}=${department}; path=/; max-age=${YEAR}; samesite=lax`
@@ -33,11 +28,12 @@ function remember(department: Department | null) {
 // The first screen (D14). The server reads the department (address, then cookie) and hands it in, so the first draw
 // is the same on the server and in the browser (K09). `next` is the page to open after login (a mail link, an
 // expired session); anything off-site is ignored, and it is kept through the department choice.
-export default function PortalClient({ next, department: chosen }: { next?: string; department?: Department } = {}) {
+// `choosing` is "Bölüm değiştir": nothing but the person's pick decides the department then, not `next`, not storage.
+export default function PortalClient({ next, department: chosen, choosing = false }: { next?: string; department?: Department; choosing?: boolean } = {}) {
   const router = useRouter()
   const nextPath = safeNextPath(next)
   const [migrated, setMigrated] = useState<Department | null>(null)
-  const department = chosen ?? departmentIn(nextPath) ?? migrated
+  const department = chosen ?? (choosing ? null : departmentIn(nextPath) ?? migrated)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -50,10 +46,10 @@ export default function PortalClient({ next, department: chosen }: { next?: stri
   useEffect(() => {
     try {
       const stored = localStorage.getItem(OLD_KEY)
-      if (stored === 'GMIM' || stored === 'DUIM') setMigrated(stored)
+      if (!choosing && (stored === 'GMIM' || stored === 'DUIM')) setMigrated(stored)
       localStorage.removeItem(OLD_KEY)
     } catch { /* storage blocked: nothing to move */ }
-  }, [])
+  }, [choosing])
 
   const withNext = (query: string) => `/?${query}${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ''}`
   async function login() {

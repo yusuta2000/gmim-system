@@ -39,8 +39,21 @@ describe('home page', () => {
     expect((await page(undefined, { department: 'GMIM' })).props).toEqual({ department: 'GMIM' })
     expect((await page('/tasks/task-1')).props).toEqual({ next: '/tasks/task-1', department: 'DUIM' })
     // "Bölüm değiştir" asks for the choice again; a bad value is ignored.
-    expect((await page(undefined, { bolum: 'sec' })).props).toEqual({})
+    expect((await page(undefined, { bolum: 'sec' })).props).toEqual({ choosing: true })
     cookie.value = 'XYZ'
     expect((await page()).props).toEqual({})
   })
+
+  it('a department in next beats the cookie (a GMIM mail link on a DUIM device)', async () => {
+    sessionUser.mockResolvedValue(null)
+    cookie.value = 'DUIM'
+    expect((await page('/tasks/x?department=GMIM')).props).toEqual({ next: '/tasks/x?department=GMIM', department: 'GMIM' })
+  })
+
+  it('"Bölüm değiştir" asks again even when next carries a department', async () => {
+    sessionUser.mockResolvedValue(null)
+    cookie.value = 'DUIM'
+    expect((await page('/tasks/x?department=GMIM', { bolum: 'sec' })).props).toEqual({ next: '/tasks/x?department=GMIM', choosing: true })
+  })
 })
+
