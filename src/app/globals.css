@@ -414,9 +414,9 @@
   background-color: color-mix(in oklch, var(--surface-muted) 45%, var(--card));
 }
 
-/* Bildirimler masaüstünde içerik alanının (kenar çubuğu 16rem) altı ortasında durur. */
+/* Bildirimler masaüstünde içerik alanının (kenar çubuğu 15rem = 240px) altı ortasında durur. */
 @media (min-width: 1024px) {
   .toaster[data-sonner-toaster][data-x-position="center"] {
-    left: calc(50% + 8rem);
+    left: calc(50% + 7.5rem);
   }
 }

@@ -1,28 +1,31 @@
 import {
   Award,
   CalendarDays,
-  CheckCircle2,
+  Check,
+  Ellipsis,
   FileUp,
-  Gauge,
+  Inbox,
   ListChecks,
+  ListOrdered,
   Megaphone,
   Plane,
   RotateCcw,
   ScrollText,
-  TableProperties,
   Users,
   type LucideIcon,
 } from 'lucide-react'
 import type { NavigationIcon } from '@/components/navigation/nav-config'
 
+// Brief 9.5: one stroke set for the canvas items; the management items keep their own pictures.
 export const navigationIcons: Record<NavigationIcon, LucideIcon> = {
-  dashboard: Gauge,
-  points: TableProperties,
+  inbox: Inbox,
   tasks: ListChecks,
   calendar: CalendarDays,
+  points: ListOrdered,
   announcements: Megaphone,
+  approvals: Check,
   people: Users,
-  approvals: CheckCircle2,
+  more: Ellipsis,
   import: FileUp,
   categories: Award,
   periods: RotateCcw,

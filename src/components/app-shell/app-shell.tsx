@@ -35,7 +35,7 @@ export function AppShell({ user, department, children, utilityActions, embedded 
         Ana içeriğe geç
       </a>
       <DesktopSidebar user={user} />
-      <div className="min-h-dvh lg:pl-64">
+      <div className="min-h-dvh lg:pl-60">
         <header className="sticky top-0 z-20 border-b border-border bg-surface/95">
           <div className="flex min-h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3 lg:hidden">

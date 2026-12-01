@@ -1,7 +1,7 @@
 import type { SessionUser } from '@/lib/auth/session-repository'
 
 export type NavigationIcon =
-  | 'dashboard'
+  | 'inbox'
   | 'tasks'
   | 'points'
   | 'calendar'
@@ -13,46 +13,86 @@ export type NavigationIcon =
   | 'periods'
   | 'absence'
   | 'reports'
+  | 'more'
 
 export type NavigationItem = {
   id: NavigationIcon
   label: string
   href: string
   icon: NavigationIcon
-  section: 'work' | 'management'
-  mobile: 'primary' | 'more'
 }
 
-const workItems: NavigationItem[] = [
-  { id: 'dashboard', label: 'Ana Sayfa', href: '/dashboard', icon: 'dashboard', section: 'work', mobile: 'primary' },
-  { id: 'points', label: 'Puan Tablosu', href: '/points', icon: 'points', section: 'work', mobile: 'more' },
-  { id: 'tasks', label: 'Görevler', href: '/tasks', icon: 'tasks', section: 'work', mobile: 'primary' },
-  { id: 'calendar', label: 'Takvim', href: '/calendar', icon: 'calendar', section: 'work', mobile: 'primary' },
-  { id: 'announcements', label: 'Duyurular', href: '/announcements', icon: 'announcements', section: 'work', mobile: 'more' },
+type Destination = NavigationItem & { phoneLabel?: string; managerOnly?: boolean }
+
+// Canvas order (desktop sidebar): Gelen kutusu, Görevler, Onaylar, Takvim, Puan Tablosu, Duyurular, Personel.
+// "Gelen kutusu" opens the current home screen until the inbox screen (D1) replaces it at the same address.
+const workItems: Destination[] = [
+  { id: 'inbox', label: 'Gelen kutusu', phoneLabel: 'Gelen', href: '/dashboard', icon: 'inbox' },
+  { id: 'tasks', label: 'Görevler', href: '/tasks', icon: 'tasks' },
+  { id: 'approvals', label: 'Onaylar', href: '/management/approvals', icon: 'approvals', managerOnly: true },
+  { id: 'calendar', label: 'Takvim', href: '/calendar', icon: 'calendar' },
+  { id: 'points', label: 'Puan Tablosu', phoneLabel: 'Puanlar', href: '/points', icon: 'points' },
+  { id: 'announcements', label: 'Duyurular', href: '/announcements', icon: 'announcements' },
+  { id: 'people', label: 'Personel', href: '/people', icon: 'people', managerOnly: true },
 ]
 
-const managementItems: NavigationItem[] = [
-  { id: 'people', label: 'Personel', href: '/people', icon: 'people', section: 'management', mobile: 'more' },
-  { id: 'approvals', label: 'Onaylar', href: '/management/approvals', icon: 'approvals', section: 'management', mobile: 'more' },
-  { id: 'import', label: 'Veri Aktarımı', href: '/management/import', icon: 'import', section: 'management', mobile: 'more' },
-  { id: 'categories', label: 'Puan Baremleri', href: '/management/categories', icon: 'categories', section: 'management', mobile: 'more' },
-  { id: 'periods', label: 'Dönem Yönetimi', href: '/management/periods', icon: 'periods', section: 'management', mobile: 'more' },
-  { id: 'absence', label: 'Yurtdışı Telafisi', href: '/management/absence', icon: 'absence', section: 'management', mobile: 'more' },
-  { id: 'reports', label: 'Raporlar', href: '/management/reports', icon: 'reports', section: 'management', mobile: 'more' },
+const managementItems: Destination[] = [
+  { id: 'import', label: 'Veri Aktarımı', href: '/management/import', icon: 'import' },
+  { id: 'categories', label: 'Puan Baremleri', href: '/management/categories', icon: 'categories' },
+  { id: 'periods', label: 'Dönem Yönetimi', href: '/management/periods', icon: 'periods' },
+  { id: 'absence', label: 'Yurtdışı Telafisi', href: '/management/absence', icon: 'absence' },
+  { id: 'reports', label: 'Raporlar', href: '/management/reports', icon: 'reports' },
 ]
+
+const moreTab: NavigationItem = { id: 'more', label: 'Diğer', href: '/more', icon: 'more' }
+
+const userTabs: NavigationIcon[] = ['inbox', 'tasks', 'calendar', 'points', 'announcements']
+const managerTabs: NavigationIcon[] = ['inbox', 'tasks', 'approvals', 'points']
 
 export function isManager(user: SessionUser): boolean {
   return user.role === 'admin' || user.role === 'baskan' || user.role === 'dekan'
 }
 
+const plain = ({ id, label, href, icon }: Destination): NavigationItem => ({ id, label, href, icon })
+
+function work(user: SessionUser): Destination[] {
+  return isManager(user) ? workItems : workItems.filter((item) => !item.managerOnly)
+}
+
+export type NavigationSection = { label: string | null; items: NavigationItem[] }
+
+export function getSidebarSections(user: SessionUser): NavigationSection[] {
+  const sections: NavigationSection[] = [{ label: null, items: work(user).map(plain) }]
+  if (isManager(user)) sections.push({ label: 'Yönetim', items: managementItems.map(plain) })
+  return sections
+}
+
+// Every destination the person may open, in sidebar order.
 export function getNavigationItems(user: SessionUser): NavigationItem[] {
-  return isManager(user) ? [...workItems, ...managementItems] : [...workItems]
+  return getSidebarSections(user).flatMap((section) => section.items)
 }
 
-export function getPrimaryMobileItems(user: SessionUser): NavigationItem[] {
-  return getNavigationItems(user).filter((item) => item.mobile === 'primary')
+export function getPhoneTabs(user: SessionUser): NavigationItem[] {
+  const ids = isManager(user) ? managerTabs : userTabs
+  const tabs = ids.map((id) => work(user).find((item) => item.id === id)!)
+    .map((item) => ({ ...plain(item), label: item.phoneLabel ?? item.label }))
+  return isManager(user) ? [...tabs, moreTab] : tabs
 }
 
-export function getMoreMobileItems(user: SessionUser): NavigationItem[] {
-  return getNavigationItems(user).filter((item) => item.mobile === 'more')
+// The "Diğer" page: what a manager's tab bar leaves out, in sidebar order. A user has five tabs and no such page.
+export function getMoreItems(user: SessionUser): NavigationItem[] {
+  if (!isManager(user)) return []
+  const tabs = new Set(getPhoneTabs(user).map((tab) => tab.href))
+  return getNavigationItems(user).filter((item) => !tabs.has(item.href))
+}
+
+export function isCurrentPath(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
+export function roleLabel(role: SessionUser['role']): string {
+  if (role === 'admin') return 'Temsilci'
+  if (role === 'baskan') return 'Bölüm Başkanı'
+  if (role === 'dekan') return 'Dekan'
+  return 'Araştırma Görevlisi'
 }

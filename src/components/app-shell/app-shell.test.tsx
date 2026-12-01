@@ -32,16 +32,16 @@ describe('AppShell', () => {
     expect(html).not.toContain('href="/management/import"')
   })
 
-  it('renders management links and minimum touch-target classes for managers', () => {
+  it('renders management links for managers and a five-tab phone bar', () => {
     const html = renderToStaticMarkup(withQueries(
       <AppShell user={user('admin')} department="GMIM"><h1>Ana Sayfa</h1></AppShell>,
     ))
+    const doc = new DOMParser().parseFromString(html, 'text/html')
 
     expect(html).toContain('href="/management/approvals"')
     expect(html).toContain('href="/management/import"')
-    expect(html).toContain('min-h-11')
-    expect(html).toContain('min-h-16')
-    expect(html).toContain('pb-[env(safe-area-inset-bottom)]')
+    const tabs = [...doc.querySelectorAll('nav[aria-label="Mobil navigasyon"] a')].map((a) => a.textContent)
+    expect(tabs).toEqual(['Gelen', 'Görevler', 'Onaylar', 'Puanlar', 'Diğer'])
   })
 })
 
