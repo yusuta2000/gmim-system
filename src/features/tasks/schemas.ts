@@ -8,7 +8,11 @@ export const taskListQuerySchema = z.object({
   page: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).default(1)),
   pageSize: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1).max(50).default(20)),
   search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
-  status: z.preprocess(emptyToUndefined, z.enum(['pending', 'assigned', 'approved', 'rejected']).optional()),
+  // One status, or several joined by commas ("approved,rejected"): the Görevler sections ask for theirs (D3).
+  status: z.preprocess(
+    (value) => (typeof value === 'string' && value !== '' ? value.split(',') : undefined),
+    z.array(z.enum(['pending', 'assigned', 'approved', 'rejected'])).min(1).optional(),
+  ),
   assistantId: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
   categoryId: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
   dateFrom: z.preprocess(emptyToUndefined, dateString.optional()),

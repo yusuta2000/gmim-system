@@ -510,6 +510,20 @@ describe('GET /api/tasks/[id] for an Ar.Gör (ADR-0002 madde 4)', () => {
   })
 })
 
+describe('GET /api/tasks with several statuses (D3)', () => {
+  it('returns only the tasks in the listed statuses, still only the Ar.Gör own', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user
+    const body = await (await tasksGET(request('/api/tasks', 'GMIM', 'status=pending,assigned'))).json()
+    expect(body.items.map((task: { id: string }) => task.id).sort()).toEqual(['task-user-pending-gmim', 'task-user-sup-gmim'])
+    expect(body.total).toBe(2)
+  })
+
+  it('refuses an unknown status in the list', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'admin-gmim')!.user
+    expect((await tasksGET(request('/api/tasks', 'GMIM', 'status=approved,done'))).status).toBe(400)
+  })
+})
+
 describe('GET /api/tasks/[id] consequence (D2b)', () => {
   const as = (key: string) => { sessionState.current = actors.find((actor) => actor.key === key)!.user }
   const consequenceOf = async (id: string) => (await (await taskRecord(id)).json()).consequence
