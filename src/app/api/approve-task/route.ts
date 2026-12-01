@@ -5,34 +5,52 @@ import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { requireRole } from '@/lib/authorization/roles'
-import { approveTask } from '@/features/tasks/server/task-service'
+import { reviewTasks } from '@/features/tasks/server/task-service'
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors'
 
+const MAX_BATCH = 100
+const validPoints = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1000
+const badRequest = (message: string) => NextResponse.json({ error: 'VALIDATION_ERROR', message }, { status: 400 })
+
+// One task (`taskId`, `points` a number) or several from Onaylar (`taskIds`, `points` by task id), decided together
+// in one transaction (D4). A reject needs a reason of at most 500 characters.
 export async function PUT(request: Request) {
   try {
     const user = await requireSession()
     requireRole(user, ['admin', 'dekan', 'baskan'])
 
     const body = await request.json()
-    const { taskId, action, points } = body as { taskId?: string; action?: 'approve' | 'reject'; points?: unknown }
+    const { taskId, taskIds, action, points, rejectionReason } = body as { taskId?: unknown; taskIds?: unknown; action?: 'approve' | 'reject'; points?: unknown; rejectionReason?: unknown }
+    const single = taskIds === undefined
+    const ids = single ? (typeof taskId === 'string' && taskId ? [taskId] : []) : taskIds
 
-    if (!taskId || !action) {
+    if (!Array.isArray(ids) || ids.length === 0 || !action) {
       return NextResponse.json({ error: 'Görev ve işlem bilgisi gerekli' }, { status: 400 })
     }
-
+    if (ids.length > MAX_BATCH || ids.some((id) => typeof id !== 'string' || !id)) {
+      return badRequest(`Bir seferde en fazla ${MAX_BATCH} görev işlenebilir`)
+    }
     if (!['approve', 'reject'].includes(action)) {
       return NextResponse.json({ error: 'Geçersiz işlem' }, { status: 400 })
     }
 
-    if (points !== undefined && (typeof points !== 'number' || !Number.isInteger(points) || points < 0 || points > 1000)) {
-      return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Puan 0 ile 1000 arasında tam sayı olmalı' }, { status: 400 })
+    let pointsById: Record<string, number> | undefined
+    if (points !== undefined) {
+      if (single && validPoints(points)) pointsById = { [ids[0]]: points as number }
+      else if (!single && points && typeof points === 'object' && !Array.isArray(points) && Object.values(points).every(validPoints)) pointsById = points as Record<string, number>
+      else return badRequest('Puan 0 ile 1000 arasında tam sayı olmalı')
     }
 
-    const task = await approveTask({ taskId, action, points, reviewer: user })
+    const reason = typeof rejectionReason === 'string' ? rejectionReason.trim() : ''
+    if (action === 'reject' && !reason) return badRequest('Reddetmek için bir gerekçe yazın')
+    if (reason.length > 500) return badRequest('Ret gerekçesi en fazla 500 karakter olabilir')
+
+    const tasks = await reviewTasks({ taskIds: ids as string[], action, points: pointsById, rejectionReason: reason || undefined, reviewer: user })
 
     return NextResponse.json({
       message: action === 'approve' ? 'Görev onaylandı' : 'Görev reddedildi',
-      task,
+      count: tasks.length,
+      ...(single ? { task: tasks[0] } : { tasks }),
     })
   } catch (error) {
     if (error instanceof UnauthenticatedError) {

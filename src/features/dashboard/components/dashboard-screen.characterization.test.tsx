@@ -180,9 +180,12 @@ describe('inbox for a manager', () => {
 
     await press('Reddet')
     expect(sent('PUT', '/api/approve-task')).toHaveLength(0)
-    await pressIn('alertdialog', 'Reddet')
+    // A reject says why (K25): the button waits for the reason.
+    expect(inDialog('dialog', 'Reddet').disabled).toBe(true)
+    await fill(byLabel<HTMLTextAreaElement>('Gerekçe'), 'Barem dışı iş')
+    await pressIn('dialog', 'Reddet')
 
-    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: 'task-yeterlik', action: 'reject' })
+    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: 'task-yeterlik', action: 'reject', rejectionReason: 'Barem dışı iş' })
     expect(notified).toHaveBeenCalledWith('Kayıt reddedildi.')
   })
 

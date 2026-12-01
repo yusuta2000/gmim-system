@@ -110,7 +110,7 @@ export function useTaskAnswer(task: TaskRecordDto, onDone?: (answer: Answer) => 
 export const REJECT_REASON_LIMIT = 500
 
 // The reason field, shared by the desktop dialog and the phone page.
-export function RejectReasonField({ id, value, onChange, disabled, error, autoFocus }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; error?: string; autoFocus?: boolean }) {
+export function RejectReasonField({ id, value, onChange, disabled, error, autoFocus, placeholder = 'Örneğin: aynı saatte dersim var.' }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; error?: string; autoFocus?: boolean; placeholder?: string }) {
   const errorId = `${id}-error`
   return (
     <div className="flex flex-col gap-2">
@@ -124,7 +124,7 @@ export function RejectReasonField({ id, value, onChange, disabled, error, autoFo
         disabled={disabled}
         autoFocus={autoFocus}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Örneğin: aynı saatte dersim var."
+        placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
       />
