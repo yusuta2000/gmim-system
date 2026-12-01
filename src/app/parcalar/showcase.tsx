@@ -1,13 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import {
   ActionBar,
+  DecisionDialog,
   EmptyLine,
   ErrorBlock,
   FocusCard,
   ListSkeleton,
+  Menu,
+  notify,
   PageHeader,
   PersonRecord,
   PointRow,
@@ -37,6 +41,21 @@ const ranks = [1, 2, 3, 4, 7, 8]
 
 export function PartsShowcase() {
   const [selected, setSelected] = useState<Record<string, boolean>>({ a1: true })
+  // `?katman=ret|sil|bildirim` opens that layer on load, so the screen script can photograph it without clicking. The
+  // dialog renders through a portal only after mount, so reading the address here cannot break hydration.
+  const [dialog, setDialog] = useState<'reject' | 'delete' | null>(() => {
+    const layer = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('katman')
+    return layer === 'ret' ? 'reject' : layer === 'sil' ? 'delete' : null
+  })
+  // The reject demo shows the busy state a real request has (invariant 11): Gönderiliyor, nothing pressable, no dismiss.
+  const [sending, setSending] = useState(false)
+  const sendReject = () => {
+    setSending(true)
+    setTimeout(() => { setSending(false); setDialog(null); notify('Görev reddedildi, temsilciye bildirildi.') }, 1200)
+  }
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('katman') === 'bildirim') notify('Kabul edildi, 5 puan eklendi.')
+  }, [])
 
   return (
     <main className="mx-auto max-w-180 px-5 py-6 lg:px-8">
@@ -171,6 +190,43 @@ export function PartsShowcase() {
             { title: 'MAT 103 Matematik I', href: '#sinav', meta: `${formatDay('2026-12-11T00:00:00Z', 'long')}, 09:30` },
           ]}
           contact={[{ label: 'E-posta', value: 'emre.aydin@ornek.test' }]}
+        />
+      </section>
+
+      <section className="mt-8 lg:mt-10">
+        <SectionLabel>Katmanlar</SectionLabel>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => setDialog('reject')}>Reddet</Button>
+          <Button type="button" variant="secondary" onClick={() => setDialog('delete')}>Görevi sil</Button>
+          <Button type="button" variant="secondary" onClick={() => notify('Kabul edildi, 5 puan eklendi.')}>Bildirim göster</Button>
+          <Menu
+            trigger={<Button type="button" variant="secondary">Diğer işlemler</Button>}
+            items={[
+              { label: 'Kaydı aç', href: '#gorev' },
+              { label: 'Bağlantıyı kopyala', onSelect: () => undefined },
+              'separator',
+              { label: 'Görevi sil', onSelect: () => setDialog('delete') },
+            ]}
+          />
+        </div>
+        <DecisionDialog
+          open={dialog === 'reject'}
+          onOpenChange={(open) => setDialog(open ? 'reject' : null)}
+          title="Neden reddediyorsunuz?"
+          description="Gerekçeniz temsilciye gider, temsilci başka birini atar."
+          actions={{ primary: { label: 'Reddet', onClick: sendReject, pending: sending } }}
+        >
+          <label className="flex flex-col gap-2 text-meta font-medium">
+            Gerekçe
+            <Textarea rows={3} disabled={sending} placeholder="Örneğin: aynı saatte dersim var." className="disabled:cursor-not-allowed" />
+          </label>
+        </DecisionDialog>
+        <DecisionDialog
+          open={dialog === 'delete'}
+          onOpenChange={(open) => setDialog(open ? 'delete' : null)}
+          title="Bu görev kaydı silinsin mi?"
+          description="Onaylanmış puan varsa geri alınır."
+          actions={{ danger: true, primary: { label: 'Görevi sil', onClick: () => setDialog(null) } }}
         />
       </section>
 
