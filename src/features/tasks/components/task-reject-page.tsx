@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ActionBar, ErrorBlock, RecordContainer, RecordSkeleton } from '@/components/design-system'
+import { ActionBar, ErrorBlock, RecordContainer, RecordSkeleton, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { awaitsOwnAnswer, fetchTaskRecord, RejectReasonField, useTaskAnswer, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
@@ -15,6 +15,7 @@ import { recordHref } from '@/lib/record-links'
 export function TaskRejectPage({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const router = useRouter()
+  const ready = useDesktopPointer() !== null
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
   const recordLink = recordHref('task', record.data?.id ?? id, user.role === 'dekan' ? department : undefined)
   const answerable = record.data ? awaitsOwnAnswer(record.data, user.id) : null
@@ -26,6 +27,8 @@ export function TaskRejectPage({ id }: { id: string }) {
     if (answerable === false && !sent.current) router.replace(recordLink)
   }, [answerable, recordLink, router])
 
+  // The record page reads the browser on its first draw (how it was opened); the server draws a placeholder, as on the record.
+  if (!ready) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
   if (record.data && answerable) {
     return <RejectStep task={record.data} recordLink={recordLink} onSent={() => { sent.current = true; router.replace(recordLink) }} />
   }
