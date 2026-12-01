@@ -40,6 +40,7 @@ colors:
   dark-ink-muted: "oklch(0.720 0.010 255)"
   dark-accent-gmim: "oklch(0.720 0.100 192)"
   dark-accent-duim: "oklch(0.720 0.110 255)"
+  dark-danger: "oklch(0.720 0.150 27)"
 typography:
   page-title:
     fontFamily: "Inter, system-ui, sans-serif"

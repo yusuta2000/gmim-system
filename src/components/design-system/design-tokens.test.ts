@@ -69,6 +69,25 @@ function desktopValue(name: string): string {
   return ''
 }
 
+// WCAG 2 contrast from an oklch() string: OKLab -> linear sRGB (Björn Ottosson) -> relative luminance.
+function contrast(first: string, second: string) {
+  const luminance = (color: string) => {
+    const [L, C, H] = color.match(/[\d.]+/g)!.map(Number)
+    const a = C * Math.cos((H * Math.PI) / 180)
+    const b = C * Math.sin((H * Math.PI) / 180)
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+    const clamp = (x: number) => Math.min(1, Math.max(0, x))
+    const r = clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)
+    const g = clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)
+    const bl = clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [hi, lo] = [luminance(first), luminance(second)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
 describe('portal design tokens', () => {
   it('defines every DESIGN.md color in :root with the same value', () => {
     const colors = designColors()
@@ -107,6 +126,28 @@ describe('portal design tokens', () => {
     expect(resolved(shell, '--background')).toBe(colors['dark-canvas'])
     expect(resolved(shell, '--foreground')).toBe(colors['dark-ink'])
     expect(resolved(shell, '--primary')).toBe(colors['dark-accent-gmim'])
+  })
+
+  it('tells the browser which scheme its own UI uses: light by default, dark with the dark class', () => {
+    expect(getComputedStyle(document.documentElement).getPropertyValue('color-scheme')).toBe('light')
+    document.documentElement.classList.add('dark')
+    expect(getComputedStyle(document.documentElement).getPropertyValue('color-scheme')).toBe('dark')
+  })
+
+  it('keeps the destructive button readable in both themes (text on danger at least 4.5:1)', () => {
+    const colors = designColors()
+    // DESIGN.md states the accent pair at 5.7:1 (light) and 8:1 (dark); the formula must agree first.
+    expect(contrast(colors['accent-gmim'], colors['on-accent'])).toBeCloseTo(5.7, 1)
+    expect(contrast(colors['dark-accent-gmim'], colors['dark-canvas'])).toBeCloseTo(8, 0)
+
+    const button = document.createElement('button')
+    document.body.append(button)
+    expect(contrast(resolved(button, '--danger'), resolved(button, '--on-accent'))).toBeGreaterThanOrEqual(4.5)
+    document.documentElement.classList.add('dark')
+    expect(resolved(button, '--danger')).toBe(colors['dark-danger'])
+    expect(contrast(resolved(button, '--danger'), resolved(button, '--on-accent'))).toBeGreaterThanOrEqual(4.5)
+    // Danger is also error text on the page.
+    expect(contrast(resolved(button, '--danger'), resolved(button, '--background'))).toBeGreaterThanOrEqual(4.5)
   })
 
   it('has no oklch literal outside :root', () => {
