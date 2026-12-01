@@ -172,6 +172,8 @@ const endpoints: Endpoint[] = [
       if (isManager(actor)) {
         expect(body.map((exam: { id: string }) => exam.id).sort()).toEqual([`exam-empty-${p}`, `exam-peer-${p}`, `exam-shared-${p}`])
         expect(body.find((exam: { id: string }) => exam.id === `exam-peer-${p}`).declined).toEqual([{ id: `passive-${p}`, name: `${d} Pasif Kişi` }])
+        // A manager gets the exam's department (the dekan's form lists that department's people).
+        for (const exam of body) expect(exam.department).toBe(d)
         return
       }
       // ADR-0002 madde 1: only the exams they supervise, only their own name and status, nobody who declined.
@@ -179,6 +181,8 @@ const endpoints: Endpoint[] = [
       expect(body[0].supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
       expect(body[0].declined).toEqual([])
       expect(body[0].categoryId).toBeNull()
+      // The department of an exam is for managers only.
+      for (const exam of body) expect('department' in exam).toBe(false)
     },
   },
   {
@@ -193,11 +197,13 @@ const endpoints: Endpoint[] = [
       expect(body.id).toBe(`exam-shared-${p}`)
       if (isManager(actor)) {
         expect(body.supervisors.map((row: { assistantId: string }) => row.assistantId).sort()).toEqual([`peer-${p}`, `user-${p}`])
+        expect(body.department).toBe(d)
         return
       }
       expect(body.supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
       expect(body.declined).toEqual([])
       expect(body.categoryId).toBeNull()
+      expect('department' in body).toBe(false)
     },
   },
   ...(['ranking', 'tasks', 'exams'] as const).map((type): Endpoint => ({
