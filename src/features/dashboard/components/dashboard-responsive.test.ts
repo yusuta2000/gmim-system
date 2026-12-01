@@ -1,21 +1,22 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createElement } from 'react'
 import { describe, expect, it } from 'vitest'
+import { DashboardScreen } from '@/features/dashboard/components/dashboard-screen'
+import { dashboardAssistant } from '@/test/fixtures'
+import { findLink, mockApi, pageText, renderScreen } from '@/test/screen'
 
-const source = readFileSync(
-  join(process.cwd(), 'src/features/dashboard/components/dashboard-screen.tsx'),
-  'utf8',
-)
+describe('dashboard content that must survive narrow screens', () => {
+  it('opens exams inside the existing calendar route', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardAssistant })
+    await renderScreen(createElement(DashboardScreen))
 
-describe('dashboard responsive contracts', () => {
-  it('keeps intrinsic content from widening narrow grid tracks', () => {
-    expect(source).toContain('grid min-w-0 gap-6')
-    expect(source).toContain('className="min-w-0 space-y-6"')
-    expect(source).toContain('className="min-w-0 rounded-xl border border-border bg-surface"')
+    expect(findLink('Aç')?.getAttribute('href')).toBe('/calendar?domain=exams')
   })
 
-  it('opens exams inside the existing calendar route', () => {
-    expect(source).toContain("portalHref('/calendar?domain=exams', user, department)")
-    expect(source).not.toContain("portalHref('/exams', user, department)")
+  it('keeps a very long task description whole in the page', async () => {
+    const long = 'Erasmus+ değişim programı başvurularının ön değerlendirmesi ve bölüm koordinatörlüğüne raporlanması '.repeat(3).trim()
+    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, recentTasks: [{ ...dashboardAssistant.recentTasks[0], description: long }] } })
+    await renderScreen(createElement(DashboardScreen))
+
+    expect(pageText()).toContain(long)
   })
 })

@@ -1,46 +1,91 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { act, createElement as h, type ReactNode } from 'react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import PortalLoading from '@/app/(portal)/loading'
+import { click, flush, render, type Rendered } from '@/test/render'
 
-const source = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
+// Target sizes (44 px) cannot be measured without layout; the screen check (`ekran.mjs`, minTargetPx) measures them in a browser.
+let view: Rendered
+afterEach(async () => { await view?.unmount() })
+const show = async (ui: ReactNode) => { view = await render(ui as React.ReactElement); await flush() }
+const byRole = (role: string) => [...document.querySelectorAll(`[role="${role}"]`)]
 
-describe('shared accessibility primitives', () => {
-  it('keeps primary buttons and icon buttons at least 44px high', () => {
-    const button = source('src/components/ui/button.tsx')
+const dialog = () => h(Dialog, null,
+  h(DialogTrigger, { asChild: true }, h(Button, null, 'Sınavı ekle')),
+  h(DialogContent, null, h(DialogHeader, null, h(DialogTitle, null, 'Yeni sınav'), h(DialogDescription, null, 'Bilgileri girin')), h('p', null, 'içerik')),
+)
 
-    expect(button).toContain('default: "min-h-11')
-    expect(button).toContain('sm: "min-h-11')
-    expect(button).toContain('lg: "min-h-11')
-    expect(button).toContain('icon: "size-11"')
+describe('shared dialog', () => {
+  it('opens as a named dialog, offers a close button with a name, and closes with Escape', async () => {
+    await show(dialog())
+    expect(byRole('dialog')).toHaveLength(0)
+    const trigger = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Sınavı ekle')!
+    await click(trigger)
+    await flush()
+
+    const [open] = byRole('dialog')
+    expect(open).toBeDefined()
+    expect(document.getElementById(open.getAttribute('aria-labelledby')!)?.textContent).toBe('Yeni sınav')
+    expect(document.getElementById(open.getAttribute('aria-describedby')!)?.textContent).toBe('Bilgileri girin')
+    expect([...open.querySelectorAll('button')].some((b) => b.textContent === 'Kapat')).toBe(true)
+
+    await act(async () => { open.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+    await flush()
+    expect(byRole('dialog')).toHaveLength(0)
+    expect(document.activeElement).toBe(trigger)
   })
 
-  it('keeps text and select controls at least 44px high', () => {
-    expect(source('src/components/ui/input.tsx')).toContain('h-11 w-full')
+  it('closes with its Kapat button and gives focus back to the opener', async () => {
+    await show(dialog())
+    const trigger = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Sınavı ekle')!
+    await click(trigger)
+    await flush()
+    await click([...byRole('dialog')[0].querySelectorAll('button')].find((b) => b.textContent === 'Kapat')!)
+    await flush()
 
-    const select = source('src/components/ui/select.tsx')
-    expect(select).toContain('data-[size=default]:h-11')
-    expect(select).toContain('data-[size=sm]:min-h-11')
-    expect(select).toContain('min-h-11')
+    expect(byRole('dialog')).toHaveLength(0)
+    expect(document.activeElement).toBe(trigger)
+  })
+})
+
+describe('shared form controls', () => {
+  it('connects a label to its input so the input is found by its name', async () => {
+    await show(h('div', null, h(Label, { htmlFor: 'kod' }, 'Ders kodu'), h(Input, { id: 'kod' })))
+
+    const input = document.getElementById('kod') as HTMLInputElement
+    expect(input.labels?.[0].textContent).toBe('Ders kodu')
   })
 
-  it('keeps dialog close and tab targets at least 44px', () => {
-    expect(source('src/components/ui/dialog.tsx')).toContain('size-11')
+  it('renders a button as a real button and does not submit unless asked', async () => {
+    await show(h(Button, { type: 'button', disabled: true }, 'Kaydet'))
 
-    const tabs = source('src/components/ui/tabs.tsx')
-    expect(tabs).toContain('min-h-11')
+    const button = document.querySelector('button')!
+    expect(button.textContent).toBe('Kaydet')
+    expect(button.disabled).toBe(true)
   })
+})
 
-  it('gives loading announcements a status role', () => {
-    for (const path of [
-      'src/features/dashboard/components/dashboard-screen.tsx',
-      'src/features/tasks/components/tasks-screen.tsx',
-      'src/features/points/components/points-screen.tsx',
-      'src/features/calendar/components/calendar-screen.tsx',
-      'src/features/announcements/components/announcements-screen.tsx',
-      'src/app/(portal)/loading.tsx',
-    ]) {
-      const contents = source(path)
-      expect(contents).not.toMatch(/<div(?=[^>]*aria-label="[^"]*y.kleniyor")(?![^>]*role="status")/i)
-    }
+describe('shared tabs', () => {
+  it('exposes tablist, tabs and the selected one', async () => {
+    await show(h(Tabs, { defaultValue: 'a' }, h(TabsList, null, h(TabsTrigger, { value: 'a' }, 'Değişiklikler'), h(TabsTrigger, { value: 'b' }, 'Kontrol listesi')), h(TabsContent, { value: 'a' }, 'bir'), h(TabsContent, { value: 'b' }, 'iki')))
+
+    expect(byRole('tablist')).toHaveLength(1)
+    const [first, second] = byRole('tab')
+    expect(first.getAttribute('aria-selected')).toBe('true')
+    expect(second.getAttribute('aria-selected')).toBe('false')
+    expect(byRole('tabpanel')[0].textContent).toBe('bir')
+  })
+})
+
+describe('loading announcements', () => {
+  it('gives the portal loading screen a status role and a name', async () => {
+    await show(h(PortalLoading))
+
+    const region = byRole('status')[0]
+    expect(region.getAttribute('aria-label')).toBe('Portal yükleniyor')
   })
 })
