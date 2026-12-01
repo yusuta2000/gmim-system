@@ -88,8 +88,9 @@ async function main() {
 
   await db.$transaction(async (tx) => {
     await tx.announcement.deleteMany({ where: { id: { startsWith: 'demo-' } } })
-    await tx.examSupervisor.deleteMany({ where: { id: { startsWith: 'demo-' } } })
-    await tx.task.deleteMany({ where: { id: { startsWith: 'demo-' } } })
+    // Demo sınava, kişiye ya da bareme bağlı her kayıt da gider (elle yapılan staging denemeleri dahil).
+    await tx.examSupervisor.deleteMany({ where: { OR: [{ id: { startsWith: 'demo-' } }, { examId: { startsWith: 'demo-' } }, { assistantId: { startsWith: 'demo-' } }] } })
+    await tx.task.deleteMany({ where: { OR: [{ id: { startsWith: 'demo-' } }, { assistantId: { startsWith: 'demo-' } }, { categoryId: { startsWith: 'demo-' } }] } })
     await tx.exam.deleteMany({ where: { id: { startsWith: 'demo-' } } })
     await tx.researchAssistant.deleteMany({ where: { id: { startsWith: 'demo-' } } })
     await tx.pointCategory.deleteMany({ where: { id: { startsWith: 'demo-' } } })
