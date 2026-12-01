@@ -52,7 +52,7 @@ export function ImportScreen() {
           15 sayfalık ana takip dosyasını seçin. Kişi sayfaları okunur ve önce yalnızca gösterilir; hiçbir şey değişmez.
         </p>
         <p className="mt-2 text-body text-ink">
-          Onayladığınızda {department} bölümünün mevcut tüm görevlerini siler ve Excel&apos;dekilerle değiştirir. Arayüzden girilmiş ama Excel&apos;de olmayan görevler kaybolur.
+          Onayladığınızda {department} bölümünün mevcut tüm görevlerini siler ve Excel'dekilerle değiştirir. Arayüzden girilmiş ama Excel'de olmayan görevler kaybolur.
         </p>
         <div className="mt-4 flex flex-col gap-1.5">
           <Label htmlFor="wb-file" className="text-meta text-ink-muted">Ana takip XLSX dosyası</Label>

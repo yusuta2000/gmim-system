@@ -16,10 +16,17 @@ export async function loadExamSupervisionReport(department: SessionUser['departm
   return buildExamSupervisionReport({ assistants, exams, categories, tasks })
 }
 
-// The fix plan page is limited to these accounts: Y.Tarık MUTLU and Sinan COŞKUN (GMİM).
-const FIX_PLAN_OWNER_EMAILS = ['ymutlu@itu.edu.tr', 'coskunm19@itu.edu.tr']
+// The fix plan page is limited to a few accounts. They come from FIX_PLAN_EMAILS (comma separated) so the addresses can
+// leave the source (spec decision 5); with the variable missing or empty the two accounts that have always had it stay.
+const BUILT_IN_FIX_PLAN_EMAILS = ['ymutlu@itu.edu.tr', 'coskunm19@itu.edu.tr']
+
+function fixPlanEmails() {
+  const configured = (process.env.FIX_PLAN_EMAILS ?? '').split(',').map((email) => email.trim().toLowerCase()).filter(Boolean)
+  return configured.length > 0 ? configured : BUILT_IN_FIX_PLAN_EMAILS
+}
 
 export async function isFixPlanOwner(userId: string) {
   const person = await db.researchAssistant.findUnique({ where: { id: userId }, select: { email: true } })
-  return FIX_PLAN_OWNER_EMAILS.includes(person?.email?.trim().toLowerCase() ?? '')
+  const email = person?.email?.trim().toLowerCase()
+  return !!email && fixPlanEmails().includes(email)
 }

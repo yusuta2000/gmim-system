@@ -64,6 +64,14 @@ describe('Row', () => {
     expect(getValue(text).dataset.numeric).toBe('false')
   })
 
+  it('carries a longer detail under the meta that wraps and is not cut', () => {
+    const host = draw(<Row title="Emre Aydın, 8 Aralık" meta="Çift kayıt" detail={'Sorun: aynı sınav iki kez girilmiş.\nDüğme ne yapar: fazla görevi siler.'} selectable selected />)
+    const detail = host.querySelector('[data-slot="detail"]')!
+    expect(detail.textContent).toContain('Düğme ne yapar: fazla görevi siler.')
+    // Inside the row's one target, so pressing the text toggles the selection too.
+    expect(detail.closest('label')).not.toBeNull()
+  })
+
   it('marks an unread row for assistive technology, not by colour alone', () => {
     const host = draw(<Row title="Yeni Duyuru" href="/announcements/a-1" unread />)
     expect(host.querySelector('a')!.textContent).toContain('Okunmamış')

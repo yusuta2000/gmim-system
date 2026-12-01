@@ -11,6 +11,8 @@ export type RowProps = {
   // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
   scroll?: boolean
   meta?: string
+  // Longer text under the meta that wraps and is not cut (a problem, a reason); line breaks are kept. Plain text only: it sits inside the row's one target.
+  detail?: string
   value?: string
   // The value is the right-hand column of numbers ("2 puan"), set in tabular figures (brief §9.1); false for text like "A-101".
   numericValue?: boolean
@@ -33,7 +35,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange }: RowProps) {
+export function Row({ title, href, scroll, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -68,6 +70,7 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
             </span>
           </span>
         )}
+        {detail && <span data-slot="detail" className="whitespace-pre-line text-meta text-ink-muted wrap-anywhere">{detail}</span>}
       </span>
       {value && (
         <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
