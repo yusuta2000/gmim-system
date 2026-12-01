@@ -84,3 +84,27 @@ describe('mobile bar prefetch', () => {
     expect(requested).toContain('/api/points?department=GMIM')
   })
 })
+
+describe('pending approval count', () => {
+  const ra = { id: 'user-1', name: 'Can Öztürk', role: 'user', department: 'GMIM' } as PortalSessionUser
+  const wrapAs = (who: PortalSessionUser, ui: React.ReactElement) => (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <PortalContextProvider user={who}>{ui}</PortalContextProvider>
+    </QueryClientProvider>
+  )
+
+  it('never asks for approvals and shows no count to a user', async () => {
+    view = await render(wrapAs(ra, <><DesktopSidebar user={ra} /><MobileBottomNav user={ra} /></>))
+    await flush()
+    expect(requested).toEqual([])
+    expect(document.body.textContent).not.toContain('bekliyor')
+    expect(link('Onaylar')).toBeUndefined()
+  })
+
+  it('shows a manager the pending count on Onaylar', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => new Response(String(input).includes('approve-task') ? '[{"id":"a"},{"id":"b"}]' : '[{"id":"c"}]', { status: 200 })))
+    view = await render(wrapAs(user, <DesktopSidebar user={user} />))
+    await flush()
+    expect(document.body.textContent).toContain('3 bekliyor')
+  })
+})
