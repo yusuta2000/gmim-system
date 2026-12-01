@@ -16,6 +16,29 @@ export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekda
   return (length === 'long' ? dayLong : length === 'weekday' ? dayWeekday : dayShort).format(date)
 }
 
+const monthYear = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const weekdayShort = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', timeZone: 'UTC' })
+const dayMonth = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayOnly = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', timeZone: 'UTC' })
+
+// The calendar header (canvas AyIzgara): "Aralık 2026"; month is 1 to 12.
+export function formatMonth(year: number, month: number): string {
+  return monthYear.format(new Date(Date.UTC(year, month - 1, 1)))
+}
+
+// A weekday head: "Pzt" to "Paz".
+export function formatWeekdayShort(day: string | Date): string {
+  return weekdayShort.format(new Date(day))
+}
+
+// A week as words: "7 ile 13 Aralık 2026", or "30 Kasım ile 6 Aralık 2026" across a month.
+export function formatWeekRange(start: string | Date, end: string | Date): string {
+  const from = new Date(start)
+  const to = new Date(end)
+  const sameMonth = from.getUTCMonth() === to.getUTCMonth()
+  return `${(sameMonth ? dayOnly : dayMonth).format(from)} ile ${dayMonth.format(to)} ${to.getUTCFullYear()}`
+}
+
 // An exam's time slot ("17:30-19:30") as words: "17:30 ile 19:30 arası". A slot in another shape is shown as written.
 export function formatTimeSlot(slot: string): string {
   const match = slot.match(/^(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})$/)

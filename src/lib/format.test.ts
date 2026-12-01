@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatPoints, formatTimeSlot, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -81,5 +81,15 @@ describe('format', () => {
     expect(formatTimeSlot('09.30 – 11.30')).toBe('09.30 ile 11.30 arası')
     // Anything else is shown as written.
     expect(formatTimeSlot('Öğleden sonra')).toBe('Öğleden sonra')
+  })
+
+  it('names a month and a week for the calendar header', () => {
+    // Canvas AyIzgara: "Aralık 2026", weekday heads "Pzt" to "Paz", a week "7 ile 13 Aralık 2026".
+    expect(formatMonth(2026, 12)).toBe('Aralık 2026')
+    expect(formatMonth(2027, 1)).toBe('Ocak 2027')
+    expect(formatWeekdayShort('2026-12-07')).toBe('Pzt')
+    expect(formatWeekdayShort('2026-12-13')).toBe('Paz')
+    expect(formatWeekRange('2026-12-07', '2026-12-13')).toBe('7 ile 13 Aralık 2026')
+    expect(formatWeekRange('2026-11-30', '2026-12-06')).toBe('30 Kasım ile 6 Aralık 2026')
   })
 })
