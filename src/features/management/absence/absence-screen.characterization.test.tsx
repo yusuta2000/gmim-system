@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { PAGE } from '@/test/copy'
 import { AbsenceScreen } from '@/features/management/absence/absence-screen'
@@ -70,8 +71,10 @@ describe('absence compensation', () => {
     getByRole('alertdialog', { name: 'Deniz Çelik hesabına 3 puan eklensin mi?' })
     expect(sent('POST', '/api/absence-compensation')).toHaveLength(0)
     const confirm = findButton('Puanı ekle')!
-    await click(confirm)
-    // A person's second press comes a moment later, after the busy state has drawn (React Query notifies on a timer).
+    // Two presses in the same tick, before React draws the busy state: still one request.
+    await act(async () => { confirm.click(); confirm.click() })
+    expect(sent('POST', '/api/absence-compensation')).toHaveLength(1)
+    // And a later press while busy is refused too.
     await flush()
     await click(confirm)
     // While the server has not answered: busy, no second request, no success yet (invariant 11).

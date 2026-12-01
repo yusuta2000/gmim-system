@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { describe, expect, it } from 'vitest'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
@@ -120,8 +121,10 @@ describe('tasks list for a manager', () => {
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press(`${OTHER_TASK.description} görevini sil`)
     const confirm = findButton('Görevi sil')!
-    await click(confirm)
-    // A person's second press comes a moment later, after the busy state has drawn (React Query notifies on a timer).
+    // Two presses in the same tick, before React draws the busy state: still one request.
+    await act(async () => { confirm.click(); confirm.click() })
+    expect(sent('DELETE', '/api/delete-task')).toHaveLength(1)
+    // And a later press while busy is refused too.
     await flush()
     await click(confirm)
 

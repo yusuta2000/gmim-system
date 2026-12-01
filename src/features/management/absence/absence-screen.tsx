@@ -149,7 +149,7 @@ export function AbsenceScreen() {
                   open={confirming}
                   onOpenChange={setConfirming}
                   title={`${data.assistant.name} hesabına ${data.minimum.points} puan eklensin mi?`}
-                  actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutate(data) } }}
+                  actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutateAsync(data) } }}
                 />
               </div>
             ) : (
