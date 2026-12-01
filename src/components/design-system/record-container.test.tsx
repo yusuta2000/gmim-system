@@ -1,4 +1,4 @@
-import { act, useState } from 'react'
+import { act, StrictMode, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RecordContainer } from '@/components/design-system/record-container'
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
@@ -254,6 +254,27 @@ describe('RecordContainer', () => {
     const remove = getByRole('button', { name: 'Görevi sil' })
     remove.focus()
     await click(remove)
+    await flush()
+    expect(document.activeElement).toBe(document.querySelector('h1'))
+  })
+
+  it('under StrictMode a record opened by a deep link keeps focus inside, and a real close still gives it back', async () => {
+    function Deep() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <main><h1 tabIndex={-1}>Görevler</h1></main>
+          <RecordContainer mode="panel" open={open} title="Kayıt" recordKey="t1" onClose={() => setOpen(false)}>
+            <h2>Kayıt</h2>
+          </RecordContainer>
+        </>
+      )
+    }
+    view = await render(<StrictMode><Deep /></StrictMode>)
+    await flush()
+    expect(panels()[0].contains(document.activeElement)).toBe(true)
+
+    await key(document.activeElement!, 'Escape')
     await flush()
     expect(document.activeElement).toBe(document.querySelector('h1'))
   })
