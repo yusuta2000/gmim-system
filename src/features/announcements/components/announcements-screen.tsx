@@ -1,138 +1,123 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import Link from 'next/link'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { formatDistanceToNow } from 'date-fns'
-import { tr } from 'date-fns/locale'
-import { AlertCircle, LoaderCircle, MessageSquare, RefreshCw, Send, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { useUnreadAnnouncementIds } from '@/features/announcements/queries/use-announcement-notifications'
 import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
 import type { AnnouncementDto } from '@/features/announcements/types'
 import { apiFetch } from '@/lib/api-client'
+import { formatMomentDay } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
+import { recordHref } from '@/lib/record-links'
 
-function requestJson<T>(url: string, init: RequestInit): Promise<T> {
-  return apiFetch<T>(url, init)
-}
-
-function roleName(role: string) {
-  if (role === 'admin') return 'Temsilci'
-  if (role === 'baskan') return 'Bölüm Başkanı'
-  if (role === 'dekan') return 'Dekan'
-  return 'Ar.Gör.'
-}
-
+// Canvas T 13, M 14 (brief §9.4): the newest unread announcement leads, unboxed (title and two lines of its text); the
+// others are single lines. Reading, commenting and deleting happen on the record (/announcements/<id>).
 export function AnnouncementsScreen() {
   const { department, user } = usePortalContext()
-  const queryClient = useQueryClient()
   const announcements = useAnnouncements(department)
+  const unread = useUnreadAnnouncementIds()
+  const [creating, setCreating] = useState(false)
   const canManage = user.role !== 'user'
-  const [comments, setComments] = useState<Record<string, string>>({})
-  const [deleteTarget, setDeleteTarget] = useState<AnnouncementDto | null>(null)
-  const titleRef = useRef<HTMLInputElement>(null)
+  const linkDepartment = user.role === 'dekan' ? department : undefined
 
-  const createAnnouncement = useMutation({
-    mutationFn: (payload: { title: string; content: string }) => requestJson('/api/announcements', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, department }),
-    }),
-    onSuccess: async () => { await invalidateFor(queryClient, 'announcementChanged', department); toast.success('Duyuru yayınlandı') },
-    onError: (error) => { toast.error(error.message); requestAnimationFrame(() => titleRef.current?.focus()) },
-  })
-  const addComment = useMutation({
-    mutationFn: ({ announcementId, content }: { announcementId: string; content: string }) => requestJson('/api/announcements', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ announcementId, content }),
-    }),
-    onSuccess: async (_data, variables) => {
-      setComments((current) => ({ ...current, [variables.announcementId]: '' }))
+  const list = announcements.data ?? []
+  // The list arrives newest first, so the first unread one is the newest unread; everything read leaves the newest on top.
+  const focus = list.find((announcement) => unread.has(announcement.id)) ?? list[0]
+  const others = list.filter((announcement) => announcement !== focus)
+
+  return (
+    <div className="max-w-xl">
+      <PageHeader
+        title="Duyurular"
+        actions={canManage ? <Button type="button" onClick={() => setCreating(true)}>Yeni duyuru</Button> : undefined}
+      />
+      {announcements.isPending ? (
+        <ListSkeleton />
+      ) : announcements.isError ? (
+        <ErrorBlock message="Duyurular yüklenemedi." onRetry={() => announcements.refetch()} />
+      ) : !focus ? (
+        <EmptyLine text="Henüz duyuru yok." />
+      ) : (
+        <>
+          <FocusAnnouncement announcement={focus} href={recordHref('announcement', focus.id, linkDepartment)} />
+          {others.length > 0 && (
+            <section className="mt-8 lg:mt-10">
+              <SectionLabel>Önceki duyurular</SectionLabel>
+              <ul aria-label="Önceki duyurular">
+                {others.map((announcement) => (
+                  <Row
+                    key={announcement.id}
+                    title={announcement.title}
+                    href={recordHref('announcement', announcement.id, linkDepartment)}
+                    meta={`${announcement.author.name}, ${formatMomentDay(announcement.createdAt, 'short')}`}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+      {canManage && <NewAnnouncement open={creating} onOpenChange={setCreating} department={department} />}
+    </div>
+  )
+}
+
+function FocusAnnouncement({ announcement, href }: { announcement: AnnouncementDto; href: string }) {
+  return (
+    <Link href={href} data-part="focus-announcement" className="group block rounded-control outline-offset-4">
+      <h2 title={announcement.title} className="text-focus-title text-balance wrap-anywhere text-ink group-hover:underline group-hover:underline-offset-3">{announcement.title}</h2>
+      <p className="mt-2 line-clamp-2 text-body wrap-anywhere text-ink">{announcement.content}</p>
+      <p className="mt-2 text-meta text-ink-muted">{announcement.author.name}, {formatMomentDay(announcement.createdAt, 'short')}</p>
+    </Link>
+  )
+}
+
+// "Yeni duyuru" is a decision in a dialog (phone: bottom sheet). Nothing is published, and nothing said, until the server answers.
+function NewAnnouncement({ open, onOpenChange, department }: { open: boolean; onOpenChange: (open: boolean) => void; department: string }) {
+  const queryClient = useQueryClient()
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+  const publish = useMutation({
+    mutationFn: () => apiFetch('/api/announcements', { method: 'POST', json: { title, content, department } }),
+    onSuccess: async () => {
+      notify('Duyuru yayınlandı.')
+      setTitle('')
+      setContent('')
+      onOpenChange(false)
       await invalidateFor(queryClient, 'announcementChanged', department)
-      toast.success('Yorum eklendi')
     },
-    onError: (error) => toast.error(error.message),
   })
-  const deleteAnnouncement = useMutation({
-    mutationFn: (id: string) => requestJson(`/api/announcements?id=${id}`, { method: 'DELETE' }),
-    onSuccess: async () => { setDeleteTarget(null); await invalidateFor(queryClient, 'announcementChanged', department); toast.success('Duyuru silindi') },
-    onError: (error) => toast.error(error.message),
-  })
-
-  function submitAnnouncement(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (createAnnouncement.isPending) return
-    const form = event.currentTarget
-    const data = new FormData(form)
-    createAnnouncement.mutate({ title: String(data.get('title') || ''), content: String(data.get('content') || '') }, { onSuccess: () => form.reset() })
+  const close = (next: boolean) => {
+    if (!next) publish.reset()
+    onOpenChange(next)
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Duyurular</h1>
-        <p className="mt-1 text-sm text-text-secondary">{department} bölümündeki güncel duyuruları okuyun ve yorumlayın.</p>
-      </header>
-
-      {canManage && (
-        <Card>
-          <CardHeader><CardTitle className="text-lg">Yeni duyuru</CardTitle><CardDescription>Bu duyuru yalnızca seçili bölümde yayınlanır.</CardDescription></CardHeader>
-          <CardContent>
-            <form className="space-y-4" onSubmit={submitAnnouncement} noValidate>
-              <div className="space-y-2"><Label htmlFor="announcement-title">Başlık *</Label><Input ref={titleRef} id="announcement-title" name="title" maxLength={160} required /></div>
-              <div className="space-y-2"><Label htmlFor="announcement-content">İçerik *</Label><Textarea id="announcement-content" name="content" rows={5} maxLength={10_000} required /></div>
-              <div className="flex justify-end"><Button type="submit" className="min-h-11 gap-2" disabled={createAnnouncement.isPending}>{createAnnouncement.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />}Yayınla</Button></div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
-      {announcements.isLoading ? (
-        <div role="status" className="space-y-4" aria-label="Duyurular yükleniyor"><Skeleton className="h-48 w-full" /><Skeleton className="h-48 w-full" /></div>
-      ) : announcements.isError ? (
-        <Alert variant="destructive"><AlertCircle className="size-4" /><AlertTitle>Duyurular yüklenemedi</AlertTitle><AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span>{announcements.error.message}</span><Button variant="outline" className="w-fit gap-2" onClick={() => announcements.refetch()}><RefreshCw className="size-4" />Yeniden dene</Button></AlertDescription></Alert>
-      ) : announcements.data?.length ? (
-        <div className="space-y-4">
-          {announcements.data.map((announcement) => {
-            const commentPending = addComment.isPending && addComment.variables?.announcementId === announcement.id
-            return (
-              <article key={announcement.id} className="rounded-xl border border-border bg-surface">
-                <div className="p-4 sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="text-lg font-semibold text-text-primary">{announcement.title}</h2>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-text-secondary"><span>{announcement.author.name}</span><Badge variant="secondary">{roleName(announcement.author.role)}</Badge><span aria-hidden="true">·</span><time dateTime={announcement.createdAt}>{formatDistanceToNow(new Date(announcement.createdAt), { addSuffix: true, locale: tr })}</time></div>
-                    </div>
-                    {canManage && <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 text-destructive" aria-label={`${announcement.title} duyurusunu sil`} onClick={() => setDeleteTarget(announcement)}><Trash2 className="size-4" /></Button>}
-                  </div>
-                  <p className="mt-4 max-w-[75ch] whitespace-pre-wrap text-sm leading-6 text-text-primary">{announcement.content}</p>
-                </div>
-                <div className="border-t border-border bg-surface-muted/50 p-4 sm:px-6">
-                  <div className="flex items-center gap-2 text-sm font-medium"><MessageSquare className="size-4" aria-hidden="true" />{announcement.comments.length} yorum</div>
-                  {announcement.comments.length > 0 && <div className="mt-3 space-y-3">{announcement.comments.map((comment) => <div key={comment.id} className="rounded-lg bg-surface p-3"><div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary"><span className="font-medium text-text-primary">{comment.author.name}</span><span>{roleName(comment.author.role)}</span><span aria-hidden="true">·</span><time dateTime={comment.createdAt}>{formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true, locale: tr })}</time></div><p className="mt-1 whitespace-pre-wrap text-sm leading-6">{comment.content}</p></div>)}</div>}
-                  <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); const value = comments[announcement.id]?.trim(); if (value && !commentPending) addComment.mutate({ announcementId: announcement.id, content: value }) }}>
-                    <Label className="sr-only" htmlFor={`comment-${announcement.id}`}>Yorumunuz</Label>
-                    <Input id={`comment-${announcement.id}`} value={comments[announcement.id] || ''} onChange={(event) => setComments((current) => ({ ...current, [announcement.id]: event.target.value }))} placeholder="Yorum yazın" maxLength={2000} />
-                    <Button type="submit" variant="outline" className="min-h-11 gap-2" disabled={commentPending || !(comments[announcement.id] || '').trim()}>{commentPending ? <LoaderCircle className="size-4 animate-spin" /> : <Send className="size-4" />}Yorum ekle</Button>
-                  </form>
-                </div>
-              </article>
-            )
-          })}
+    <DecisionDialog
+      open={open}
+      onOpenChange={close}
+      title="Yeni duyuru"
+      description="Yalnızca seçili bölümde yayınlanır."
+      actions={{ primary: { label: 'Yayınla', pending: publish.isPending, onClick: () => publish.mutateAsync().catch(() => undefined) } }}
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="announcement-title" className="text-meta text-ink-muted">Başlık</Label>
+          <Input id="announcement-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} />
         </div>
-      ) : (
-        <div className="rounded-xl border border-dashed border-border px-6 py-12 text-center"><MessageSquare className="mx-auto size-8 text-text-secondary" /><h2 className="mt-3 font-semibold">Henüz duyuru yok</h2><p className="mt-1 text-sm text-text-secondary">Yeni duyurular burada görünecek.</p></div>
-      )}
-
-      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Duyuruyu sil?</AlertDialogTitle><AlertDialogDescription>“{deleteTarget?.title}” duyurusu ve tüm yorumları kalıcı olarak silinecek.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Vazgeç</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={deleteAnnouncement.isPending} onClick={() => deleteTarget && deleteAnnouncement.mutate(deleteTarget.id)}>{deleteAnnouncement.isPending && <LoaderCircle className="size-4 animate-spin" />}Duyuruyu sil</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-      </AlertDialog>
-    </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="announcement-content" className="text-meta text-ink-muted">İçerik</Label>
+          <Textarea id="announcement-content" value={content} onChange={(event) => setContent(event.target.value)} rows={5} maxLength={10_000} />
+        </div>
+        {publish.isError && <p role="alert" className="text-meta text-ink">{publish.error.message}</p>}
+      </div>
+    </DecisionDialog>
   )
 }

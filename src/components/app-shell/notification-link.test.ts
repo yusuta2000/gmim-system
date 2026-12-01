@@ -5,7 +5,7 @@ const item = (title: string, type = 'info') => ({ title, type, relatedId: 'relat
 
 describe('notificationHref', () => {
   it('routes announcements, tasks and exams to their related pages', () => {
-    expect(notificationHref(item('Yeni Duyuru'), 'user')).toBe('/announcements')
+    expect(notificationHref(item('Yeni Duyuru'), 'user')).toBe('/announcements/related-1')
     expect(notificationHref(item('Yeni Sınav Eklendi', 'info'), 'user')).toBe('/calendar?domain=exams')
   })
 
@@ -23,6 +23,7 @@ describe('notificationHref', () => {
   it('falls back to the list when relatedId is missing', () => {
     const noId = (title: string, type: string) => ({ title, type, relatedId: null })
     expect(notificationHref(noId('Yeni Görev Atandı', 'task_assigned'), 'user')).toBe('/tasks')
+    expect(notificationHref(noId('Yeni Duyuru', 'info'), 'user')).toBe('/announcements')
     expect(notificationHref(noId('Gözetmenlik Ataması', 'exam_assigned'), 'user')).toBe('/calendar?domain=exams')
   })
 

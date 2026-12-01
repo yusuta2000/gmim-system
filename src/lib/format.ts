@@ -47,6 +47,11 @@ export function formatDateTime(moment: string | Date, length: 'short' | 'long' |
   return `${day} ${momentTime.format(date)}`
 }
 
+// The calendar day of a moment, in Istanbul time ("28 Kas", "28 Kasım 2026 Cumartesi"): when something was published.
+export function formatMomentDay(moment: string | Date, length: 'short' | 'long'): string {
+  return (length === 'long' ? momentDayLong : momentDayShort).format(new Date(moment))
+}
+
 export function formatPoints(points: number): string {
   return `${points} puan`
 }

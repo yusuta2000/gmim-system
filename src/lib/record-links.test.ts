@@ -14,8 +14,14 @@ describe('recordHref', () => {
   it('returns the list address for kinds without a record page', () => {
     expect(recordHref('exam', 'exam-1')).toBe('/calendar')
     expect(recordHref('person', 'user-1')).toBe('/points')
-    expect(recordHref('announcement', 'ann-1')).toBe('/announcements')
     expect(recordHref('exam', 'exam-1', 'GMIM')).toBe('/calendar?department=GMIM')
+  })
+})
+
+describe('recordHref for announcements', () => {
+  it('record-links sends announcement to /announcements/<id>', () => {
+    expect(recordHref('announcement', 'ann-1')).toBe('/announcements/ann-1')
+    expect(recordHref('announcement', 'ann-1', 'DUIM')).toBe('/announcements/ann-1?department=DUIM')
   })
 })
 

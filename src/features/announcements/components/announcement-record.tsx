@@ -1,0 +1,121 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { DecisionDialog, EmptyLine, notify, RecordGrid, SectionLabel } from '@/components/design-system'
+import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import type { AnnouncementDto } from '@/features/announcements/types'
+import { apiFetch } from '@/lib/api-client'
+import { formatDateTime, formatMomentDay, roleLabel, type Role } from '@/lib/format'
+import { invalidateFor } from '@/lib/query-invalidation'
+
+// The announcement's record (canvas T 14, brief §9.3): head and properties on the one grid, the text under it, then the
+// comments. A manager can delete it here, in a confirmation dialog.
+export function AnnouncementRecordBody({ announcement, headingLevel }: { announcement: AnnouncementDto; headingLevel: 1 | 2 }) {
+  const { department } = usePortalContext()
+  const sectionLevel = headingLevel === 1 ? 2 : 3
+  return (
+    <div className="flex min-w-0 flex-col gap-8">
+      <div className="flex min-w-0 flex-col gap-6">
+        <RecordGrid
+          title={announcement.title}
+          fullTitle
+          headingLevel={headingLevel}
+          kind="Duyuru"
+          keyRows={[
+            { label: 'Yayın', value: formatMomentDay(announcement.createdAt, 'long') },
+            { label: 'Yazan', value: announcement.author.name },
+          ]}
+          rows={[]}
+        />
+        {/* A pasted address has no break points: it wraps anywhere instead of widening the page. */}
+        <p data-slot="announcement-body" data-wrap="anywhere" className="whitespace-pre-wrap text-body wrap-anywhere text-ink">{announcement.content}</p>
+      </div>
+      <section>
+        <SectionLabel level={sectionLevel}>Yorumlar</SectionLabel>
+        {announcement.comments.length === 0 ? (
+          <EmptyLine text="Henüz yorum yok." />
+        ) : (
+          <ul>
+            {announcement.comments.map((comment) => (
+              <li key={comment.id} className="list-none border-b border-hairline py-3.5 last:border-transparent lg:py-2.5">
+                <p className="text-meta text-ink-muted">
+                  <span className="text-ink">{comment.author.name}</span>, {roleLabel(comment.author.role as Role, department)}, {formatDateTime(comment.createdAt, 'relative')}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-body wrap-anywhere text-ink">{comment.content}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        <CommentForm announcementId={announcement.id} />
+      </section>
+      <DeleteAnnouncement announcement={announcement} />
+    </div>
+  )
+}
+
+function CommentForm({ announcementId }: { announcementId: string }) {
+  const { department } = usePortalContext()
+  const queryClient = useQueryClient()
+  const [content, setContent] = useState('')
+  const add = useMutation({
+    mutationFn: (text: string) => apiFetch('/api/announcements', { method: 'PUT', json: { announcementId, content: text } }),
+    onSuccess: async () => {
+      setContent('')
+      notify('Yorum eklendi.')
+      await invalidateFor(queryClient, 'announcementChanged', department)
+    },
+  })
+  const text = content.trim()
+  return (
+    <form
+      className="mt-4 flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (text && !add.isPending) add.mutate(text)
+      }}
+    >
+      <Label className="sr-only" htmlFor="announcement-comment">Yorumunuz</Label>
+      <Textarea id="announcement-comment" value={content} onChange={(event) => setContent(event.target.value)} rows={3} maxLength={2000} placeholder="Yorum yazın" />
+      {add.isError && <p role="alert" className="text-meta text-ink">{add.error.message}</p>}
+      <Button type="submit" variant="secondary" className="self-start" disabled={!text || add.isPending} aria-busy={add.isPending || undefined}>
+        {add.isPending ? 'Gönderiliyor' : 'Yorum ekle'}
+      </Button>
+    </form>
+  )
+}
+
+function DeleteAnnouncement({ announcement }: { announcement: AnnouncementDto }) {
+  const { user, department } = usePortalContext()
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const remove = useMutation({
+    mutationFn: () => apiFetch(`/api/announcements?id=${encodeURIComponent(announcement.id)}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      notify('Duyuru silindi.')
+      setOpen(false)
+      router.push(portalHref('/announcements', user, department))
+      await invalidateFor(queryClient, 'announcementChanged', department)
+    },
+  })
+  if (user.role === 'user') return null
+  return (
+    <>
+      <Button type="button" variant="secondary" className="self-start" onClick={() => setOpen(true)}>Duyuruyu sil</Button>
+      <DecisionDialog
+        open={open}
+        onOpenChange={(next) => { if (!next) remove.reset(); setOpen(next) }}
+        title="Duyuru silinsin mi?"
+        description={`“${announcement.title}” ve yorumları kalıcı olarak silinecek.`}
+        actions={{ primary: { label: 'Sil', pending: remove.isPending, onClick: () => remove.mutateAsync().catch(() => undefined) }, danger: true }}
+      >
+        {remove.isError ? <p role="alert" className="text-meta text-ink">{remove.error.message}</p> : null}
+      </DecisionDialog>
+    </>
+  )
+}

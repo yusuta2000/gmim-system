@@ -10,7 +10,7 @@ export function notificationHref(item: NotificationLinkInput, role: string) {
   const context = `${item.type} ${item.title}`.toLocaleLowerCase('tr-TR')
   const manager = role === 'admin' || role === 'baskan' || role === 'dekan'
 
-  if (context.includes('duyuru') || context.includes('announcement')) return '/announcements'
+  if (context.includes('duyuru') || context.includes('announcement')) return item.relatedId ? recordHref('announcement', item.relatedId) : '/announcements'
   // exam_assigned carries the exam id; /tasks/<examId> resolves to the reader's own supervision task.
   if (item.type === 'exam_assigned' && item.relatedId) return recordHref('task', item.relatedId)
   if (context.includes('sınav') || context.includes('gözetmen') || context.includes('exam_')) return '/calendar?domain=exams'

@@ -48,7 +48,7 @@ describe('EntityLink', () => {
     pointer(true)
     await renderScreen(<EntityLink kind="announcement" id="a1">Toplantı</EntityLink>, { path: '/dashboard' })
     const link = getByRole('link', { name: 'Toplantı' })
-    expect(link.getAttribute('href')).toBe('/announcements')
+    expect(link.getAttribute('href')).toBe('/announcements/a1')
     await click(link)
     expect(nav.push).not.toHaveBeenCalled()
   })

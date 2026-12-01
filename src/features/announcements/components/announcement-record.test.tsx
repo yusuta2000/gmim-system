@@ -1,0 +1,145 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const notified = vi.hoisted(() => vi.fn())
+vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
+
+import { AnnouncementRecord } from '@/features/announcements/components/announcement-record-page'
+import { alerts, buttons, byLabel, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
+
+beforeEach(() => notified.mockClear())
+
+const longUrl = `https://example.test/${'a'.repeat(120)}`
+const announcements = [
+  {
+    id: 'ann-1', title: 'Final sınavları gözetmen müsaitliği', content: `Aralık finalleri için müsait olduğunuz saatleri yazın.\n${longUrl}`,
+    createdAt: '2026-11-30T09:00:00.000Z', updatedAt: '2026-11-30T09:00:00.000Z', author: { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin' },
+    comments: [{ id: 'c-1', content: 'Salı günü müsaitim.', createdAt: '2026-11-30T10:00:00.000Z', author: { id: 'user-1', name: 'Can Öztürk', role: 'user' } }],
+  },
+  {
+    id: 'ann-2', title: 'Bölüm kurulu toplantısı', content: 'Toplantı Perşembe günü yapılacak.',
+    createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:00:00.000Z', author: { id: 'baskan-1', name: 'Bölüm Başkanı', role: 'baskan' }, comments: [],
+  },
+]
+const unread = {
+  notifications: [
+    { id: 'n-a', title: 'Yeni Duyuru', message: 'x', type: 'info', isRead: false, relatedId: 'ann-1', createdAt: '2026-11-30T09:00:00.000Z' },
+    { id: 'n-b', title: 'Yeni Duyuru', message: 'x', type: 'info', isRead: false, relatedId: 'ann-2', createdAt: '2026-11-28T09:00:00.000Z' },
+    { id: 'n-c', title: 'Görev Onaylandı', message: 'x', type: 'success', isRead: false, relatedId: 'ann-1', createdAt: '2026-11-30T09:00:00.000Z' },
+  ],
+  unreadCount: 3,
+}
+const base = { 'GET /api/announcements': announcements, 'GET /api/notifications': { notifications: [], unreadCount: 0 } }
+
+describe('announcement record', () => {
+  it('shows the title, who wrote it and when, the text and the comments', async () => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+
+    expect(headings()[0]).toBe('Final sınavları gözetmen müsaitliği')
+    const text = pageText()
+    expect(text).toContain('Duyuru')
+    expect(text).toContain('30 Kasım 2026 Pazartesi')
+    expect(text).toContain('Zeynep Arslan')
+    expect(text).toContain('Aralık finalleri için müsait olduğunuz saatleri yazın.')
+    expect(text).toContain('Yorumlar')
+    expect(text).toContain('Salı günü müsaitim.')
+    expect(text).toContain('Can Öztürk')
+    expect(sent('GET', '/api/announcements')[0].query.get('department')).toBe('GMIM')
+  })
+
+  it('goes back to the list', async () => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+
+    expect(findLink('Duyurular')?.getAttribute('href')).toBe('/announcements')
+  })
+
+  it('opening marks as read', async () => {
+    mockApi({ ...base, 'GET /api/notifications': unread, 'PUT /api/notifications': { ok: true } })
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+
+    // Only this announcement's own notifications; the other announcement and the task notice stay unread.
+    expect(sent('PUT', '/api/notifications').map((call) => call.body)).toEqual([{ notificationId: 'n-a' }])
+  })
+
+  it('a long URL in the body wraps', async () => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+
+    const body = document.querySelector('[data-slot="announcement-body"]')!
+    expect(body.textContent).toContain(longUrl)
+    expect(body.getAttribute('data-wrap')).toBe('anywhere')
+  })
+
+  it('says so when the announcement is not there', async () => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="gone" />, { role: 'user' })
+
+    expect(pageText()).toContain('Duyuru bulunamadı')
+  })
+})
+
+describe('commenting', () => {
+  it('user can comment, and the comment button waits for some text', async () => {
+    mockApi({ ...base, 'PUT /api/announcements': { ok: true } })
+    await renderScreen(<AnnouncementRecord id="ann-2" />, { role: 'user' })
+    expect(findButton('Yorum ekle')?.disabled).toBe(true)
+    await fill(byLabel('Yorumunuz'), '  Katılacağım  ')
+    await press('Yorum ekle')
+
+    expect(sent('PUT', '/api/announcements')[0].body).toEqual({ announcementId: 'ann-2', content: 'Katılacağım' })
+    expect(notified).toHaveBeenCalledWith('Yorum eklendi.')
+    expect(byLabel('Yorumunuz').value).toBe('')
+  })
+
+  it('shows the server refusal and no success when the comment fails', async () => {
+    mockApi({ ...base, 'PUT /api/announcements': json({ error: 'X', message: 'Yorum eklenemedi' }, 400) })
+    await renderScreen(<AnnouncementRecord id="ann-2" />, { role: 'user' })
+    await fill(byLabel('Yorumunuz'), 'Merhaba')
+    await press('Yorum ekle')
+
+    expect(alerts().join()).toContain('Yorum eklenemedi')
+    expect(notified).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleting', () => {
+  const deleteButton = () => buttons().find((b) => labelOf(b) === 'Duyuruyu sil')
+
+  it('user sees no delete', async () => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+
+    expect(deleteButton()).toBeUndefined()
+  })
+
+  it.each(['admin', 'baskan', 'dekan'] as const)('%s can delete from the record', async (role) => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role })
+
+    expect(deleteButton()).toBeDefined()
+  })
+
+  it('manager can delete with a confirmation dialog that names the announcement and can be cancelled', async () => {
+    mockApi({ ...base, 'DELETE /api/announcements': { ok: true } })
+    await renderScreen(<AnnouncementRecord id="ann-2" />, { role: 'admin' })
+    await press('Duyuruyu sil')
+
+    expect(headings()).toContain('Duyuru silinsin mi?')
+    expect(pageText()).toContain('“Bölüm kurulu toplantısı” ve yorumları kalıcı olarak silinecek.')
+    await press('Vazgeç')
+    expect(sent('DELETE', '/api/announcements')).toHaveLength(0)
+  })
+
+  it('deleting sends that id once confirmed, says so after the server answers, and returns to the list', async () => {
+    mockApi({ ...base, 'DELETE /api/announcements': { ok: true } })
+    await renderScreen(<AnnouncementRecord id="ann-2" />, { role: 'admin' })
+    await press('Duyuruyu sil')
+    expect(notified).not.toHaveBeenCalled()
+    await press(/^Sil$/)
+
+    expect(sent('DELETE', '/api/announcements')[0].query.get('id')).toBe('ann-2')
+    expect(notified).toHaveBeenCalledWith('Duyuru silindi.')
+    expect(nav.push).toHaveBeenCalledWith('/announcements')
+  })
+})
