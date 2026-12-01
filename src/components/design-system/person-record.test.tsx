@@ -82,4 +82,12 @@ describe('PersonRecord', () => {
   it('does not write the Ar.Gör. role under the name', () => {
     expect(draw(<PersonRecord {...person} role="Ar.Gör." />).textContent).not.toContain('Ar.Gör.')
   })
+
+  it('writes the points without a rank for someone who is not ranked, and no figure without points', () => {
+    // A passive person (a manager's view) has points but no place in the order; the Dekan is shown to an Ar.Gör by name only.
+    expect(draw(<PersonRecord name="Pasif Kişi" points={5} rank={null} total={10} />).textContent).toContain('5 puan, sırada değil')
+    const nameOnly = draw(<PersonRecord name="Özcan Arslan" />)
+    expect(nameOnly.querySelector('h2')?.textContent).toBe('Özcan Arslan')
+    expect(nameOnly.textContent).not.toContain('puan')
+  })
 })

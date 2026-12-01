@@ -22,6 +22,12 @@ vi.mock('sonner', async () => {
   return { ...(await vi.importActual<Record<string, unknown>>('sonner')), toast }
 })
 
+// jsdom has no matchMedia. By default nothing matches (a phone, no reduced motion); a test that needs a desktop mouse
+// stubs it with vi.stubGlobal, and unstubbing comes back to this.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }) as MediaQueryList
+}
+
 // Every file starts with a clean address and no recorded notices.
 afterEach(resetNavigation)
 

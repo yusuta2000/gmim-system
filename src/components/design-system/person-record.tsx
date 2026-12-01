@@ -12,9 +12,10 @@ export type PersonRecordProps = {
   name: string
   // The role as words (roleLabel); an Ar.Gör.'s role is not written.
   role?: string
-  points: number
-  rank: number
-  total: number
+  // No points: the reader may know only the name (the Dekan to an Ar.Gör.). No rank: the person is not in the order.
+  points?: number
+  rank?: number | null
+  total?: number
   // Each section is drawn only when its data is given: what a viewer may see is decided by the API (ADR-0002),
   // never by this part. An empty array draws the section with one muted line.
   // Hidden data is passed as undefined, never []; the props come only from fields the API returned to this viewer.
@@ -37,7 +38,9 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="text-focus-title text-balance wrap-anywhere text-ink">{name}</h2>
         {role && role !== plainRole && <span className="text-meta text-ink-muted">{role}</span>}
-        <span className="mt-3 text-figure text-ink">{`${formatPoints(points)}, sıra ${rank} / ${total}`}</span>
+        {points !== undefined && (
+          <span className="mt-3 text-figure text-ink">{rank ? `${formatPoints(points)}, sıra ${rank} / ${total}` : `${formatPoints(points)}, sırada değil`}</span>
+        )}
       </div>
 
       {breakdown && breakdown.length === 0 && (
