@@ -21,12 +21,14 @@ async function compiledCss() {
   return compiler.build(['pressable'])
 }
 
+let compiled = ''
 const reduced: CSSStyleRule[] = []
 const keyframes = new Map<string, string[]>()
 
 beforeAll(async () => {
   const style = document.createElement('style')
-  style.textContent = await compiledCss()
+  compiled = await compiledCss()
+  style.textContent = compiled
   document.head.append(style)
   const walk = (rules: CSSRuleList, inReduced: boolean) => {
     for (const rule of Array.from(rules)) {
@@ -93,6 +95,9 @@ describe('reduced motion', () => {
     const li = document.querySelector('[data-part="row"]')!
     const own = reduced.filter((rule) => li.matches(rule.selectorText) && !rule.selectorText.includes('*'))
     expect(own.map((rule) => rule.style.getPropertyValue('transition')).join(' ')).toMatch(/opacity 150ms/)
+    // It must outrank the base .ds-row transition (same selector, earlier in the sheet), so it is !important. jsdom drops
+    // the priority of a value holding var(), so this one is read from the compiled text.
+    expect(compiled).toMatch(/\.ds-row \{\s*transition: opacity 150ms var\(--ease-out\) !important;/)
     expect(own.some((rule) => rule.style.getPropertyValue('grid-template-rows') === '1fr')).toBe(true)
     document.body.replaceChildren()
   })

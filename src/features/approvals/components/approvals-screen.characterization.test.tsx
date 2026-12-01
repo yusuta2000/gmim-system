@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
 import { PAGE } from '@/test/copy'
 import { act } from 'react'
@@ -145,6 +145,69 @@ describe('approvals screen', () => {
     await act(async () => { refreshed([unscored]) })
     await flush()
     expect(titles()).toEqual([unscored.description])
+  })
+
+  it('a row the server sends back is not taken along by the next exit', async () => {
+    const third = { ...mudek, id: 'task-staj', description: 'Staj defteri ön kontrolü', assistant: { id: 'u-can', name: 'Can Öztürk' } }
+    let round = 0
+    mockApi({
+      'GET /api/approve-task': () => [[mudek, unscored, third], [unscored, third], [unscored]][round],
+      'GET /api/pending-duty': [],
+      'PUT /api/approve-task': () => { round += 1; return { message: 'ok', count: 1 } },
+    })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await fill(byLabel(`${unscored.description} puanı`), '3')
+    await choose(mudek.description)
+    await choose(unscored.description)
+    await press('2 kaydı onayla')
+    await flush()
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 260)) })
+    await flush()
+
+    const rows = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) })
+    const titleOf = (row: HTMLElement) => row.querySelector('[data-slot="title"]')?.textContent
+    // The refreshed list still has it: it is back, an ordinary row.
+    expect(rows().map(titleOf)).toEqual([unscored.description, third.description])
+    await choose(third.description)
+    await press('1 kaydı onayla')
+    await flush()
+
+    const during = rows().map((row) => [titleOf(row), row.dataset.leaving, row.hasAttribute('inert')])
+    expect(during).toEqual([[unscored.description, undefined, false], [third.description, '', true]])
+  })
+
+  it('after the rows leave, focus is on the page heading, not lost', async () => {
+    let decided = false
+    mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } } })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await choose(mudek.description)
+    findButton('1 kaydı onayla')!.focus()
+    await press('1 kaydı onayla')
+    await flush()
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 260)) })
+    await flush()
+
+    expect(document.activeElement?.tagName).toBe('H1')
+    expect(document.activeElement?.textContent).toBe(PAGE.approvals)
+  })
+
+  it('with reduced motion the rows go when their 150 ms fade ends', async () => {
+    const original = window.matchMedia
+    window.matchMedia = vi.fn((query: string) => ({ ...original(query), matches: query.includes('prefers-reduced-motion: reduce') })) as typeof window.matchMedia
+    try {
+      let decided = false
+      mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } } })
+      await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+      await choose(mudek.description)
+      await press('1 kaydı onayla')
+      await flush()
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 180)) })
+      await flush()
+
+      expect(pageText()).not.toContain(mudek.description)
+    } finally {
+      window.matchMedia = original
+    }
   })
 
   it('points field is editable before approval', async () => {

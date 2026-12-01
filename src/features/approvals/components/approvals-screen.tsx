@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,8 +18,10 @@ import { cn } from '@/lib/utils'
 
 // The server decides at most this many in one request (one transaction).
 const BATCH_LIMIT = 25
-// A decided row fades and folds in place this long (globals.css .ds-row) before the list drops it.
+// A decided row fades and folds in place this long (globals.css .ds-row) before the list drops it; with reduced motion
+// it only fades, for 150 ms.
 const ROW_EXIT_MS = 220
+const ROW_FADE_MS = 150
 
 // A self-report with no points and no category was left for the reviewer to score.
 function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !task.category }
@@ -40,15 +42,16 @@ export function ApprovalsScreen() {
   const [pointDrafts, setPointDrafts] = useState<Record<string, string>>({})
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
-  // Each decision the server confirmed, and when. Its rows stay out of any list fetched before it (a slow refresh).
-  const [decided, setDecided] = useState<{ ids: string[]; at: number }[]>([])
-  // The list as it stood at the decision, drawn until the decided rows' exit is over (spec E1, critique §6 #2).
-  const [exitFrom, setExitFrom] = useState<PendingTask[] | null>(null)
+  // Each decision the server confirmed, with the list version on screen then. Its rows stay out of that version until a
+  // newer list lands (a slow refresh); the newer list is the server's word.
+  const [decided, setDecided] = useState<{ ids: string[]; seen: number }[]>([])
+  const root = useRef<HTMLDivElement>(null)
+  // The list as it stood at the decision and the rows leaving it, drawn until their exit is over (spec E1, critique §6 #2).
+  const [exit, setExit] = useState<{ rows: PendingTask[]; ids: string[] } | null>(null)
 
-  const stale = decided.filter((decision) => tasks.dataUpdatedAt <= decision.at).flatMap((decision) => decision.ids)
-  const leaving = new Set(decided.flatMap((decision) => decision.ids))
+  const stale = decided.filter((decision) => tasks.dataUpdatedAt <= decision.seen).flatMap((decision) => decision.ids)
   const list = (tasks.data ?? []).filter((task) => !stale.includes(task.id))
-  const shown = exitFrom ?? list
+  const shown = exit?.rows ?? list
   // Rows the server no longer lists (someone else decided them) drop out of the selection.
   const chosen = list.filter((task) => selected.includes(task.id))
   const pointValue = (task: PendingTask) => pointDrafts[task.id] ?? (reviewerSetsPoints(task) ? '' : String(task.points))
@@ -70,8 +73,9 @@ export function ApprovalsScreen() {
     onSuccess: async (data, action) => {
       notify(action === 'approve' ? `${data.count} kayıt onaylandı.` : `${data.count} kayıt reddedildi.`)
       // Only now, with the server's answer, do the rows leave (invariant 11). A second decision mid-exit joins the first.
-      setDecided((current) => [...current, { ids: data.ids, at: Date.now() }])
-      setExitFrom((current) => current ?? tasks.data ?? [])
+      // A decision older than the list on screen has nothing left to hide.
+      setDecided((current) => [...current.filter((decision) => tasks.dataUpdatedAt <= decision.seen), { ids: data.ids, seen: tasks.dataUpdatedAt }])
+      setExit((current) => ({ rows: current?.rows ?? shown, ids: [...(current?.ids ?? []), ...data.ids] }))
       setRejecting(false)
       setReason('')
       setSelected([])
@@ -88,10 +92,20 @@ export function ApprovalsScreen() {
   })
 
   useEffect(() => {
-    if (!exitFrom) return
-    const timer = setTimeout(() => setExitFrom(null), ROW_EXIT_MS)
+    if (!exit) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => {
+      setExit(null)
+      // The bar and the focused rows are gone; give focus a place instead of the page body.
+      const active = document.activeElement
+      const heading = root.current?.querySelector<HTMLElement>('h1')
+      if (heading && (!active || active === document.body || !active.isConnected)) {
+        heading.tabIndex = -1
+        heading.focus()
+      }
+    }, reduced ? ROW_FADE_MS : ROW_EXIT_MS)
     return () => clearTimeout(timer)
-  }, [exitFrom, decided])
+  }, [exit])
 
   const toggle = (id: string, on: boolean) => setSelected((current) => (on ? [...current, id] : current.filter((value) => value !== id)))
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
@@ -99,7 +113,7 @@ export function ApprovalsScreen() {
   const count = chosen.length
 
   return (
-    <div className={cn('w-full min-w-0 max-w-180', count > 0 && 'pb-32')}>
+    <div ref={root} className={cn('w-full min-w-0 max-w-180', count > 0 && 'pb-32')}>
       <PageHeader title="Onaylar" />
 
       {tasks.isPending || duties.isPending ? (
@@ -132,7 +146,7 @@ export function ApprovalsScreen() {
                   {shown.map((task) => (
                     <Row
                       key={task.id}
-                      leaving={!!exitFrom && leaving.has(task.id)}
+                      leaving={exit?.ids.includes(task.id)}
                       title={task.description}
                       meta={reviewerSetsPoints(task) ? `${task.assistant.name}, ${formatDay(task.date, 'short')}, puanı siz belirleyin` : `${task.assistant.name}, ${formatDay(task.date, 'short')}`}
                       selectable
