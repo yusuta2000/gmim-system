@@ -29,7 +29,9 @@ describe('PeekHost', () => {
 
   it('keeps the other parameters when it closes', async () => {
     pointer(true)
-    mockApi({ 'GET /api/exams/e1': { id: 'e1', courseCode: 'GEM 312E', courseName: 'Gemi Dinamiği', instructor: 'Hoca', date: '2026-12-11T00:00:00.000Z', day: 'Cuma', timeSlot: '09:30-11:30', classroom: 'D-101', requiredSupervisors: 2, notes: null, supervisors: [], declined: [], categoryId: null } })
+    mockApi({ 'GET /api/exams/e1': { id: 'e1', courseCode: 'GEM 312E', courseName: 'Gemi Dinamiği', instructor: 'Hoca', date: '2026-12-11T00:00:00.000Z', day: 'Cuma', timeSlot: '09:30-11:30', classroom: 'D-101', requiredSupervisors: 2, notes: null, supervisors: [], declined: [], categoryId: null },
+      // A manager's exam record carries the supervisor tools (D5b): people, baremler and the weekly programme.
+      'GET /api/people': [], 'GET /api/categories': [], 'GET /api/weekly-schedule': [] })
     await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'dekan', path: '/calendar', search: 'department=DUIM&peek=exam:e1' })
     expect(getByRole('complementary', { name: 'Kayıt: GEM 312E Gemi Dinamiği' })).toBeTruthy()
     await press('Paneli kapat (Esc)')
