@@ -8,7 +8,7 @@ vi.mock('next/font/google', () => ({
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { Inter } from 'next/font/google'
-import RootLayout from '@/app/layout'
+import RootLayout, { viewport } from '@/app/layout'
 
 type Props = { children?: ReactNode; className?: string; name?: string; content?: string; dangerouslySetInnerHTML?: { __html: string } }
 
@@ -51,6 +51,10 @@ afterEach(() => {
 })
 
 describe('root layout', () => {
+  it('lets the on-screen keyboard resize the layout, so a bottom sheet stays above it', () => {
+    expect(viewport).toMatchObject({ width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' })
+  })
+
   it('mounts the notice host (Sonner) with a Turkish region name', () => {
     const markup = renderToStaticMarkup(<>{bodyChildren()}</>)
     // Sonner's live region; the Radix toaster renders a different region label.

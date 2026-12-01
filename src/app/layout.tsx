@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { NoticeHost } from "@/components/design-system/notice";
@@ -14,6 +14,14 @@ const inter = Inter({
 // only says both schemes exist; it is not changed here, because React hydrates <head> and would
 // add a second meta next to a changed one.
 const themeScript = `try{document.documentElement.classList.toggle("dark",localStorage.getItem("gmim_theme")==="dark")}catch(e){}`;
+
+// The on-screen keyboard shrinks the layout instead of covering it, so a bottom sheet with a field (DecisionDialog,
+// max height in dvh) stays above the keyboard.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   title: "İTÜ DF Ar.Gör Portalı",
