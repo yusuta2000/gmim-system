@@ -9,6 +9,16 @@ describe('notificationHref', () => {
     expect(notificationHref(item('Yeni Sınav Eklendi', 'info'), 'user')).toBe('/calendar?domain=exams')
   })
 
+  it('only the announcement notices the server writes open an announcement', () => {
+    expect(notificationHref(item('Duyurunuza Yorum Geldi'), 'admin')).toBe('/announcements/related-1')
+    expect(notificationHref(item('Haber', 'announcement'), 'user')).toBe('/announcements/related-1')
+  })
+
+  it('a task notification with duyuru in its title still opens the task record', () => {
+    expect(notificationHref(item('Duyuru hazırlama görevi atandı', 'task_assigned'), 'user')).toBe('/tasks/related-1')
+    expect(notificationHref(item('Görev Onaylandı: Duyuru hazırlama', 'success'), 'user')).toBe('/tasks/related-1')
+  })
+
   it('links a task notification with relatedId to /tasks/<id>', () => {
     expect(notificationHref(item('Yeni Görev Atandı', 'task_assigned'), 'user')).toBe('/tasks/related-1')
     expect(notificationHref(item('Görev Reddedildi', 'task_rejected'), 'admin')).toBe('/tasks/related-1')

@@ -15,8 +15,8 @@ import { invalidateFor } from '@/lib/query-invalidation'
 
 // The announcement's record (canvas T 14, brief §9.3): head and properties on the one grid, the text under it, then the
 // comments. A manager can delete it here, in a confirmation dialog.
-export function AnnouncementRecordBody({ announcement, headingLevel }: { announcement: AnnouncementDto; headingLevel: 1 | 2 }) {
-  const { department } = usePortalContext()
+// `department` is the one the announcement belongs to (a Dekan may be viewing the other).
+export function AnnouncementRecordBody({ announcement, department, headingLevel }: { announcement: AnnouncementDto; department: 'GMIM' | 'DUIM'; headingLevel: 1 | 2 }) {
   const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
     <div className="flex min-w-0 flex-col gap-8">
@@ -51,15 +51,14 @@ export function AnnouncementRecordBody({ announcement, headingLevel }: { announc
             ))}
           </ul>
         )}
-        <CommentForm announcementId={announcement.id} />
+        <CommentForm announcementId={announcement.id} department={department} />
       </section>
-      <DeleteAnnouncement announcement={announcement} />
+      <DeleteAnnouncement announcement={announcement} department={department} />
     </div>
   )
 }
 
-function CommentForm({ announcementId }: { announcementId: string }) {
-  const { department } = usePortalContext()
+function CommentForm({ announcementId, department }: { announcementId: string; department: string }) {
   const queryClient = useQueryClient()
   const [content, setContent] = useState('')
   const add = useMutation({
@@ -89,8 +88,8 @@ function CommentForm({ announcementId }: { announcementId: string }) {
   )
 }
 
-function DeleteAnnouncement({ announcement }: { announcement: AnnouncementDto }) {
-  const { user, department } = usePortalContext()
+function DeleteAnnouncement({ announcement, department }: { announcement: AnnouncementDto; department: string }) {
+  const { user, department: shown } = usePortalContext()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -99,7 +98,7 @@ function DeleteAnnouncement({ announcement }: { announcement: AnnouncementDto })
     onSuccess: async () => {
       notify('Duyuru silindi.')
       setOpen(false)
-      router.push(portalHref('/announcements', user, department))
+      router.push(portalHref('/announcements', user, shown))
       await invalidateFor(queryClient, 'announcementChanged', department)
     },
   })

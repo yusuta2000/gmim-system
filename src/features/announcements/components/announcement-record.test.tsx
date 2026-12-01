@@ -79,6 +79,41 @@ describe('announcement record', () => {
   })
 })
 
+describe('an announcement of the other department', () => {
+  const byDepartment = (call: { query: URLSearchParams }) => (call.query.get('department') === 'DUIM' ? announcements : [])
+  const departmentsAsked = () => sent('GET', '/api/announcements').map((call) => call.query.get('department'))
+
+  it('a dekan, who sees both departments, still opens it from a notification', async () => {
+    mockApi({ ...base, 'GET /api/announcements': byDepartment })
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'dekan', department: 'GMIM' })
+
+    expect(headings()[0]).toBe('Final sınavları gözetmen müsaitliği')
+    expect(departmentsAsked()).toEqual(['GMIM', 'DUIM'])
+  })
+
+  it('a dekan does not ask for the other department when the record is in the one being shown', async () => {
+    mockApi({ ...base, 'GET /api/announcements': announcements })
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'dekan', department: 'GMIM' })
+
+    expect(departmentsAsked()).toEqual(['GMIM'])
+  })
+
+  it('a dekan gets "not found" when neither department has it', async () => {
+    mockApi({ ...base, 'GET /api/announcements': [] })
+    await renderScreen(<AnnouncementRecord id="gone" />, { role: 'dekan', department: 'GMIM' })
+
+    expect(pageText()).toContain('Duyuru bulunamadı')
+  })
+
+  it.each(['user', 'admin', 'baskan'] as const)('a %s never looks beyond their own department (ADR-0002)', async (role) => {
+    mockApi({ ...base, 'GET /api/announcements': byDepartment })
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role, department: 'GMIM' })
+
+    expect(pageText()).toContain('Duyuru bulunamadı')
+    expect(departmentsAsked()).toEqual(['GMIM'])
+  })
+})
+
 describe('commenting', () => {
   it('user can comment, and the comment button waits for some text', async () => {
     mockApi({ ...base, 'PUT /api/announcements': { ok: true } })

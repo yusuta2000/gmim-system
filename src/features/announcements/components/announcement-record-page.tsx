@@ -1,6 +1,7 @@
 'use client'
 
 import { Suspense } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { usePathname, useRouter } from 'next/navigation'
 import { ErrorBlock, RecordContainer, RecordSkeleton, useDesktopPointer } from '@/components/design-system'
 import { cameFrom } from '@/components/app-shell/previous-path'
@@ -9,7 +10,9 @@ import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-c
 import { AnnouncementRecordBody } from '@/features/announcements/components/announcement-record'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
 import { useMarkAnnouncementRead } from '@/features/announcements/queries/use-announcement-notifications'
-import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
+import { announcementKeys } from '@/features/announcements/queries/announcement-keys'
+import { fetchAnnouncements, useAnnouncements } from '@/features/announcements/queries/use-announcements'
+import { FRESH } from '@/lib/query-freshness'
 
 // The announcement's own address (mail and the bell link here). Desktop mouse: the list with the record in the panel
 // beside it. Phone and tablet: the record is the whole page, back to where the person came from.
@@ -19,7 +22,17 @@ export function AnnouncementRecord({ id }: { id: string }) {
   const pathname = usePathname()
   const desktop = useDesktopPointer()
   const announcements = useAnnouncements(department)
-  const announcement = announcements.data?.find((item) => item.id === id)
+  const inShown = announcements.data?.find((item) => item.id === id)
+  // The Dekan sees both departments, so a link from the other one's notification opens too. Nobody else looks beyond their own.
+  const otherDepartment = department === 'GMIM' ? 'DUIM' : 'GMIM'
+  const other = useQuery({
+    queryKey: announcementKeys.list(otherDepartment),
+    queryFn: () => fetchAnnouncements(otherDepartment),
+    staleTime: FRESH.long,
+    enabled: user.role === 'dekan' && announcements.isSuccess && !inShown,
+  })
+  const announcement = inShown ?? other.data?.find((item) => item.id === id)
+  const recordDepartment = inShown ? department : otherDepartment
   useMarkAnnouncementRead(announcement?.id)
 
   const listHref = portalHref('/announcements', user, department)
@@ -28,7 +41,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
   const headingLevel = desktop ? 2 : 1
   const Heading = desktop ? 'h2' : 'h1'
   let body: React.ReactNode
-  if (announcements.isPending) {
+  if (announcements.isPending || (!announcement && other.isFetching)) {
     body = <RecordSkeleton />
   } else if (announcements.isError) {
     body = <ErrorBlock message="Duyuru yüklenemedi." onRetry={() => announcements.refetch()} />
@@ -40,7 +53,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
       </div>
     )
   } else {
-    body = <AnnouncementRecordBody announcement={announcement} headingLevel={headingLevel} />
+    body = <AnnouncementRecordBody announcement={announcement} department={recordDepartment} headingLevel={headingLevel} />
   }
 
   if (desktop) {

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAnnouncementNotice as isAnnouncementKind } from '@/components/app-shell/notification-link'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
@@ -10,7 +11,7 @@ import { invalidateFor } from '@/lib/query-invalidation'
 
 // An announcement has no read state of its own (no schema change): it is unread for a person while a notification about it
 // ("Yeni Duyuru", a comment on theirs) is unread. The bell's list is the same cache entry, so this adds no request.
-const isAnnouncementNotice = (item: NotificationItem) => !item.isRead && !!item.relatedId && item.title.toLocaleLowerCase('tr-TR').includes('duyuru')
+const isAnnouncementNotice = (item: NotificationItem) => !item.isRead && !!item.relatedId && isAnnouncementKind(item)
 
 function useNotifications() {
   const { user } = usePortalContext()
