@@ -32,6 +32,19 @@ export const CHANGELOG: ChangelogEntry[] = [
     howTo: ['Ayrıca bir şey yapmanız gerekmez.'],
   },
   {
+    id: '2026-12-01-takvim-duzeltmeleri',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Takvim: yanlış tarihli bağlantı ve Dekan için gözetmen listesi',
+    summary: 'İki küçük takvim düzeltmesi.',
+    added: [],
+    fixed: [
+      { before: 'Dekan diğer bölümün bir sınavını açınca gözetmen listesinde o an seçili bölümün kişileri çıkıyordu.', after: 'Gözetmen listesinde sınavın kendi bölümündeki kişiler görünür.' },
+      { before: 'Takvim bağlantısında olmayan bir tarih (ör. 13. ay) yazılıysa takvim bozuk açılıyordu.', after: 'Takvim her zamanki gününde açılır.' },
+    ],
+    howTo: ['Ayrıca bir şey yapmanız gerekmez.'],
+  },
+  {
     id: '2026-12-01-yeni-gorunum-butun-ekranlar',
     date: '2026-12-01',
     type: 'major',
