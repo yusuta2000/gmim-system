@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="İTÜ DF Ar.Gör Portalı için tek sayfalık tasarım dili, Linear’ın arayüz düzeni temel alınarak: renk, yazı, köşe, düğme, durum, bileşenler, Linear kalıpları, katmanların nereden açıldığı ve hareket.">
+<title>Tasarım dili</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+/* Hallmark · checked: 2026-11-30 · genre: modern-minimal (inferred) · scope: app
+ * built: the project · redesign: canvas proposal */
+:root{--canvas:oklch(0.985 0.002 250);--surface-1:oklch(0.997 0.005 250);--surface-2:oklch(0.970 0.004 250);--surface-3:oklch(0.950 0.005 250);--hairline:oklch(0.910 0.006 250);--hairline-strong:oklch(0.850 0.008 250);--control-border:oklch(0.650 0.010 250);--ink:oklch(0.210 0.015 255);--muted:oklch(0.450 0.015 255);--subtle:oklch(0.520 0.012 255);--accent:oklch(0.490 0.095 192);--accent-hover:oklch(0.440 0.095 192);--accent-soft:oklch(0.960 0.025 192);--accent-ink:oklch(0.450 0.090 192);--on-accent:oklch(0.990 0.005 192);--st-onay-bg:oklch(0.960 0.045 80);--st-onay-ink:oklch(0.450 0.100 65);--st-yanit-bg:oklch(0.960 0.030 250);--st-yanit-ink:oklch(0.450 0.120 255);--st-ok-bg:oklch(0.960 0.035 155);--st-ok-ink:oklch(0.420 0.090 155);--st-red-bg:oklch(0.960 0.030 25);--st-red-ink:oklch(0.480 0.160 27);--danger:oklch(0.550 0.190 27);--scrim:oklch(0.200 0.010 255 / 40%);--shadow:0 1px 2px oklch(0.2 0.01 255 / 6%),0 8px 24px -8px oklch(0.2 0.01 255 / 16%);--dk-canvas:oklch(0.069 0.008 284);--dk-surface-1:oklch(0.172 0.005 250);--dk-surface-2:oklch(0.195 0.005 250);--dk-surface-3:oklch(0.213 0.005 250);--dk-hairline:oklch(0.264 0.010 268);--dk-hairline-strong:oklch(0.327 0.010 286);--dk-ink:oklch(0.978 0.005 250);--dk-muted:oklch(0.874 0.015 261);--dk-subtle:oklch(0.649 0.015 262);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--font:"Inter",system-ui,sans-serif}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--font);color:var(--ink);font-feature-settings:"cv11","ss01";background:var(--canvas)}
+.num{font-variant-numeric:tabular-nums}
+h1,h2{text-wrap:balance}
+a{color:var(--accent-ink);text-decoration:none;text-underline-offset:3px}
+@media (hover:hover) and (pointer:fine){a:not([class]):hover{text-decoration:underline}}
+a:active{opacity:0.85}
+button{font-family:var(--font);white-space:nowrap;transition:transform 120ms var(--ease-out)}
+button:active{transform:scale(0.97)}
+button:disabled{opacity:0.5;cursor:not-allowed}
+.bp{background:var(--accent);color:var(--on-accent);transition:transform 120ms var(--ease-out),background-color 150ms ease}
+.bp:hover{background:var(--accent-hover)}
+.bs{background:var(--surface-1);color:var(--ink);transition:transform 120ms var(--ease-out),background-color 150ms ease}
+.bs:hover{background:var(--surface-3)}
+.bp:disabled:hover{background:var(--accent)}
+.bs:disabled:hover{background:var(--surface-1)}
+@media (prefers-reduced-motion: reduce){button,.bp,.bs{transition:opacity 150ms ease}button:active{transform:none}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 12200px; box-sizing: border-box; background: var(--canvas); font-size: 14px; line-height: 20px; padding: 48px; display: flex; flex-direction: column; gap: 48px;">
+
+  <header style="display: flex; flex-direction: column; gap: 8px; max-width: 880px;">
+    <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.015em;">İTÜ DF Ar.Gör Portalı tasarım dili</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 24px; color: var(--muted);">Portaldaki her ekran bu sayfadaki değerlerle çizilir. Düzen Linear’dan alındı: tek vurgu rengi, yüzey basamakları ve ince çizgi, sık ama sakin satırlar. Renk kimliği GMİM camgöbeği olarak kalır. Burada olmayan bir renk, boyut, köşe ya da süre ekrana girmez.</p>
+  </header>
+
+  <section aria-labelledby="s1" style="display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; max-width: 880px;">
+      <h2 id="s1" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">1. Renk</h2>
+      <p style="margin: 0; color: var(--muted);">Derinlik gölgeyle değil, yüzey basamağı ve 1 px çizgiyle verilir: zemin, yüzey 1, yüzey 2, yüzey 3; hepsi aynı mavi-gri tonda (250). Doygun renk yalnız vurgudadır. Kontrast WCAG formülüyle hesaplandı: metin 4.5:1, kontrol kenarı 3:1 sınırını geçer.</p>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start;">
+      <div style="background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden;">
+        <div style="display: grid; grid-template-columns: 40px 200px minmax(0, 1fr) 156px; gap: 12px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--hairline); font-size: 13px; line-height: 18px; color: var(--muted);"><span></span><span>Ad ve değer</span><span>Nerede kullanılır</span><span>Kontrast</span></div>
+        <sc-for list="{{ colorsA }}" as="c" hint-placeholder-count="10">
+          <div style="display: grid; grid-template-columns: 40px 200px minmax(0, 1fr) 156px; gap: 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--hairline);">
+            <span style="width: 40px; height: 32px; border-radius: 8px; background: {{ c.sw }}; border: 1px solid var(--hairline); box-sizing: border-box;"></span>
+            <span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-weight: 500;">{{ c.name }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ c.val }}</span></span>
+            <span style="font-size: 13px; line-height: 18px;">{{ c.role }}</span>
+            <span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ c.cr }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 24px;">
+        <div style="background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden;">
+          <div style="display: grid; grid-template-columns: 40px 200px minmax(0, 1fr) 156px; gap: 12px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--hairline); font-size: 13px; line-height: 18px; color: var(--muted);"><span></span><span>Ad ve değer</span><span>Nerede kullanılır</span><span>Kontrast</span></div>
+          <sc-for list="{{ colorsB }}" as="c" hint-placeholder-count="7">
+            <div style="display: grid; grid-template-columns: 40px 200px minmax(0, 1fr) 156px; gap: 12px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--hairline);">
+              <span style="width: 40px; height: 32px; border-radius: 8px; background: {{ c.sw }}; border: 1px solid var(--hairline); box-sizing: border-box;"></span>
+              <span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-weight: 500;">{{ c.name }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ c.val }}</span></span>
+              <span style="font-size: 13px; line-height: 18px;">{{ c.role }}</span>
+              <span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ c.cr }}</span>
+            </div>
+          </sc-for>
+          <div style="display: grid; grid-template-columns: 40px 200px minmax(0, 1fr) 156px; gap: 12px; align-items: center; padding: 12px 16px;">
+            <span style="width: 40px; height: 32px; border-radius: 8px; background: var(--surface-1); box-shadow: var(--shadow);"></span>
+            <span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-weight: 500;">--shadow</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">0 1px 2px, 0 8px 24px -8px; mürekkep tonunda %6 ve %16</span></span>
+            <span style="font-size: 13px; line-height: 18px;">Tek gölge, yalnız yüzen katmanda: önizleme kartı, geri bildirim, diyalog, alt sayfa, eylem çubuğu. Paneller gölgesizdir.</span>
+            <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Metin taşımaz</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Koyu tema basamakları</h3>
+          <p style="margin: 0; color: var(--muted);">Linear’ın koyu değerlerinden çevrildi. Açık tema asıldır; koyu tema aynı adlarla aynı işleri görür, vurgu yine camgöbeğidir.</p>
+          <div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px;">
+            <sc-for list="{{ dark }}" as="d" hint-placeholder-count="9">
+              <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0;"><span style="height: 40px; border-radius: 8px; background: {{ d.sw }}; border: 1px solid var(--hairline);"></span><span style="font-size: 13px; line-height: 18px; font-weight: 500;">{{ d.name }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ d.val }}</span></span>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--subtle);">Koyu yüzey 1 üstünde: ink 17.89:1, muted 13.03:1, subtle 5.87:1. Sıfır doygunluklu gri yoktur; en az 0.005.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s2" style="display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; max-width: 880px;">
+      <h2 id="s2" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">2. Yazı</h2>
+      <p style="margin: 0; color: var(--muted);">Tek aile, Inter; 400 gövde, 500 ve 600 vurgu. Sekiz rol iki cihazda aynıdır, yalnız ölçek değişir. Bir ekranda en fazla beş boy bulunur; alt alta gelen iki rol en az 2 px ya da renkle ayrışır, yalnız ağırlık farkı yetmez. Bölüm adı küçük ve soluk bir etikettir: cümle düzeninde, harf aralıksız, altında çizgi yok; satır başlıklarıyla yarışmaz.</p>
+    </div>
+    <div role="table" aria-label="Yazı rolleri" style="background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden;">
+      <div role="row" style="display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 280px; gap: 24px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--hairline); font-size: 13px; line-height: 18px; color: var(--muted);"><span role="columnheader">Rol</span><span role="columnheader">Telefon</span><span role="columnheader">Masaüstü</span><span role="columnheader">Renk ve yer</span></div>
+      <sc-for list="{{ roller }}" as="r" hint-placeholder-count="8">
+        <div role="row" style="display: grid; grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 280px; gap: 24px; align-items: start; padding: 12px 16px; border-bottom: 1px solid var(--hairline);">
+          <span role="rowheader" style="font-weight: 500;">{{ r.rol }}</span>
+          <span role="cell" style="display: flex; flex-direction: column; gap: 4px; min-width: 0;"><span style="font-size: {{ r.tfs }}; line-height: {{ r.tlh }}; font-weight: {{ r.fw }}; letter-spacing: {{ r.ls }}; color: {{ r.renk }};">{{ r.ornek }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ r.tel }}</span></span>
+          <span role="cell" style="display: flex; flex-direction: column; gap: 4px; min-width: 0;"><span style="font-size: {{ r.mfs }}; line-height: {{ r.mlh }}; font-weight: {{ r.fw }}; letter-spacing: {{ r.ls }}; color: {{ r.renk }};">{{ r.ornek }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ r.mas }}</span></span>
+          <span role="cell" style="font-size: 13px; line-height: 18px;">{{ r.yer }}</span>
+        </div>
+      </sc-for>
+      <div role="row" style="display: grid; grid-template-columns: 180px minmax(0, 1fr) 280px; gap: 24px; align-items: start; padding: 12px 16px;">
+        <span role="rowheader" style="font-weight: 500;">Eşit rakam</span>
+        <span role="cell" style="display: grid; grid-template-columns: 32px max-content 64px; gap: 4px 12px; align-items: baseline;">
+          <span class="num" style="text-align: right; color: var(--muted);">1</span><span style="font-weight: 500;">Emre Aydın</span><span class="num" style="text-align: right; font-size: 16px; font-weight: 600;">8</span>
+          <span class="num" style="text-align: right; color: var(--muted);">2</span><span style="font-weight: 500;">Mehmet Kaplan</span><span class="num" style="text-align: right; font-size: 16px; font-weight: 600;">10</span>
+          <span class="num" style="text-align: right; color: var(--muted);">10</span><span style="font-weight: 500;">Deniz Çelik</span><span class="num" style="text-align: right; font-size: 16px; font-weight: 600;">17</span>
+        </span>
+        <span role="cell" style="font-size: 13px; line-height: 18px;">Yalnız alt alta karşılaştırılan sayı hücrelerinde: Puan Tablosu’nda sıra ve puan, Onaylar’da puan, takvimde gün numarası ve saat. Metin içinde kapalıdır, çünkü Inter’de tireyi de açar: Tuzla Kampüsü A-101, GEM 312E, B-204 orantılı yazılır.</span>
+      </div>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start;">
+    <section aria-labelledby="s3" style="display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h2 id="s3" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">3. Köşe ve yükseklik</h2>
+        <p style="margin: 0; color: var(--muted);">Üç köşe yarıçapı kabın boyuyla büyür: etiket 4, kontrol ve satır 8, panel ve yüzen katman 12. Masaüstünde kontrol 32 px (dikeyde 8, yatayda 14 px iç boşluk), telefonda 44 px, parmağın güvenle bastığı en küçük ölçü.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;">
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span style="height: 64px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--control-border);"></span><span style="font-weight: 500;">4 px</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">Durum etiketi</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span style="height: 64px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--control-border);"></span><span style="font-weight: 500;">8 px</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">Düğme, giriş kutusu, vurgulanan satır, menü öğesi</span></div>
+        <div style="display: flex; flex-direction: column; gap: 8px;"><span style="height: 64px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--control-border);"></span><span style="font-weight: 500;">12 px</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">Panel, önizleme kartı, geri bildirim, alt sayfa, diyalog</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: end;">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-weight: 500;">32 px, masaüstü</span>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <label for="h32" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">Arama</label>
+            <input id="h32" type="text" value="Gözetmenlik" style="flex: 1 1 auto; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface-1); color: var(--ink); font-family: var(--font); font-size: 14px;">
+            <button type="button" class="bs" style="height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--hairline-strong); font-size: 14px; font-weight: 500;">Ara</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-weight: 500;">44 px, telefon</span>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <label for="h44" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);">Arama</label>
+            <input id="h44" type="text" value="Gözetmenlik" style="flex: 1 1 auto; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface-1); color: var(--ink); font-family: var(--font); font-size: 16px;">
+            <button type="button" class="bs" style="height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--hairline-strong); font-size: 16px; font-weight: 500;">Ara</button>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-weight: 500;">Aralık, 4 px tabanı</span>
+        <div style="display: flex; gap: 16px; align-items: flex-end;">
+          <sc-for list="{{ spaces }}" as="s" hint-placeholder-count="8">
+            <span style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;"><span style="width: {{ s.w }}; height: {{ s.w }}; background: var(--control-border);"></span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ s.n }}</span></span>
+          </sc-for>
+        </div>
+        <span style="font-size: 13px; line-height: 18px; color: var(--subtle);">Sayfa kenarı telefonda 20, masaüstünde 32; sayfa başlığından ilk öğeye 24; bölümler arası 32 ve 40, çizgi değil boşluk ayırır; bölüm etiketinden ilk satıra 8; satır dikey dolgusu 14 ve 10, başlıktan metaya 4. İki istisna Linear ölçüsüdür: düğmenin yatay iç boşluğu 14 px, etiketin dikey iç boşluğu 2 px.</span>
+      </div>
+    </section>
+
+    <section aria-labelledby="s5" style="display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <h2 id="s5" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">5. Durum</h2>
+        <p style="margin: 0; color: var(--muted);">İşlem bekleyen durum küçük bir etiket kutusudur ve meta satırının başında durur; bir ekranda en fazla iki etiket görünür. Bitmiş durum kutusuzdur: meta satırında renkli metin, ardından soluk tarih. Durum her zaman yazıyla söylenir; renk yalnız yazıyı destekler.</p>
+      </div>
+      <div style="display: flex; flex-direction: column;">
+        <sc-for list="{{ bekleyen }}" as="g" hint-placeholder-count="2">
+          <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--hairline);">
+            <span style="justify-self: start; font-size: 13px; line-height: 18px; font-weight: 500; padding: 2px 8px; border-radius: 4px; background: {{ g.bg }}; color: {{ g.ink }};">{{ g.label }}</span>
+            <span style="display: flex; flex-direction: column;"><span style="font-size: 13px; line-height: 18px;">{{ g.means }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ g.cr }}</span></span>
+          </div>
+        </sc-for>
+        <sc-for list="{{ biten }}" as="g" hint-placeholder-count="3">
+          <div style="display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--hairline);">
+            <span style="font-size: 13px; line-height: 18px; color: var(--muted);"><span style="font-weight: 500; color: {{ g.ink }};">{{ g.label }}</span>, {{ g.tarih }}</span>
+            <span style="display: flex; flex-direction: column;"><span style="font-size: 13px; line-height: 18px;">{{ g.means }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ g.cr }}</span></span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section aria-labelledby="s4" style="display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <h2 id="s4" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">4. Düğmeler</h2>
+      <p style="margin: 0; color: var(--muted);">İki tür düğme ve bir metin bağlantısı var. Birincil düğme ekranda en fazla bir kez bulunur ve ekranın asıl işini yapar; geri kalan her eylem ikincildir. Etiket her zaman fiildir. Yüklenirken etiket yerinde kalır, solda küçük bir dönme işareti çıkar, genişlik değişmez.</p>
+    </div>
+    <div style="background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: 96px repeat(6, minmax(0, 1fr)); gap: 16px 12px; align-items: center;">
+      <span></span>
+      <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Varsayılan</span>
+      <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Üzerinde</span>
+      <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Basılı, 0.97</span>
+      <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Odakta</span>
+      <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Pasif, 0.5</span>
+      <span style="font-size: 13px; line-height: 18px; color: var(--muted);">Yükleniyor</span>
+
+      <span style="font-weight: 500;">Birincil</span>
+      <button type="button" class="bp" style="width: 100px; height: 32px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600;">Kabul et</button>
+      <button type="button" class="bp" style="width: 100px; height: 32px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; background: var(--accent-hover);">Kabul et</button>
+      <button type="button" class="bp" style="width: 100px; height: 32px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; background: var(--accent-hover); transform: scale(0.97);">Kabul et</button>
+      <button type="button" class="bp" style="width: 100px; height: 32px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; outline: 2px solid var(--accent); outline-offset: 2px;">Kabul et</button>
+      <button type="button" class="bp" disabled="disabled" style="width: 100px; height: 32px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600;">Kabul et</button>
+      <button type="button" class="bp" aria-busy="true" style="width: 100px; height: 32px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>Kabul et</button>
+
+      <span style="font-weight: 500;">İkincil</span>
+      <button type="button" class="bs" style="width: 100px; height: 32px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500;">Reddet</button>
+      <button type="button" class="bs" style="width: 100px; height: 32px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500; background: var(--surface-3);">Reddet</button>
+      <button type="button" class="bs" style="width: 100px; height: 32px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500; background: var(--surface-3); transform: scale(0.97);">Reddet</button>
+      <button type="button" class="bs" style="width: 100px; height: 32px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500; outline: 2px solid var(--accent); outline-offset: 2px;">Reddet</button>
+      <button type="button" class="bs" disabled="disabled" style="width: 100px; height: 32px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500;">Reddet</button>
+      <button type="button" class="bs" aria-busy="true" style="width: 100px; height: 32px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>Reddet</button>
+
+      <span style="font-weight: 500;">Bağlantı</span>
+      <a href="#" style="justify-self: start;">Geri al</a>
+      <a href="#" style="justify-self: start; text-decoration: underline;">Geri al</a>
+      <span style="grid-column: span 4; font-size: 13px; line-height: 18px; color: var(--subtle);">Metin içi bağlantı vurgu yazı renginde: “Geri al”, “1 iş daha yanıt bekliyor”. Kişi adları ve iş başlıkları bağlantı olsa da mürekkep renginde kalır; üzerine gelince altı çizilir.</span>
+    </div>
+    <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
+      <span style="font-weight: 500;">Telefonda 44 px, 16 px etiket</span>
+      <button type="button" class="bs" style="height: 44px; padding: 0 20px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 16px; font-weight: 500;">Reddet</button>
+      <button type="button" class="bp" style="height: 44px; padding: 0 20px; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600;">Kabul et</button>
+      <span style="font-size: 13px; line-height: 18px; color: var(--subtle);">Hap biçimi, renk geçişi ve yalnız simgeli birincil düğme yoktur.</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="s6" style="display: flex; flex-direction: column; gap: 40px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; max-width: 880px;">
+      <h2 id="s6" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">6. Parçalar</h2>
+      <p style="margin: 0; color: var(--muted);">Her parça kendi dosyasıdır ve burada içe aktarılarak çizilir; telefon ve masaüstü prototipi de aynı dosyayı kullanır, kopyalamaz. Cihaz seçimi yalnız ölçeği değiştirir (yazı rolleri, 44 ya da 32 px kontrol, satır dolgusu); parçaların yapısı iki cihazda aynıdır. Kutu yalnız iki yerde: odak kartı ve yüzen katmanlar.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.1 Gezinme öğesi</h3><p style="margin: 0; color: var(--muted);">Her öğede 20 px (telefon) ya da 18 px (masaüstü), 1.75 kalınlıkta stroke ikon ve yazı. Seçili öğe vurgu mürekkebinde; diğerleri soluk. Sayı varsa soluk ve eşit genişlikli.</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="margin: -20px; display: flex; padding: 2px 4px; background: var(--surface-1); border-top: 1px solid var(--hairline);"><sc-for list="{{ sekmeler }}" as="n" hint-placeholder-count="5"><dc-import name="NavOge" cihaz="telefon" ikon="{{ n.ikon }}" etiket="{{ n.etiket }}" secili="{{ n.secili }}" sayi="{{ n.sayi }}" hint-size="100%,48px"></dc-import></sc-for></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon: alt sekme çubuğu, 44 px dokunma alanı</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 720px;"><div style="display: flex;"><div style="width: 240px; margin: -32px 0 -32px -32px; padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border-right: 1px solid var(--hairline);"><sc-for list="{{ kenar }}" as="n" hint-placeholder-count="5"><dc-import name="NavOge" cihaz="masaustu" ikon="{{ n.ikon }}" etiket="{{ n.etiket }}" secili="{{ n.secili }}" sayi="{{ n.sayi }}" hint-size="100%,48px"></dc-import></sc-for></div></div></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü: kenar çubuğu, 32 px satır</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.2 Odak kartı</h3><p style="margin: 0; color: var(--muted);">Gelen kutusunun en üstünde yanıt bekleyen en acil iş. Üstünde etiket yok; başlığa dokununca kayıt açılır. Bekleyen yoksa kart yerine tek satır “Yanıt bekleyen işiniz yok.”</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><dc-import name="OdakKarti" cihaz="telefon" hint-size="100%,300px"></dc-import></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon, 390 px</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 720px;"><dc-import name="OdakKarti" cihaz="masaustu" hint-size="100%,240px"></dc-import></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.3 Satır</h3><p style="margin: 0; color: var(--muted);">Üç parça: tek satır başlık, meta satırı, sağda tek değer. İşlem bekleyen durum meta başında küçük etiket; bitmiş durum renkli metin ve tarih. Satırlar arasında tek kıl çizgisi, sonuncuda çizgi yok. Masaüstünde ikinci satır seçili (sağda kayıt paneli açık).</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div><sc-for list="{{ satirT }}" as="r" hint-placeholder-count="3"><dc-import name="Satir" cihaz="telefon" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" hint-size="100%,72px"></dc-import></sc-for></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon, 390 px</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 720px;"><div><sc-for list="{{ satirM }}" as="r" hint-placeholder-count="3"><dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" hint-size="100%,72px"></dc-import></sc-for></div></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.4 Kayıt ızgarası</h3><p style="margin: 0; color: var(--muted);">Tek ızgara, zemin kutusu yok. Başlık, etiket satırı ve etiket sütunu aynı sol kenarda; bütün değerler tek dikey çizgide başlar (telefonda 96 + 12, masaüstünde 112 + 12). Ne zaman ve Nerede boyutla öne çıkar; diğer özelliklerden 20 px ek boşlukla ayrılır.</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><dc-import name="KayitIzgara" cihaz="telefon" diger="{{ kayitDiger }}" hint-size="100%,360px"></dc-import></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon: tam sayfa kayıt</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 356px;"><dc-import name="KayitIzgara" cihaz="masaustu" diger="{{ kayitDiger }}" hint-size="100%,320px"></dc-import></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü: 420 px kayıt paneli</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.5 Eylem çubuğu</h3><p style="margin: 0; color: var(--muted);">Karar çubuğu kaydın altında: soluk not, ikincil ve ana düğme. Toplu seçimde aynı çubuk yüzer: tek gölge, 12 px köşe.</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="display: flex; flex-direction: column; gap: 20px;"><dc-import name="EylemCubugu" cihaz="telefon" hint-size="100%,72px"></dc-import><dc-import name="EylemCubugu" cihaz="telefon" not="3 kayıt seçili, toplam 9 puan" birincil="3 kaydı onayla" yuzen="{{ true }}" hint-size="100%,96px"></dc-import></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon, 390 px</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 720px;"><div style="display: flex; flex-direction: column; gap: 20px;"><dc-import name="EylemCubugu" cihaz="masaustu" hint-size="100%,32px"></dc-import><dc-import name="EylemCubugu" cihaz="masaustu" not="3 kayıt seçili, toplam 9 puan" birincil="3 kaydı onayla" yuzen="{{ true }}" hint-size="100%,50px"></dc-import></div></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.6 Ay ızgarası</h3><p style="margin: 0; color: var(--muted);">Takvim takvim gibi görünür. Telefonda 44 px hücreli kompakt ay, olaylı günün altında 16 px vurgu çizgisi, seçili gün mürekkep zeminli; altta seçili günün sınavları. Masaüstünde hücre içinde sınav blokları: yöneticide nötr, gözetmeni eksikte kehribar “1 eksik”, kişinin kendi sınavı vurgu zeminde; en fazla üç blok, fazlası “2 tane daha”. Bugün 1 Aralık.</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><dc-import name="AyIzgara" cihaz="telefon" olaylar="{{ calArGor }}" hint-size="100%,620px"></dc-import></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon, Ar.Gör görünümü: yalnız kendi sınavları</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: none;"><dc-import name="AyIzgara" cihaz="masaustu" hint-size="100%,720px"></dc-import></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü, Ay görünümü</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.7 Puan satırı</h3><p style="margin: 0; color: var(--muted);">Sıra 32 px, ad ve Ar.Gör dışındaysa rol, puan 64 px; sütun en fazla 640 px, ad ile puan arasında uçurum yok. Sıra 1 en az puanlı kişidir; yeni görev ilk ona verilir.</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div><sc-for list="{{ kisiler }}" as="k" hint-placeholder-count="10"><dc-import name="PuanSatiri" cihaz="telefon" sira="{{ k.sira }}" ad="{{ k.ad }}" rol="{{ k.rol }}" puan="{{ k.puan }}" son="{{ k.son }}" hint-size="100%,52px"></dc-import></sc-for></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 640px;"><div><sc-for list="{{ kisiler }}" as="k" hint-placeholder-count="10"><dc-import name="PuanSatiri" cihaz="masaustu" sira="{{ k.sira }}" ad="{{ k.ad }}" rol="{{ k.rol }}" puan="{{ k.puan }}" son="{{ k.son }}" hint-size="100%,52px"></dc-import></sc-for></div></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü, 640 px sütun</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.8 Kişi kaydı</h3><p style="margin: 0; color: var(--muted);">Yönetici bir kişiye tıklayınca: ad, rol, puan ve sıra; bu dönemin barem dökümü (toplam kişinin puanına eşit), son beş görev, yaklaşan gözetmenlikler. Ar.Gör başkasına dokununca yalnız ad, puan ve sırayı görür (sağ altta).</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><dc-import name="KisiKaydi" cihaz="telefon" hint-size="100%,940px"></dc-import></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon: yönetici görünümü</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: none;"><div style="display: grid; grid-template-columns: 356px minmax(0, 1fr); gap: 48px; align-items: start;"><dc-import name="KisiKaydi" cihaz="masaustu" hint-size="100%,820px"></dc-import><dc-import name="KisiKaydi" cihaz="masaustu" ad="Muhammed Mustafa Abdurrahmanoğulları" puan="{{ 13 }}" sira="{{ 8 }}" yonetici="{{ false }}" hint-size="100%,120px"></dc-import></div></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü: yönetici (Peek paneli) ve Ar.Gör görünümü</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.9 Bildirim</h3><p style="margin: 0; color: var(--muted);">Ne olduğunu ve puana etkisini tek satırda söyler, 5 saniye kalır; geri alınabilen her işte “Geri al”.</p></div>
+      <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 20px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><dc-import name="Bildirim" cihaz="telefon" hint-size="100%,50px"></dc-import></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefon, 390 px</figcaption></figure>
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;"><div style="box-sizing: border-box; padding: 32px; background: var(--canvas); border: 1px solid var(--hairline); border-radius: 12px;"><div style="max-width: 720px;"><dc-import name="Bildirim" cihaz="masaustu" hint-size="100%,50px"></dc-import></div></div><figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Masaüstü</figcaption></figure>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 32px; align-items: start;">
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.10 Bağlantılı ad ve önizleme</h3><p style="margin: 0; color: var(--muted);">Masaüstünde bir ada 400 ms bakılınca kart adın altında açılır; tıklanınca kayıt sağ panelde açılır. Telefonda üzerine gelme yok; ada dokununca kayıt sayfası gelir.</p></div>
+        <p style="margin: 0;">Kişi <a href="#" class="pc-ad" style="text-decoration: underline;">Muhammed Mustafa Abdurrahmanoğulları</a></p>
+        <aside aria-labelledby="p1" style="width: 360px; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 8px;">
+          <div><h4 id="p1" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Muhammed Mustafa Abdurrahmanoğulları</h4><p style="font-size: 13px; line-height: 18px; color: var(--muted); margin: 0;">Araştırma görevlisi</p></div>
+          <span style="font-size: 22px; line-height: 28px; font-weight: 600;">13 puan, sıra 8 / 10</span>
+        </aside>
+        <p style="margin: 0; font-size: 13px; line-height: 18px; color: var(--subtle);">Ar.Gör kartta yalnız ad, puan ve sırayı görür; yönetici tıklayınca kişi kaydı açılır (6.8). Sıra bir yarış değildir, kupa ya da madalya gösterilmez.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+        <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">6.11 Boş ve hata durumu</h3><p style="margin: 0; color: var(--muted);">Boş durum ne zaman dolacağını söyler. Hata durumu neyin olmadığını ve girilenin kaybolmadığını söyler, tek eylem verir. İkisi de kutusuz, listenin yerinde durur.</p></div>
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px;">
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <h4 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Yanıt bekleyen işiniz yok</h4>
+            <p style="margin: 0; color: var(--muted);">Size yeni bir görev atandığında gelen kutunuza düşer ve e-posta gelir.</p>
+            <a href="#" style="align-self: flex-start;">Geçmiş görevlerim</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <h4 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Görevler yüklenemedi</h4>
+            <p style="margin: 0; color: var(--muted);">Sunucu yanıt vermedi. Girdiğiniz bir şey kaybolmadı.</p>
+            <button type="button" class="bs" style="align-self: flex-start; height: 32px; padding: 0 14px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 14px; font-weight: 500;">Yeniden dene</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s7" style="display: flex; flex-direction: column; gap: 32px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; max-width: 880px;">
+      <h2 id="s7" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">7. Linear’dan alınan kalıplar</h2>
+      <p style="margin: 0; color: var(--muted);">Dört çalışma biçimi Linear’dan olduğu gibi alındı, çünkü portaldaki işin akışı aynı: bir şey gelir, açılır, karar verilir, listeye dönülür. Her biri burada bir kez, gerçek verilerle çizildi.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 920px minmax(0, 1fr); gap: 32px; align-items: start;">
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
+        <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">7.1 Gelen kutusu (Inbox)</h3><p style="margin: 0; color: var(--muted);">Ar.Gör’ün gelen işleri tek listede; en üstte yanıt bekleyen tek iş odak kartında. Bir öğe seçilince bildirimin özeti değil, kaydın kendisi açılır; karar orada verilir.</p></div>
+        <div style="box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: 420px minmax(0, 1fr);">
+          <div style="padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; min-width: 0;">
+            <span style="font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.02em;">Gelen kutusu</span>
+            <dc-import name="OdakKarti" cihaz="masaustu" diger-sayisi="{{ 0 }}" hint-size="100%,240px"></dc-import>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <h4 style="margin: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted);">Son güncellemeler</h4>
+              <div><sc-for list="{{ gelenSon }}" as="r" hint-placeholder-count="3"><dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" hint-size="100%,72px"></dc-import></sc-for></div>
+            </div>
+          </div>
+          <div style="padding: 24px; background: var(--surface-1); border-left: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 32px; min-width: 0;">
+            <dc-import name="KayitIzgara" cihaz="masaustu" diger="{{ kayitDiger }}" hint-size="100%,320px"></dc-import>
+            <dc-import name="EylemCubugu" cihaz="masaustu" hint-size="100%,32px"></dc-import>
+          </div>
+        </div>
+        <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Telefonda liste Gelen sekmesindedir; öğeye dokununca kayıt sağdan itilir (7.4).</figcaption>
+      </figure>
+
+      <div style="display: flex; flex-direction: column; gap: 20px; min-width: 0;">
+        <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">7.2 Karar çubuğu (Triage)</h3><p style="margin: 0; color: var(--muted);">Gelen her işin kaydının altında aynı çubuk durur: telefonda ekranın altına sabit, masaüstünde panelin altında. Karar verilince bildirim sonucu ve geri alma bağlantısını gösterir.</p></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; line-height: 18px; color: var(--muted);">Ar.Gör, gelen görev</span><dc-import name="EylemCubugu" cihaz="masaustu" hint-size="100%,32px"></dc-import></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; line-height: 18px; color: var(--muted);">Temsilci, bildirilen iş</span><dc-import name="EylemCubugu" cihaz="masaustu" not="Can Öztürk bildirdi, onayınız bekleniyor" birincil="Onayla" hint-size="100%,32px"></dc-import></div>
+        <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 13px; line-height: 18px; color: var(--muted);">Karardan sonra</span><dc-import name="Bildirim" cihaz="masaustu" metin="Kabul edildi, 5 puan eklendi." hint-size="100%,50px"></dc-import></div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 920px minmax(0, 1fr); gap: 32px; align-items: start;">
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
+        <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">7.3 Yerinde açma (Peek)</h3><p style="margin: 0; color: var(--muted);">Listedeki bir kayda ya da bağlantılı ada tıklanınca kayıt sağda 420 px panelde açılır; liste yerinde kalır, sıra kaybolmaz.</p></div>
+        <div style="box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 420px;">
+          <div style="padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; min-width: 0;">
+            <span style="font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.02em;">Onaylar</span>
+            <div><sc-for list="{{ peekSatir }}" as="r" hint-placeholder-count="3"><dc-import name="Satir" cihaz="masaustu" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" hint-size="100%,72px"></dc-import></sc-for></div>
+          </div>
+          <div style="padding: 24px; background: var(--surface-1); border-left: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 32px; min-width: 0;">
+            <dc-import name="KayitIzgara" cihaz="masaustu" baslik="MÜDEK öz değerlendirme raporu tablo girişi" durum="onay" tur="Akreditasyon" anahtar="{{ peekAnahtar }}" diger="{{ peekDiger }}" hint-size="100%,320px"></dc-import>
+            <dc-import name="EylemCubugu" cihaz="masaustu" not="Onaylanırsa 4 puan eklenir, Can Öztürk 14 puana çıkar." birincil="Onayla" hint-size="100%,32px"></dc-import>
+          </div>
+        </div>
+        <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Seçili satır yüzey 3 zemininde. Başka bir satıra tıklamak paneli kapatmadan içeriğini değiştirir.</figcaption>
+      </figure>
+
+      <figure style="margin: 0; display: flex; flex-direction: column; gap: 12px;">
+        <div><h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">7.4 Telefon akışı (Mobile)</h3><p style="margin: 0; color: var(--muted);">Listeden dokununca kayıt sağdan itilir, geri ile sağa çıkar. Alt sekme çubuğu hep yerindedir.</p></div>
+        <div style="position: relative; width: 390px; height: 392px; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+          <div style="position: absolute; top: 0; left: 0; right: 0; height: 340px; padding: 12px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; background: var(--surface-1);">
+            <span style="font-size: 16px; line-height: 24px; font-weight: 600;">Görevler</span>
+            <span style="height: 56px; border-bottom: 1px solid var(--hairline);"></span>
+            <span style="height: 56px; border-bottom: 1px solid var(--hairline);"></span>
+          </div>
+          <div style="position: absolute; top: 0; left: 64px; width: 390px; height: 340px; box-sizing: border-box; background: var(--surface-1); border-left: 1px solid var(--hairline); box-shadow: var(--shadow); padding: 0 16px; display: flex; flex-direction: column; gap: 8px;">
+            <a href="#" style="display: inline-flex; align-items: center; gap: 4px; height: 44px; align-self: flex-start; font-size: 16px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Görevler</a>
+            
+            <span style="width: 294px; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">GEM 312E Gemi Makineleri II final sınavı gözetmenliği</span>
+            <span style="width: 294px; display: flex; flex-direction: column;"><span style="font-size: 17px; line-height: 24px; font-weight: 600;">11 Aralık 2026 Cuma</span><span style="font-size: 14px; line-height: 20px; color: var(--muted);">17:30 ile 19:30 arası</span></span>
+            <div style="display: flex; gap: 8px; width: 294px; margin-top: auto; padding-bottom: 16px;">
+              <button type="button" class="bs" style="flex: 1 1 0; height: 44px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 16px; font-weight: 500;">Reddet</button>
+              <button type="button" class="bp" style="flex: 1 1 0; height: 44px; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600;">Kabul et</button>
+            </div>
+          </div>
+          <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 2px 4px; background: var(--surface-1); border-top: 1px solid var(--hairline);"><sc-for list="{{ sekmelerGorev }}" as="n" hint-placeholder-count="5"><dc-import name="NavOge" cihaz="telefon" ikon="{{ n.ikon }}" etiket="{{ n.etiket }}" secili="{{ n.secili }}" sayi="{{ n.sayi }}" hint-size="100%,48px"></dc-import></sc-for></div>
+        </div>
+        <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Geçişin ortası: kayıt sayfası sağdan gelirken liste arkada kalır. Kayıtta karar çubuğu altta sabittir.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="s8" style="display: flex; flex-direction: column; gap: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; max-width: 880px;">
+      <h2 id="s8" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">8. Nereden açılır</h2>
+      <p style="margin: 0; color: var(--muted);">Aynı türden şey her ekranda aynı yerde açılır. Kayıt sağdan gelir, küçük karar altta ya da ortada sorulur, geri bildirim hep aynı noktada çıkar; kullanıcı nereye bakacağını bir kez öğrenir.</p>
+    </div>
+    <div style="background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden;">
+      <div style="display: grid; grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--hairline); font-size: 13px; line-height: 18px; color: var(--muted);"><span>Katman</span><span>Telefon</span><span>Masaüstü</span></div>
+      <sc-for list="{{ layers }}" as="l" hint-placeholder-count="7">
+        <div style="display: grid; grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 12px 16px; border-bottom: 1px solid var(--hairline);">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600;">{{ l.name }}</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">{{ l.what }}</span></span>
+          <span>{{ l.phone }}</span>
+          <span>{{ l.desk }}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Telefon, 390 px</h3>
+      <div style="display: grid; grid-template-columns: repeat(3, 390px); gap: 32px;">
+
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; width: 390px; height: 360px; box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+            <div style="height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: var(--surface-1); border-bottom: 1px solid var(--hairline);"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Görevler</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">GMİM</span></div>
+            <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;">
+              <div><sc-for list="{{ mockSatir }}" as="r" hint-placeholder-count="3"><dc-import name="Satir" cihaz="telefon" baslik="{{ r.baslik }}" meta="{{ r.meta }}" deger="{{ r.deger }}" durum="{{ r.durum }}" secili="{{ r.secili }}" son="{{ r.son }}" hint-size="100%,72px"></dc-import></sc-for></div>
+            </div>
+            <div style="position: absolute; left: 16px; right: 16px; bottom: 68px;"><dc-import name="Bildirim" cihaz="telefon" hint-size="100%,50px"></dc-import></div>
+            <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 2px 4px; background: var(--surface-1); border-top: 1px solid var(--hairline);"><sc-for list="{{ sekmelerGorev }}" as="n" hint-placeholder-count="5"><dc-import name="NavOge" cihaz="telefon" ikon="{{ n.ikon }}" etiket="{{ n.etiket }}" secili="{{ n.secili }}" sayi="{{ n.sayi }}" hint-size="100%,48px"></dc-import></sc-for></div>
+          </div>
+          <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Kabuk ve bildirim. Bildirim sekme çubuğunun 12 px üstünde çıkar. Satıra dokunmak kaydı açar.</figcaption>
+        </figure>
+
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; width: 390px; height: 360px; box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+            <div style="height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; background: var(--surface-1); border-bottom: 1px solid var(--hairline);"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Onaylar</span></div>
+            <div style="padding: 0 20px; display: flex; flex-direction: column;">
+              <label style="display: flex; gap: 12px; align-items: center; min-height: 56px; border-bottom: 1px solid var(--hairline);"><input type="checkbox" checked="checked" style="width: 20px; height: 20px; margin: 0; accent-color: var(--accent);"><span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;">Staj defteri ön kontrolü, üçüncü grup</span><span style="flex-shrink: 0; white-space: nowrap; color: var(--muted);">3 puan</span></label>
+              <label style="display: flex; gap: 12px; align-items: center; min-height: 56px; border-bottom: 1px solid var(--hairline);"><input type="checkbox" checked="checked" style="width: 20px; height: 20px; margin: 0; accent-color: var(--accent);"><span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;">MÜDEK öz değerlendirme raporu tablo girişi</span><span style="flex-shrink: 0; white-space: nowrap; color: var(--muted);">4 puan</span></label>
+              <label style="display: flex; gap: 12px; align-items: center; min-height: 56px; border-bottom: 1px solid var(--hairline);"><input type="checkbox" style="width: 20px; height: 20px; margin: 0; accent-color: var(--accent);"><span style="flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;">Lisans programı ders içerikleri güncelleme tablosu</span><span style="flex-shrink: 0; white-space: nowrap; color: var(--muted);">4 puan</span></label>
+            </div>
+            <div style="position: absolute; left: 8px; right: 8px; bottom: 60px;"><dc-import name="EylemCubugu" cihaz="telefon" not="2 kayıt seçili, toplam 7 puan" birincil="2 kaydı onayla" yuzen="{{ true }}" hint-size="100%,96px"></dc-import></div>
+            <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; padding: 2px 4px; background: var(--surface-1); border-top: 1px solid var(--hairline);"><sc-for list="{{ sekmelerOnay }}" as="n" hint-placeholder-count="5"><dc-import name="NavOge" cihaz="telefon" ikon="{{ n.ikon }}" etiket="{{ n.etiket }}" secili="{{ n.secili }}" sayi="{{ n.sayi }}" hint-size="100%,48px"></dc-import></sc-for></div>
+          </div>
+          <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Toplu seçimde eylem çubuğu sekme çubuğunun üstüne yapışır (temsilcinin sekmeleri).</figcaption>
+        </figure>
+
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; width: 390px; height: 360px; box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+            <div style="height: 52px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; background: var(--surface-1); border-bottom: 1px solid var(--hairline);"><span style="font-size: 16px; line-height: 24px; font-weight: 600;">Görevler</span></div>
+            <div style="position: absolute; inset: 0; background: var(--scrim);"></div>
+            <div role="dialog" aria-labelledby="sh1" style="position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface-1); border-radius: 12px 12px 0 0; box-shadow: var(--shadow); padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 8px;">
+              <h4 id="sh1" style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Neden reddediyorsunuz?</h4>
+              <label for="g1" style="font-size: 13px; line-height: 18px; color: var(--muted);">Gerekçe, temsilciye gider</label>
+              <textarea id="g1" rows="2" style="box-sizing: border-box; width: 100%; min-height: 72px; padding: 8px 12px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface-1); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 24px; resize: none;">Aynı saatte kendi dersimin sınavı var.</textarea>
+              <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 4px;">
+                <button type="button" class="bs" style="height: 44px; border: 1px solid var(--hairline-strong); border-radius: 8px; font-size: 16px; font-weight: 500;">Vazgeç</button>
+                <button type="button" class="bp" style="height: 44px; border: 0; border-radius: 8px; font-size: 16px; font-weight: 600;">Reddet</button>
+              </div>
+            </div>
+          </div>
+          <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Küçük karar alttan açılan sayfada sorulur; arkası karartılır, sekme çubuğu örtülür.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <h3 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600;">Masaüstü, 1440 px ekranın 0.3 ölçeğinde şeması</h3>
+      <div style="display: grid; grid-template-columns: repeat(3, 432px); gap: 24px;">
+
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; width: 432px; height: 270px; box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 72px; background: var(--surface-2); border-right: 1px solid var(--hairline); padding: 12px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px;"><span style="height: 12px; border-radius: 4px; background: var(--hairline);"></span><span style="height: 12px; border-radius: 4px; background: var(--surface-3);"></span><span style="height: 12px; border-radius: 4px; background: var(--hairline);"></span><span style="height: 12px; border-radius: 4px; background: var(--hairline);"></span></div>
+            <div style="position: absolute; top: 16px; left: 88px; right: 142px; display: flex; flex-direction: column; gap: 4px;"><span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline);"></span><span style="height: 16px; border-radius: 4px; background: var(--surface-3); border: 1px solid var(--hairline);"></span><span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline);"></span><span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline);"></span></div>
+            <div style="position: absolute; top: 0; right: 0; bottom: 0; width: 126px; background: var(--surface-1); border-left: 1px solid var(--hairline); padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px;"><span style="font-size: 13px; line-height: 18px; font-weight: 600;">Kayıt paneli</span><span style="display: flex; gap: 4px;"><span style="flex: 1 1 0; height: 10px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline-strong);"></span><span style="flex: 1 1 0; height: 10px; border-radius: 4px; background: var(--accent);"></span></span><span style="height: 32px; border-bottom: 1px solid var(--hairline);"></span><span style="height: 8px; border-radius: 4px; background: var(--hairline);"></span></div>
+            <div style="position: absolute; top: 80px; left: 120px; width: 120px; padding: 8px; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px;">Önizleme kartı, adın altında</div>
+            <div role="status" style="position: absolute; bottom: 12px; left: 172px; width: 160px; padding: 4px 8px; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 8px; box-shadow: var(--shadow); font-size: 13px; line-height: 18px; text-align: center;">Geri bildirim</div>
+          </div>
+          <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Kayıt yerinde açılır (Peek): sağda 420 px panel, liste görünür kalır. E-postadaki bağlantı listeyi ve paneli birlikte açar. Geri bildirim içerik alanının alt ortasında çıkar.</figcaption>
+        </figure>
+
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; width: 432px; height: 270px; box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 72px; background: var(--surface-2); border-right: 1px solid var(--hairline);"></div>
+            <div style="position: absolute; top: 16px; left: 88px; right: 16px; display: flex; flex-direction: column; gap: 4px;"><span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline);"></span><span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline);"></span><span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline);"></span></div>
+            <div style="position: absolute; inset: 0; background: var(--scrim);"></div>
+            <div style="position: absolute; top: 72px; left: 116px; width: 200px; padding: 12px; box-sizing: border-box; background: var(--surface-1); border-radius: 12px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px;"><span style="font-size: 13px; line-height: 18px; font-weight: 600;">Diyalog, ortada</span><span style="height: 24px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--control-border);"></span><span style="display: flex; justify-content: flex-end; gap: 4px;"><span style="width: 40px; height: 12px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline-strong);"></span><span style="width: 40px; height: 12px; border-radius: 4px; background: var(--accent);"></span></span></div>
+          </div>
+          <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Küçük karar ortada diyalogda sorulur; arkası karartılır. Silme onayında birincil düğme tehlike renginde olur.</figcaption>
+        </figure>
+
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; width: 432px; height: 270px; box-sizing: border-box; background: var(--canvas); border: 1px solid var(--control-border); border-radius: 12px; overflow: hidden;">
+            <div style="position: absolute; top: 0; left: 0; bottom: 0; width: 72px; background: var(--surface-2); border-right: 1px solid var(--hairline);"></div>
+            <div style="position: absolute; top: 16px; left: 88px; right: 16px; display: flex; flex-direction: column; gap: 4px;">
+              <span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline); display: flex; align-items: center; padding-left: 4px;"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--accent);"></span></span>
+              <span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline); display: flex; align-items: center; padding-left: 4px;"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--accent);"></span></span>
+              <span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline); display: flex; align-items: center; padding-left: 4px;"><span style="width: 8px; height: 8px; border-radius: 4px; background: var(--accent);"></span></span>
+              <span style="height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline); display: flex; align-items: center; padding-left: 4px;"><span style="width: 8px; height: 8px; border-radius: 4px; border: 1px solid var(--control-border); box-sizing: border-box;"></span></span>
+            </div>
+            <div style="position: absolute; left: 88px; right: 16px; bottom: 12px; padding: 8px; box-sizing: border-box; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 8px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px;"><span style="flex: 1 1 auto;">Eylem çubuğu, içerik altında</span><span style="width: 40px; height: 16px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--hairline-strong);"></span><span style="width: 56px; height: 16px; border-radius: 4px; background: var(--accent);"></span></div>
+          </div>
+          <figcaption style="font-size: 13px; line-height: 18px; color: var(--muted);">Onaylarda seçim yapılınca eylem çubuğu içerik alanının altına yapışır, telefondakiyle aynı çubuk.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s9" style="display: flex; flex-direction: column; gap: 20px;">
+    <div style="display: flex; flex-direction: column; gap: 4px; max-width: 880px;">
+      <h2 id="s9" style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em;">9. Hareket</h2>
+      <p style="margin: 0; color: var(--muted);">Hareket yalnız bir şeyin nereden geldiğini ya da nereye gittiğini gösterir. Sık yapılan geçiş anında olur; girişler çıkışlardan biraz uzundur çünkü göz yeni gelene bakar, gideni izlemez. Yalnız transform ve opaklık canlandırılır.</p>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: start;">
+      <div style="background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden;">
+        <div style="display: grid; grid-template-columns: 220px 200px 120px minmax(0, 1fr); gap: 16px; padding: 8px 16px; background: var(--surface-2); border-bottom: 1px solid var(--hairline); font-size: 13px; line-height: 18px; color: var(--muted);"><span>Ne</span><span>Süre</span><span>Eğri</span><span>Nasıl</span></div>
+        <sc-for list="{{ motions }}" as="m" hint-placeholder-count="8">
+          <div style="display: grid; grid-template-columns: 220px 200px 120px minmax(0, 1fr); gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--hairline);">
+            <span style="font-weight: 500;">{{ m.what }}</span><span>{{ m.dur }}</span><span>{{ m.ease }}</span><span style="color: var(--muted);">{{ m.how }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px;">
+          <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px;">
+            <svg viewBox="0 0 160 160" width="100%" fill="none" aria-hidden="true" style="color: var(--ink);"><path d="M0 160H160M0 0V160" stroke="currentColor" stroke-opacity="0.15"></path><path d="M0 160C36.8 0 51.2 0 160 0" stroke="currentColor" stroke-width="2"></path></svg>
+            <figcaption style="display: flex; flex-direction: column;"><span style="font-weight: 500;">ease-out</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">cubic-bezier(0.23, 1, 0.32, 1); hızlı başlar, yumuşak durur</span></figcaption>
+          </figure>
+          <figure style="margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 12px;">
+            <svg viewBox="0 0 160 160" width="100%" fill="none" aria-hidden="true" style="color: var(--ink);"><path d="M0 160H160M0 0V160" stroke="currentColor" stroke-opacity="0.15"></path><path d="M0 160C51.2 44.8 0 0 160 0" stroke="currentColor" stroke-width="2"></path></svg>
+            <figcaption style="display: flex; flex-direction: column;"><span style="font-weight: 500;">ease-drawer</span><span style="font-size: 13px; line-height: 18px; color: var(--muted);">cubic-bezier(0.32, 0.72, 0, 1); kayıt sayfası, panel, alt sayfa</span></figcaption>
+          </figure>
+        </div>
+        <p style="margin: 0; padding: 16px; background: var(--surface-2); border-radius: 12px;">Hareketi azaltmayı seçen kullanıcıda kayma ve büyüme yoktur: her katman yerinde, 150 ms opaklıkla belirir.</p>
+      </div>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":12200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = (sw, val, role, cr) => ({ sw: 'var(' + sw + ')', name: sw, val, role, cr });
+    const colorsA = [
+      c('--canvas', 'oklch(0.985 0.002 250)', 'Sayfa zemini', 'ink 16.97:1'),
+      c('--surface-1', 'oklch(0.997 0.005 250)', 'Panel, liste, kayıt, ikincil düğme', 'ink 17.54:1'),
+      c('--surface-2', 'oklch(0.970 0.004 250)', 'Kenar çubuğu, tablo başı, görünüm seçicinin zemini', 'ink 16.24:1, muted 6.82:1'),
+      c('--surface-3', 'oklch(0.950 0.005 250)', 'Üzerine gelinen ve seçili satır, seçili kenar çubuğu öğesi, yöneticinin takvim bloğu', 'ink 15.31:1, muted 6.43:1'),
+      c('--hairline', 'oklch(0.910 0.006 250)', 'Ayırıcı çizgi, panel kenarı', '1.29:1, bilgi taşımaz'),
+      c('--hairline-strong', 'oklch(0.850 0.008 250)', 'İkincil düğme kenarı; düğmeyi etiketi tanıtır', '1.56:1, etiket 17.54:1'),
+      c('--control-border', 'oklch(0.650 0.010 250)', 'Giriş ve onay kutusu kenarı', 'surface-1 3.20:1, canvas 3.09:1'),
+      c('--ink', 'oklch(0.210 0.015 255)', 'Metin', 'surface-1 17.54:1'),
+      c('--muted', 'oklch(0.450 0.015 255)', 'İkincil metin, meta satırı', 'surface-1 7.36:1, surface-3 6.43:1'),
+      c('--subtle', 'oklch(0.520 0.012 255)', 'Küçük yardımcı metin', 'surface-1 5.45:1, surface-2 5.05:1')
+    ];
+    const colorsB = [
+      c('--accent', 'oklch(0.490 0.095 192)', 'Ekrandaki tek ana düğme, odak halkası, takvimde olaylı gün çizgisi', 'on-accent 5.71:1, halka 5.81:1'),
+      c('--accent-hover', 'oklch(0.440 0.095 192)', 'Birincil düğmenin üzerine gelince', 'on-accent 6.99:1'),
+      c('--accent-soft', 'oklch(0.960 0.025 192)', 'Odak kartının zemini, takvimde kişinin kendi sınavı', 'accent-ink 6.26:1, ink 15.91:1'),
+      c('--accent-ink', 'oklch(0.450 0.090 192)', 'Seçili sekme ve kenar çubuğu öğesi (ikon ve yazı), metin içi bağlantı, bugünün tarihi', 'surface-1 6.90:1'),
+      c('--on-accent', 'oklch(0.990 0.005 192)', 'Birincil düğme etiketi', 'accent 5.71:1'),
+      c('--danger', 'oklch(0.550 0.190 27)', 'Yalnız silme onayı diyaloğundaki düğme', 'on-accent 5.20:1'),
+      c('--scrim', 'oklch(0.200 0.010 255 / 40%)', 'Diyalog ve alt sayfanın arkası', 'Metin taşımaz')
+    ];
+    const d = (sw, name, val) => ({ sw: 'var(' + sw + ')', name, val });
+    const dark = [
+      d('--dk-canvas', 'canvas', '0.069 0.008 284'),
+      d('--dk-surface-1', 'surface-1', '0.172 0.005 250'),
+      d('--dk-surface-2', 'surface-2', '0.195 0.005 250'),
+      d('--dk-surface-3', 'surface-3', '0.213 0.005 250'),
+      d('--dk-hairline', 'hairline', '0.264 0.010 268'),
+      d('--dk-hairline-strong', 'hairline-strong', '0.327 0.010 286'),
+      d('--dk-ink', 'ink', '0.978 0.005 250'),
+      d('--dk-muted', 'muted', '0.874 0.015 261'),
+      d('--dk-subtle', 'subtle', '0.649 0.015 262')
+    ];
+    const spaces = [4, 8, 12, 16, 20, 24, 32, 48].map((n) => ({ n: String(n), w: n + 'px' }));
+    const bekleyen = [
+      { label: 'Yanıtınızı bekliyor', bg: 'var(--st-yanit-bg)', ink: 'var(--st-yanit-ink)', means: 'Görev atandı; Ar.Gör kabul ya da ret yanıtı verecek.', cr: 'Etiket kutusu, 6.65:1' },
+      { label: 'Onay bekliyor', bg: 'var(--st-onay-bg)', ink: 'var(--st-onay-ink)', means: 'Ar.Gör yaptığı işi bildirdi; yönetici onaylayacak.', cr: 'Etiket kutusu, 6.75:1' }
+    ];
+    const biten = [
+      { label: 'Onaylandı', tarih: '27 Kas', ink: 'var(--st-ok-ink)', means: 'İş tamam, puan eklendi.', cr: 'Renkli metin, zeminde 7.75:1' },
+      { label: 'Kabul ettiniz', tarih: '30 Kas', ink: 'var(--st-ok-ink)', means: 'Atanan görevi kabul ettiniz; iş yapılınca puan eklenir.', cr: 'Renkli metin, zeminde 7.75:1' },
+      { label: 'Reddedildi', tarih: '26 Kas', ink: 'var(--st-red-ink)', means: 'Gerekçesiyle gösterilir, puan eklenmez.', cr: 'Renkli metin, zeminde 6.80:1' }
+    ];
+    const rl = (rol, tel, mas, tfs, tlh, mfs, mlh, fw, ls, renk, yer, ornek) => ({ rol, tel, mas, tfs, tlh, mfs, mlh, fw, ls, renk, yer, ornek });
+    const roller = [
+      rl('Sayfa başlığı', '28 / 600, satır 34, -0.02em', '24 / 600, satır 30, -0.02em', '28px', '34px', '24px', '30px', 600, '-0.02em', 'var(--ink)', 'Her ekranın başı; mürekkep', 'Gelen kutusu'),
+      rl('Odak başlığı', '20 / 600, satır 26', '20 / 600, satır 26', '20px', '26px', '20px', '26px', 600, 'normal', 'var(--ink)', 'Odak kartı, kayıt başlığı, kişi kaydında ad', 'GEM 312E Gemi Makineleri II final sınavı gözetmenliği'),
+      rl('Büyük değer', '22 / 600, satır 28', '22 / 600, satır 28', '22px', '28px', '22px', '28px', 600, 'normal', 'var(--ink)', 'Odak kartında tarih, sıradaki kişinin puanı, takvimde ay adı', '11 Aralık Cuma'),
+      rl('Anahtar değer', '17 / 600, satır 24', '15 / 600, satır 20', '17px', '24px', '15px', '20px', 600, 'normal', 'var(--ink)', 'Kayıtta Ne zaman ve Nerede değerleri', 'Tuzla Kampüsü, B-204'),
+      rl('Liste başlığı', '16 / 500, satır 22', '14 / 500, satır 20', '16px', '22px', '14px', '20px', 500, 'normal', 'var(--ink)', 'Satır başlığı, kişi adı; mürekkep, bağlantı olsa da', 'Bölüm kurulu toplantı tutanağı'),
+      rl('Gövde', '16 / 400, satır 24', '14 / 400, satır 20', '16px', '24px', '14px', '20px', 400, 'normal', 'var(--ink)', 'Açıklama, ayrıntı değerleri', 'Kabul ederseniz 5 puan eklenir ve görev sıranız değişir.'),
+      rl('Meta', '14 / 400, satır 20', '13 / 400, satır 18', '14px', '20px', '13px', '18px', 400, 'normal', 'var(--muted)', 'Tarih, kişi, açıklama satırı; ayrıntıda alan etiketi; soluk', '17:30 ile 19:30 arası, Zeynep Arslan'),
+      rl('Bölüm etiketi', '13 / 600, satır 18', '12 / 600, satır 16', '13px', '18px', '12px', '16px', 600, 'normal', 'var(--muted)', 'Son güncellemeler, Bu dönem gibi bölüm adları; soluk, cümle düzeni', 'Son güncellemeler')
+    ];
+    const no = (ikon, etiket, secili, sayi) => ({ ikon, etiket, secili: !!secili, sayi: sayi || 0 });
+    const sekmeler = [no('gelen', 'Gelen', true), no('gorevler', 'Görevler'), no('takvim', 'Takvim'), no('puanlar', 'Puanlar'), no('duyurular', 'Duyurular')];
+    const sekmelerGorev = [no('gelen', 'Gelen'), no('gorevler', 'Görevler', true), no('takvim', 'Takvim'), no('puanlar', 'Puanlar'), no('duyurular', 'Duyurular')];
+    const sekmelerOnay = [no('gelen', 'Gelen'), no('gorevler', 'Görevler'), no('onaylar', 'Onaylar', true, 4), no('puanlar', 'Puanlar'), no('diger', 'Diğer')];
+    const kenar = [no('gelen', 'Gelen kutusu'), no('gorevler', 'Görevler'), no('onaylar', 'Onaylar', true, 4), no('takvim', 'Takvim'), no('puanlar', 'Puan Tablosu'), no('duyurular', 'Duyurular')];
+    const st = (baslik, meta, deger, durum) => ({ baslik, meta, deger, durum, secili: false, son: false });
+    const son = (xs) => xs.map((x, i) => ({ ...x, son: i === xs.length - 1 }));
+    const satirT = son([
+      st('GEM 312E Gemi Makineleri II final sınavı gözetmenliği, kağıt toplama ve tutanak hazırlığı', 'Atayan Zeynep Arslan', '5 puan', 'yanit'),
+      st('MÜDEK öz değerlendirme raporu tablo girişi', 'Teslim 27 Kas', '4 puan', 'onay'),
+      st('Laboratuvar dersi saat çizelgesi düzenleme', '28 Kas', '2 puan', 'onaylandi')
+    ]);
+    const satirM = satirT.map((x, i) => ({ ...x, secili: i === 1 }));
+    const gelenSon = son([
+      st('Laboratuvar dersi saat çizelgesi düzenleme', '28 Kas', '2 puan', 'onaylandi'),
+      st('GMI 105 Teknik Resim sınavı gözetmenliği', '28 Kas', '3 puan', 'onaylandi'),
+      st('Erasmus+ değişim programı başvurularının ön değerlendirmesi ve bölüm koordinatörlüğüne raporlanması', '24 Kas', '3 puan', 'onaylandi')
+    ]);
+    const mockSatir = son([
+      st('GEM 312E Gemi Makineleri II final sınavı gözetmenliği, kağıt toplama ve tutanak hazırlığı', '11 Ara Cuma, 17:30', '5 puan', ''),
+      st('Bölüm kurulu toplantı tutanağı', '3 Ara Perşembe, 14:00', '2 puan', '')
+    ]);
+    const peekSatir = son([
+      st('Doktora yeterlik sınavı tutanağı', 'Elif Şahin, teslim 25 Kas', '2 puan', ''),
+      st('Laboratuvar güvenlik eğitimi yoklama listesi', 'Burak Demir, teslim 26 Kas', '1 puan', ''),
+      st('MÜDEK öz değerlendirme raporu tablo girişi', 'Can Öztürk, teslim 27 Kas', '4 puan', ''),
+      st('Staj defteri ön kontrolü, üçüncü grup', 'Ayşe Yıldırım, teslim 30 Kas', '3 puan', '')
+    ]).map((x, i) => ({ ...x, secili: i === 2 }));
+    const kayitDiger = [
+      { etiket: 'Atayan', deger: 'Zeynep Arslan', onAc: () => {} },
+      { etiket: 'Puan', deger: '5 puan' }
+    ];
+    const peekAnahtar = [{ etiket: 'Teslim', deger: '27 Kasım 2026 Cuma' }, { etiket: 'Nerede', deger: 'Çevrim içi' }];
+    const peekDiger = [
+      { etiket: 'Kişi', deger: 'Can Öztürk', onAc: () => {} },
+      { etiket: 'Puan', deger: '4 puan' },
+      { etiket: 'Bildirim', deger: '27 Kasım 2026' }
+    ];
+    const calArGor = [
+      { tarih: '2026-11-27', saat: '13:30', kod: 'GMI 105', ad: 'Teknik Resim', yer: 'Tuzla Kampüsü A-101', eksik: 0, kendi: true },
+      { tarih: '2026-12-11', saat: '17:30', kod: 'GEM 312E', ad: 'Gemi Makineleri II', yer: 'Tuzla Kampüsü B-204', eksik: 0, kendi: true }
+    ];
+    const kisiler = [['Emre Aydın', 8], ['Mehmet Kaplan', 10], ['Can Öztürk', 10], ['Burak Demir', 10], ['Selin Korkmaz', 10], ['Ayşe Yıldırım', 12], ['Zeynep Arslan', 13, 'Temsilci'], ['Muhammed Mustafa Abdurrahmanoğulları', 13], ['Elif Şahin', 15], ['Deniz Çelik', 17]]
+      .map(([ad, puan, rol], i, xs) => ({ sira: i + 1, ad, puan, rol: rol || '', son: i === xs.length - 1 }));
+    const layers = [
+      { name: '1. Kabuk', what: 'Üst çubuk ve alt sekmeler ya da kenar çubuğu', phone: 'Üstte başlık çubuğu, altta sekme çubuğu; her ekranda aynı. Sekme değişimi anında olur.', desk: 'Solda 240 px kenar çubuğu; her ekranda aynı. Menü değişimi anında olur.' },
+      { name: '2. Kayıt', what: 'Görev, sınav, kişi, duyuru', phone: 'Telefon akışı: tam sayfa sağdan itilir, geri ile sağa çıkar. Karar çubuğu altta sabit.', desk: 'Yerinde açma (Peek): sağda 420 px panel, liste görünür kalır. E-postadaki bağlantı listeyi ve paneli birlikte açar.' },
+      { name: '3. Gelen kutusu', what: 'Ar.Gör’ün bildirimleri (Inbox)', phone: 'Gelen sekmesinde liste; öğeye dokununca kaydın kendisi sağdan itilir.', desk: 'Solda liste, sağda seçili öğenin kaydı; karar çubuğuyla.' },
+      { name: '4. Küçük karar', what: 'Ret gerekçesi, silme onayı, süzgeç', phone: 'Alttan açılan sayfa, üst köşeleri 12 px.', desk: 'Ortada diyalog, köşeleri 12 px.' },
+      { name: '5. Geri bildirim', what: '“Kabul edildi, 5 puan eklendi. Geri al”', phone: 'Sekme çubuğunun hemen üstünde.', desk: 'İçerik alanının alt ortasında.' },
+      { name: '6. Toplu seçim', what: 'Onaylar listesi', phone: 'Altta yapışık eylem çubuğu, sekme çubuğunun üstünde.', desk: 'Aynı eylem çubuğu, içerik alanının altında.' },
+      { name: '7. Ad önizlemesi', what: 'Bağlantılı kişi adı', phone: 'Üzerine gelme yok; ada dokununca kişinin kayıt sayfası itilir.', desk: '400 ms üzerinde durunca kart adın altında açılır; tıklayınca kayıt paneli açılır.' }
+    ];
+    const motions = [
+      { what: 'Düğmeye basma', dur: '120 ms', ease: 'ease-out', how: 'scale 0.97, bırakınca geri döner' },
+      { what: 'Üzerine gelme rengi', dur: '150 ms', ease: 'ease', how: 'Yalnız zemin rengi değişir' },
+      { what: 'Önizleme kartı', dur: '200 ms giriş, 150 ms çıkış', ease: 'ease-out', how: '400 ms bekler, tetikleyiciden scale 0.97 ve opaklıkla açılır; komşu ada geçerken beklemeden' },
+      { what: 'Kayıt sayfası ve paneli', dur: '260 ms giriş, 200 ms çıkış', ease: 'ease-drawer', how: 'Sağdan kayar, aynı yöne çıkar' },
+      { what: 'Alt sayfa ve diyalog', dur: '240 ms giriş, 180 ms çıkış', ease: 'ease-drawer', how: 'Alt sayfa alttan kayar; diyalog scale 0.97 ve opaklıkla; karartma opaklıkla' },
+      { what: 'Geri bildirim', dur: '200 ms', ease: 'ease-out', how: 'Alttan girer, 5 saniye kalır' },
+      { what: 'Sekme ve menü geçişi', dur: 'Yok', ease: 'Yok', how: 'Günde onlarca kez yapılır, anında olur' },
+      { what: 'Hareketi azalt', dur: '150 ms', ease: 'ease', how: 'Yalnız opaklık' }
+    ];
+    return { colorsA, colorsB, dark, spaces, bekleyen, biten, roller, sekmeler, sekmelerGorev, sekmelerOnay, kenar, satirT, satirM, gelenSon, mockSatir, peekSatir, kayitDiger, peekAnahtar, peekDiger, calArGor, kisiler, layers, motions };
+  }
+}
+</script>
+</body>
+</html>

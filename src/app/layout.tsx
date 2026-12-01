@@ -1,17 +1,27 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "@/components/ui/toaster";
+import { NoticeHost } from "@/components/design-system/notice";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Runs before first paint: applies the saved theme so a dark choice never flashes light.
+// Browser UI (scrollbars, form controls) follows the CSS color-scheme that .dark sets. The meta
+// only says both schemes exist; it is not changed here, because React hydrates <head> and would
+// add a second meta next to a changed one.
+const themeScript = `try{document.documentElement.classList.toggle("dark",localStorage.getItem("gmim_theme")==="dark")}catch(e){}`;
+
+// The on-screen keyboard shrinks the layout instead of covering it, so a bottom sheet with a field (DecisionDialog,
+// max height in dvh) stays above the keyboard.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   title: "İTÜ DF Ar.Gör Portalı",
@@ -38,11 +48,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="tr" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${inter.variable} font-sans antialiased bg-background text-foreground`}
       >
         {children}
-        <Toaster />
+        <NoticeHost />
       </body>
     </html>
   );

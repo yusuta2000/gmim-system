@@ -6,14 +6,16 @@ import { AlertTriangle, LoaderCircle, Plane } from 'lucide-react'
 import { toast } from 'sonner'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { usePoints, pointsKeys } from '@/features/points/queries/use-points'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { usePoints } from '@/features/points/queries/use-points'
 import type { AbsenceRow } from '@/features/tasks/server/absence-compensation'
 import { cn } from '@/lib/utils'
+import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
 type Preview = {
   assistant: { id: string; name: string }
@@ -22,12 +24,6 @@ type Preview = {
   rows: AbsenceRow[]
   minimum: { id: string; name: string; points: number } | null
   alreadyCompensated: boolean
-}
-
-async function readJson(response: Response) {
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
-  return data
 }
 
 function rowNote(row: AbsenceRow) {
@@ -43,36 +39,34 @@ export function AbsenceScreen() {
   const [assistantId, setAssistantId] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const people = points.data?.people.filter((person) => person.isActive) || []
 
   const preview = useMutation({
     mutationFn: async (excludedIds?: string[]): Promise<Preview> => {
       const params = new URLSearchParams({ assistantId, start, end })
       if (excludedIds) params.set('excluded', excludedIds.join(','))
-      return readJson(await fetch(`/api/absence-compensation?${params}`))
+      return apiFetch<Preview>(`/api/absence-compensation?${params}`)
     },
   })
   const commit = useMutation({
-    mutationFn: async (data: Preview) => readJson(await fetch('/api/absence-compensation', {
+    mutationFn: (data: Preview) => apiFetch<{ message: string }>('/api/absence-compensation', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      json: {
         assistantId: data.assistant.id,
         start: data.start,
         end: data.end,
         excludedIds: data.rows.filter((row) => row.excluded).map((row) => row.id),
         expectedPoints: data.minimum?.points,
-      }),
-    })),
+      },
+    }),
     onSuccess: async (data) => {
       preview.reset()
       toast.success(data.message)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: pointsKeys.department(department) }),
-        invalidateTaskRelatedQueries(queryClient, department),
-      ])
+      await invalidateFor(queryClient, 'absenceAdded', department)
     },
     onError: (error) => toast.error(error.message),
+    onSettled: () => setConfirming(false),
   })
 
   const data = preview.data
@@ -148,9 +142,15 @@ export function AbsenceScreen() {
             ) : data.minimum ? (
               <div className="flex flex-col gap-3 rounded-xl bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm"><strong>{data.assistant.name}</strong> hesabına <strong className="tabular-nums">{data.minimum.points} puan</strong> eklenecek ({data.minimum.name}).</p>
-                <Button className="min-h-11 gap-2" disabled={commit.isPending || preview.isPending} onClick={() => { if (window.confirm(`${data.assistant.name} hesabına ${data.minimum?.points} puan eklensin mi?`)) commit.mutate(data) }}>
+                <Button className="min-h-11 gap-2" disabled={commit.isPending || preview.isPending} onClick={() => setConfirming(true)}>
                   {commit.isPending ? <LoaderCircle className="size-4 animate-spin" /> : null}Telafi puanını ekle
                 </Button>
+                <DecisionDialog
+                  open={confirming}
+                  onOpenChange={setConfirming}
+                  title={`${data.assistant.name} hesabına ${data.minimum.points} puan eklensin mi?`}
+                  actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutateAsync(data) } }}
+                />
               </div>
             ) : (
               <p className="text-sm text-text-secondary">Karşılaştırmaya dahil kimse yok; en az bir kişiyi işaretleyin.</p>

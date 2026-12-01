@@ -19,11 +19,30 @@ export type PointPerson = {
   isActive: boolean
   role: 'admin' | 'user'
   isCurrentUser: boolean
+  // Görevlendirme sırası from rankPeople; null for passive people.
+  rank: number | null
   details?: PointDetails
 }
 
 export type PointsResponse = {
   department: 'GMIM' | 'DUIM'
   canViewDetails: boolean
+  // How many people are ranked (active ones), for "3 / 10".
+  rankedCount: number
   people: PointPerson[]
+}
+
+// GET /api/people/[id]/summary. Fields appear only for readers allowed to see them (ADR-0002); see the route.
+export type PersonSummary = {
+  id: string
+  name: string
+  totalPoints?: number
+  rank?: number | null
+  total?: number
+  breakdown?: PointCategoryBreakdown[]
+  role?: 'user' | 'admin' | 'baskan' | 'dekan'
+  isActive?: boolean
+  contact?: { email: string | null; phone: string | null }
+  recentTasks?: { id: string; description: string; status: string; date: string | Date; points: number; source: string }[]
+  upcomingSupervisions?: { id: string; courseCode: string; courseName: string; date: string | Date; timeSlot: string; status: 'pending' | 'accepted' }[]
 }

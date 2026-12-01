@@ -1,9 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Loader2, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react'
+import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -12,11 +13,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { TaskForm } from '@/features/tasks/components/task-form'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { invalidateFor } from '@/lib/query-invalidation'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
 import { useTasks } from '@/features/tasks/queries/use-tasks'
 import type { TaskDto, TaskFilters, TaskStatus } from '@/features/tasks/types'
 import { cn } from '@/lib/utils'
+import { apiFetch } from '@/lib/api-client'
 
 const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: 'Tüm durumlar' }, { value: 'pending', label: 'Onay bekliyor' }, { value: 'assigned', label: 'Yanıt bekliyor' }, { value: 'approved', label: 'Onaylandı' }, { value: 'rejected', label: 'Reddedildi' },
@@ -88,22 +90,25 @@ function TaskList({ items, userId, manager, department }: { items: TaskDto[]; us
   const queryClient = useQueryClient()
   const [rejectTarget, setRejectTarget] = useState<TaskDto | null>(null)
   const [rejectionReason, setRejectionReason] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<TaskDto | null>(null)
+  const list = useRef<HTMLUListElement>(null)
   const action = useMutation({
     mutationFn: async ({ task, operation, reason }: { task: TaskDto; operation: 'accept' | 'reject' | 'delete'; reason?: string }) => {
-      const response = operation === 'delete' ? await fetch(`/api/delete-task?id=${task.id}`, { method: 'DELETE' }) : await fetch('/api/respond-task', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ taskId: task.id, action: operation, ...(operation === 'reject' ? { rejectionReason: reason } : {}) }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
+      if (operation === 'delete') await apiFetch(`/api/delete-task?id=${task.id}`, { method: 'DELETE' })
+      else await apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: task.id, action: operation, ...(operation === 'reject' ? { rejectionReason: reason } : {}) } })
     },
-    onSuccess: () => {
+    onSuccess: (_data, { operation }) => {
       setRejectTarget(null)
       setRejectionReason('')
-      return invalidateTaskRelatedQueries(queryClient, department)
+      return invalidateFor(queryClient, operation === 'delete' ? 'taskDeleted' : 'taskResponded', department)
     },
+    // A failed delete closes the dialog too, so the error under the row is what the person sees.
+    onSettled: (_data, _error, { operation }) => { if (operation === 'delete') setDeleteTarget(null) },
   })
-  return <><ul className="divide-y divide-border">{items.map((task) => {
+  return <><ul ref={list} tabIndex={-1} className="divide-y divide-border outline-none">{items.map((task) => {
     const canRespond = task.assistantId === userId && task.status === 'assigned'
-    return <li key={task.id} className="p-4 sm:px-5"><div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="font-medium text-text-primary">{task.description}</p><span className={cn('rounded-md px-2 py-0.5 text-xs font-medium', statusStyle[task.status])}>{statusOptions.find((option) => option.value === task.status)?.label}</span></div><p className="mt-1 text-xs text-text-secondary">#{task.number} · {task.assistant.name} · {dateFormatter.format(new Date(task.date))}{task.category ? ` · ${task.category.name}` : ''}</p>{task.notes ? <p className="mt-2 text-sm text-text-secondary">{task.notes}</p> : null}{task.rejectionReason ? <div className="mt-3 rounded-lg border border-destructive/25 bg-destructive-muted px-3 py-2"><p className="text-xs font-semibold text-destructive-foreground">Ret sebebi</p><p className="mt-1 text-sm text-destructive-foreground">{task.rejectionReason}</p></div> : null}</div><div className="flex items-center justify-between gap-3 lg:justify-end"><span className="font-semibold tabular-nums">{task.points} puan</span>{canRespond ? <div className="flex gap-2"><Button size="sm" onClick={() => action.mutate({ task, operation: 'accept' })} disabled={action.isPending}><Check aria-hidden="true" />Kabul</Button><Button size="sm" variant="outline" onClick={() => setRejectTarget(task)} disabled={action.isPending}>Reddet</Button></div> : null}{manager ? <Button size="icon" variant="ghost" aria-label={`${task.description} görevini sil`} disabled={action.isPending} onClick={() => { if (window.confirm('Bu görev kaydı silinsin mi? Onaylanmış puan varsa geri alınır.')) action.mutate({ task, operation: 'delete' }) }}><Trash2 aria-hidden="true" /></Button> : null}</div></div>{action.isError && action.variables?.task.id === task.id ? <p role="alert" className="mt-2 text-sm text-destructive-foreground">{action.error instanceof Error ? action.error.message : 'İşlem tamamlanamadı'}</p> : null}</li>
-  })}</ul><Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => { if (!open && !action.isPending) { setRejectTarget(null); setRejectionReason('') } }}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Görevi reddet</DialogTitle><DialogDescription>Görevi neden kabul edemediğinizi yazın. Bu açıklama görev kaydında ve temsilci bildiriminde görünecek.</DialogDescription></DialogHeader><div className="space-y-2"><Label htmlFor="task-rejection-reason">Ret sebebi</Label><Textarea id="task-rejection-reason" value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} placeholder="Örn. Ders programımla çakışıyor" maxLength={500} autoFocus /><p className="text-right text-xs text-text-secondary">{rejectionReason.trim().length}/500</p></div><div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => { setRejectTarget(null); setRejectionReason('') }} disabled={action.isPending}>Vazgeç</Button><Button type="button" variant="destructive" disabled={action.isPending || !rejectionReason.trim()} onClick={() => rejectTarget && action.mutate({ task: rejectTarget, operation: 'reject', reason: rejectionReason.trim() })}>{action.isPending ? 'Reddediliyor…' : 'Hayır, görevi reddet'}</Button></div></DialogContent></Dialog></>
+    return <li key={task.id} className="p-4 sm:px-5"><div className="flex flex-col gap-3 lg:flex-row lg:items-center"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><p className="font-medium text-text-primary">{task.description}</p><span className={cn('rounded-md px-2 py-0.5 text-xs font-medium', statusStyle[task.status])}>{statusOptions.find((option) => option.value === task.status)?.label}</span></div><p className="mt-1 text-xs text-text-secondary">#{task.number} · {task.assistant.name} · {dateFormatter.format(new Date(task.date))}{task.category ? ` · ${task.category.name}` : ''}</p>{task.notes ? <p className="mt-2 text-sm text-text-secondary">{task.notes}</p> : null}{task.rejectionReason ? <div className="mt-3 rounded-lg border border-destructive/25 bg-destructive-muted px-3 py-2"><p className="text-xs font-semibold text-destructive-foreground">Ret sebebi</p><p className="mt-1 text-sm text-destructive-foreground">{task.rejectionReason}</p></div> : null}</div><div className="flex items-center justify-between gap-3 lg:justify-end"><span className="font-semibold tabular-nums">{task.points} puan</span>{canRespond ? <div className="flex gap-2"><Button size="sm" onClick={() => action.mutate({ task, operation: 'accept' })} disabled={action.isPending}><Check aria-hidden="true" />Kabul</Button><Button size="sm" variant="outline" onClick={() => setRejectTarget(task)} disabled={action.isPending}>Reddet</Button></div> : null}{manager ? <Button size="icon" variant="ghost" aria-label={`${task.description} görevini sil`} disabled={action.isPending} onClick={() => setDeleteTarget(task)}><Trash2 aria-hidden="true" /></Button> : null}</div></div>{action.isError && action.variables?.task.id === task.id ? <p role="alert" className="mt-2 text-sm text-destructive-foreground">{action.error instanceof Error ? action.error.message : 'İşlem tamamlanamadı'}</p> : null}</li>
+  })}</ul><Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => { if (!open && !action.isPending) { setRejectTarget(null); setRejectionReason('') } }}><DialogContent className="max-w-md"><DialogHeader><DialogTitle>Görevi reddet</DialogTitle><DialogDescription>Görevi neden kabul edemediğinizi yazın. Bu açıklama görev kaydında ve temsilci bildiriminde görünecek.</DialogDescription></DialogHeader><div className="space-y-2"><Label htmlFor="task-rejection-reason">Ret sebebi</Label><Textarea id="task-rejection-reason" value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} placeholder="Örn. Ders programımla çakışıyor" maxLength={500} autoFocus /><p className="text-right text-xs text-text-secondary">{rejectionReason.trim().length}/500</p></div><div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Button type="button" variant="outline" onClick={() => { setRejectTarget(null); setRejectionReason('') }} disabled={action.isPending}>Vazgeç</Button><Button type="button" variant="destructive" disabled={action.isPending || !rejectionReason.trim()} onClick={() => rejectTarget && action.mutate({ task: rejectTarget, operation: 'reject', reason: rejectionReason.trim() })}>{action.isPending ? 'Reddediliyor…' : 'Hayır, görevi reddet'}</Button></div></DialogContent></Dialog><DecisionDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null) }} title="Bu görev kaydı silinsin mi?" returnFocus={() => list.current} description="Onaylanmış puan varsa geri alınır." actions={{ danger: true, primary: { label: 'Görevi sil', pending: action.isPending && action.variables?.operation === 'delete', onClick: () => deleteTarget ? action.mutateAsync({ task: deleteTarget, operation: 'delete' }) : undefined } }} /></>
 }
 
 function TaskListSkeleton() { return <div role="status" aria-label="Görevler yükleniyor" aria-busy="true" className="divide-y divide-border">{Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-2 p-5"><Skeleton className="h-5 w-2/3" /><Skeleton className="h-4 w-1/3" /></div>)}</div> }

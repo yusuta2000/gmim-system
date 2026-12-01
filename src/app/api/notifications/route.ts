@@ -35,7 +35,7 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching notifications:', error);
-    return NextResponse.json({ error: 'Failed to fetch notifications' }, { status: 500 });
+    return NextResponse.json({ error: 'Bildirimler alınamadı' }, { status: 500 });
   }
 }
 
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     const { title, message, type, assistantId, relatedId } = body;
 
     if (!title || !message || !assistantId) {
-      return NextResponse.json({ error: 'title, message, and assistantId are required' }, { status: 400 });
+      return NextResponse.json({ error: 'Başlık, mesaj ve kişi bilgisi gerekli' }, { status: 400 });
     }
 
     const assistant = await db.researchAssistant.findUnique({ where: { id: assistantId } });
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error creating notification:', error);
-    return NextResponse.json({ error: 'Failed to create notification' }, { status: 500 });
+    return NextResponse.json({ error: 'Bildirim oluşturulamadı' }, { status: 500 });
   }
 }
 
@@ -93,7 +93,7 @@ export async function PUT(request: Request) {
         where: { assistantId: user.id, isRead: false },
         data: { isRead: true },
       });
-      return NextResponse.json({ message: 'All notifications marked as read' });
+      return NextResponse.json({ message: 'Tüm bildirimler okundu olarak işaretlendi' });
     }
 
     if (notificationId) {
@@ -109,16 +109,16 @@ export async function PUT(request: Request) {
         where: { id: notificationId },
         data: { isRead: true },
       });
-      return NextResponse.json({ message: 'Notification marked as read' });
+      return NextResponse.json({ message: 'Bildirim okundu olarak işaretlendi' });
     }
 
-    return NextResponse.json({ error: 'notificationId or markAllRead required' }, { status: 400 });
+    return NextResponse.json({ error: 'Bildirim bilgisi gerekli' }, { status: 400 });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
       return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
     }
 
     console.error('Error updating notification:', error);
-    return NextResponse.json({ error: 'Failed to update notification' }, { status: 500 });
+    return NextResponse.json({ error: 'Bildirim güncellenemedi' }, { status: 500 });
   }
 }

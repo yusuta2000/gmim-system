@@ -8,14 +8,14 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { requireRole } from '@/lib/authorization/roles'
 import { departmentSchema } from '@/features/calendar/schemas'
-import { PeriodServiceError, periodErrorStatus, resetPeriod } from '@/features/periods/server/period-service'
+import { PeriodServiceError, carriedTotals, periodErrorStatus, resetPeriod } from '@/features/periods/server/period-service'
 
 const requestSchema = z.object({
   action: z.enum(['reset', 'archive']),
   department: departmentSchema.optional(),
   confirmation: z.string(),
   currentPassword: z.string().min(1),
-  carryOverPoints: z.record(z.string(), z.number().finite()).optional(),
+  // A `carryOverPoints` field from an older page is dropped here: carried totals come from the database (K02).
 })
 
 function isMissingPeriodStorage(error: unknown) {
@@ -27,7 +27,6 @@ async function legacyResetPeriod(input: {
   action: 'reset' | 'archive'
   department: SessionUser['department']
   requester: SessionUser
-  carryOverPoints?: Record<string, number>
 }) {
   return db.$transaction(async (tx) => {
     let affected = 0
@@ -35,10 +34,7 @@ async function legacyResetPeriod(input: {
       const result = await tx.researchAssistant.updateMany({ where: { department: input.department }, data: { totalPoints: 0 } })
       affected = result.count
     } else {
-      for (const [assistantId, points] of Object.entries(input.carryOverPoints ?? {})) {
-        const result = await tx.researchAssistant.updateMany({ where: { id: assistantId, department: input.department }, data: { totalPoints: points } })
-        affected += result.count
-      }
+      affected = (await carriedTotals(tx, input.department)).affected
     }
     await tx.importLog.create({
       data: {
@@ -70,10 +66,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'REAUTH_FAILED', message: 'Mevcut parola doğrulanamadı' }, { status: 401 })
     }
     try {
-      await resetPeriod({ action: body.action, department, requester: user, carryOverPoints: body.carryOverPoints })
+      await resetPeriod({ action: body.action, department, requester: user })
     } catch (error) {
       if (!isMissingPeriodStorage(error)) throw error
-      await legacyResetPeriod({ action: body.action, department, requester: user, carryOverPoints: body.carryOverPoints })
+      await legacyResetPeriod({ action: body.action, department, requester: user })
     }
     return NextResponse.json({
       message: body.action === 'reset' ? `${department} puanları sıfırlandı ve işlem günlüğe yazıldı` : `${department} puanları taşındı ve işlem günlüğe yazıldı`,

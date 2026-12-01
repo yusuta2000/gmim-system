@@ -1,0 +1,351 @@
+import { act, useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { RecordContainer } from '@/components/design-system/record-container'
+import { DecisionDialog } from '@/components/design-system/decision-dialog'
+import { HoverPreview } from '@/components/design-system/hover-preview'
+import { Menu } from '@/components/design-system/menu'
+import { recordPath, forgetPaths } from '@/components/app-shell/previous-path'
+import { click, flush, render, type Rendered } from '@/test/render'
+import { getByRole, nav, queryAllByRole } from '@/test/screen'
+
+let view: Rendered
+afterEach(async () => { await view?.unmount(); vi.unstubAllGlobals(); vi.restoreAllMocks(); forgetPaths() })
+
+// Canvas M 02: the task list stays on the left, the record opens in the Peek panel on the right.
+const tasks = [
+  { id: 't1', title: 'MÜDEK öz değerlendirme raporu tablo girişi' },
+  { id: 't2', title: 'Staj defteri ön kontrolü, üçüncü grup' },
+]
+const panelName = (title: string) => `Kayıt: ${title}`
+
+function Harness({ inside }: { inside?: React.ReactNode }) {
+  const [openId, setOpenId] = useState<string | null>(null)
+  const open = tasks.find((task) => task.id === openId)
+  return (
+    <>
+      <main>
+        <h1>Görevler</h1>
+        <label>Ara<input type="search" /></label>
+        <ul>
+          {tasks.map((task) => (
+            <li key={task.id}><button type="button" onClick={() => setOpenId(task.id)}>{task.title}</button></li>
+          ))}
+        </ul>
+      </main>
+      {open && (
+        <RecordContainer mode="panel" title={open.title} recordKey={open.id} onClose={() => setOpenId(null)}>
+          <h2>{open.title}</h2>
+          <p>Teslim 27 Kasım 2026 Cuma</p>
+          {inside}
+        </RecordContainer>
+      )}
+    </>
+  )
+}
+
+const row = (title: string) => getByRole('button', { name: title })
+const panels = () => queryAllByRole('complementary')
+
+async function key(target: Element, k: string) {
+  await act(async () => { target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })) })
+}
+
+async function openRow(title: string) {
+  row(title).focus()
+  await click(row(title))
+  await flush()
+}
+
+// The browser reports the exit animation the stylesheet gives the closing panel; jsdom reports none.
+function exitAnimates() {
+  const real = window.getComputedStyle
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+    const style = real(el, pseudo)
+    return (el as Element).matches?.('[data-part="record-panel"], [data-part="record-page"]') ? ({ ...style, animationName: 'ds-slide-out' } as CSSStyleDeclaration) : style
+  })
+}
+
+describe('RecordContainer', () => {
+  it('panel mode keeps the list usable and moves focus into the panel', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+
+    const panel = getByRole('complementary', { name: panelName(tasks[0].title) })
+    expect(panel.getAttribute('aria-modal')).toBeNull()
+    // A landmark of its own beside the main one, never nested in it.
+    expect(panel.closest('main')).toBeNull()
+    expect(panel.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement?.textContent).toBe(tasks[0].title)
+
+    // The list behind is not hidden from anyone and still answers a press: the next row replaces the record.
+    const list = document.querySelector('main')!
+    expect(list.closest('[inert], [aria-hidden="true"]')).toBeNull()
+    await openRow(tasks[1].title)
+    expect(getByRole('complementary', { name: panelName(tasks[1].title) }).contains(document.activeElement)).toBe(true)
+    expect(document.activeElement?.textContent).toBe(tasks[1].title)
+  })
+
+  it('Escape closes the panel and focus returns to the opening row', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[1].title)
+    expect(panels()[0].contains(document.activeElement)).toBe(true)
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(panels()).toHaveLength(0)
+    expect(document.activeElement).toBe(row(tasks[1].title))
+  })
+
+  it('the close button closes the panel', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    await flush()
+    expect(panels()).toHaveLength(0)
+    expect(document.activeElement).toBe(row(tasks[0].title))
+  })
+
+  it('focus stays in the list when it was outside the panel on close', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+    row(tasks[1].title).focus()
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(panels()).toHaveLength(0)
+    expect(document.activeElement).toBe(row(tasks[1].title))
+  })
+
+  it('Escape while typing in a list text field does not close the panel', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+    const search = document.querySelector('input')!
+    search.focus()
+    await key(search, 'Escape')
+    await flush()
+    expect(panels()).toHaveLength(1)
+    expect(document.activeElement).toBe(search)
+  })
+
+  it('Escape with the preview card open closes only the preview', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    view = await render(<Harness inside={<HoverPreview trigger={<a href="/points?peek=person:p3">Can Öztürk</a>}><p>10 puan, sıra 3 / 10</p></HoverPreview>} />)
+    await openRow(tasks[0].title)
+    const name = getByRole('link', { name: 'Can Öztürk' })
+    await act(async () => { name.focus(); await new Promise((r) => setTimeout(r, 450)) })
+    expect(queryAllByRole('tooltip')).toHaveLength(1)
+
+    await key(name, 'Escape')
+    await flush()
+    expect(queryAllByRole('tooltip')).toHaveLength(0)
+    expect(panels()).toHaveLength(1)
+  })
+
+  it('Escape in an open dialog leaves the panel open', async () => {
+    function WithDialog() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Reddet…</button>
+          <DecisionDialog open={open} onOpenChange={setOpen} title="Neden reddediyorsunuz?" actions={{ primary: { label: 'Reddet', onClick: () => undefined } }} />
+        </>
+      )
+    }
+    view = await render(<Harness inside={<WithDialog />} />)
+    await openRow(tasks[0].title)
+    const opener = getByRole('button', { name: 'Reddet…' })
+    opener.focus()
+    await click(opener)
+    await flush()
+    expect(queryAllByRole('alertdialog')).toHaveLength(1)
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(queryAllByRole('alertdialog')).toHaveLength(0)
+    expect(panels()).toHaveLength(1)
+  })
+
+  it('Escape in an open menu leaves the panel open', async () => {
+    const items = [{ label: 'Bağlantıyı kopyala', onSelect: () => undefined }]
+    view = await render(<Harness inside={<Menu trigger={<button type="button">Diğer işlemler</button>} items={items} />} />)
+    await openRow(tasks[0].title)
+    const trigger = getByRole('button', { name: 'Diğer işlemler' })
+    trigger.focus()
+    await key(trigger, 'Enter')
+    await flush()
+    expect(queryAllByRole('menu')).toHaveLength(1)
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(queryAllByRole('menu')).toHaveLength(0)
+    expect(panels()).toHaveLength(1)
+  })
+
+  it('open={false} closes the panel it keeps drawing and returns focus', async () => {
+    function Kept() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>{tasks[0].title}</button>
+          <RecordContainer mode="panel" title={tasks[0].title} open={open} onClose={() => setOpen(false)}>
+            <h2>{tasks[0].title}</h2>
+          </RecordContainer>
+        </>
+      )
+    }
+    view = await render(<Kept />)
+    expect(panels()).toHaveLength(0)
+    await openRow(tasks[0].title)
+    expect(panels()[0].contains(document.activeElement)).toBe(true)
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(panels()).toHaveLength(0)
+    expect(document.activeElement).toBe(row(tasks[0].title))
+  })
+
+  it('a panel playing its exit is inert, so Tab cannot reach it', async () => {
+    exitAnimates()
+    function Kept() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>{tasks[0].title}</button>
+          <RecordContainer mode="panel" title={tasks[0].title} open={open} onClose={() => setOpen(false)}>
+            <h2>{tasks[0].title}</h2>
+          </RecordContainer>
+        </>
+      )
+    }
+    view = await render(<Kept />)
+    await openRow(tasks[0].title)
+    expect(panels()[0].hasAttribute('inert')).toBe(false)
+    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    await flush()
+    expect(panels()).toHaveLength(1)
+    expect(panels()[0].getAttribute('data-state')).toBe('closed')
+    expect(panels()[0].hasAttribute('inert')).toBe(true)
+    expect(document.activeElement).toBe(row(tasks[0].title))
+  })
+
+  it('focus goes to returnFocus when the opening row is gone, and a re-render never pulls focus out', async () => {
+    function Deleting() {
+      const [rows, setRows] = useState(tasks)
+      const [openId, setOpenId] = useState<string | null>(null)
+      const [, setTick] = useState(0)
+      return (
+        <>
+          <main><h1 tabIndex={-1}>Görevler</h1>{rows.map((task) => <button key={task.id} type="button" onClick={() => setOpenId(task.id)}>{task.title}</button>)}</main>
+          {openId && (
+            <RecordContainer mode="panel" title="Kayıt" recordKey={openId} onClose={() => setOpenId(null)} returnFocus={() => document.querySelector('h1')}>
+              <h2>Kayıt</h2>
+              <button type="button" onClick={() => setTick((n) => n + 1)}>Yenile</button>
+              <button type="button" onClick={() => { setRows((all) => all.filter((task) => task.id !== openId)); setOpenId(null) }}>Görevi sil</button>
+            </RecordContainer>
+          )}
+        </>
+      )
+    }
+    view = await render(<Deleting />)
+    await openRow(tasks[0].title)
+    const refresh = getByRole('button', { name: 'Yenile' })
+    refresh.focus()
+    await click(refresh)
+    expect(document.activeElement).toBe(refresh)
+
+    const remove = getByRole('button', { name: 'Görevi sil' })
+    remove.focus()
+    await click(remove)
+    await flush()
+    expect(document.activeElement).toBe(document.querySelector('h1'))
+  })
+
+  it('skips the open animation when the page loaded with the record open, and plays it after a press', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false, isActive: false } })
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    expect(document.querySelector('[data-part="record-page"]')?.hasAttribute('data-instant')).toBe(true)
+    await view.unmount()
+
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: true, isActive: true } })
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+    expect(panels()[0].hasAttribute('data-instant')).toBe(false)
+  })
+
+  it('a panel that loaded open slides in when it is opened again', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false, isActive: false } })
+    function Loaded() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>{tasks[0].title}</button>
+          <RecordContainer mode="panel" title={tasks[0].title} open={open} onClose={() => setOpen(false)}>
+            <h2>{tasks[0].title}</h2>
+          </RecordContainer>
+        </>
+      )
+    }
+    view = await render(<Loaded />)
+    expect(panels()[0].hasAttribute('data-instant')).toBe(true)
+    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    await flush()
+    expect(panels()).toHaveLength(0)
+
+    vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: true, isActive: true } })
+    await openRow(tasks[0].title)
+    expect(panels()[0].hasAttribute('data-instant')).toBe(false)
+  })
+
+  it('page mode renders a back link with the list name', async () => {
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    const back = getByRole('link', { name: 'Görevler' })
+    expect(back.getAttribute('href')).toBe('/tasks')
+    expect(panels()).toHaveLength(0)
+  })
+
+  it('page mode back goes to the list at the start of the exit', async () => {
+    exitAnimates()
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    await click(getByRole('link', { name: 'Görevler' }))
+    expect(nav.push).toHaveBeenCalledWith('/tasks')
+    expect(nav.back).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-part="record-page"]')?.getAttribute('data-state')).toBe('closed')
+  })
+
+  it('page mode back returns through history when the list is the previous page', async () => {
+    nav.pathname = '/tasks/t1'
+    recordPath('/tasks')
+    recordPath('/tasks/t1')
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    await click(getByRole('link', { name: 'Görevler' }))
+    expect(nav.back).toHaveBeenCalledTimes(1)
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  it('page mode stays on screen when the navigation fails', async () => {
+    exitAnimates()
+    nav.push.mockImplementation(() => { throw new Error('offline') })
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    await click(getByRole('link', { name: 'Görevler' }))
+    await flush()
+    expect(document.querySelector('[data-part="record-page"]')?.getAttribute('data-state')).toBe('open')
+  })
+})

@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { asDepartment, recordHref } from '@/lib/record-links'
+
+describe('recordHref', () => {
+  it('builds /tasks/<id> and keeps ?department= for dekan', () => {
+    expect(recordHref('task', 'task-1')).toBe('/tasks/task-1')
+    expect(recordHref('task', 'task-1', 'DUIM')).toBe('/tasks/task-1?department=DUIM')
+  })
+
+  it('encodes the id so it stays one path segment', () => {
+    expect(recordHref('task', 'a/b?c')).toBe('/tasks/a%2Fb%3Fc')
+  })
+
+  it('returns the list address for kinds without a record page', () => {
+    expect(recordHref('exam', 'exam-1')).toBe('/calendar')
+    expect(recordHref('person', 'user-1')).toBe('/points')
+    expect(recordHref('announcement', 'ann-1')).toBe('/announcements')
+    expect(recordHref('exam', 'exam-1', 'GMIM')).toBe('/calendar?department=GMIM')
+  })
+})
+
+describe('asDepartment', () => {
+  it('accepts only GMIM and DUIM', () => {
+    expect(asDepartment('GMIM')).toBe('GMIM')
+    expect(asDepartment('DUIM')).toBe('DUIM')
+    expect(asDepartment('gmim')).toBeUndefined()
+    expect(asDepartment('OTHER')).toBeUndefined()
+    expect(asDepartment(null)).toBeUndefined()
+    expect(asDepartment(undefined)).toBeUndefined()
+  })
+
+  it('makes recordHref omit ?department= for any other value', () => {
+    expect(recordHref('task', 'task-1', asDepartment('OTHER'))).toBe('/tasks/task-1')
+  })
+})

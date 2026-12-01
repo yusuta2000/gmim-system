@@ -1,25 +1,28 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { Ship } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
 import { DesktopSidebar } from '@/components/navigation/desktop-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
+import { departmentName } from '@/components/navigation/nav-config'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
 
 type AppShellProps = {
   user: PortalSessionUser
   department: SessionUser['department']
   children: ReactNode
-  utilityActions?: ReactNode
+  // The top bar's content (department, bell, account); without it the bar shows the department name.
+  topBar?: ReactNode
   embedded?: boolean
 }
 
-const departmentLabels: Record<SessionUser['department'], string> = {
-  GMIM: 'Gemi Makineleri İşletme Mühendisliği',
-  DUIM: 'Deniz Ulaştırma İşletme Mühendisliği',
-}
+export function AppShell({ user, department, children, topBar, embedded = false }: AppShellProps) {
+  // Dialogs, menus and notices render under <body>, outside this tree: the root carries the department too.
+  useEffect(() => {
+    if (embedded) return
+    document.documentElement.dataset.department = department
+    return () => { delete document.documentElement.dataset.department }
+  }, [department, embedded])
 
-export function AppShell({ user, department, children, utilityActions, embedded = false }: AppShellProps) {
   if (embedded) return <>{children}</>
 
   return (
@@ -28,26 +31,12 @@ export function AppShell({ user, department, children, utilityActions, embedded 
         Ana içeriğe geç
       </a>
       <DesktopSidebar user={user} />
-      <div className="min-h-dvh lg:pl-64">
-        <header className="sticky top-0 z-20 border-b border-border bg-surface/95">
-          <div className="flex min-h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3 lg:hidden">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-white">
-                <Ship aria-hidden="true" className="size-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{department}</p>
-                <p className="truncate text-xs text-text-secondary">{departmentLabels[department]}</p>
-              </div>
-            </div>
-            <div className="hidden min-w-0 lg:block">
-              <p className="text-sm font-semibold">{department}</p>
-              <p className="truncate text-xs text-text-secondary">{departmentLabels[department]}</p>
-            </div>
-            {utilityActions && <div className="flex shrink-0 items-center gap-1.5">{utilityActions}</div>}
-          </div>
+      <div className="min-h-dvh lg:pl-60">
+        {/* Same bar on every screen: 56 px on a phone, 48 px beside the sidebar. */}
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-hairline bg-surface pl-5 pr-2 lg:h-12 lg:pl-8 lg:pr-4">
+          {topBar ?? <span className="min-w-0 flex-1 truncate text-list-title font-semibold">{departmentName(department)}</span>}
         </header>
-        <main id="main-content" tabIndex={-1} className="px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-8">
+        <main id="main-content" tabIndex={-1} className="px-5 py-6 pb-24 lg:px-8 lg:pb-8">
           {children}
         </main>
       </div>

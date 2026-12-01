@@ -17,8 +17,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CHANGELOG } from '@/features/reports/changelog'
 import type { ExamSupervisionReport, ReportGroup, ReportTask } from '@/features/reports/exam-supervision-report'
 import type { FixAction, FixPlan } from '@/features/reports/fix-plan'
-import { pointsKeys } from '@/features/points/queries/use-points'
-import { invalidateTaskRelatedQueries } from '@/features/tasks/queries/task-keys'
+import { reportKeys } from '@/features/reports/queries/report-keys'
+import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
 const STATUS: Record<string, string> = { approved: 'Kabul edildi', assigned: 'Kişinin yanıtı bekleniyor', pending: 'Temsilci onayı bekleniyor' }
 const dateLabel = (day: string) => format(parseISO(day), 'd MMMM yyyy, EEEE', { locale: tr })
@@ -53,13 +54,8 @@ function Groups({ groups, empty }: { groups: ReportGroup[]; empty: string }) {
 function SupervisionChecklist() {
   const { department } = usePortalContext()
   const report = useQuery({
-    queryKey: ['reports', 'exam-supervision', department],
-    queryFn: async () => {
-      const response = await fetch(`/api/reports/exam-supervision?department=${department}`)
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Rapor alınamadı')
-      return data as ExamSupervisionReport
-    },
+    queryKey: reportKeys.examSupervision(department),
+    queryFn: () => apiFetch<ExamSupervisionReport>(`/api/reports/exam-supervision?department=${department}`),
   })
 
   if (report.isLoading) return <div role="status" aria-label="Rapor yükleniyor" className="space-y-3"><Skeleton className="h-32 w-full" /><Skeleton className="h-32 w-full" /></div>
@@ -105,29 +101,15 @@ function FixPlanView() {
   const [choices, setChoices] = useState<Map<string, boolean>>(new Map())
   const [confirming, setConfirming] = useState(false)
   const plan = useQuery({
-    queryKey: ['reports', 'fix-plan'],
-    queryFn: async () => {
-      const response = await fetch('/api/reports/fix-plan')
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Düzeltme planı alınamadı')
-      return data as FixPlan
-    },
+    queryKey: reportKeys.fixPlan(),
+    queryFn: () => apiFetch<FixPlan>('/api/reports/fix-plan'),
   })
   const apply = useMutation({
-    mutationFn: async (taskIds: string[]) => {
-      const response = await fetch('/api/reports/fix-plan/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ taskIds }) })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Düzeltmeler uygulanamadı')
-      return data as { message: string; skipped: { taskId: string; reason: string }[] }
-    },
+    mutationFn: (taskIds: string[]) => apiFetch<{ message: string; skipped: { taskId: string; reason: string }[] }>('/api/reports/fix-plan/apply', { method: 'POST', json: { taskIds } }),
     onSuccess: async (data) => {
       setConfirming(false)
       setChoices(new Map())
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['reports'] }),
-        queryClient.invalidateQueries({ queryKey: pointsKeys.department(department) }),
-        invalidateTaskRelatedQueries(queryClient, department),
-      ])
+      await invalidateFor(queryClient, 'fixPlanApplied', department)
       if (data.skipped.length) toast.warning(`${data.message} Atlananlar: ${[...new Set(data.skipped.map((item) => item.reason))].join('; ')}`)
       else toast.success(data.message)
     },

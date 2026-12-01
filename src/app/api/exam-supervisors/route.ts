@@ -57,8 +57,8 @@ export async function POST(request: Request) {
       }
     }
 
-    const message = await addSupervisor({ exam, assistant, actorId: user.id, category });
-    await mailSupervisor(assistant, message);
+    const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category });
+    await mailSupervisor(assistant, message, taskId, exam.department);
     return NextResponse.json({ message: `${assistant.name} gözetmen olarak eklendi; kabul etmesi bekleniyor` }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {

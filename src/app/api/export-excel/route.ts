@@ -6,6 +6,7 @@ import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
+import { rankPeople } from '@/features/points/rank';
 
 export async function GET(request: Request) {
   try {
@@ -48,8 +49,17 @@ export async function GET(request: Request) {
         orderBy: { totalPoints: 'asc' },
         include: { permanentDuties: true },
       });
-      const data = assistants.map((a, idx) => ({
-        'Sıra': idx + 1,
+      // Same rank as the points table; passive people are listed last with no rank.
+      const ranks = new Map(rankPeople(assistants).map((entry) => [entry.id, entry.rank]));
+      // Ranked people by rank, then unranked ones in the order they came (Array.sort is stable).
+      const ordered = [...assistants].sort((a, b) => {
+        const rankA = ranks.get(a.id);
+        const rankB = ranks.get(b.id);
+        if (rankA === undefined || rankB === undefined) return (rankA === undefined ? 1 : 0) - (rankB === undefined ? 1 : 0);
+        return rankA - rankB;
+      });
+      const data = ordered.map((a) => ({
+        'Sıra': ranks.get(a.id) ?? '',
         'Ad Soyad': a.name,
         'E-posta': a.email,
         'Fakülte': a.faculty,

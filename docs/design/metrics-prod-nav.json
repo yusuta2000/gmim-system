@@ -1,0 +1,292 @@
+[
+ {
+  "role": "admin",
+  "kind": "cold-load",
+  "target": "/dashboard",
+  "contentMs": 4869
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Görevler",
+  "headingMs": 353,
+  "contentMs": 1670,
+  "chain": [
+   "RSC 44→48",
+   "/api/tasks 347→1655",
+   "/api/assistants 347→?",
+   "/api/categories 347→1182"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Takvim",
+  "headingMs": 365,
+  "contentMs": 2146,
+  "chain": [
+   "RSC 35→49",
+   "/api/exams 355→2144",
+   "/api/weekly-schedule 356→926",
+   "/api/people 356→923",
+   "/api/categories 356→889"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Puan Tablosu",
+  "headingMs": 1402,
+  "contentMs": 1405,
+  "chain": [
+   "RSC 55→70",
+   "/api/points 373→1392"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Duyurular",
+  "headingMs": 364,
+  "contentMs": 1364,
+  "chain": [
+   "RSC 33→48",
+   "/api/announcements 352→1363"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Onaylar",
+  "headingMs": 416,
+  "contentMs": 1432,
+  "chain": [
+   "RSC 117→123",
+   "/api/approve-task 406→1421",
+   "/api/pending-duty 406→965"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Personel",
+  "headingMs": 366,
+  "contentMs": 1116,
+  "chain": [
+   "RSC 36→50",
+   "/api/people 353→1111"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Raporlar",
+  "headingMs": 1870,
+  "contentMs": 1871,
+  "chain": [
+   "RSC 41→55"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-first",
+  "target": "Ana Sayfa",
+  "headingMs": 62,
+  "contentMs": 63,
+  "chain": [
+   "RSC 32→46"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Görevler",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Takvim",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Puan Tablosu",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 35→50"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Duyurular",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Onaylar",
+  "headingMs": 365,
+  "contentMs": 366,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Personel",
+  "headingMs": 415,
+  "contentMs": 416,
+  "chain": [
+   "RSC 119→127"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Raporlar",
+  "headingMs": 449,
+  "contentMs": 450,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "admin",
+  "kind": "nav-revisit",
+  "target": "Ana Sayfa",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "cold-load",
+  "target": "/dashboard",
+  "contentMs": 2612
+ },
+ {
+  "role": "user",
+  "kind": "nav-first",
+  "target": "Görevler",
+  "headingMs": 339,
+  "contentMs": 1690,
+  "chain": [
+   "RSC 14→23",
+   "/api/tasks 326→1686",
+   "/api/categories 327→744"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-first",
+  "target": "Takvim",
+  "headingMs": 366,
+  "contentMs": 2033,
+  "chain": [
+   "RSC 35→50",
+   "/api/exams 358→2028",
+   "/api/weekly-schedule 358→889"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-first",
+  "target": "Puan Tablosu",
+  "headingMs": 915,
+  "contentMs": 917,
+  "chain": [
+   "RSC 35→49",
+   "/api/points 354→909"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-first",
+  "target": "Duyurular",
+  "headingMs": 364,
+  "contentMs": 1481,
+  "chain": [
+   "RSC 33→48",
+   "/api/announcements 351→1466"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-first",
+  "target": "Ana Sayfa",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 37→49"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-revisit",
+  "target": "Görevler",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-revisit",
+  "target": "Takvim",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-revisit",
+  "target": "Puan Tablosu",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 34→49"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-revisit",
+  "target": "Duyurular",
+  "headingMs": 66,
+  "contentMs": 67,
+  "chain": [
+   "RSC 35→49"
+  ]
+ },
+ {
+  "role": "user",
+  "kind": "nav-revisit",
+  "target": "Ana Sayfa",
+  "headingMs": 65,
+  "contentMs": 66,
+  "chain": [
+   "RSC 37→49"
+  ]
+ }
+]

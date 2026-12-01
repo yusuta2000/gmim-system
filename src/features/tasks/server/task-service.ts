@@ -1,6 +1,7 @@
 import type { Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
+import { asDepartment, recordHref } from '@/lib/record-links'
 import { linkedExamId } from '@/features/calendar/server/supervision'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
@@ -13,6 +14,11 @@ type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; cat
 type TaskTransaction = Prisma.TransactionClient
 // Task rows returned to the client carry only what the mails and checks below need; never password columns (ADR-0002).
 const responseAssistantSelect = { id: true, name: true, email: true, role: true, department: true } as const
+
+// Mail links carry only the task id and its department (decision 16); no names or points in the URL.
+function taskMailLink(task: { id: string; assistant: { department: string } }) {
+  return recordHref('task', task.id, asDepartment(task.assistant.department))
+}
 
 async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId: string) {
   const task = await client.task.findUnique({
@@ -27,6 +33,11 @@ async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId:
 
 function assertTaskDepartment(user: SessionUser, task: TaskWithAssistant) {
   assertDepartmentAccess(user, task.assistant.department as SessionUser['department'])
+}
+
+// Only a duty written by addSupervisor is linked to an exam; free-text notes can carry a copied marker (A2a).
+function supervisedExamId(task: Pick<Task, 'source' | 'notes'>) {
+  return task.source === 'auto_assigned' ? linkedExamId(task.notes) : null
 }
 
 function approvedPoints(task: Pick<Task, 'status' | 'points'>) {
@@ -150,6 +161,7 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       created.assistant.email,
       'Size yeni görev atandı',
       `Merhaba ${created.assistant.name},\n\n"${created.description}" görevi size atandı (${created.points} puan). Portala girip Görevler ekranından kabul edebilir veya reddedebilirsiniz.`,
+      { link: taskMailLink(created) },
     )
   }
   if (created.status === 'pending') {
@@ -162,6 +174,7 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       temsilciler.map((temsilci) => temsilci.email),
       `Onay bekleyen görev: ${created.assistant.name}`,
       `${created.assistant.name} onayınıza bir görev gönderdi.\n\nGörev: ${created.description}${created.hoursWorked ? `\nÇalışma süresi: ${created.hoursWorked}` : ''}\nPuan: ${points}\n\nPortalda Onaylar ekranından onaylayabilir veya reddedebilirsiniz.`,
+      { link: taskMailLink(created) },
     )
   }
   return created
@@ -177,7 +190,7 @@ export async function approveTask(input: {
     throw new TaskServiceError('FORBIDDEN', 'FORBIDDEN')
   }
   if (!['approve', 'reject'].includes(input.action)) {
-    throw new TaskServiceError('BAD_REQUEST', 'Action must be "approve" or "reject"')
+    throw new TaskServiceError('BAD_REQUEST', 'Geçersiz işlem')
   }
 
   const reviewed = await db.$transaction(async (tx) => {
@@ -226,6 +239,7 @@ export async function approveTask(input: {
       reviewed.assistant.email,
       'Göreviniz onaylandı',
       `Merhaba ${reviewed.assistant.name},\n\n"${reviewed.description}" göreviniz onaylandı. +${reviewed.points} puan eklendi.`,
+      { link: taskMailLink(reviewed) },
     )
   }
   return reviewed
@@ -266,7 +280,7 @@ export async function respondToTask(input: {
     if (updated.count !== 1) {
       throw new TaskServiceError('CONFLICT', 'Bu görev zaten yanıtlanmış')
     }
-    const examId = linkedExamId(task.notes)
+    const examId = supervisedExamId(task)
     if (input.action === 'reject' && examId) {
       await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
     }
@@ -313,7 +327,7 @@ export async function respondToTask(input: {
     }
   })
 
-  await sendEmail(mail.to, mail.subject, mail.text)
+  await sendEmail(mail.to, mail.subject, mail.text, { link: taskMailLink(responded) })
   return responded
 }
 
@@ -339,7 +353,7 @@ export async function deleteTask(input: { taskId: string; requester: SessionUser
     if (deleted.count !== 1) {
       throw new TaskServiceError('CONFLICT', 'Görev silinemedi')
     }
-    const examId = linkedExamId(task.notes)
+    const examId = supervisedExamId(task)
     if (examId) {
       await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
     }

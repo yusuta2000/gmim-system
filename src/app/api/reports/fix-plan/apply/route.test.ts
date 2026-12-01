@@ -44,6 +44,15 @@ describe('POST /api/reports/fix-plan/apply', () => {
     expect(correctTaskPoints).not.toHaveBeenCalled()
   })
 
+  it('looks like a missing page to an Ar.Gör and changes nothing, like its GET', async () => {
+    fn(requireSession).mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM', name: 'Ar.Gör' })
+
+    expect((await post({ taskIds: ['man'] })).status).toBe(404)
+    expect(isFixPlanOwner).not.toHaveBeenCalled()
+    expect(deleteTask).not.toHaveBeenCalled()
+    expect(correctTaskPoints).not.toHaveBeenCalled()
+  })
+
   it('applies only the selected rows that are still in the recomputed plan', async () => {
     const response = await post({ taskIds: ['man', 'wrong', 'gone'] })
     const body = await response.json()

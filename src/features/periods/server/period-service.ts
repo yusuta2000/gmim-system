@@ -55,7 +55,6 @@ export async function resetPeriod(input: {
   action: 'reset' | 'archive'
   department: SessionUser['department']
   requester: SessionUser
-  carryOverPoints?: Record<string, number>
 }) {
   assertDepartmentAccess(input.requester, input.department)
 
@@ -104,26 +103,29 @@ export async function resetPeriod(input: {
       return { action: input.action, period: nextPeriod }
     }
 
-    if (input.carryOverPoints && typeof input.carryOverPoints === 'object') {
-      await Promise.all(Object.entries(input.carryOverPoints).map(([assistantId, points]) => (
-        tx.researchAssistant.updateMany({
-          where: { id: assistantId, department: input.department },
-          data: { totalPoints: points },
-        })
-      )))
-    }
-    const affected = Object.keys(input.carryOverPoints ?? {}).length
+    // Carrying over keeps every total as the database holds it inside this transaction: nothing is written to
+    // people, and totals sent by a browser (possibly stale or edited) are never used (K02).
+    const { affected, carriedPoints } = await carriedTotals(tx, input.department)
     await tx.importLog.create({
       data: {
         fileName: `period:${input.department}:archive:${input.requester.id}`,
         fileType: 'audit',
         recordCount: affected,
         status: 'completed',
-        error: JSON.stringify({ action: 'archive', department: input.department, requesterId: input.requester.id, affected }),
+        error: JSON.stringify({ action: 'archive', department: input.department, requesterId: input.requester.id, affected, carriedPoints }),
       },
     })
     return { action: input.action, period: nextPeriod }
   })
+}
+
+// The active people of a department whose totals move into the new period, read from the database.
+export async function carriedTotals(client: Pick<Prisma.TransactionClient, 'researchAssistant'>, department: SessionUser['department']) {
+  const people = await client.researchAssistant.findMany({
+    where: { department, isActive: true, role: { in: ['admin', 'user'] } },
+    select: { id: true, totalPoints: true },
+  })
+  return { affected: people.length, carriedPoints: people.reduce((sum, person) => sum + person.totalPoints, 0) }
 }
 
 export function summarizePeriodMapping(tasks: Array<{ id: string; date: Date }>, periods: AcademicPeriod[]) {

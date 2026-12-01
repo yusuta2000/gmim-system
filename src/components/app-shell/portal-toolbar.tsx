@@ -1,20 +1,27 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Bell, BellRing, Check, LogOut, Moon, Settings2, Sun } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { ArrowRight, Bell } from 'lucide-react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { notificationHref } from '@/components/app-shell/notification-link'
-import { PageHelpButton } from '@/components/app-shell/page-help'
-import { Badge } from '@/components/ui/badge'
+import { pageHelpFor } from '@/components/app-shell/page-help-content'
+import { PageHelpDialog } from '@/components/app-shell/page-help'
+import { departmentName, isManager, roleLabel } from '@/components/navigation/nav-config'
+import { Menu } from '@/components/design-system/menu'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { PasswordForm } from '@/features/account/password-form'
+import { useLogout } from '@/features/account/use-logout'
+import { apiFetch } from '@/lib/api-client'
+import { setPageTheme, usePageTheme } from '@/lib/theme'
+import { invalidateFor, invalidateForNotificationTypes, newNotificationTypes } from '@/lib/query-invalidation'
+import { notificationKeys } from '@/features/notifications/queries/notification-keys'
+import { cn } from '@/lib/utils'
 
 type NotificationItem = {
   id: string
@@ -28,73 +35,52 @@ type NotificationItem = {
 
 type NotificationResponse = { notifications: NotificationItem[]; unreadCount: number }
 
-async function getNotifications(userId: string): Promise<NotificationResponse> {
-  const response = await fetch(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
-  if (!response.ok) throw new Error('Bildirimler alınamadı')
-  return response.json()
+function getNotifications(userId: string): Promise<NotificationResponse> {
+  return apiFetch<NotificationResponse>(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
+}
+
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words
+  return letters.map((word) => word[0]).join('').toLocaleUpperCase('tr')
 }
 
 export function PortalToolbar() {
-  const { user, department, setDepartment } = usePortalContext()
+  const { user, department } = usePortalContext()
   const router = useRouter()
+  const pathname = usePathname()
   const queryClient = useQueryClient()
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') return 'light'
-    return localStorage.getItem('gmim_theme') === 'dark' ? 'dark' : 'light'
-  })
+  const theme = usePageTheme()
+  const logout = useLogout()
   const [passwordOpen, setPasswordOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [currentPassword, setCurrentPassword] = useState('')
-  const [newPassword, setNewPassword] = useState('')
+  const help = pageHelpFor(pathname, user.role)
 
   const notifications = useQuery({
-    queryKey: ['notifications', user.id],
+    queryKey: notificationKeys.user(user.id),
     queryFn: () => getNotifications(user.id),
+    // Lists stay fresh for minutes, but the bell must not: one poll for the whole portal, plus a check when the tab regains focus.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   })
+
+  // A new notification (newest id changed) means someone changed something that concerns this person: refresh those lists now.
+  const newestSeen = useRef<string | null>(null)
+  useEffect(() => {
+    const items = notifications.data?.notifications
+    if (!items) return
+    const types = newNotificationTypes(newestSeen.current, items)
+    newestSeen.current = items[0]?.id ?? newestSeen.current
+    if (types.length) void invalidateForNotificationTypes(queryClient, types, department)
+  }, [notifications.data, queryClient, department])
 
   const markRead = useMutation({
-    mutationFn: async (notificationId?: string) => {
-      const response = await fetch('/api/notifications', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(notificationId ? { notificationId } : { markAllRead: true, assistantId: user.id }),
-      })
-      if (!response.ok) throw new Error('Bildirim güncellenemedi')
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['notifications', user.id] }),
+    mutationFn: (notificationId?: string) =>
+      apiFetch('/api/notifications', { method: 'PUT', json: notificationId ? { notificationId } : { markAllRead: true, assistantId: user.id } }),
+    onSuccess: () => invalidateFor(queryClient, 'notificationsRead', department),
     onError: () => toast.error('Bildirim güncellenemedi'),
   })
-
-  const changePassword = useMutation({
-    mutationFn: async () => {
-      const response = await fetch('/api/change-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Şifre değiştirilemedi')
-    },
-    onSuccess: () => {
-      toast.success('Şifre değiştirildi')
-      setCurrentPassword('')
-      setNewPassword('')
-      setPasswordOpen(false)
-    },
-    onError: (error) => toast.error(error.message),
-  })
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem('gmim_theme', theme)
-  }, [theme])
-
-  const logout = async () => {
-    await fetch('/api/logout', { method: 'POST' })
-    localStorage.removeItem('gmim_current_user')
-    router.replace('/')
-    router.refresh()
-  }
 
   const unreadCount = notifications.data?.unreadCount || 0
 
@@ -106,42 +92,17 @@ export function PortalToolbar() {
     router.push(portalHref(href, user, department))
   }
 
+  const accountHref = portalHref('/account', user, department)
+
   return (
     <>
-      {user.role === 'dekan' && (
-        <Select value={department} onValueChange={(value) => setDepartment(value as 'GMIM' | 'DUIM')}>
-          <SelectTrigger aria-label="Görüntülenen bölüm" className="h-11 w-[96px] text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="GMIM">GMİM</SelectItem>
-            <SelectItem value="DUIM">DUİM</SelectItem>
-          </SelectContent>
-        </Select>
-      )}
-
-      {user.role !== 'user' && <PageHelpButton />}
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-11"
-        aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-      >
-        {theme === 'dark' ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
-      </Button>
+      <DepartmentPart />
 
       <Dialog open={notificationsOpen} onOpenChange={setNotificationsOpen}>
         <DialogTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" className="relative size-11" aria-label="Bildirimler">
-            {unreadCount > 0 ? <BellRing aria-hidden="true" className="size-4 text-warning" /> : <Bell aria-hidden="true" className="size-4" />}
-            {unreadCount > 0 && (
-              <Badge className="absolute right-0 top-0 min-w-5 justify-center border-0 bg-destructive px-1 text-[10px] text-white">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </Badge>
-            )}
+          <Button type="button" variant="ghost" size="icon" className="relative text-ink-muted" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}>
+            <Bell aria-hidden="true" strokeWidth={1.75} className="size-5 lg:size-[18px]" />
+            {unreadCount > 0 && <span data-part="unread-dot" aria-hidden="true" className="absolute right-3 top-2.5 size-2 rounded-full bg-ink ring-2 ring-surface lg:right-1.5 lg:top-1.5 lg:size-1.5" />}
           </Button>
         </DialogTrigger>
         <DialogContent className="max-w-md">
@@ -178,37 +139,84 @@ export function PortalToolbar() {
         </DialogContent>
       </Dialog>
 
+      <Link
+        href={accountHref}
+        aria-label={`Hesabım: ${user.name}`}
+        className="pressable flex size-11 items-center justify-center rounded-control hover:bg-surface-hover lg:hidden"
+      >
+        <Avatar name={user.name} />
+      </Link>
+
+      <Menu
+        trigger={
+          <button
+            type="button"
+            aria-label={`Hesap menüsü: ${user.name}`}
+            className="pressable hidden min-h-8 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex"
+          >
+            <Avatar name={user.name} />
+            <span className="whitespace-nowrap">{user.name} <span className="text-meta text-ink-muted">{roleLabel(user.role)}</span></span>
+          </button>
+        }
+        items={[
+          { label: 'Hesap', href: accountHref },
+          'separator',
+          { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
+          { label: theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç', onSelect: () => setPageTheme(theme === 'dark' ? 'light' : 'dark') },
+          ...(help ? [{ label: 'Bu sayfada yardım', onSelect: () => setHelpOpen(true) }] : []),
+          'separator',
+          { label: 'Çıkış yap', onSelect: () => void logout() },
+        ]}
+      />
+
       <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
-        <DialogTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Şifre değiştir">
-            <Settings2 aria-hidden="true" className="size-4" />
-          </Button>
-        </DialogTrigger>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Şifre değiştir</DialogTitle>
             <DialogDescription>Mevcut şifrenizi doğrulayarak yeni şifrenizi belirleyin.</DialogDescription>
           </DialogHeader>
-          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); changePassword.mutate() }}>
-            <div className="space-y-2">
-              <Label htmlFor="portal-current-password">Mevcut şifre</Label>
-              <Input id="portal-current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="portal-new-password">Yeni şifre</Label>
-              <Input id="portal-new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
-            </div>
-            <Button type="submit" className="w-full" disabled={changePassword.isPending || !currentPassword || newPassword.length < 4}>
-              <Check aria-hidden="true" className="size-4" />
-              {changePassword.isPending ? 'Değiştiriliyor…' : 'Şifreyi değiştir'}
-            </Button>
-          </form>
+          <PasswordForm idPrefix="portal" onDone={() => setPasswordOpen(false)} />
         </DialogContent>
       </Dialog>
 
-      <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Çıkış yap" onClick={logout}>
-        <LogOut aria-hidden="true" className="size-4" />
-      </Button>
+      {help && <PageHelpDialog help={help} manager={isManager(user)} open={helpOpen} onOpenChange={setHelpOpen} />}
     </>
+  )
+}
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-control border border-hairline bg-surface-sunken text-meta font-semibold text-ink lg:size-7">
+      {initials(name)}
+    </span>
+  )
+}
+
+// Left of the top bar: the department's short name. The dean sees both and switches without leaving the page.
+function DepartmentPart() {
+  const { user, department } = usePortalContext()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  if (user.role !== 'dekan') {
+    return <span data-part="department" className="min-w-0 flex-1 truncate text-list-title font-semibold">{departmentName(department)}</span>
+  }
+  return (
+    <div className="min-w-0 flex-1">
+      <nav aria-label="Görüntülenen bölüm" className="-ml-3 flex w-fit gap-1">
+        {(['GMIM', 'DUIM'] as const).map((choice) => (
+          <Link
+            key={choice}
+            href={departmentHref(pathname, search, choice)}
+            aria-current={choice === department ? 'true' : undefined}
+            className={cn(
+              'pressable flex min-h-[var(--control-h)] items-center rounded-control px-3 text-list-title font-semibold',
+              choice === department ? 'bg-surface-hover text-ink' : 'text-ink-muted hover:bg-surface-hover',
+            )}
+          >
+            {departmentName(choice)}
+          </Link>
+        ))}
+      </nav>
+    </div>
   )
 }

@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
+import { asDepartment, recordHref } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
 
 // A supervision duty is an ExamSupervisor row plus an assigned task whose notes carry this marker.
@@ -48,7 +49,8 @@ export async function sameDayExamDuties(exam: { date: Date; courseCode: string }
     }))
 }
 
-export async function addSupervisor(input: { exam: SupervisionExam; assistant: SupervisionAssistant; actorId: string; category: BaremCategory | null }, client: Prisma.TransactionClient = db) {
+// `deferNotification`: the caller writes the returned notification itself (one createMany for a whole batch).
+export async function addSupervisor(input: { exam: SupervisionExam; assistant: SupervisionAssistant; actorId: string; category: BaremCategory | null; deferNotification?: boolean }, client: Prisma.TransactionClient = db) {
   const { exam, assistant, category } = input
   await client.examSupervisor.create({ data: { examId: exam.id, assistantId: assistant.id } })
   const maxTask = await client.task.findFirst({
@@ -56,7 +58,7 @@ export async function addSupervisor(input: { exam: SupervisionExam; assistant: S
     orderBy: { number: 'desc' },
     select: { number: true },
   })
-  await client.task.create({
+  const task = await client.task.create({
     data: {
       number: (maxTask?.number || 0) + 1,
       description: `Gözetmenlik: ${exam.courseCode} - ${exam.courseName}`,
@@ -73,22 +75,22 @@ export async function addSupervisor(input: { exam: SupervisionExam; assistant: S
   })
 
   const message = `${exam.courseCode} - ${exam.courseName} sınavına gözetmen olarak atandınız. Tarih: ${new Date(exam.date).toLocaleDateString('tr-TR')}, Saat: ${exam.timeSlot}`
-  await client.notification.create({
-    data: {
-      title: 'Gözetmenlik Ataması - Yanıt Bekleniyor',
-      message: `${message}. Görevler ekranından kabul edin veya reddedin.`,
-      type: 'exam_assigned',
-      assistantId: assistant.id,
-      relatedId: exam.id,
-    },
-  })
-  return message
+  const notification = {
+    title: 'Gözetmenlik Ataması - Yanıt Bekleniyor',
+    message: `${message}. Görevler ekranından kabul edin veya reddedin.`,
+    type: 'exam_assigned',
+    assistantId: assistant.id,
+    relatedId: exam.id,
+  }
+  if (!input.deferNotification) await client.notification.create({ data: notification })
+  return { message, taskId: task.id, notification }
 }
 
-export function mailSupervisor(assistant: SupervisionAssistant, message: string) {
+export function mailSupervisor(assistant: SupervisionAssistant, message: string, taskId: string, department: string) {
   return sendEmail(
     assistant.email,
     'Gözetmenlik Ataması',
     `Merhaba ${assistant.name},\n\n${message}\n\nPortalda Görevler ekranından kabul edin veya reddedin. Kabul ettiğinizde puanınız eklenir.`,
+    { link: recordHref('task', taskId, asDepartment(department)) },
   )
 }

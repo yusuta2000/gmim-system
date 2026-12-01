@@ -7,14 +7,26 @@ describe('manager page help', () => {
     const pages = getNavigationItems({ id: 'admin-1', role: 'admin', department: 'GMIM' }).map((item) => item.href)
 
     for (const href of pages) {
-      const help = pageHelpFor(href)
+      const help = pageHelpFor(href, 'admin')
       expect(help, href).not.toBeNull()
       expect(help?.items.length, href).toBeGreaterThan(0)
     }
   })
 
   it('matches nested paths and ignores unknown pages', () => {
-    expect(pageHelpFor('/management/approvals/')?.title).toBe('Onaylar')
-    expect(pageHelpFor('/bilinmeyen')).toBeNull()
+    expect(pageHelpFor('/management/approvals/', 'admin')?.title).toBe('Onaylar')
+    expect(pageHelpFor('/bilinmeyen', 'admin')).toBeNull()
+  })
+})
+
+describe('user page help', () => {
+  it('help is available to the user role on every page they can open, and on the account page', () => {
+    const user = { id: 'user-1', role: 'user', department: 'GMIM' } as const
+    const pages = [...getNavigationItems(user).map((item) => item.href), '/account']
+    for (const href of pages) expect(pageHelpFor(href, 'user')?.items.length, href).toBeGreaterThan(0)
+  })
+
+  it('gives managers the account page too', () => {
+    expect(pageHelpFor('/account', 'admin')?.title).toBe('Hesap')
   })
 })

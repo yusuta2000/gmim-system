@@ -20,6 +20,7 @@ vi.mock('@/lib/db', () => ({
     },
     notification: {
       create: vi.fn(),
+      createMany: vi.fn(),
     },
   },
 }))
@@ -61,6 +62,7 @@ const permanentDuty = db.permanentDuty as unknown as {
 }
 const notification = db.notification as unknown as {
   create: ReturnType<typeof vi.fn>
+  createMany: ReturnType<typeof vi.fn>
 }
 const requireSessionMock = requireSession as unknown as ReturnType<typeof vi.fn>
 
@@ -140,6 +142,23 @@ describe('pending-duty route', () => {
     expect(response.status).toBe(200)
     expect(pendingDutyChange.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ assistantId: 'user-1', submittedBy: 'user-1' }),
+    })
+  })
+
+  it('POST notifies every manager with a single createMany', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    researchAssistant.findMany.mockResolvedValue([{ id: 'manager-1' }, { id: 'manager-2' }])
+
+    const response = await POST(postRequest({ assistantId: 'user-1', changeType: 'add', dutyName: 'Duty' }))
+
+    expect(response.status).toBe(200)
+    expect(notification.create).not.toHaveBeenCalled()
+    expect(notification.createMany).toHaveBeenCalledTimes(1)
+    expect(notification.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ assistantId: 'manager-1', type: 'task_pending' }),
+        expect.objectContaining({ assistantId: 'manager-2', type: 'task_pending' }),
+      ],
     })
   })
 

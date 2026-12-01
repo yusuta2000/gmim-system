@@ -11,6 +11,7 @@ vi.mock('@/lib/db', () => ({
     },
     notification: {
       create: vi.fn(),
+      createMany: vi.fn(),
       deleteMany: vi.fn(),
     },
     pendingDutyChange: {
@@ -64,6 +65,7 @@ const researchAssistant = db.researchAssistant as unknown as {
 }
 const notification = db.notification as unknown as {
   create: ReturnType<typeof vi.fn>
+  createMany: ReturnType<typeof vi.fn>
   deleteMany: ReturnType<typeof vi.fn>
 }
 const pendingDutyChange = db.pendingDutyChange as unknown as { deleteMany: ReturnType<typeof vi.fn> }
@@ -158,6 +160,22 @@ describe('assistant management routes', () => {
     await expect(response.json()).resolves.toEqual({ error: 'FORBIDDEN' })
     expect(researchAssistant.create).not.toHaveBeenCalled()
     expect(researchAssistant.delete).not.toHaveBeenCalled()
+  })
+
+  it('add-assistant writes one notification per manager in a single call', async () => {
+    researchAssistant.findMany.mockResolvedValue([{ id: 'manager-1', totalPoints: 4 }, { id: 'manager-2', totalPoints: 6 }])
+
+    const response = await addAssistant(addRequest(addBody))
+
+    expect(response.status).toBe(201)
+    expect(notification.create).not.toHaveBeenCalled()
+    expect(notification.createMany).toHaveBeenCalledTimes(1)
+    expect(notification.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ assistantId: 'manager-1', title: 'Yeni Araş Gör Eklendi', type: 'info' }),
+        expect.objectContaining({ assistantId: 'manager-2', title: 'Yeni Araş Gör Eklendi', type: 'info' }),
+      ],
+    })
   })
 
   it('add-assistant rejects cross-department creation for department managers', async () => {

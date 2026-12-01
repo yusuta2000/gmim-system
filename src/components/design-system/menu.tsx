@@ -1,0 +1,42 @@
+'use client'
+
+import Link from 'next/link'
+import * as MenuPrimitive from '@radix-ui/react-dropdown-menu'
+
+export type MenuItem = { label: string; onSelect: () => void } | { label: string; href: string } | 'separator'
+
+const itemClass =
+  'flex min-h-[var(--control-h)] cursor-default items-center rounded-control px-3 text-body text-ink outline-none select-none data-[highlighted]:bg-surface-hover'
+
+// Canvas: the "⋯" and account menus. A floating layer (one surface, the one shadow) that grows out of its trigger.
+// `trigger` must be a button that forwards its ref. Radix gives arrows, typeahead, Escape and focus return today; when
+// @ui-sdk/react lands (spec §5 decision 8) only this body changes.
+export function Menu({ trigger, items }: { trigger: React.ReactElement; items: MenuItem[] }) {
+  return (
+    <MenuPrimitive.Root modal={false}>
+      <MenuPrimitive.Trigger asChild>{trigger}</MenuPrimitive.Trigger>
+      <MenuPrimitive.Portal>
+        <MenuPrimitive.Content
+          data-part="menu"
+          align="end"
+          sideOffset={4}
+          className="ds-menu z-50 min-w-52 rounded-panel border border-hairline bg-surface p-1 shadow-float"
+        >
+          {items.map((item, index) =>
+            item === 'separator' ? (
+              <MenuPrimitive.Separator key={`separator-${index}`} className="my-1 h-px bg-hairline" />
+            ) : 'href' in item ? (
+              <MenuPrimitive.Item key={item.label} asChild className={itemClass}>
+                <Link href={item.href}>{item.label}</Link>
+              </MenuPrimitive.Item>
+            ) : (
+              <MenuPrimitive.Item key={item.label} onSelect={item.onSelect} className={itemClass}>
+                {item.label}
+              </MenuPrimitive.Item>
+            ),
+          )}
+        </MenuPrimitive.Content>
+      </MenuPrimitive.Portal>
+    </MenuPrimitive.Root>
+  )
+}

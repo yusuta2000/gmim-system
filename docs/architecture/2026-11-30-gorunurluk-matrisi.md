@@ -17,6 +17,8 @@ Muhafızlar: `requireRole` (`src/lib/authorization/roles.ts:4`), `assertDepartme
 | 5 | Kategoriler iki bölümde ortak ama her yönetici ekleyebilir; gövde doğrulanmıyor | `categories/route.ts:27-34` | dekan'a sınırla veya bölüm alanı + zod |
 | 6 | User pasif kişilerin puanını da görüyor | `points/route.ts:35` | Puan tablosu ayrım kararıyla birlikte |
 
+**Bugünkü durum (2026-12-01, B2a):** `GET /api/assistants` yukarıdaki düzeltme yönünden daha kısıtlıdır: `user` 403 alır, hiçbir alan dönmez; ad listesi yöneticiye `GET /api/people?mode=options` ile gelir. Her GET ucunun rol ve bölüm davranışı `src/app/api/visibility-matrix.test.ts` ile kilitlidir.
+
 ## Doğru çalışanlar
 
 `GET /api/tasks` user'a yalnız kendi görevi (`tasks/route.ts:49-53`); `GET /api/points` ayrıntıyı yalnız yöneticiye (`:33`); `people`, `pending-duty` GET, `export-excel`, `reports/*`, tüm `management/*` sayfaları ve personel işlemleri yönetici; `respond-task` yalnız kendi görevi; `weekly-schedule` GET user'a yalnız kendi kayıtları.

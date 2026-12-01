@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest'
+import { AccountScreen } from '@/features/account/account-screen'
+import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
+import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
+import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+import { submit } from '@/test/render'
+
+const noPoints = { 'GET /api/points': pointsResponse('user') }
+
+describe('account page', () => {
+  it.each(ALL_ROLES)('account page offers password change, theme, help and logout to every role (%s)', async (role) => {
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role, path: '/account' })
+
+    expect(byLabel('Mevcut şifre')).toBeTruthy()
+    expect(byLabel('Yeni şifre')).toBeTruthy()
+    expect(findButton('Şifreyi değiştir')).toBeTruthy()
+    expect(findButton('Koyu temaya geç')).toBeTruthy()
+    expect(findButton('Çıkış yap')).toBeTruthy()
+    const help = getByRole('region', { name: 'Yardım' })
+    expect(help.querySelectorAll('details').length).toBeGreaterThan(0)
+  })
+
+  it('shows the name, role and department', async () => {
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    expect(getByRole('heading', { name: 'Can Öztürk' }).tagName).toBe('H1')
+    expect(pageText()).toContain('Araştırma Görevlisi, GMİM')
+  })
+
+  it('an Ar.Gör sees their own points, place in line and breakdown by barem', async () => {
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+
+    expect(pageText()).toContain('10 puan, sıra 3 / 10')
+    const table = getByRole('table', { name: 'Puan dökümü' })
+    const rows = [...table.querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
+    expect(rows).toEqual([
+      ['Onaylı görevler', 'Adet', 'Puan'],
+      ['Gözetmenlik, mesai dışı', '1', '5'],
+      ['Tutanak', '1', '5'],
+      ['Toplam', '2', '10'],
+    ])
+  })
+
+  it('a Temsilci sees only their own breakdown even though the API sends everyone\'s', async () => {
+    const response = pointsResponse('manager')
+    response.people = response.people.map((person) => ({ ...person, isCurrentUser: person.id === 'admin-1' }))
+    mockApi({ 'GET /api/points': response })
+    await renderScreen(<AccountScreen />, { role: 'admin', path: '/account' })
+
+    expect(pageText()).toContain('13 puan, sıra 7 / 10')
+    expect(queryAllByRole('table')).toHaveLength(1)
+    const rows = [...getByRole('table', { name: 'Puan dökümü' }).querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
+    expect(rows).toEqual([
+      ['Onaylı görevler', 'Adet', 'Puan'],
+      ['Gözetmenlik, mesai dışı', '1', '5'],
+      ['Tutanak', '1', '8'],
+      ['Toplam', '2', '13'],
+    ])
+    for (const other of ['Emre Aydın', 'Deniz Çelik', 'Can Öztürk']) expect(pageText()).not.toContain(other)
+  })
+
+  it('people outside the points list (Bölüm Başkanı, Dekan) get no points block and send no points request', async () => {
+    for (const role of ['baskan', 'dekan'] as const) {
+      mockApi({})
+      await renderScreen(<AccountScreen />, { role, path: '/account' })
+      expect(queryAllByRole('table')).toHaveLength(0)
+      expect(sent('GET', '/api/points')).toHaveLength(0)
+    }
+  })
+
+  it('says when the points could not be loaded, and the rest of the page still works', async () => {
+    mockApi({ 'GET /api/points': json({ error: 'SERVER_ERROR' }, 500) })
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    expect(pageText()).toContain('Puan bilginiz alınamadı.')
+    expect(findButton('Şifreyi değiştir')).toBeTruthy()
+  })
+
+  it('shows a loading status while the points arrive', async () => {
+    mockApi({ 'GET /api/points': () => new Promise(() => {}) })
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Puan bilginiz yükleniyor')
+  })
+
+  it('changes the password with PUT', async () => {
+    mockApi({ ...noPoints, 'PUT /api/change-password': { success: true } })
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    await fill(byLabel('Mevcut şifre'), 'eski')
+    await fill(byLabel('Yeni şifre'), 'yenisifre')
+    await submit(findButton('Şifreyi değiştir')!.form!)
+    await flush()
+    await flush()
+    expect(sent('PUT', '/api/change-password').map((call) => call.body)).toEqual([{ currentPassword: 'eski', newPassword: 'yenisifre' }])
+  })
+
+  it('logs out and returns to the login page', async () => {
+    mockApi({ ...noPoints, 'POST /api/logout': { success: true } })
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    await press('Çıkış yap')
+    expect(sent('POST', '/api/logout')).toHaveLength(1)
+    expect(nav.replace).toHaveBeenCalledWith('/')
+  })
+
+  it('leads back to the screen the person came from', async () => {
+    forgetPaths()
+    recordPath('/tasks?status=assigned')
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    const back = getByRole('link', { name: 'Görevler' })
+    expect(back.getAttribute('href')).toBe('/tasks?status=assigned')
+  })
+
+  it('leads back to the inbox when opened directly', async () => {
+    forgetPaths()
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'dekan', path: '/account' })
+    expect(getByRole('link', { name: 'Gelen kutusu' }).getAttribute('href')).toBe('/dashboard?department=GMIM')
+  })
+
+  it('help on the account page covers each screen the person can open, in their role', async () => {
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    const titles = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details summary')].map((el) => el.textContent)
+    expect(titles).toEqual(['Gelen kutusu', 'Görevler', 'Takvim', 'Puan Tablosu', 'Duyurular', 'Hesap'])
+    expect(pageText()).not.toContain('Çöp kutusu')
+  })
+})

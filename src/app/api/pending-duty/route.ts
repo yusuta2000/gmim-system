@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     }
 
     console.error('Error fetching pending duty changes:', error);
-    return NextResponse.json({ error: 'Failed to fetch' }, { status: 500 });
+    return NextResponse.json({ error: 'Veri alınamadı' }, { status: 500 });
   }
 }
 
@@ -106,16 +106,14 @@ export async function POST(request: Request) {
         ],
       },
     });
-    for (const manager of managers) {
-      await db.notification.create({
-        data: {
-          title: 'Daimi Görev Değişikliği Onayı',
-          message: `${assistant?.name} daimi görev değişikliği talep ediyor: ${changeType === 'add' ? 'Ekleme' : changeType === 'edit' ? 'Düzenleme' : 'Silme'} - "${dutyName}"`,
-          type: 'task_pending',
-          assistantId: manager.id,
-        },
-      });
-    }
+    await db.notification.createMany({
+      data: managers.map((manager) => ({
+        title: 'Daimi Görev Değişikliği Onayı',
+        message: `${assistant?.name} daimi görev değişikliği talep ediyor: ${changeType === 'add' ? 'Ekleme' : changeType === 'edit' ? 'Düzenleme' : 'Silme'} - "${dutyName}"`,
+        type: 'task_pending',
+        assistantId: manager.id,
+      })),
+    });
 
     return NextResponse.json({ message: 'Değişiklik talebi gönderildi, temsilci onayı bekleniyor', change });
   } catch (error) {
@@ -127,7 +125,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error creating duty change:', error);
-    return NextResponse.json({ error: 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: 'İşlem tamamlanamadı' }, { status: 500 });
   }
 }
 
@@ -214,6 +212,6 @@ export async function PUT(request: Request) {
     }
 
     console.error('Error processing duty change:', error);
-    return NextResponse.json({ error: 'Failed' }, { status: 500 });
+    return NextResponse.json({ error: 'İşlem tamamlanamadı' }, { status: 500 });
   }
 }

@@ -6,8 +6,24 @@ const item = (title: string, type = 'info') => ({ title, type, relatedId: 'relat
 describe('notificationHref', () => {
   it('routes announcements, tasks and exams to their related pages', () => {
     expect(notificationHref(item('Yeni Duyuru'), 'user')).toBe('/announcements')
-    expect(notificationHref(item('Yeni Görev Atandı', 'task_assigned'), 'user')).toBe('/tasks')
-    expect(notificationHref(item('Gözetmenlik Ataması', 'exam_assigned'), 'user')).toBe('/calendar?domain=exams')
+    expect(notificationHref(item('Yeni Sınav Eklendi', 'info'), 'user')).toBe('/calendar?domain=exams')
+  })
+
+  it('links a task notification with relatedId to /tasks/<id>', () => {
+    expect(notificationHref(item('Yeni Görev Atandı', 'task_assigned'), 'user')).toBe('/tasks/related-1')
+    expect(notificationHref(item('Görev Reddedildi', 'task_rejected'), 'admin')).toBe('/tasks/related-1')
+    expect(notificationHref(item('Görev Onaylandı', 'success'), 'user')).toBe('/tasks/related-1')
+  })
+
+  it("links an exam assignment notification to the user's supervision task path", () => {
+    // relatedId is the exam id for these; /tasks/<examId> resolves to the reader's own supervision task.
+    expect(notificationHref(item('Gözetmenlik Ataması - Yanıt Bekleniyor', 'exam_assigned'), 'user')).toBe('/tasks/related-1')
+  })
+
+  it('falls back to the list when relatedId is missing', () => {
+    const noId = (title: string, type: string) => ({ title, type, relatedId: null })
+    expect(notificationHref(noId('Yeni Görev Atandı', 'task_assigned'), 'user')).toBe('/tasks')
+    expect(notificationHref(noId('Gözetmenlik Ataması', 'exam_assigned'), 'user')).toBe('/calendar?domain=exams')
   })
 
   it('routes pending manager work to approvals', () => {

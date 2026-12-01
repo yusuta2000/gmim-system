@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
-import { requireRole } from '@/lib/authorization/roles'
+import { assertCanManageAccount, canManageAccount, requireRole } from '@/lib/authorization/roles'
 import type { SessionUser } from '@/lib/auth/session-repository'
 
 const cases: Array<[SessionUser['role'], SessionUser['department'], SessionUser['department'], boolean]> = [
@@ -31,5 +31,20 @@ describe('authorization policy', () => {
       expect(error).toBeInstanceOf(AuthorizationError)
       expect((error as AuthorizationError).code).toBe('FORBIDDEN')
     }
+  })
+
+  // ADR-0002 addendum 2026-12-01: dekan > baskan > admin > user; only a strictly higher rank manages an account.
+  const ranks: Array<[string, string, boolean]> = [
+    ['dekan', 'baskan', true], ['dekan', 'admin', true], ['dekan', 'user', true], ['dekan', 'dekan', false],
+    ['baskan', 'admin', true], ['baskan', 'user', true], ['baskan', 'baskan', false], ['baskan', 'dekan', false],
+    ['admin', 'user', true], ['admin', 'admin', false], ['admin', 'baskan', false], ['admin', 'dekan', false],
+    ['user', 'user', false], ['user', 'admin', false],
+    ['admin', 'unknown', false], ['unknown', 'user', false],
+  ]
+  it.each(ranks)('%s managing a %s account is %s', (actor, target, allowed) => {
+    expect(canManageAccount(actor, target)).toBe(allowed)
+    const user = { id: 'actor', role: actor, department: 'GMIM' } as SessionUser
+    if (allowed) expect(() => assertCanManageAccount(user, { role: target })).not.toThrow()
+    else expect(() => assertCanManageAccount(user, { role: target })).toThrow(AuthorizationError)
   })
 })

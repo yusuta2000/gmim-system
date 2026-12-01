@@ -5,7 +5,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
-import { requireRole } from '@/lib/authorization/roles';
+import { assertCanManageAccount, requireRole } from '@/lib/authorization/roles';
 
 // Admin resets a user's password
 export async function PUT(request: Request) {
@@ -29,6 +29,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'Kullanıcı bulunamadı' }, { status: 404 });
     }
     assertDepartmentAccess(user, assistant.department as SessionUser['department']);
+    assertCanManageAccount(user, assistant);
 
     await db.researchAssistant.update({
       where: { id: assistantId },

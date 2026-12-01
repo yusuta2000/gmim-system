@@ -25,6 +25,14 @@ export function portalHref(href: string, user: SessionUser, department: Departme
   return `${href}${separator}department=${department}`
 }
 
+// The same page in the other department: everything in the address stays except the department and the page number.
+export function departmentHref(pathname: string, search: string, department: Department): string {
+  const next = new URLSearchParams(search)
+  next.set('department', department)
+  next.delete('page')
+  return `${pathname}?${next.toString()}`
+}
+
 export function PortalContextProvider({ user, children }: { user: PortalSessionUser; children: ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -36,10 +44,7 @@ export function PortalContextProvider({ user, children }: { user: PortalSessionU
     department,
     setDepartment: (nextDepartment) => {
       if (user.role !== 'dekan') return
-      const next = new URLSearchParams(searchParams.toString())
-      next.set('department', nextDepartment)
-      next.delete('page')
-      router.replace(`${pathname}?${next.toString()}`)
+      router.replace(departmentHref(pathname, searchParams.toString(), nextDepartment))
     },
   }), [department, pathname, router, searchParams, user])
 

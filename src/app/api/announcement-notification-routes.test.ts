@@ -174,7 +174,7 @@ describe('announcement and notification routes', () => {
     expect(researchAssistant.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { isActive: true, role: { in: ['user', 'admin'] }, department: 'GMIM' },
     }))
-    expect(sendEmail).toHaveBeenCalledWith(['user@example.com', 'admin@example.com'], expect.stringContaining('Title'), expect.stringContaining('Body'), { bcc: true })
+    expect(sendEmail).toHaveBeenCalledWith(['user@example.com', 'admin@example.com'], expect.stringContaining('Title'), expect.stringContaining('Body'), { bcc: true, link: '/announcements' })
   })
 
   it('announcement PUT comments as the session user and rejects cross-department comments', async () => {

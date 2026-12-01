@@ -1,0 +1,166 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+const replace = vi.fn()
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/tasks/task-1', useSearchParams: () => new URLSearchParams() }))
+const portal = { user: { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }, department: 'GMIM' }
+vi.mock('@/components/app-shell/portal-context', () => ({
+  usePortalContext: () => portal,
+  useOptionalPortalContext: () => portal,
+  portalHref: (href: string) => href,
+}))
+const toastSuccess = vi.fn()
+vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => toastSuccess(text), NoticeHost: () => null }))
+
+import { TaskRecord } from '@/features/tasks/components/task-record-page'
+import { click, flush, render, type Rendered } from '@/test/render'
+
+// Brief §9.3 demo record.
+const record = {
+  id: 'task-1', description: 'GEM 312E Gemi Makineleri II final sınavı gözetmenliği', status: 'assigned', points: 5,
+  date: '2026-12-11T00:00:00.000Z', hoursWorked: '17:30-19:30', createdAt: '2026-11-30T10:00:00.000Z',
+  source: 'auto_assigned', notes: null, rejectionReason: null, category: { name: 'Gözetmenlik, mesai dışı' },
+  assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Ada Yılmaz' },
+  exam: { id: 'exam-1', courseCode: 'GEM 312E', courseName: 'Gemi Makineleri II', date: '2026-12-11T00:00:00.000Z', timeSlot: '17:30-19:30', classroom: 'Tuzla Kampüsü, B-204' },
+}
+
+let view: Rendered
+const fetchMock = vi.fn()
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+async function show(id = 'task-1') {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  view = await render(<QueryClientProvider client={client}><TaskRecord id={id} /></QueryClientProvider>)
+  await flush()
+  await flush()
+}
+// The desktop panel renders under <body>, beside the page: read the whole document.
+const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
+const value = (label: string) => {
+  const term = [...document.querySelectorAll('dt')].find((dt) => dt.textContent === label)
+  return term?.nextElementSibling?.textContent ?? null
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock)
+  portal.user = { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }
+})
+afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); vi.unstubAllGlobals() })
+
+describe('task record', () => {
+  it('shows title, when, where, assigner, points in this order', async () => {
+    fetchMock.mockResolvedValue(json(record))
+    await show()
+    // The phone record is the whole page: its title is the page's one h1 (gelen-akis.mjs looks for it).
+    expect(view.container.querySelector('h1')?.textContent).toBe(record.description)
+    expect(view.container.querySelector('[data-tag]')?.textContent).toBe('Yanıtınızı bekliyor')
+    // One property grid, key rows first (brief §9.3).
+    expect(view.container.querySelectorAll('dl')).toHaveLength(1)
+    expect([...view.container.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Ne zaman', 'Nerede', 'Atayan', 'Puan'])
+    expect(value('Ne zaman')).toBe('11 Aralık 2026 Cuma17:30 ile 19:30 arası')
+    expect(value('Nerede')).toBe('Tuzla Kampüsü, B-204')
+    expect(value('Atayan')).toBe('Zeynep Arslan')
+    // The assigner's name opens their record (spec C6); a person has no page yet, so the address is the points list.
+    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Zeynep Arslan')?.getAttribute('href')).toBe('/points')
+    expect(value('Puan')).toBe('5 puan')
+    // The Triage bar: one decision, Reddet and the one primary Kabul et.
+    const bar = view.container.querySelector('[data-part="action-bar"]')
+    expect([...bar!.querySelectorAll('button')].map((b) => [b.textContent, b.getAttribute('data-emphasis')])).toEqual([['Reddet', 'secondary'], ['Kabul et', 'primary']])
+    expect(fetchMock).toHaveBeenCalledWith('/api/tasks/task-1')
+  })
+
+  it("hides 'Nerede' when the task has no place", async () => {
+    fetchMock.mockResolvedValue(json({ ...record, exam: null, date: '2026-11-27T00:00:00.000Z' }))
+    await show()
+    expect(value('Ne zaman')).toBe('27 Kasım 2026 Cuma')
+    expect(value('Nerede')).toBeNull()
+  })
+
+  it("accept shows the notice after the server confirms and the status becomes 'Kabul ettiniz'", async () => {
+    let answer!: (response: Response) => void
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show()
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { answer = resolve }))
+    fetchMock.mockResolvedValueOnce(json({ ...record, status: 'approved' }))
+    await click(button('Kabul et')!)
+    await flush()
+    expect(button('Gönderiliyor')).toBeDefined()
+    expect(button('Reddet')?.disabled).toBe(true)
+    expect(toastSuccess).not.toHaveBeenCalled()
+    const [url, init] = fetchMock.mock.calls[1]
+    expect(url).toBe('/api/respond-task')
+    expect(JSON.parse(init.body)).toEqual({ taskId: 'task-1', action: 'accept' })
+    answer(json({ message: 'Görev kabul edildi, puan eklendi' }))
+    await flush()
+    await flush()
+    expect(toastSuccess).toHaveBeenCalledWith('Kabul edildi, 5 puan eklendi.')
+    // Finished: coloured text in the badge row, no tag and no bar (canvas T 16).
+    expect(view.container.querySelector('[data-status="approved"]')?.textContent).toBe('Kabul ettiniz')
+    expect(view.container.querySelector('[data-tag]')).toBeNull()
+    expect(view.container.querySelector('[data-part="action-bar"]')).toBeNull()
+  })
+
+  it('a failed accept keeps the buttons and shows the error', async () => {
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show()
+    fetchMock.mockResolvedValueOnce(json({ error: 'CONFLICT', message: 'Bu görev zaten yanıtlanmış' }, 409))
+    await click(button('Kabul et')!)
+    await flush()
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toBe('Bu görev zaten yanıtlanmış')
+    expect(toastSuccess).not.toHaveBeenCalled()
+    expect(button('Kabul et')?.disabled).toBe(false)
+    expect(button('Reddet')?.disabled).toBe(false)
+  })
+
+  it('asks for a reason before rejecting', async () => {
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show()
+    await click(button('Reddet')!)
+    const reason = document.querySelector('textarea')
+    expect(reason).not.toBeNull()
+    const send = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.trim() === 'Reddet') as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+  })
+
+  it('shows the person and no answers to a manager reading someone else\'s task', async () => {
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    fetchMock.mockResolvedValue(json(record))
+    await show()
+    expect(value('Kişi')).toBe('Ada Yılmaz')
+    expect(button('Kabul et')).toBeUndefined()
+    // A waiting status is a tag in every perspective; the manager reads it as the person's.
+    expect(view.container.querySelector('[data-tag]')?.textContent).toBe('Yanıt bekliyor')
+  })
+
+  it('says the task cannot be found on 404', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'NOT_FOUND' }, 404))
+    await show('baska')
+    expect(view.container.querySelector('h1')?.textContent).toBe('Görev bulunamadı')
+    expect(button('Kabul et')).toBeUndefined()
+  })
+
+  it('moves an exam address to the task address', async () => {
+    fetchMock.mockResolvedValue(json(record))
+    await show('exam-1')
+    expect(replace).toHaveBeenCalledWith('/tasks/task-1')
+  })
+
+  it('desktop record page shows the tasks list and the panel', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/tasks/task-1') return json(record)
+      if (url.startsWith('/api/tasks?')) return json({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 })
+      return json([])
+    })
+    await show()
+    // The list is the page (its own h1), the record is the panel beside it with an h2 and the bar at its foot.
+    expect(view.container.querySelector('h1')?.textContent).toBe('Görevler')
+    const panel = document.querySelector('[data-part="record-panel"]')
+    expect(panel?.getAttribute('aria-label')).toBe(`Kayıt: ${record.description}`)
+    expect(panel?.querySelector('h2')?.textContent).toBe(record.description)
+    expect(panel?.querySelector('[data-part="action-bar"]')).not.toBeNull()
+    await click(panel!.querySelector('button[aria-label="Paneli kapat (Esc)"]')!)
+    expect(push).toHaveBeenCalledWith('/tasks', { scroll: false })
+  })
+})

@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  addDays,
   addMonths,
   addWeeks,
   eachDayOfInterval,
@@ -36,7 +35,6 @@ import {
   RefreshCw,
   Trash2,
   UserCheck,
-  Users,
   Zap,
 } from 'lucide-react'
 import { usePortalContext } from '@/components/app-shell/portal-context'
@@ -51,28 +49,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from 'sonner'
-import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
+import { categoryKeys } from '@/features/management/categories/category-keys'
+import { peopleKeys } from '@/features/people/queries/people-keys'
+import { invalidateFor } from '@/lib/query-invalidation'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import type { CalendarDomain, CalendarExam, CalendarView, WeeklyScheduleEntry } from '@/features/calendar/types'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { ApiError, apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
 
 const DAY_NAMES: Record<number, string> = { 1: 'Pazartesi', 2: 'Salı', 3: 'Çarşamba', 4: 'Perşembe', 5: 'Cuma', 6: 'Cumartesi', 7: 'Pazar' }
 const DAY_NUMBERS = Object.fromEntries(Object.entries(DAY_NAMES).map(([key, value]) => [value, Number(key)]))
 
 type PersonOption = { id: string; name: string; role: string; isActive: boolean }
 
-class RequestError extends Error {
-  constructor(message: string, readonly code?: string) {
-    super(message)
-  }
-}
-
-async function mutationJson<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init)
-  const data = await response.json()
-  if (!response.ok) throw new RequestError(data.message || data.error || 'İşlem tamamlanamadı', data.error)
-  return data as T
+function mutationJson<T>(url: string, init: RequestInit): Promise<T> {
+  return apiFetch<T>(url, init)
 }
 
 type SupervisorPayload = { examId: string; assistantId: string; categoryId: string; confirm?: boolean }
@@ -239,9 +232,10 @@ export function CalendarScreen() {
   const firstExamInput = useRef<HTMLInputElement>(null)
 
   const people = useQuery({
-    queryKey: ['people', department, 'options'],
+    queryKey: peopleKeys.options(department),
     queryFn: async () => mutationJson<PersonOption[]>(`/api/people?department=${department}&mode=options`, {}),
     enabled: canManage,
+    staleTime: FRESH.long,
   })
 
   function replaceParams(changes: Record<string, string | null>) {
@@ -252,24 +246,25 @@ export function CalendarScreen() {
 
   const createExam = useMutation({
     mutationFn: (payload: Record<string, unknown>) => mutationJson('/api/exams', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, department }) }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: calendarKeys.exams(department) }); setExamDialog(false); toast.success('Sınav eklendi') },
+    onSuccess: async () => { await invalidateFor(queryClient, 'examChanged', department); setExamDialog(false); toast.success('Sınav eklendi') },
     onError: (error) => { toast.error(error.message); requestAnimationFrame(() => firstExamInput.current?.focus()) },
   })
   const createSchedule = useMutation({
     mutationFn: (payload: Record<string, unknown>) => mutationJson('/api/weekly-schedule', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: calendarKeys.schedule(department) }); setScheduleDialog(false); toast.success('Program kaydı eklendi') },
+    onSuccess: async () => { await invalidateFor(queryClient, 'scheduleChanged', department); setScheduleDialog(false); toast.success('Program kaydı eklendi') },
     onError: (error) => toast.error(error.message),
   })
   const deleteSchedule = useMutation({
     mutationFn: (id: string) => mutationJson(`/api/weekly-schedule?id=${id}`, { method: 'DELETE' }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: calendarKeys.schedule(department) }); toast.success('Program kaydı silindi') },
+    onSuccess: async () => { await invalidateFor(queryClient, 'scheduleChanged', department); toast.success('Program kaydı silindi') },
     onError: (error) => toast.error(error.message),
   })
   const categories = useQuery({
-    queryKey: ['calendar', 'categories'],
+    queryKey: categoryKeys.all,
     queryFn: async () => mutationJson<(BaremCategory & { isActive: boolean })[]>('/api/categories', {}),
     select: (items) => items.filter((item) => item.isActive),
     enabled: canManage,
+    staleTime: FRESH.long,
   })
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CalendarExam | null>(null)
@@ -277,11 +272,7 @@ export function CalendarScreen() {
   const assign = useMutation({
     mutationFn: (payload: { examId: string; categoryId: string }) => mutationJson<{ message: string }>('/api/supervisor-assign', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
     onSuccess: async (data) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: calendarKeys.exams(department) }),
-        queryClient.invalidateQueries({ queryKey: ['points', department] }),
-        queryClient.invalidateQueries({ queryKey: ['tasks', department] }),
-      ])
+      await invalidateFor(queryClient, 'supervisorAssigned', department)
       toast.success(data.message)
     },
     onError: (error) => toast.error(error.message),
@@ -291,14 +282,11 @@ export function CalendarScreen() {
     mutationFn: (payload: SupervisorPayload) => mutationJson<{ message: string }>('/api/exam-supervisors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
     onSuccess: async (data) => {
       setConfirmSupervisor(null)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: calendarKeys.exams(department) }),
-        queryClient.invalidateQueries({ queryKey: ['tasks', department] }),
-      ])
+      await invalidateFor(queryClient, 'supervisorAssigned', department)
       toast.success(data.message)
     },
     onError: (error, payload) => {
-      if (error instanceof RequestError && error.code === 'CONFIRM_REQUIRED') {
+      if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') {
         setConfirmSupervisor({ payload, message: error.message })
         return
       }
@@ -311,10 +299,7 @@ export function CalendarScreen() {
     onSuccess: async (data) => {
       setDeleteTarget(null)
       setSelectedExamId(null)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: calendarKeys.exams(department) }),
-        queryClient.invalidateQueries({ queryKey: ['tasks', department] }),
-      ])
+      await invalidateFor(queryClient, 'examChanged', department)
       toast.success(data.message)
     },
     onError: (error) => toast.error(error.message),

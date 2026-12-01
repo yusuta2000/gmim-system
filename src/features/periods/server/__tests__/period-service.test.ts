@@ -10,6 +10,8 @@ vi.mock('@/lib/db', () => ({
       update: vi.fn(),
     },
     researchAssistant: {
+      findMany: vi.fn(),
+      update: vi.fn(),
       updateMany: vi.fn(),
     },
     importLog: {
@@ -29,6 +31,8 @@ const academicPeriod = db.academicPeriod as unknown as {
   update: ReturnType<typeof vi.fn>
 }
 const researchAssistant = db.researchAssistant as unknown as {
+  findMany: ReturnType<typeof vi.fn>
+  update: ReturnType<typeof vi.fn>
   updateMany: ReturnType<typeof vi.fn>
 }
 const importLog = db.importLog as unknown as { create: ReturnType<typeof vi.fn> }
@@ -43,6 +47,10 @@ describe('period service', () => {
     academicPeriod.create.mockResolvedValue({ id: 'period-new' })
     academicPeriod.update.mockResolvedValue({})
     researchAssistant.updateMany.mockResolvedValue({ count: 1 })
+    researchAssistant.findMany.mockResolvedValue([
+      { id: 'assistant-1', totalPoints: 12 },
+      { id: 'assistant-2', totalPoints: 7 },
+    ])
     importLog.create.mockResolvedValue({ id: 'audit-1' })
   })
 
@@ -71,18 +79,29 @@ describe('period service', () => {
     expect(importLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ fileType: 'audit', recordCount: 1 }) })
   })
 
-  it('archive carries explicit points scoped to the department', async () => {
-    await resetPeriod({
-      action: 'archive',
-      department: 'GMIM',
-      requester: admin,
-      carryOverPoints: { 'assistant-1': 12 },
-    })
+  it('carries over database totals even if the body sends forged points', async () => {
+    // An old or hand-edited browser may still send totals; the service takes the input as it comes from the route.
+    const forged = { action: 'archive' as const, department: 'GMIM' as const, requester: admin, carryOverPoints: { 'assistant-1': 999, 'assistant-x': 50 } }
 
-    expect(researchAssistant.updateMany).toHaveBeenCalledWith({
-      where: { id: 'assistant-1', department: 'GMIM' },
-      data: { totalPoints: 12 },
-    })
-    expect(importLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({ fileType: 'audit', recordCount: 1 }) })
+    await resetPeriod(forged)
+
+    expect(researchAssistant.updateMany).not.toHaveBeenCalled()
+    expect(researchAssistant.update).not.toHaveBeenCalled()
+    const audit = importLog.create.mock.calls[0][0].data
+    expect(audit).toEqual(expect.objectContaining({ fileType: 'audit', recordCount: 2 }))
+    expect(JSON.parse(audit.error)).toEqual(expect.objectContaining({ action: 'archive', affected: 2, carriedPoints: 19 }))
+  })
+
+  it('touches only the requested department', async () => {
+    academicPeriod.findFirst.mockResolvedValue({ id: 'period-current', status: 'open', endsAt: null })
+
+    await resetPeriod({ action: 'archive', department: 'GMIM', requester: admin })
+    await resetPeriod({ action: 'reset', department: 'GMIM', requester: admin })
+
+    expect(academicPeriod.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { department: 'GMIM', status: 'open' } }))
+    for (const [args] of researchAssistant.findMany.mock.calls) expect(args.where).toEqual(expect.objectContaining({ department: 'GMIM' }))
+    for (const [args] of researchAssistant.updateMany.mock.calls) expect(args.where).toEqual({ department: 'GMIM' })
+    for (const [args] of academicPeriod.create.mock.calls) expect(args.data.department).toBe('GMIM')
+    expect(researchAssistant.findMany).toHaveBeenCalled()
   })
 })

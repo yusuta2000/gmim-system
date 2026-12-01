@@ -15,6 +15,329 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-gorev-kaydi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Görev sayfası: bilgiler tek hizada, yanıt düğmeleri hep altta',
+    summary: 'Bir görevin kendi sayfası sadeleşti. Başlık, durum, tarih, yer, atayan ve puan aynı sol kenardan başlar; değerler tek bir dikey çizgide durur. Kabul ve ret düğmeleri ekranın altında sabit kalır.',
+    added: [
+      'Telefonda yanıt bekleyen görevin "Reddet" ve "Kabul et" düğmeleri ekranın altında, sekmelerin hemen üstünde durur; sayfayı kaydırmadan yanıt verilir.',
+      'Bilgisayarda görev sayfası açılınca solda görev listesi, sağdaki panelde görevin ayrıntısı görünür; düğmeler panelin altındadır.',
+      'Gelen kutusunda ya da başka bir ekranda yanda açılan görev ayrıntısından da kabul ve ret yapılabilir.',
+      'Kabul ettiğiniz görevde durum "Kabul ettiniz", reddettiğinizde "Reddettiniz" diye yazılır.',
+    ],
+    fixed: [
+      { before: 'Tarih ve yer gri bir kutunun içindeydi, altındaki bilgilerle aynı hizada değildi; etiketle değer arasında büyük boşluk vardı.', after: 'Kutu kalktı; bütün bilgiler tek bir düzende, aynı hizada.' },
+      { before: '"B-204" gibi sınıf kodları tirelerinden ikiye bölünebiliyordu.', after: 'Sınıf kodu hiçbir zaman bölünmez.' },
+      { before: 'Telefonda atayan kişinin adı bazen ekranın altında kalıyor, görmek için kaydırmak gerekiyordu.', after: 'Başlık, tarih, yer, atayan, puan ve iki düğme kaydırmadan görünür.' },
+    ],
+    howTo: [
+      'E-postadaki ya da bildirimdeki bağlantıya dokunun; görev sayfası açılır. Alttaki "Kabul et" ile kabul edersiniz, "Reddet" bir gerekçe ister.',
+      'Sol üstteki geri bağlantısı sizi geldiğiniz listeye (Gelen kutusu ya da Görevler) döndürür.',
+    ],
+  },
+  {
+    id: '2026-12-01-gelen-kutusu',
+    date: '2026-12-01',
+    type: 'major',
+    title: 'Gelen kutusu: yanıt bekleyen iş en üstte, tek dokunuşla kabul',
+    summary: 'Ana sayfanın adı artık Gelen kutusu. Her şey aynı anda gelmiyor: en üstte sizden beklenen tek iş durur, altında sonuçlanan son görevler sade bir liste olarak görünür.',
+    added: [
+      'Araştırma görevlisi en yakın tarihli bekleyen işini tarih, saat, yer ve puanıyla en üstte görür; "Kabul et" ile tek dokunuşta kabul eder, "Reddet" bir gerekçe ister.',
+      'Kabul ya da ret sunucuya yazıldıktan sonra kısa bir bildirim çıkar ("Kabul edildi, 5 puan eklendi."); sıradaki iş kartın yerine gelir.',
+      'Başka bekleyen iş varsa kartın altında "1 iş daha yanıt bekliyor" bağlantısı onları açar.',
+      'Temsilci, Bölüm Başkanı ve Dekan en üstte bölümün en acil işini görür: önce gözetmeni eksik en yakın sınav, o yoksa en eski onay bekleyen kayıt. Kaydı kartın üzerinden onaylayabilir ya da reddedebilir.',
+      'Yöneticiler altta sıradaki beş görevliyi görür: 1 en düşük puandır, yeni görev ilk ona verilir.',
+    ],
+    fixed: [
+      { before: 'Ana sayfada uyarı kartı, sayı kutuları, son görevler ve yaklaşan sınavlar aynı anda görünüyor, nereye bakılacağı belli olmuyordu.', after: 'Ekranda tek odak var: sizden beklenen iş. Gerisi altında sade bir liste.' },
+      { before: 'Atanan görevi kabul etmek için önce Görevler ekranına gitmek gerekiyordu.', after: 'Görev doğrudan Gelen kutusundaki karttan kabul ediliyor.' },
+    ],
+    howTo: [
+      'Portala girince Gelen kutusu açılır. Kartta işin başlığına dokunursanız ayrıntısı açılır; "Kabul et" ya da "Reddet" ile yanıtlarsınız.',
+      'Bilgisayarda son güncellemelerdeki bir göreve tıklayınca ayrıntısı sağdaki panelde açılır.',
+    ],
+  },
+  {
+    id: '2026-12-01-adlar-yerinde-aciliyor',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Adlara tıklayınca kişi ve kayıt yerinde açılıyor',
+    summary: 'Görev sayfasındaki kişi ve atayan adları artık tıklanabilir. Bilgisayarda kişi sağda bir panelde açılır, sayfadan ayrılmazsınız; telefonda tam sayfa açılır.',
+    added: [
+      'Bilgisayarda bir adın üzerinde biraz durunca küçük bir kart çıkar: puanı ve sırası.',
+      'Yöneticiler panelde kişinin bu dönemki puan dökümünü, son görevlerini, yaklaşan gözetmenliklerini ve iletişim bilgisini görür.',
+      'Araştırma görevlileri başkasının yalnız adını, puanını ve sırasını görür; iletişim bilgisi ve görevleri görünmez.',
+      'Panelin adresi kopyalanıp paylaşılabilir; açan kişi aynı kaydı görür (görme yetkisi varsa).',
+    ],
+    fixed: [],
+    howTo: [
+      'Bir görevi açın, "Kişi" ya da "Atayan" satırındaki ada tıklayın. Paneli kapatmak için sağ üstteki çarpıya basın ya da Esc tuşuna basın.',
+    ],
+  },
+  {
+    id: '2026-12-01-hesap-ve-ust-cubuk',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Hesap sayfası ve sade üst çubuk',
+    summary: 'Üst çubukta artık yalnız bölüm adı, bildirimler ve hesabınız var. Şifre, görünüm, yardım ve çıkış tek yerde toplandı.',
+    added: [
+      'Hesap sayfası: adınız, rolünüz, bölümünüz; puanınız ve sıranız ile onaylı görevlerinizin kategori dökümü; şifre değiştirme; açık ya da koyu görünüm; her ekran için yardım; çıkış.',
+      'Bilgisayarda sağ üstteki adınıza tıklayınca hesap menüsü açılır: Hesap, Şifre değiştir, tema, Bu sayfada yardım, Çıkış yap.',
+      'Araştırma görevlileri de artık her ekranın yardımını görebiliyor; kendi yapabilecekleri anlatılıyor.',
+      'Dekan hesabında üst çubukta GMİM ve DUİM yan yana; diğerine geçince aynı sayfada kalınır.',
+    ],
+    fixed: [
+      {
+        before: 'Üst çubukta tema, şifre, yardım ve çıkış için ayrı ayrı simgeler vardı; telefonda yer kaplıyordu.',
+        after: 'Telefonda sağ üstteki baş harflerinize dokununca hesap sayfası açılır; hepsi orada.',
+      },
+      {
+        before: 'Olmayan bir adrese gidince ya da bir sayfa açılamayınca İngilizce ya da boş bir ekran çıkabiliyordu.',
+        after: 'Türkçe ve sade bir açıklama ile tek düğme çıkıyor: "Ana sayfaya dön" ya da "Yeniden dene". Menü yerinde kalıyor.',
+      },
+    ],
+    howTo: [
+      'Şifrenizi değiştirmek için telefonda sağ üstteki baş harflerinize, bilgisayarda adınıza dokunun.',
+      'Bir ekranın nasıl kullanıldığını görmek için hesap menüsünde "Bu sayfada yardım"ı ya da Hesap sayfasındaki Yardım bölümünü açın.',
+    ],
+  },
+  {
+    id: '2026-12-01-yeni-gezinme',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Yeni menü düzeni',
+    summary: 'Sol menü ve telefondaki alt sekmeler yeni tasarıma geçti. Bütün sayfalar eski adreslerinde açılıyor; yalnız sıraları ve bazı adları değişti.',
+    added: [
+      'Sol menü sırası: Gelen kutusu, Görevler, Onaylar, Takvim, Puan Tablosu, Duyurular, Personel; altında "Yönetim" başlığıyla Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi ve Raporlar.',
+      'Onaylar menüde onayınızı bekleyen kayıt sayısını gösteriyor.',
+      'Telefonda yöneticiler için beş sekme: Gelen, Görevler, Onaylar, Puanlar, Diğer. Diğer sayfası kalan bütün bölümleri tek listede topluyor.',
+      'Telefonda araştırma görevlileri için beş sekme: Gelen, Görevler, Takvim, Puanlar, Duyurular.',
+    ],
+    fixed: [
+      {
+        before: 'Telefondaki alt menünün yazıları çok küçüktü ve Puan Tablosu ile Duyurular "Daha" menüsünün içinde kalıyordu.',
+        after: 'Yazılar daha büyük; araştırma görevlileri bütün bölümlerini tek dokunuşla açıyor.',
+      },
+    ],
+    howTo: [
+      'Telefonda Takvim, Duyurular, Personel ve yönetim sayfaları için alt çubukta Diğer sekmesine dokunun.',
+      '"Gelen kutusu" şimdilik bildiğiniz Ana Sayfa\'yı açıyor; gelen işlerinizi gösteren yeni ekran sonraki güncellemede gelecek.',
+    ],
+  },
+  {
+    id: '2026-12-01-yeni-renkler-ve-yazi-tipi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Yeni renkler ve yazı tipi',
+    summary: 'Portal yeni tasarımın renklerine ve yazı tipine geçti; bölüm rengi her yerde aynı. Sayfaların yerleşimi değişmedi; ekranlar önümüzdeki güncellemelerde tek tek yenilenecek.',
+    added: [
+      'Yazılar Türkçe harfleri tam destekleyen yeni bir yazı tipiyle gösteriliyor.',
+      'Sol menü koyu lacivert yerine açık renkte.',
+      'Düğmeler basıldığında hafifçe küçülerek tıklamanın alındığını gösteriyor.',
+    ],
+    fixed: [
+      {
+        before: 'Bölüm rengi bazı düğmelere, açılan pencerelere ve bildirimlere ulaşmıyordu; DUİM ekranında bile camgöbeği görünebiliyordu.',
+        after: 'Seçili bölümün rengi bütün düğmelerde, pencerelerde ve bildirimlerde aynı.',
+      },
+      {
+        before: 'Koyu temayı seçenler sayfa her açıldığında bir an beyaz ekran görüyordu.',
+        after: 'Seçtiğiniz tema sayfa açılırken hemen uygulanıyor; kaydırma çubukları, form alanları ve bildirim kutuları da temaya uyuyor.',
+      },
+    ],
+    howTo: [
+      'Temayı üst çubuktaki ay ya da güneş düğmesiyle değiştirebilirsiniz; seçiminiz bu cihazda hatırlanır.',
+    ],
+  },
+  {
+    id: '2026-12-01-sayfalar-arasi-gecis-hizlandi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Sayfalar arası geçiş hızlandı',
+    summary: 'Menüdeki bir bağlantının üzerine geldiğinizde ya da dokunduğunuzda sayfanın bilgileri önceden yükleniyor; tıkladığınızda liste çoğu zaman hazır oluyor. Bir kez açtığınız sayfa kısa süre yeniden yüklenmeden açılıyor.',
+    added: [
+      'Menü bağlantısının üzerine gelince, klavyeyle seçince ya da telefonda dokununca o sayfanın bilgileri arka planda hazırlanıyor.',
+      'Bildirim zili bir dakikada bir kendiliğinden yenileniyor; sekmeye geri döndüğünüzde de hemen kontrol ediliyor.',
+    ],
+    fixed: [
+      {
+        before: 'Puan Tablosu her açılışta bütün onaylı görevleri tek tek okuyordu; büyük listelerde geç açılıyordu.',
+        after: 'Kişi ve barem toplamları veritabanında hesaplanıyor; tablo aynı rakamlarla daha hızlı açılıyor.',
+      },
+      {
+        before: 'Görevler sayfasındaki kişi listesi, herkesin son görevlerini ve daimi görevlerini de çekiyordu.',
+        after: 'Yalnızca isim listesi isteniyor; sayfa daha az veri taşıyor.',
+      },
+      {
+        before: 'Gözetmen atamasında yanıt, e-postalar gönderilene kadar bekliyordu; yeni personel eklerken ve daimi görev talebinde her yöneticiye ayrı ayrı bildirim yazılıyordu.',
+        after: 'Atama sonucu hemen görünüyor, e-postalar arkadan gidiyor; bildirimler tek seferde yazılıyor.',
+      },
+    ],
+    howTo: [
+      'Başka biri sizin için bir kayıt eklediğinde ya da bir duyuru yaptığında, yeni kayıt yaklaşık bir dakika içinde kendiliğinden görünür; kendi yaptığınız işlemler hemen yansır.',
+    ],
+  },
+  {
+    id: '2026-12-01-sira-her-yerde-ayni',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Ana Sayfa\'daki sıra artık Puan Tablosu ile aynı: 1 en düşük puan',
+    summary: 'Görevlendirme sırası her yerde aynı kuralla hesaplanıyor: en düşük puanlı kişi 1. sırada ve yeni görev ilk ona gidiyor; puanlar eşitse listedeki sıra korunuyor.',
+    added: [],
+    fixed: [
+      {
+        before: 'Yönetici Ana Sayfası\'ndaki sıra listesi en yüksek puanlı 5 kişiyi gösteriyordu; Puan Tablosu ise en düşük puandan başlıyordu.',
+        after: 'Yönetici Ana Sayfası, yeni görev için sıradaki 5 kişiyi (en düşük puanlılar) gerçek sıra numaralarıyla gösteriyor; Ana Sayfa, Puan Tablosu ve Excel indirmesi aynı sırayı kullanıyor, 1 en düşük puan.',
+      },
+      {
+        before: 'Yanıt bekleyen birden fazla göreviniz olsa da Ana Sayfa "1 görev" diyordu.',
+        after: 'Yanıt bekleyen görevlerin gerçek sayısı görünüyor.',
+      },
+      {
+        before: 'Gözetmen açığı sayısı yalnızca en yakın altı sınava bakıyordu.',
+        after: 'Bütün yaklaşan sınavlardaki gözetmen açığı sayılıyor.',
+      },
+      {
+        before: 'Dönem Yönetimi\'nde "Puanları taşı", sayfa açıldığında görünen puanları yazıyordu; sayfa açıkken onaylanan bir görevin puanı kaybolabiliyordu.',
+        after: 'Puanlar taşınırken her zaman o anki güncel puanlar kullanılıyor; hiçbir puan değişmiyor.',
+      },
+      {
+        before: 'Excel indirmesindeki "Sıra" sütunu pasif kişileri de numaralıyordu.',
+        after: 'Pasif kişiler listenin sonunda, sıra numarası olmadan yer alıyor.',
+      },
+    ],
+    howTo: [
+      'Ek bir şey yapmanız gerekmez. Sıra her yerde aynı okunur: 1 en düşük puan, yeni görev ilk ona.',
+    ],
+  },
+  {
+    id: '2026-12-01-listeler-hemen-guncelleniyor',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Kabul, onay ve silme sonrası listeler hemen güncelleniyor',
+    summary: 'Bir görevi kabul ettikten, onayladıktan ya da sildikten sonra görev listesi, puan tablosu ve ana sayfa sayıları sayfayı yenilemeden güncel görünüyor.',
+    added: [],
+    fixed: [
+      {
+        before: 'Sınav takviminden gözetmen ekledikten ya da sınav sildikten sonra görev listesi eski haliyle kalıyordu; Onaylar sayfasındaki karar sonrası da bazı sayfalar eski sayıyı gösteriyordu.',
+        after: 'Her işlemden sonra yalnızca etkilenen listeler hemen yenileniyor.',
+      },
+      {
+        before: 'Yeni bir puan baremi ekleyince görev formundaki ve takvimdeki barem listesi sayfa yenilenene kadar eski kalıyordu.',
+        after: 'Barem listesi her yerde aynı anda güncelleniyor.',
+      },
+    ],
+    howTo: [
+      'Ek bir şey yapmanız gerekmez; bir listede hâlâ eski bilgi görürseniz sayfayı yenileyip bize bildirin.',
+    ],
+  },
+  {
+    id: '2026-12-01-turkce-hata-mesajlari',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Hata mesajları Türkçe ve anlaşılır',
+    summary: 'Bir işlem tamamlanamadığında artık ne olduğunu anlatan Türkçe bir mesaj görüyorsunuz; oturumunuz kapanırsa giriş sayfası açılıyor ve girişten sonra kaldığınız yere dönüyorsunuz.',
+    added: [
+      'Oturum kapanınca "Oturumunuz kapandı" yerine doğrudan giriş sayfası açılır; giriş yapınca aynı sayfaya dönersiniz.',
+    ],
+    fixed: [
+      {
+        before: 'Şifre değiştirirken mevcut şifreyi yanlış yazınca, İngilizce ve anlaşılmaz bir hata görünüyordu; şifre değiştirme düğmesi çalışmıyordu.',
+        after: 'Şifre değiştirme çalışıyor; yanlış mevcut şifrede "Mevcut şifre hatalı" yazıyor.',
+      },
+      {
+        before: 'Bağlantı koptuğunda ya da sunucu yanıt vermediğinde İngilizce teknik mesajlar çıkabiliyordu.',
+        after: 'Bu durumlarda "Bağlantı kurulamadı" ya da "Sunucuya ulaşılamadı" gibi Türkçe mesajlar çıkar.',
+      },
+    ],
+    howTo: [
+      'Bir işlem hata verirse mesajı okuyup tekrar deneyebilirsiniz; mesaj anlaşılmıyorsa sayfayı yenileyin.',
+    ],
+  },
+  {
+    id: '2026-12-01-hesap-yetkisi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Parola sıfırlama ve pasif yapma artık yalnız bir üst yetkiliden',
+    summary: 'Temsilciler artık başka bir temsilcinin, bölüm başkanının ya da dekanın parolasını sıfırlayamaz ve onları pasif yapamaz; bunu bir üst yetkili yapar.',
+    added: [
+      'Temsilci, araştırma görevlilerinin parolasını sıfırlayabilir ve onları pasif yapabilir. Bölüm başkanı bunu temsilciler ve araştırma görevlileri için, dekan herkes için yapabilir.',
+    ],
+    fixed: [
+      {
+        before: 'Bir temsilci, başka bir temsilcinin ya da kendinden üst bir yöneticinin parolasını sıfırlayıp o hesapla giriş yapabiliyordu.',
+        after: 'Bu işlemleri yalnız hesabın sahibinden üst yetkili yapabiliyor; kendi parolanızı Hesap sayfasından değiştirirsiniz.',
+      },
+    ],
+    howTo: [
+      'Personel sayfasında "Parola sıfırla" ve "Pasif yap" düğmeleri yalnız yetkiniz olan kişilerin kartında görünür.',
+    ],
+  },
+  {
+    id: '2026-12-01-bildirim-eposta-baglantisi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'E-postadaki ve bildirimdeki bağlantı artık görevin kendisini açıyor',
+    summary: 'Görev ve gözetmenlik e-postalarındaki "Portal" bağlantısı ile bildirim listesindeki bağlantı, ilgili görevin sayfasını doğrudan açıyor. Oturumunuz kapalıysa giriş yaptıktan sonra aynı görev açılıyor.',
+    added: [
+      'Yeni görev, onay bekleyen görev, onaylanan görev ve gözetmenlik e-postalarında o görevin bağlantısı var; bağlantıda yalnızca görev ve bölüm bilgisi bulunuyor, ad ya da puan yok.',
+      'Eski gözetmenlik bildirimleri de artık sınav listesi yerine sizin gözetmenlik göreviniz açıyor.',
+    ],
+    fixed: [
+      {
+        before: 'E-postadaki bağlantı portalın ana sayfasına, bildirim bağlantısı Görevler listesine ya da sınav takvimine gidiyordu.',
+        after: 'Bağlantı doğrudan ilgili görevin sayfasını açıyor.',
+      },
+    ],
+    howTo: [
+      'Gelen e-postadaki ya da bildirim listesindeki bağlantıya tıklayın; görev sayfasında "Kabul et" ya da "Reddet" düğmelerini kullanın.',
+    ],
+  },
+  {
+    id: '2026-12-01-gorev-sayfasi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Görevin kendi sayfası var; oturumunuz kapalıysa girişten sonra aynı görev açılıyor',
+    summary: 'Her görevin artık kendi sayfası var: ne, ne zaman, nerede, kim atadı ve kaç puan olduğu tek bakışta görünüyor; görevi oradan kabul edebilir ya da reddedebilirsiniz. Oturumunuz kapalıyken bir görev bağlantısını açarsanız giriş yaptıktan sonra aynı görev açılıyor.',
+    added: [
+      'Görev sayfası: başlık, tarih ve saat, sınav yeri, atayan kişi ve puan. Yanıtınızı bekleyen görevde "Kabul et" ve "Reddet" düğmeleri; reddederken sebep yazmanız istenir.',
+      'Kabul ettiğinizde bildirim, işlem kaydedildikten sonra görünür ("Kabul edildi, 5 puan eklendi.").',
+    ],
+    fixed: [
+      {
+        before: 'Oturumunuz kapalıyken bir portal bağlantısını açınca giriş ekranına düşüyordunuz ve girişten sonra açmak istediğiniz sayfa kayboluyordu.',
+        after: 'Girişten sonra açmak istediğiniz sayfaya dönüyorsunuz; bağlantıdaki bölüm de giriş ekranında seçili geliyor.',
+      },
+      {
+        before: 'Giriş yapınca araştırma görevlileri Görevler sayfasına, yöneticiler Ana Sayfa\'ya gidiyordu.',
+        after: 'Herkes girişten sonra Ana Sayfa\'ya gidiyor (bir bağlantıdan gelmediyse).',
+      },
+    ],
+    howTo: [
+      'Görev sayfasında "Kabul et"e basmanız yeterli. E-postadaki ve bildirimdeki bağlantılar bir sonraki güncellemede doğrudan bu sayfayı açacak.',
+    ],
+  },
+  {
+    id: '2026-12-01-islem-sonuclari-ve-giris-uyarisi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'İşlem sonuçları ve yanlış şifre uyarısı artık ekranda görünüyor',
+    summary: 'Bir işlemin sonucu ekranın altında kısa bir bildirimle görünüyor. Giriş ekranında yanlış şifre girildiğinde uyarı şifre alanının hemen altında çıkıyor.',
+    added: [
+      'Yaptığınız işlemin sonucu ekranın altında bir bildirim olarak görünüyor; telefonda alt gezinme çubuğunun hemen üstünde, bilgisayarda sayfanın altında ortada.',
+    ],
+    fixed: [
+      {
+        before: 'Yanlış şifre girildiğinde ekranda hiçbir şey görünmüyordu; giriş yapılıp yapılmadığı anlaşılmıyordu.',
+        after: 'Şifre alanının altında "E-posta veya şifre hatalı" yazıyor. Sunucuya ulaşılamazsa bunu da Türkçe bir uyarıyla söylüyor.',
+      },
+    ],
+    howTo: [
+      'Giriş ekranında e-posta ve şifrenizi girip "Giriş yap"a basın; bilgiler yanlışsa uyarıyı şifre alanının altında görürsünüz.',
+    ],
+  },
+  {
     id: '2026-11-30-rol-gorunurlugu',
     date: '2026-11-30',
     type: 'minor',

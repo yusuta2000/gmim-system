@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PeekHost } from '@/components/entity/peek-host'
+import { findLink, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+
+function pointer(fine: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: fine, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+}
+afterEach(() => vi.unstubAllGlobals())
+
+const list = <ol aria-label="Puan listesi"><li>Can Öztürk</li></ol>
+// What GET /api/people/[id]/summary answers an Ar.Gör about a colleague (ADR-0002): name, total, rank.
+const colleague = { id: 'p3', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10 }
+
+describe('PeekHost', () => {
+  it('opens the record named in ?peek= and closes by removing it', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/people/p3/summary': colleague })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=person:p3' })
+
+    // The list stays; the record is a landmark beside it, named after the record.
+    expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
+    const panel = getByRole('complementary', { name: 'Kayıt: Can Öztürk' })
+    expect(panel.textContent).toContain('10 puan, sıra 3 / 10')
+    expect(queryAllByRole('region', { name: 'İletişim', within: panel })).toEqual([])
+
+    await press('Paneli kapat (Esc)')
+    expect(nav.push).toHaveBeenCalledWith('/points', { scroll: false })
+  })
+
+  it('keeps the other parameters when it closes', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/exams/e1': { id: 'e1', courseCode: 'GEM 312E', courseName: 'Gemi Dinamiği', instructor: 'Hoca', date: '2026-12-11T00:00:00.000Z', day: 'Cuma', timeSlot: '09:30-11:30', classroom: 'D-101', requiredSupervisors: 2, notes: null, supervisors: [], declined: [], categoryId: null } })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'dekan', path: '/calendar', search: 'department=DUIM&peek=exam:e1' })
+    expect(getByRole('complementary', { name: 'Kayıt: GEM 312E Gemi Dinamiği' })).toBeTruthy()
+    await press('Paneli kapat (Esc)')
+    expect(nav.push).toHaveBeenCalledWith('/calendar?department=DUIM', { scroll: false })
+  })
+
+  it('on a phone shows the record as the page, with a back link to the list', async () => {
+    pointer(false)
+    mockApi({ 'GET /api/people/p3/summary': colleague })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=person:p3' })
+    expect(queryAllByRole('list', { name: 'Puan listesi' })).toEqual([])
+    expect(getByRole('heading', { name: 'Can Öztürk' })).toBeTruthy()
+    expect(document.querySelector('h1')?.textContent).toBe('Puan Tablosu')
+    expect(findLink('Puan Tablosu')?.getAttribute('href')).toBe('/points')
+    // Canvas T 11: an Ar.Gör is told why there is nothing more.
+    expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
+  })
+
+  it("pins the Triage bar under the reader's own waiting task in the panel", async () => {
+    pointer(true)
+    const task = {
+      id: 't1', description: 'GEM 312E final sınavı gözetmenliği', status: 'assigned', points: 5, date: '2026-12-11T00:00:00.000Z',
+      hoursWorked: null, source: 'auto_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+    }
+    mockApi({ 'GET /api/tasks/t1': task })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'peek=task:t1' })
+    const panel = getByRole('complementary', { name: `Kayıt: ${task.description}` })
+    // The bar is after the record (Tab reaches the decision last), outside its scrolling body.
+    const bar = panel.querySelector('[data-part="action-bar"]')!
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Kabul et'])
+    expect(panel.querySelector('dl')!.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('draws no Triage footer when the reader cannot answer the task', async () => {
+    const task = {
+      id: 't2', description: 'Laboratuvar dersi saat çizelgesi düzenleme', status: 'assigned', points: 2, date: '2026-11-25T00:00:00.000Z',
+      hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+    }
+    // A manager reading someone else's waiting task, on a desktop panel and on the phone page.
+    for (const fine of [true, false]) {
+      pointer(fine)
+      mockApi({ 'GET /api/tasks/t2': task })
+      await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'admin', path: '/dashboard', search: 'peek=task:t2' })
+      expect(document.querySelector('h2')?.textContent).toBe(task.description)
+      expect(document.querySelector('[data-part="record-footer"]')).toBeNull()
+    }
+  })
+
+  it('draws no Triage footer on an own task that is already answered', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/tasks/t3': {
+      id: 't3', description: 'Bölüm kurulu toplantı tutanağı', status: 'approved', points: 2, date: '2026-11-23T00:00:00.000Z',
+      hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+    } })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'peek=task:t3' })
+    expect(document.querySelector('[data-status="approved"]')?.textContent).toBe('Kabul ettiniz')
+    expect(document.querySelector('[data-part="record-footer"]')).toBeNull()
+  })
+
+  it('says the record is not there when the server answers 404', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 }) })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/calendar', search: 'peek=exam:e9' })
+    expect(pageText()).toContain('Bu kayıt bulunamadı ya da görme yetkiniz yok.')
+  })
+
+  it('draws only the page when ?peek= is absent or names no known kind', async () => {
+    pointer(true)
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=announcement:a1' })
+    expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
+    expect(queryAllByRole('complementary')).toEqual([])
+  })
+})

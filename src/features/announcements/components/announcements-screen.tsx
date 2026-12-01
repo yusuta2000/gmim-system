@@ -16,15 +16,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { announcementKeys } from '@/features/announcements/queries/announcement-keys'
 import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
 import type { AnnouncementDto } from '@/features/announcements/types'
+import { apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
 
-async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
-  const response = await fetch(url, init)
-  const data = await response.json()
-  if (!response.ok) throw new Error(data.message || data.error || 'İşlem tamamlanamadı')
-  return data as T
+function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+  return apiFetch<T>(url, init)
 }
 
 function roleName(role: string) {
@@ -47,7 +45,7 @@ export function AnnouncementsScreen() {
     mutationFn: (payload: { title: string; content: string }) => requestJson('/api/announcements', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, department }),
     }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: announcementKeys.list(department) }); toast.success('Duyuru yayınlandı') },
+    onSuccess: async () => { await invalidateFor(queryClient, 'announcementChanged', department); toast.success('Duyuru yayınlandı') },
     onError: (error) => { toast.error(error.message); requestAnimationFrame(() => titleRef.current?.focus()) },
   })
   const addComment = useMutation({
@@ -56,14 +54,14 @@ export function AnnouncementsScreen() {
     }),
     onSuccess: async (_data, variables) => {
       setComments((current) => ({ ...current, [variables.announcementId]: '' }))
-      await queryClient.invalidateQueries({ queryKey: announcementKeys.list(department) })
+      await invalidateFor(queryClient, 'announcementChanged', department)
       toast.success('Yorum eklendi')
     },
     onError: (error) => toast.error(error.message),
   })
   const deleteAnnouncement = useMutation({
     mutationFn: (id: string) => requestJson(`/api/announcements?id=${id}`, { method: 'DELETE' }),
-    onSuccess: async () => { setDeleteTarget(null); await queryClient.invalidateQueries({ queryKey: announcementKeys.list(department) }); toast.success('Duyuru silindi') },
+    onSuccess: async () => { setDeleteTarget(null); await invalidateFor(queryClient, 'announcementChanged', department); toast.success('Duyuru silindi') },
     onError: (error) => toast.error(error.message),
   })
 

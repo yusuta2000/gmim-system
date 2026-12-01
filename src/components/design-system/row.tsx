@@ -1,0 +1,98 @@
+import Link from 'next/link'
+import { Check } from 'lucide-react'
+import type { Perspective, Status as StatusKey, TaskOrigin } from '@/lib/format'
+import { StatusTag, StatusText } from '@/components/design-system/status'
+import { isWaiting } from '@/lib/format'
+import { cn } from '@/lib/utils'
+
+export type RowProps = {
+  title: string
+  href?: string
+  // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
+  scroll?: boolean
+  meta?: string
+  value?: string
+  // The value is the right-hand column of numbers ("2 puan"), set in tabular figures (brief §9.1); false for text like "A-101".
+  numericValue?: boolean
+  status?: StatusKey
+  perspective?: Perspective
+  origin?: TaskOrigin
+  selectable?: boolean
+  selected?: boolean
+  onSelectedChange?: (selected: boolean) => void
+}
+
+// Canvas part Satir. One list row: title, a meta line, one value on the right (brief §9.2, at most three parts).
+// A waiting status is a small tag at the start of the meta line; a finished one is coloured text before the meta,
+// joined by a comma ("Onaylandı, 27 Kas"). Rows are <li> siblings inside a <ul>; a hairline separates them and the last
+// has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
+// Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
+// element's title attribute.
+export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
+  const waiting = status ? isWaiting(status) : false
+  const finished = status && !waiting
+
+  const body = (
+    <span className="flex min-w-0 items-center gap-3 border-b border-hairline py-3.5 group-last/row:border-transparent lg:py-2.5">
+      {selectable && (
+        // The drawn box; the real checkbox lies over the whole row (below), so the target is the row, never 20px.
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex size-5 shrink-0 items-center justify-center rounded-tag border border-control-border bg-surface text-on-accent lg:size-4',
+            'group-has-checked/select:border-dept group-has-checked/select:bg-dept',
+            'group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept',
+          )}
+        >
+          <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
+        </span>
+      )}
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span data-slot="title" title={title} className="line-clamp-2 text-list-title text-ink lg:line-clamp-1">
+          {title}
+        </span>
+        {(meta || status) && (
+          <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta text-ink-muted">
+            {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
+            <span className="min-w-0 truncate">
+              {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
+              {finished && meta ? `, ${meta}` : meta}
+            </span>
+          </span>
+        )}
+      </span>
+      {value && (
+        <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
+          {value}
+        </span>
+      )}
+    </span>
+  )
+
+  // The hit area runs 12px past the text on both sides (canvas: margin 0 -12px, padding 0 12px), so the text keeps the
+  // page's left edge while the hover and press tint reach a little beyond it.
+  const target = cn(
+    '-mx-3 block rounded-control px-3 text-ink transition-colors duration-150 active:bg-surface-hover',
+    'hover:bg-surface-hover',
+  )
+
+  return (
+    <li data-part="row" className="group/row list-none">
+      {selectable ? (
+        <label className={cn(target, 'group/select relative cursor-pointer lg:min-h-11')}>
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
+            className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
+          />
+          {body}
+        </label>
+      ) : href ? (
+        <Link href={href} scroll={scroll} className={target}>{body}</Link>
+      ) : (
+        <div className="-mx-3 px-3">{body}</div>
+      )}
+    </li>
+  )
+}

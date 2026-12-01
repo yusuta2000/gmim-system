@@ -3,15 +3,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { announcementKeys } from './announcement-keys'
 import type { AnnouncementDto } from '@/features/announcements/types'
+import { apiFetch } from '@/lib/api-client'
+import { FRESH } from '@/lib/query-freshness'
+
+export function fetchAnnouncements(department: string): Promise<AnnouncementDto[]> {
+  return apiFetch<AnnouncementDto[]>(`/api/announcements?department=${department}`)
+}
 
 export function useAnnouncements(department: string) {
   return useQuery({
     queryKey: announcementKeys.list(department),
-    queryFn: async () => {
-      const response = await fetch(`/api/announcements?department=${department}`)
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.message || data.error || 'Duyurular alınamadı')
-      return data as AnnouncementDto[]
-    },
+    queryFn: () => fetchAnnouncements(department),
+    staleTime: FRESH.long,
   })
 }

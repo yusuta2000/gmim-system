@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { addSupervisor, examMarker, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const { examId, categoryId } = body;
 
     if (!examId) {
-      return NextResponse.json({ error: 'examId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Sınav bilgisi gerekli' }, { status: 400 });
     }
 
     const exam = await db.exam.findUnique({
@@ -104,12 +104,23 @@ export async function POST(request: Request) {
     }
     const secondExam = toAssign.filter((assistant) => duties.some((duty) => duty.assistantId === assistant.id)).map((assistant) => assistant.name);
 
-    const assignments: { assistantId: string; name: string }[] = [];
-    for (const assistant of toAssign) {
-      const message = await addSupervisor({ exam, assistant, actorId: user.id, category });
-      await mailSupervisor(assistant, message);
-      assignments.push({ assistantId: assistant.id, name: assistant.name });
-    }
+    // All or nothing: supervisor rows, tasks and notifications are written in one transaction, so a failure for
+    // one assignee leaves nobody half-assigned. Mail is scheduled only after the commit, and goes out one by one.
+    const { assignments, mails } = await db.$transaction(async (tx) => {
+      const assignments: { assistantId: string; name: string }[] = [];
+      const notifications: Awaited<ReturnType<typeof addSupervisor>>['notification'][] = [];
+      const mails: Array<() => Promise<void>> = [];
+      for (const assistant of toAssign) {
+        const { message, taskId, notification } = await addSupervisor({ exam, assistant, actorId: user.id, category, deferNotification: true }, tx);
+        notifications.push(notification);
+        mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
+        assignments.push({ assistantId: assistant.id, name: assistant.name });
+      }
+      await tx.notification.createMany({ data: notifications });
+      return { assignments, mails };
+    }, { timeout: 20_000 });
+    // E-mail goes out after the response is sent; the manager does not wait for SMTP.
+    after(async () => { for (const send of mails) await send(); });
 
     const updatedExam = await db.exam.findUnique({
       where: { id: examId },
@@ -130,7 +141,7 @@ export async function POST(request: Request) {
     }
 
     console.error('Error assigning supervisors:', error);
-    return NextResponse.json({ error: 'Failed to assign supervisors' }, { status: 500 });
+    return NextResponse.json({ error: 'Gözetmenler atanamadı' }, { status: 500 });
   }
 }
 

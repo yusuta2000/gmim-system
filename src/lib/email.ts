@@ -1,10 +1,20 @@
 import nodemailer from 'nodemailer'
 
-const PORTAL_URL = 'https://itudfportal.vercel.app'
+const DEFAULT_PORTAL_URL = 'https://itudfportal.vercel.app'
+
+// Only an http(s) origin is accepted; empty or malformed values fall back to the live address.
+function portalUrl() {
+  try {
+    const url = new URL((process.env.PORTAL_URL ?? '').trim())
+    if (url.protocol === 'http:' || url.protocol === 'https:') return url.origin
+  } catch {}
+  return DEFAULT_PORTAL_URL
+}
 
 // Best-effort notification mail: a missing config or SMTP failure must never break the calling request.
 // bcc: one mail to many people without showing them each other's addresses.
-export async function sendEmail(to: string | string[], subject: string, text: string, options: { bcc?: boolean } = {}) {
+// link: a site path from recordHref (id and department only, no names or points); the mail footer opens that record.
+export async function sendEmail(to: string | string[], subject: string, text: string, options: { bcc?: boolean; link?: string } = {}) {
   const user = process.env.GMAIL_USER
   const pass = process.env.GMAIL_APP_PASSWORD
   const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean)
@@ -15,7 +25,7 @@ export async function sendEmail(to: string | string[], subject: string, text: st
       from: `İTÜ DF Ar.Gör Portalı <${user}>`,
       ...(options.bcc ? { to: user, bcc: recipients } : { to: recipients }),
       subject,
-      text: `${text}\n\nPortal: ${PORTAL_URL}`,
+      text: `${text}\n\nPortal: ${portalUrl()}${options.link ?? ''}`,
     })
     console.info(`E-posta gönderildi: ${recipients.join(', ')} · ${subject}`)
   } catch (error) {

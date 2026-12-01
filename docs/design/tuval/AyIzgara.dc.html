@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Ay takvimi: telefonda 44 px hücreli kompakt ızgara, olaylı günün altında vurgu çizgisi ve seçili günün sınavları; masaüstünde hücre içinde sınav blokları, eksik gözetmen ve kişinin kendi sınavı.">
+<title>Parça: ay ızgarası</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+/* Hallmark · checked: 2026-11-30 · genre: modern-minimal (inferred) · scope: app
+ * built: the project · redesign: canvas proposal · shared part (brief §9.8), same block in every part */
+:root{--canvas:oklch(0.985 0.002 250);--surface-1:oklch(0.997 0.005 250);--surface-2:oklch(0.970 0.004 250);--surface-3:oklch(0.950 0.005 250);--hairline:oklch(0.910 0.006 250);--hairline-strong:oklch(0.850 0.008 250);--control-border:oklch(0.650 0.010 250);--ink:oklch(0.210 0.015 255);--muted:oklch(0.450 0.015 255);--subtle:oklch(0.520 0.012 255);--accent:oklch(0.490 0.095 192);--accent-hover:oklch(0.440 0.095 192);--accent-soft:oklch(0.960 0.025 192);--accent-ink:oklch(0.450 0.090 192);--on-accent:oklch(0.990 0.005 192);--st-onay-bg:oklch(0.960 0.045 80);--st-onay-ink:oklch(0.450 0.100 65);--st-yanit-bg:oklch(0.960 0.030 250);--st-yanit-ink:oklch(0.450 0.120 255);--st-ok-bg:oklch(0.960 0.035 155);--st-ok-ink:oklch(0.420 0.090 155);--st-red-bg:oklch(0.960 0.030 25);--st-red-ink:oklch(0.480 0.160 27);--danger:oklch(0.550 0.190 27);--scrim:oklch(0.200 0.010 255 / 40%);--shadow:0 1px 2px oklch(0.2 0.01 255 / 6%),0 8px 24px -8px oklch(0.2 0.01 255 / 16%);--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--font:"Inter",system-ui,sans-serif}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--canvas)}
+[data-cihaz]{font-family:var(--font);color:var(--ink);font-feature-settings:"cv11","ss01";box-sizing:border-box;width:100%;min-width:0}
+[data-cihaz] *{box-sizing:border-box}
+[data-cihaz="telefon"]{--s-page:28px;--l-page:34px;--s-focus:20px;--l-focus:26px;--s-big:22px;--l-big:28px;--s-key:17px;--l-key:24px;--s-list:16px;--l-list:22px;--s-body:16px;--l-body:24px;--s-meta:14px;--l-meta:20px;--s-sec:13px;--l-sec:18px;--h-ctl:44px;--py-row:14px;--lab:96px;--ico:20px;--gap-sec:32px}
+[data-cihaz="masaustu"]{--s-page:24px;--l-page:30px;--s-focus:20px;--l-focus:26px;--s-big:22px;--l-big:28px;--s-key:15px;--l-key:20px;--s-list:14px;--l-list:20px;--s-body:14px;--l-body:20px;--s-meta:13px;--l-meta:18px;--s-sec:12px;--l-sec:16px;--h-ctl:32px;--py-row:10px;--lab:112px;--ico:18px;--gap-sec:40px}
+.ok-btns{display:flex;gap:8px}
+[data-cihaz="telefon"] .ok-btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pc-et{flex-shrink:0;font-size:var(--s-sec);line-height:var(--l-sec);font-weight:500;padding:2px 8px;border-radius:4px;white-space:nowrap}
+.pc-et-yanit{background:var(--st-yanit-bg);color:var(--st-yanit-ink)}
+.pc-et-onay{background:var(--st-onay-bg);color:var(--st-onay-ink)}
+.pc-bit{font-weight:500}
+.pc-bit-ok{color:var(--st-ok-ink)}
+.pc-bit-red{color:var(--st-red-ink)}
+.ki-ara{margin-top:20px}
+.ec{display:flex;flex-direction:column;gap:8px;min-width:0}
+[data-cihaz="masaustu"] .ec{flex-direction:row;align-items:center;gap:12px}
+[data-cihaz="masaustu"] .ec-not{flex:1 1 auto}
+.ec-yuzen{background:var(--surface-1);border:1px solid var(--hairline);border-radius:12px;box-shadow:var(--shadow);padding:12px}
+[data-cihaz="masaustu"] .ec-yuzen{padding:8px 8px 8px 16px}
+.ec-btns{display:flex;gap:8px;flex-shrink:0;margin-left:auto}
+[data-cihaz="telefon"] .ec-btns{margin-left:0}
+[data-cihaz="telefon"] .ec-btns .pc-btn{flex:1 1 auto}
+.ay-ok{width:var(--h-ctl);padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ink)}
+.ay-g{position:relative;width:100%;max-width:44px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink);font-family:var(--font);font-size:var(--s-body);line-height:var(--l-body);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 150ms ease}
+button.ay-g:active{transform:scale(0.97)}
+.ay-dis{color:var(--subtle);cursor:default}
+.ay-bugun{color:var(--accent-ink);font-weight:600}
+.ay-sec{background:var(--ink);color:var(--on-accent)}
+.ay-isaret{position:absolute;left:calc(50% - 8px);bottom:6px;width:16px;height:2px;border-radius:1px;background:var(--accent)}
+.ay-sec .ay-isaret{background:var(--on-accent)}
+.ay-eksik{color:var(--st-onay-ink);font-weight:500}
+.ay-h{min-height:112px;min-width:0;padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:2px;border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline)}
+.ay-h-dis .ay-mnum{color:var(--subtle)}
+.ay-h-bugun{outline:1px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.ay-mnum{align-self:flex-start;min-width:24px;height:24px;padding:0 4px;border:0;border-radius:4px;background:transparent;color:var(--ink);font-family:var(--font);font-size:13px;line-height:18px;font-weight:500;text-align:left;cursor:pointer}
+.ay-h-bugun .ay-mnum{color:var(--accent-ink);font-weight:600}
+.ay-blok{display:flex;flex-wrap:wrap;align-items:baseline;align-content:flex-start;column-gap:4px;width:100%;min-width:0;padding:2px 8px;border:0;border-radius:4px;overflow:hidden;background:var(--surface-3);color:var(--ink);font-family:var(--font);font-size:12px;line-height:16px;font-weight:500;text-align:left;cursor:pointer;transition:transform 120ms var(--ease-out)}
+.ay-blok>span{white-space:nowrap}
+.ay-blok .ay-eksik,.ay-blok .ay-tam{flex-basis:100%}
+.ay-blok .ay-tam{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400;color:var(--muted)}
+.ay-hb{position:absolute;padding:4px 8px;border:1px solid var(--canvas)}
+.pc-btn.ay-ok{padding:0;flex-shrink:0}.ay-ok svg{flex-shrink:0}.pc-btn.ay-seg{height:24px}
+.ay-hg{padding:8px;border-right:1px solid var(--hairline);border-bottom:1px solid var(--hairline);font-size:var(--s-meta);line-height:var(--l-meta);color:var(--muted)}
+.ay-hg-bugun{color:var(--accent-ink);font-weight:600}
+.ay-sutun{position:relative;height:528px;border-right:1px solid var(--hairline);background-image:linear-gradient(var(--hairline) 1px,transparent 1px);background-size:100% 44px}
+.ay-blok:active{transform:scale(0.97)}
+.ay-kendi{background:var(--accent-soft);color:var(--accent-ink)}
+.ay-seg{height:24px;padding:0 12px;border-radius:4px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:13px;line-height:18px;font-weight:500}
+.ay-seg[aria-pressed="true"]{background:var(--surface-1);border-color:var(--hairline);color:var(--ink)}
+.pc-num{font-variant-numeric:tabular-nums}
+.pc-cut{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-btn{font-family:var(--font);height:var(--h-ctl);padding:0 16px;border-radius:8px;font-size:var(--s-body);line-height:var(--l-body);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:transform 120ms var(--ease-out),background-color 150ms ease}
+.pc-btn:active{transform:scale(0.97)}
+.pc-btn:disabled{opacity:0.5;cursor:not-allowed}
+.pc-p{background:var(--accent);color:var(--on-accent);border:0;font-weight:600}
+.pc-s{background:var(--surface-1);color:var(--ink);border:1px solid var(--hairline-strong);font-weight:500}
+.pc-link{color:var(--accent-ink);text-decoration:none;text-underline-offset:3px;font-weight:500}
+.pc-ad{color:var(--ink);text-decoration:none;text-underline-offset:3px}
+.pc-row{display:block;color:var(--ink);text-decoration:none;border-radius:8px;transition:background-color 150ms ease}
+.pc-row:active{background:var(--surface-3)}
+.pc-row[aria-current="true"]{background:var(--surface-3)}
+.pc-in{border-bottom:1px solid var(--hairline)}
+.pc-son{border-bottom-color:transparent}
+.pc-tab{color:var(--muted);text-decoration:none;transition:transform 120ms var(--ease-out)}
+.pc-tab:active{transform:scale(0.97)}
+.pc-tab[aria-current="page"]{color:var(--accent-ink);font-weight:600}
+.pc-nav[aria-current="page"]{background:var(--surface-3)}
+@media (hover:hover) and (pointer:fine){.pc-p:hover{background:var(--accent-hover)}.pc-s:hover{background:var(--surface-3)}.pc-p:disabled:hover{background:var(--accent)}.pc-s:disabled:hover{background:var(--surface-1)}.pc-link:hover,.pc-ad:hover{text-decoration:underline}.pc-row:hover{background:var(--surface-3)}.pc-tab:hover{color:var(--ink)}.ay-ok:hover,button.ay-g:not(.ay-sec):hover,.ay-mnum:hover{background:var(--surface-3)}.ay-seg[aria-pressed="false"]:hover{color:var(--ink)}.ay-blok:not(.ay-kendi):hover{background:var(--hairline)}.pc-nav:hover{background:var(--surface-3)}.pc-tab[aria-current="page"]:hover{color:var(--accent-ink)}}
+[data-cihaz] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-cihaz] ::selection{background:var(--accent-soft);color:var(--ink)}
+@media (prefers-reduced-motion: reduce){.pc-btn,.pc-tab{transition:opacity 150ms ease}.pc-btn:active,.pc-tab:active,button.ay-g:active,.ay-blok:active{transform:none}}
+</style>
+</helmet>
+<div data-cihaz="{{ cihaz }}" style="display: flex; flex-direction: column; gap: 12px;">
+  <sc-if value="{{ telefon }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; align-items: center; gap: 4px;">
+      <h2 aria-live="polite" style="flex: 1 1 auto; margin: 0; font-size: var(--s-big); line-height: var(--l-big); font-weight: 600;">{{ ayAdi }}</h2>
+      <button type="button" class="pc-btn ay-ok" aria-label="Önceki ay" onClick="{{ onceki }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+      <button type="button" class="pc-btn ay-ok" aria-label="Sonraki ay" onClick="{{ sonraki }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: var(--s-meta); line-height: var(--l-meta); color: var(--muted);">
+      <sc-for list="{{ haftaGunleri }}" as="h" hint-placeholder-count="7"><span>{{ h }}</span></sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; justify-items: center;">
+      <sc-for list="{{ hucreler }}" as="c" hint-placeholder-count="35">
+        <sc-if value="{{ c.ic }}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="{{ c.tCls }}" aria-label="{{ c.etiket }}" aria-pressed="{{ c.basili }}" onClick="{{ c.sec }}"><span class="pc-num">{{ c.num }}</span><sc-if value="{{ c.isaret }}" hint-placeholder-val="{{ false }}"><span class="ay-isaret" aria-hidden="true"></span></sc-if></button>
+        </sc-if>
+        <sc-if value="{{ c.dis }}" hint-placeholder-val="{{ false }}"><span class="ay-g ay-dis pc-num" aria-hidden="true">{{ c.num }}</span></sc-if>
+      </sc-for>
+    </div>
+    <section aria-label="{{ seciliAdi }}" style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
+      <h3 style="margin: 0; font-size: var(--s-sec); line-height: var(--l-sec); font-weight: 600; color: var(--muted);">{{ seciliAdi }}</h3>
+      <div>
+        <sc-for list="{{ gunOlaylari }}" as="o" hint-placeholder-count="2">
+          <a href="#" class="pc-row" onClick="{{ o.ac }}" style="margin: 0 -12px; padding: 0 12px;">
+            <span class="{{ o.cizgi }}" style="display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: var(--py-row) 0;">
+              <span class="pc-num" style="font-size: var(--s-list); line-height: var(--l-list); font-weight: 500;">{{ o.saat }}</span>
+              <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                <span class="pc-cut" title="{{ o.baslik }}" style="font-size: var(--s-list); line-height: var(--l-list); font-weight: 500;">{{ o.baslik }}</span>
+                <span style="min-width: 0; overflow-wrap: anywhere; font-size: var(--s-meta); line-height: var(--l-meta); color: var(--muted);">{{ o.yer }}<sc-if value="{{ o.eksikVar }}" hint-placeholder-val="{{ false }}"><span class="ay-eksik">{{ o.eksikMetin }}</span></sc-if></span>
+              </span>
+            </span>
+          </a>
+        </sc-for>
+        <sc-if value="{{ gunBos }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: var(--s-body); line-height: var(--l-body); color: var(--muted);">Bu gün sınav yok.</p></sc-if>
+      </div>
+    </section>
+  </sc-if>
+  <sc-if value="{{ masaustu }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <h2 aria-live="polite" style="margin: 0 8px 0 0; font-size: var(--s-big); line-height: var(--l-big); font-weight: 600;">{{ baslikMetin }}</h2>
+      <button type="button" class="pc-btn ay-ok" aria-label="{{ oncekiEtiket }}" onClick="{{ onceki }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+      <button type="button" class="pc-btn ay-ok" aria-label="{{ sonrakiEtiket }}" onClick="{{ sonraki }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+      <button type="button" class="pc-btn pc-s" onClick="{{ bugunGit }}">Bugün</button>
+      <div role="group" aria-label="Görünüm" style="margin-left: auto; display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--surface-2);">
+        <sc-for list="{{ gorunumler }}" as="g" hint-placeholder-count="3">
+          <button type="button" class="pc-btn ay-seg" aria-pressed="{{ g.basili }}" onClick="{{ g.sec }}">{{ g.ad }}</button>
+        </sc-for>
+      </div>
+    </div>
+    <sc-if value="{{ isAy }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--hairline); border-left: 1px solid var(--hairline);">
+        <sc-for list="{{ haftaGunleri }}" as="h" hint-placeholder-count="7"><span class="ay-hg">{{ h }}</span></sc-for>
+        <sc-for list="{{ hucreler }}" as="c" hint-placeholder-count="35">
+          <div class="{{ c.mCls }}">
+            <button type="button" class="ay-mnum pc-num" aria-label="{{ c.etiket }}" onClick="{{ c.sec }}">{{ c.num }}</button>
+            <sc-for list="{{ c.ilk }}" as="o" hint-placeholder-count="1">
+              <button type="button" class="ay-blok {{ o.kc }}" onClick="{{ o.ac }}" aria-label="{{ o.uzun }}" title="{{ o.uzun }}"><span class="pc-num">{{ o.saat }}</span><span class="pc-cut">{{ o.kod }}</span><sc-if value="{{ o.eksikVar }}" hint-placeholder-val="{{ false }}"><span class="ay-eksik">{{ o.eksikKisa }}</span></sc-if></button>
+            </sc-for>
+            <sc-if value="{{ c.fazlaVar }}" hint-placeholder-val="{{ false }}"><a href="#" class="pc-link" onClick="{{ c.sec }}" style="font-size: 12px; line-height: 16px; padding: 0 6px;">{{ c.fazlaMetin }}</a></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isHafta }}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: 56px repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--hairline); border-left: 1px solid var(--hairline);">
+        <span class="ay-hg" aria-hidden="true"></span>
+        <sc-for list="{{ haftaBas }}" as="h" hint-placeholder-count="7"><span class="{{ h.cls }}">{{ h.ad }} <span class="pc-num">{{ h.num }}</span></span></sc-for>
+        <div aria-hidden="true" style="position: relative; height: 528px; padding: 4px 8px; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline);">
+          <sc-for list="{{ saatler }}" as="t" hint-placeholder-count="13"><span class="pc-num" style="position: absolute; right: 8px; top: {{ t.ust }}; font-size: 12px; line-height: 16px; color: var(--muted);">{{ t.ad }}</span></sc-for>
+        </div>
+        <sc-for list="{{ haftaSutun }}" as="g" hint-placeholder-count="7">
+          <div class="ay-sutun" role="group" aria-label="{{ g.etiket }}" style="border-bottom: 1px solid var(--hairline);">
+            <sc-for list="{{ g.bloklar }}" as="o" hint-placeholder-count="1">
+              <button type="button" class="ay-blok ay-hb {{ o.kc }}" onClick="{{ o.ac }}" aria-label="{{ o.uzun }}" title="{{ o.uzun }}" style="top: {{ o.ust }}; height: {{ o.boy }}; left: {{ o.sol }}; width: {{ o.en }};"><span class="pc-num">{{ o.saat }}</span><span class="pc-cut">{{ o.kod }}</span><span class="ay-tam">{{ o.ad }}</span><sc-if value="{{ o.eksikVar }}" hint-placeholder-val="{{ false }}"><span class="ay-eksik">{{ o.eksikKisa }}</span></sc-if></button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isListe }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: var(--gap-sec); max-width: 720px; margin-top: 12px;">
+        <sc-for list="{{ listeGunler }}" as="d" hint-placeholder-count="4">
+          <section aria-label="{{ d.ad }}" style="display: flex; flex-direction: column; gap: 8px;">
+            <h3 style="margin: 0; font-size: var(--s-sec); line-height: var(--l-sec); font-weight: 600; color: var(--muted);">{{ d.ad }}</h3>
+            <div>
+              <sc-for list="{{ d.olaylar }}" as="o" hint-placeholder-count="2">
+                <a href="#" class="pc-row" onClick="{{ o.ac }}" style="margin: 0 -12px; padding: 0 12px;">
+                  <span class="{{ o.cizgi }}" style="display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: var(--py-row) 0;">
+                    <span class="pc-num" style="font-size: var(--s-list); line-height: var(--l-list); font-weight: 500;">{{ o.saat }}</span>
+                    <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                      <span class="pc-cut" title="{{ o.baslik }}" style="font-size: var(--s-list); line-height: var(--l-list); font-weight: 500;">{{ o.baslik }}</span>
+                      <span style="min-width: 0; overflow-wrap: anywhere; font-size: var(--s-meta); line-height: var(--l-meta); color: var(--muted);">{{ o.yer }}<sc-if value="{{ o.eksikVar }}" hint-placeholder-val="{{ false }}"><span class="ay-eksik">{{ o.eksikMetin }}</span></sc-if></span>
+                    </span>
+                  </span>
+                </a>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+        <sc-if value="{{ listeBos }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: var(--s-body); line-height: var(--l-body); color: var(--muted);">Bu ay sınav yok.</p></sc-if>
+      </div>
+    </sc-if>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"cihaz":{"editor":"enum","options":["telefon","masaustu"],"default":"telefon"},"ay":{"editor":null},"olaylar":{"editor":null},"seciliGun":{"editor":"int","default":11},"bugun":{"editor":null},"gorunum":{"editor":"enum","options":["ay","hafta","liste"],"default":"ay"},"onGunSec":{"editor":null},"onOlay":{"editor":null},"onAyDegis":{"editor":null},"onBugun":{"editor":null},"onGorunum":{"editor":null},"$preview":{"width":390,"height":540}}'>
+class Component extends DCLogic {
+  state = { ay: null, gun: null, gorunum: null };
+  renderVals() {
+    const p = this.props;
+    const cihaz = p.cihaz === 'masaustu' ? 'masaustu' : 'telefon';
+    const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    const bugun = p.bugun ?? { yil: 2026, ay: 12, gun: 1 };
+    const ay = (p.onAyDegis ? p.ay : this.state.ay ?? p.ay) ?? { yil: 2026, ay: 12 };
+    const seciliGun = p.onGunSec ? p.seciliGun : (this.state.gun ?? p.seciliGun ?? 11);
+    const gorunum = p.onGorunum ? (p.gorunum ?? 'ay') : (this.state.gorunum ?? p.gorunum ?? 'ay');
+    const olaylar = p.olaylar ?? [
+      { tarih: '2026-11-27', saat: '13:30', kod: 'GMI 105', ad: 'Teknik Resim', yer: 'Tuzla Kampüsü A-101', eksik: 0 },
+      { tarih: '2026-12-08', saat: '09:30', kod: 'GMI 211', ad: 'Termodinamik I', yer: 'Tuzla Kampüsü A-101', eksik: 1 },
+      { tarih: '2026-12-11', saat: '09:30', kod: 'MAT 103', ad: 'Matematik I', yer: 'Tuzla Kampüsü A-201', eksik: 1 },
+      { tarih: '2026-12-11', saat: '17:30', kod: 'GEM 312E', ad: 'Gemi Makineleri II', yer: 'Tuzla Kampüsü B-204', eksik: 0, kendi: true },
+      { tarih: '2026-12-15', saat: '13:30', kod: 'GEM 221', ad: 'Mukavemet', yer: 'Tuzla Kampüsü B-105', eksik: 0 },
+      { tarih: '2026-12-18', saat: '09:30', kod: 'FIZ 101', ad: 'Fizik I', yer: 'Tuzla Kampüsü A-201', eksik: 0 },
+      { tarih: '2026-12-22', saat: '13:30', kod: 'GMI 302', ad: 'Isı Transferi', yer: 'Tuzla Kampüsü B-105', eksik: 0 }
+    ];
+    const iki = (n) => (n < 10 ? '0' : '') + n;
+    const anahtar = (d) => d.getFullYear() + '-' + iki(d.getMonth() + 1) + '-' + iki(d.getDate());
+    const gunlu = {};
+    olaylar.forEach((o) => { (gunlu[o.tarih] = gunlu[o.tarih] || []).push(o); });
+    Object.keys(gunlu).forEach((k) => gunlu[k].sort((a, b) => (a.saat < b.saat ? -1 : 1)));
+    const dur = (f) => (e) => { if (e && e.preventDefault) e.preventDefault(); f(); };
+    const ilkGun = new Date(ay.yil, ay.ay - 1, 1);
+    const kayma = (ilkGun.getDay() + 6) % 7;
+    const gunSayisi = new Date(ay.yil, ay.ay, 0).getDate();
+    const toplam = Math.ceil((kayma + gunSayisi) / 7) * 7;
+    const gunSec = (g) => { if (p.onGunSec) p.onGunSec(g); else this.setState({ gun: g }); };
+    const olayAc = (o) => { if (p.onOlay) p.onOlay(o); };
+    const hucreler = [];
+    for (let i = 0; i < toplam; i++) {
+      const d = new Date(ay.yil, ay.ay - 1, 1 - kayma + i);
+      const ic = d.getMonth() === ay.ay - 1;
+      const g = d.getDate();
+      const ol = gunlu[anahtar(d)] || [];
+      const bugunMu = d.getFullYear() === bugun.yil && d.getMonth() === bugun.ay - 1 && g === bugun.gun;
+      const sec = ic && g === seciliGun;
+      const ilk = ol.slice(0, 3).map((o) => ({
+        saat: o.saat,
+        kod: o.kod,
+        uzun: o.saat + ' ' + o.kod + ' ' + o.ad + (o.eksik ? ', ' + o.eksik + ' gözetmen eksik' : ''),
+        eksikVar: o.eksik > 0,
+        eksikKisa: o.eksik + ' eksik',
+        kc: o.kendi ? 'ay-kendi' : '',
+        ac: dur(() => olayAc(o))
+      }));
+      hucreler.push({
+        num: String(g),
+        ic,
+        dis: !ic,
+        isaret: ol.length > 0,
+        basili: sec ? 'true' : 'false',
+        etiket: g + ' ' + AY[d.getMonth()] + ' ' + GUN[d.getDay()] + (ol.length ? ', ' + ol.length + ' sınav' : ''),
+        tCls: 'ay-g' + (bugunMu ? ' ay-bugun' : '') + (sec ? ' ay-sec' : ''),
+        mCls: 'ay-h' + (ic ? '' : ' ay-h-dis') + (bugunMu ? ' ay-h-bugun' : ''),
+        ilk,
+        fazlaVar: ol.length > 3,
+        fazlaMetin: (ol.length - 3) + ' tane daha',
+        sec: dur(() => gunSec(g))
+      });
+    }
+    const sd = new Date(ay.yil, ay.ay - 1, seciliGun || 1);
+    const go = gunlu[anahtar(sd)] || [];
+    const gunOlaylari = go.map((o, i) => ({
+      saat: o.saat,
+      baslik: o.kod + ' ' + o.ad,
+      yer: o.yer,
+      eksikVar: o.eksik > 0,
+      eksikMetin: (o.yer ? ', ' : '') + o.eksik + ' gözetmen eksik',
+      cizgi: i === go.length - 1 ? 'pc-in pc-son' : 'pc-in',
+      ac: dur(() => olayAc(o))
+    }));
+    // Masaüstü: hafta ve liste görünümleri
+    const dk = (t) => { const x = String(t || '').split(':'); return Number(x[0]) * 60 + Number(x[1] || 0); };
+    const SAAT = 44;
+    const haftaBasi = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() - ((sd.getDay() + 6) % 7));
+    const haftaGun = [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(haftaBasi.getFullYear(), haftaBasi.getMonth(), haftaBasi.getDate() + i));
+    const KISA = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+    const esitMi = (d) => d.getFullYear() === bugun.yil && d.getMonth() === bugun.ay - 1 && d.getDate() === bugun.gun;
+    const haftaBas = haftaGun.map((d) => ({ ad: KISA[d.getDay()], num: String(d.getDate()), cls: 'ay-hg' + (esitMi(d) ? ' ay-hg-bugun' : '') }));
+    const haftaSutun = haftaGun.map((d) => {
+      const ol = (gunlu[anahtar(d)] || []).map((o) => ({ o, bas: dk(o.saat), bit: o.bitis ? dk(o.bitis) : dk(o.saat) + 120 }));
+      const seritler = [];
+      ol.forEach((x) => { let k = seritler.findIndex((son) => son <= x.bas); if (k === -1) { k = seritler.length; seritler.push(0); } seritler[k] = x.bit; x.k = k; });
+      const n = Math.max(1, seritler.length);
+      return {
+        etiket: d.getDate() + ' ' + AY[d.getMonth()] + ' ' + GUN[d.getDay()] + (ol.length ? ', ' + ol.length + ' sınav' : ''),
+        bloklar: ol.map((x) => {
+          const b = Math.max(x.bas, 480); const e = Math.min(Math.max(x.bit, b + 30), 1200);
+          return {
+            saat: x.o.saat, kod: x.o.kod, ad: x.o.ad,
+            uzun: x.o.saat + ' ' + x.o.kod + ' ' + x.o.ad + (x.o.eksik ? ', ' + x.o.eksik + ' gözetmen eksik' : ''),
+            eksikVar: x.o.eksik > 0, eksikKisa: x.o.eksik + ' eksik', kc: x.o.kendi ? 'ay-kendi' : '',
+            ust: ((b - 480) / 60) * SAAT + 'px', boy: ((e - b) / 60) * SAAT + 'px',
+            sol: (100 / n) * x.k + '%', en: (100 / n) + '%',
+            ac: dur(() => olayAc(x.o))
+          };
+        })
+      };
+    });
+    const saatler = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h, i) => ({ ad: iki(h) + ':00', ust: (i === 0 ? 2 : i === 12 ? i * SAAT - 17 : i * SAAT - 8) + 'px' }));
+    const pre = ay.yil + '-' + iki(ay.ay) + '-';
+    const listeGunler = Object.keys(gunlu).filter((k) => k.indexOf(pre) === 0).sort().map((k) => {
+      const d = new Date(ay.yil, ay.ay - 1, Number(k.slice(8)));
+      const xs = gunlu[k];
+      return {
+        ad: d.getDate() + ' ' + AY[d.getMonth()] + ' ' + GUN[d.getDay()],
+        olaylar: xs.map((o, i) => ({ saat: o.saat, baslik: o.kod + ' ' + o.ad, yer: o.yer, eksikVar: o.eksik > 0, eksikMetin: (o.yer ? ', ' : '') + o.eksik + ' gözetmen eksik', cizgi: i === xs.length - 1 ? 'pc-in pc-son' : 'pc-in', ac: dur(() => olayAc(o)) }))
+      };
+    });
+    const hs = haftaGun[0], he = haftaGun[6];
+    const haftaAdi = hs.getMonth() === he.getMonth()
+      ? hs.getDate() + ' ile ' + he.getDate() + ' ' + AY[he.getMonth()] + ' ' + he.getFullYear()
+      : hs.getDate() + ' ' + AY[hs.getMonth()] + ' ile ' + he.getDate() + ' ' + AY[he.getMonth()] + ' ' + he.getFullYear();
+    const haftaKay = (n) => {
+      const t = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() + 7 * n);
+      const fark = (t.getFullYear() - ay.yil) * 12 + (t.getMonth() + 1 - ay.ay);
+      if (fark && p.onAyDegis) p.onAyDegis(fark);
+      else if (fark) this.setState({ ay: { yil: t.getFullYear(), ay: t.getMonth() + 1 } });
+      gunSec(t.getDate());
+    };
+    const hafta = cihaz === 'masaustu' && gorunum === 'hafta';
+    const ayDegis = (n) => {
+      if (p.onAyDegis) { p.onAyDegis(n); return; }
+      const t = new Date(ay.yil, ay.ay - 1 + n, 1);
+      this.setState({ ay: { yil: t.getFullYear(), ay: t.getMonth() + 1 }, gun: 1 });
+    };
+    return {
+      cihaz,
+      telefon: cihaz === 'telefon',
+      masaustu: cihaz === 'masaustu',
+      ayAdi: AY[ay.ay - 1] + ' ' + ay.yil,
+      haftaGunleri: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'],
+      hucreler,
+      seciliAdi: seciliGun ? seciliGun + ' ' + AY[ay.ay - 1] + ' ' + GUN[sd.getDay()] : '',
+      gunOlaylari,
+      gunBos: gunOlaylari.length === 0,
+      onceki: dur(() => (hafta ? haftaKay(-1) : ayDegis(-1))),
+      sonraki: dur(() => (hafta ? haftaKay(1) : ayDegis(1))),
+      oncekiEtiket: hafta ? 'Önceki hafta' : 'Önceki ay',
+      sonrakiEtiket: hafta ? 'Sonraki hafta' : 'Sonraki ay',
+      baslikMetin: hafta ? haftaAdi : AY[ay.ay - 1] + ' ' + ay.yil,
+      isAy: gorunum === 'ay', isHafta: gorunum === 'hafta', isListe: gorunum === 'liste',
+      haftaBas, haftaSutun, saatler, listeGunler, listeBos: listeGunler.length === 0,
+      bugunGit: dur(() => { if (p.onBugun) p.onBugun(); else this.setState({ ay: { yil: bugun.yil, ay: bugun.ay }, gun: bugun.gun }); }),
+      gorunumler: [['ay', 'Ay'], ['hafta', 'Hafta'], ['liste', 'Liste']].map(([k, ad]) => ({
+        ad,
+        basili: gorunum === k ? 'true' : 'false',
+        sec: dur(() => { if (p.onGorunum) p.onGorunum(k); else this.setState({ gorunum: k }); })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

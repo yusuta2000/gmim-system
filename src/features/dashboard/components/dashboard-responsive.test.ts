@@ -1,21 +1,19 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { describe, expect, it, vi } from 'vitest'
 
-const source = readFileSync(
-  join(process.cwd(), 'src/features/dashboard/components/dashboard-screen.tsx'),
-  'utf8',
-)
+vi.mock('@/components/design-system/notice', () => ({ notify: vi.fn(), NoticeHost: () => null }))
 
-describe('dashboard responsive contracts', () => {
-  it('keeps intrinsic content from widening narrow grid tracks', () => {
-    expect(source).toContain('grid min-w-0 gap-6')
-    expect(source).toContain('className="min-w-0 space-y-6"')
-    expect(source).toContain('className="min-w-0 rounded-xl border border-border bg-surface"')
-  })
+import { DashboardScreen } from '@/features/dashboard/components/dashboard-screen'
+import { dashboardAssistant } from '@/test/fixtures'
+import { mockApi, pageText, renderScreen } from '@/test/screen'
 
-  it('opens exams inside the existing calendar route', () => {
-    expect(source).toContain("portalHref('/calendar?domain=exams', user, department)")
-    expect(source).not.toContain("portalHref('/exams', user, department)")
+describe('inbox content that must survive narrow screens', () => {
+  it('keeps a very long update title whole in the page and in the row title', async () => {
+    const long = 'Erasmus+ değişim programı başvurularının ön değerlendirmesi ve bölüm koordinatörlüğüne raporlanması '.repeat(3).trim()
+    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, recent: [{ ...dashboardAssistant.recent[0], description: long }] } })
+    await renderScreen(createElement(DashboardScreen))
+
+    expect(pageText()).toContain(long)
+    expect(document.querySelector(`[data-slot="title"][title="${long}"]`)).not.toBeNull()
   })
 })
