@@ -46,6 +46,39 @@ describe('login form', () => {
     expect(view.container.querySelector('form [role="alert"]')?.textContent).toBe('Sunucuya ulaşılamadı. Biraz sonra yeniden deneyin.')
   })
 
+  it('keeps Giriş yap pressable when empty and names the missing field instead (AB2)', async () => {
+    view = await render(<PortalClient department="GMIM" />)
+    const button = view.container.querySelector('button[type="submit"]') as HTMLButtonElement
+    expect(button.disabled).toBe(false)
+    await submit(view.container.querySelector('form') as HTMLFormElement)
+    await flush()
+    expect(fetchMock).not.toHaveBeenCalled()
+    const email = view.container.querySelector('#login-email') as HTMLInputElement
+    const emailError = view.container.querySelector('#login-email-error')
+    expect(emailError?.textContent).toBe('E-posta adresinizi yazın.')
+    expect(email.getAttribute('aria-invalid')).toBe('true')
+    expect(email.getAttribute('aria-describedby')).toBe('login-email-error')
+    expect(document.activeElement).toBe(email)
+
+    await type(email, 'kisi@example.test')
+    await submit(view.container.querySelector('form') as HTMLFormElement)
+    await flush()
+    const password = view.container.querySelector('#login-password') as HTMLInputElement
+    expect(view.container.querySelector('#login-email-error')).toBeNull()
+    expect(view.container.querySelector('#login-password-error')?.textContent).toBe('Şifrenizi yazın.')
+    expect(password.getAttribute('aria-describedby')).toBe('login-password-error')
+    expect(document.activeElement).toBe(password)
+  })
+
+  it('announces the attempt and locks the form while it runs', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}))
+    await openLoginAndSubmit()
+    expect(view.container.querySelector('[role="status"]')?.textContent).toBe('Giriş yapılıyor.')
+    expect((view.container.querySelector('#login-email') as HTMLInputElement).readOnly).toBe(true)
+    expect((view.container.querySelector('#login-password') as HTMLInputElement).readOnly).toBe(true)
+    expect(view.container.querySelector('[data-part="switch-department"]')?.getAttribute('aria-disabled')).toBe('true')
+  })
+
   it('shows no error before a failed attempt', async () => {
     localStorage.setItem('gmim_selected_dept', 'GMIM')
     view = await render(<PortalClient />)
@@ -134,13 +167,29 @@ describe('department choice (D14)', () => {
 
   it('department rows show short and full names', async () => {
     view = await render(<PortalClient />)
-    expect(view.container.querySelector('h1')?.textContent).toBe('İTÜ DF Ar.Gör Portalı')
+    expect(view.container.querySelector('h1')?.textContent).toBe('Ar.Gör Portalı')
     expect(rows().map((row) => [row.querySelector('[data-slot="title"]')?.textContent, row.querySelector('[data-slot="meta"]')?.textContent])).toEqual([
       ['GMİM', 'Gemi Makineleri İşletme Mühendisliği'],
       ['DUİM', 'Deniz Ulaştırma İşletme Mühendisliği'],
     ])
     // No icon tile over the title (detector icon-tile-stack).
-    expect(view.container.querySelector('svg')).toBeNull()
+    expect(rows().some((row) => row.querySelector('svg'))).toBe(false)
+  })
+
+  it('the cover names the portal, the chosen department and the term (AB2)', async () => {
+    view = await render(<PortalClient department="DUIM" term="2026–2027 Güz" />)
+    expect(view.container.querySelector('h1')?.textContent).toBe('Ar.Gör Portalı DUİM')
+    expect(view.container.textContent).toContain('İTÜ Denizcilik Fakültesi')
+    expect(view.container.textContent).toContain('2026–2027 Güz')
+    // The drawing is decoration only.
+    expect(view.container.querySelector('svg[data-part="chart"]')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('switching names the other department and keeps next', async () => {
+    view = await render(<PortalClient department="GMIM" next="/tasks/task-1" />)
+    const link = view.container.querySelector('[data-part="switch-department"]')
+    expect(link?.textContent).toBe('DUİM’e geç')
+    expect(link?.getAttribute('href')).toBe('/?department=DUIM&next=%2Ftasks%2Ftask-1')
   })
 
   it('choosing a department sets data-department', async () => {

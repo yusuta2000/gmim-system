@@ -319,6 +319,8 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 
 **Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır. Bugünkü genel "0.01 ms" kesintisi (`globals.css:200`) yerine bileşen bazında yumuşak karşılık.
 
+**Tek istisna, giriş ekranı** ([ADR-0007](docs/decisions/ADR-0007-giris-ekrani-imza-hareketi.md)): koyu editoryal kapakta bir kez oynayan imza hareketi (ızgara ve çizgiler uzar, derinlik eğrileri 1,3 s'de kendini çizer, başlık maskeden yükselir) ve çok yavaş kayan eğriler serbesttir. Form ilk karede kullanılabilir; bölüm rengi 400 ms'de geçer. Bu hareket başka ekrana taşınmaz.
+
 ### Tema
 
 `<meta name="color-scheme" content="light dark">` ve `:root { color-scheme: light dark }`; renk token'ları `light-dark(<açık>, <koyu>)` ile, ham değerler ayrı değişkenlerde. Varsayılan sistem tercihi; elle seçim hesap menüsünde, ilk boyamadan önce uygulanır (bugünkü flaş: `portal-toolbar.tsx:41-43,88`). `scrollbar-color`, `::selection` ve `accent-color` token'lardan.

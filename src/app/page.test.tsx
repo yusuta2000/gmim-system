@@ -28,32 +28,38 @@ describe('home page', () => {
 
   it('hands a safe next to the login form when signed out', async () => {
     sessionUser.mockResolvedValue(null)
-    expect((await page('/tasks/task-1')).props).toEqual({ next: '/tasks/task-1' })
-    expect((await page('https://dis.example')).props).toEqual({})
+    expect((await page('/tasks/task-1')).props).toEqual({ term: expect.any(String), next: '/tasks/task-1' })
+    expect((await page('https://dis.example')).props).toEqual({ term: expect.any(String) })
   })
 
   it('reads the chosen department on the server: the address first, then the cookie (D14, K09)', async () => {
     sessionUser.mockResolvedValue(null)
     cookie.value = 'DUIM'
-    expect((await page()).props).toEqual({ department: 'DUIM' })
-    expect((await page(undefined, { department: 'GMIM' })).props).toEqual({ department: 'GMIM' })
-    expect((await page('/tasks/task-1')).props).toEqual({ next: '/tasks/task-1', department: 'DUIM' })
+    expect((await page()).props).toEqual({ term: expect.any(String), department: 'DUIM' })
+    expect((await page(undefined, { department: 'GMIM' })).props).toEqual({ term: expect.any(String), department: 'GMIM' })
+    expect((await page('/tasks/task-1')).props).toEqual({ term: expect.any(String), next: '/tasks/task-1', department: 'DUIM' })
     // "Bölüm değiştir" asks for the choice again; a bad value is ignored.
-    expect((await page(undefined, { bolum: 'sec' })).props).toEqual({ choosing: true })
+    expect((await page(undefined, { bolum: 'sec' })).props).toEqual({ term: expect.any(String), choosing: true })
     cookie.value = 'XYZ'
-    expect((await page()).props).toEqual({})
+    expect((await page()).props).toEqual({ term: expect.any(String) })
+  })
+
+  it('hands the current term to the sign-in cover (ADR-0007)', async () => {
+    sessionUser.mockResolvedValue(null)
+    const element = await page()
+    expect(element.props.term).toMatch(/^\d{4}–\d{4} (Güz|Bahar|Yaz)$/)
   })
 
   it('a department in next beats the cookie (a GMIM mail link on a DUIM device)', async () => {
     sessionUser.mockResolvedValue(null)
     cookie.value = 'DUIM'
-    expect((await page('/tasks/x?department=GMIM')).props).toEqual({ next: '/tasks/x?department=GMIM', department: 'GMIM' })
+    expect((await page('/tasks/x?department=GMIM')).props).toEqual({ term: expect.any(String), next: '/tasks/x?department=GMIM', department: 'GMIM' })
   })
 
   it('"Bölüm değiştir" asks again even when next carries a department', async () => {
     sessionUser.mockResolvedValue(null)
     cookie.value = 'DUIM'
-    expect((await page('/tasks/x?department=GMIM', { bolum: 'sec' })).props).toEqual({ next: '/tasks/x?department=GMIM', choosing: true })
+    expect((await page('/tasks/x?department=GMIM', { bolum: 'sec' })).props).toEqual({ term: expect.any(String), next: '/tasks/x?department=GMIM', choosing: true })
   })
 })
 

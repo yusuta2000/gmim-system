@@ -600,3 +600,348 @@
 @keyframes ds-slide-out {
   to { transform: translate3d(100%, 0, 0); }
 }
+
+/* Giriş ekranı (ADR-0007, tuval AB2): koyu editoryal kapak + açık form. Imza hareketi yalnız bu ekranda: ızgara ve
+   çizgiler uzar, derinlik eğrileri kendini çizer (1,3 s), başlık maskeden yükselir; form ilk karede kullanılabilir
+   (yalnız 6 px yerleşme). Gecikmeler öğede --d ile gelir. Azaltılmış harekette yukarıdaki genel kural süreleri keser,
+   aşağıdaki kural gecikmeleri sıfırlar. Telefon önce; 768 px'ten itibaren iki sütun. */
+.login {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.login-cover {
+  --line: var(--dark-accent-gmim);
+  position: relative;
+  flex: none;
+  height: clamp(240px, 42dvh, 440px);
+  overflow: hidden;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  background: var(--dark-surface-sunken);
+  color: var(--dark-ink);
+}
+[data-department='DUIM'] .login-cover {
+  --line: var(--dark-accent-duim);
+}
+.login-cover ::selection {
+  background: var(--line);
+  color: var(--dark-canvas);
+}
+.login-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+}
+.login-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: login-draw 1.3s var(--ease-out) var(--d, 0ms) both;
+  transition: stroke 400ms var(--ease-out);
+}
+.login-ring[data-deep] {
+  stroke-width: 1.5;
+}
+.login-depth {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  fill: var(--line);
+  paint-order: stroke;
+  stroke: var(--dark-surface-sunken);
+  stroke-width: 5px;
+  animation: login-fade 400ms ease-out 1100ms both;
+  transition: fill 400ms var(--ease-out);
+}
+.login-drift {
+  transform-box: view-box;
+  transform-origin: 610px 280px;
+  animation: login-drift 44s ease-in-out 1.6s infinite alternate;
+}
+.login-guides {
+  position: absolute;
+  inset: 0 24px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  column-gap: 16px;
+  pointer-events: none;
+}
+.login-guides span {
+  border-left: 1px solid var(--dark-hairline);
+  transform-origin: top center;
+  animation: login-guide 600ms var(--ease-out) var(--d, 0ms) both;
+}
+.login-guides span:nth-child(6) {
+  border-right: 1px solid var(--dark-hairline);
+}
+.login-guides span:nth-child(n + 7),
+.login-wide {
+  display: none;
+}
+.login-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px 16px;
+}
+.login-meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  animation: login-fade 400ms ease-out 500ms both;
+}
+.login-meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.login-meta dt {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+}
+.login-meta dd {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.login-cover .login-meta dt {
+  color: var(--dark-ink-muted);
+}
+.login-rule {
+  flex: none;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--dark-ink-muted);
+  transform-origin: left center;
+  animation: login-rule 800ms var(--ease-out) var(--d, 0ms) both;
+}
+.login-panel .login-rule {
+  background: var(--hairline);
+}
+.login-headline {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.login-title {
+  margin: 0;
+  font-size: clamp(44px, 7dvh, 68px);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.login-mask {
+  display: block;
+  overflow: hidden;
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+}
+.login-line {
+  display: block;
+  animation: login-line 900ms var(--ease-out) var(--d, 0ms) both;
+}
+.login-code {
+  display: block;
+  color: var(--line);
+  transition: color 400ms var(--ease-out);
+  animation: login-code 400ms var(--ease-out) both;
+}
+.login-lede {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--dark-ink-muted);
+  animation: login-fade 400ms ease-out 600ms both;
+}
+.login-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 24px 16px;
+}
+.login-panel-main {
+  display: flex;
+}
+.login-form {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.login-form[data-shake='a'] {
+  animation: login-shake-a 320ms ease-in-out;
+}
+.login-form[data-shake='b'] {
+  animation: login-shake-b 320ms ease-in-out;
+}
+.login-rise {
+  animation: login-rise 180ms var(--ease-out) var(--d, 0ms) both;
+}
+.login-panel-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+.login-panel-foot p {
+  margin: 0;
+}
+@media (min-width: 768px) {
+  .login {
+    flex-direction: row;
+  }
+  .login-cover {
+    flex: 11 1 0;
+    min-width: 0;
+    height: auto;
+  }
+  .login-guides {
+    inset: 0 48px;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .login-guides span:nth-child(n + 7) {
+    display: block;
+  }
+  .login-guides span:nth-child(6) {
+    border-right: 0;
+  }
+  .login-guides span:last-child {
+    border-right: 1px solid var(--dark-hairline);
+  }
+  .login-wide {
+    display: block;
+  }
+  .login-body,
+  .login-panel {
+    gap: 20px;
+    padding: 40px 48px 32px;
+  }
+  .login-meta {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .login-meta div:first-child {
+    grid-column: span 8;
+  }
+  .login-meta div:nth-child(2) {
+    grid-column: 9 / span 4;
+  }
+  .login-panel .login-meta div:first-child {
+    grid-column: 1 / -1;
+  }
+  .login-panel-head {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .login-headline {
+    gap: 28px;
+    padding: 32px 0 8px;
+  }
+  .login-title {
+    font-size: clamp(64px, min(15cqi, 14dvh), 136px);
+  }
+  .login-lede {
+    max-width: 32rem;
+    font-size: 1.25rem;
+  }
+  .login-cover-foot {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--dark-ink-muted);
+    animation: login-fade 400ms ease-out 600ms both;
+  }
+  .login-cover-foot p {
+    margin: 0;
+    min-height: 2.9em;
+  }
+  .login-cover-foot p:first-child {
+    grid-column: span 7;
+  }
+  .login-cover-foot p:last-child {
+    grid-column: 9 / span 4;
+  }
+  .login-panel {
+    flex: 9 1 0;
+    min-width: 0;
+  }
+  .login-form {
+    gap: 16px;
+  }
+  /* Form tabanı soldaki başlık bloğunun tabanıyla aynı hizada; iki sütunun alt çizgisi de aynı yükseklikte. */
+  .login-panel-main {
+    flex: 1;
+    align-items: flex-end;
+    padding: 32px 0 8px;
+  }
+  .login-panel-foot {
+    margin-top: 0;
+    gap: 20px;
+  }
+  .login-panel-foot p {
+    min-height: 2.9em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login *,
+  .login-form {
+    animation-delay: 0s !important;
+  }
+}
+@keyframes login-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes login-fade {
+  from { opacity: 0; }
+}
+@keyframes login-guide {
+  from { transform: scaleY(0); }
+}
+@keyframes login-rule {
+  from { transform: scaleX(0); }
+}
+@keyframes login-line {
+  from { transform: translateY(105%); }
+}
+@keyframes login-code {
+  from { transform: translateY(100%); }
+}
+@keyframes login-rise {
+  from { transform: translateY(6px); }
+}
+@keyframes login-drift {
+  to { transform: translate(-14px, 10px) rotate(1.5deg); }
+}
+@keyframes login-shake-a {
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+@keyframes login-shake-b {
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}

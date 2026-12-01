@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { academicTerm } from '@/app/academic-term'
 import PortalClient from '@/app/portal-client'
 import { asDepartment, DEPARTMENT_COOKIE, departmentIn } from '@/app/portal-department'
 import { getSessionUser } from '@/lib/auth/session'
@@ -19,5 +20,5 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const choosing = params.bolum === 'sec'
   const department = asDepartment(params.department)
     ?? (choosing ? undefined : departmentIn(next) ?? asDepartment((await cookies()).get(DEPARTMENT_COOKIE)?.value))
-  return <PortalClient {...(next ? { next } : {})} {...(department ? { department } : {})} {...(choosing && !department ? { choosing } : {})} />
+  return <PortalClient term={academicTerm(new Date())} {...(next ? { next } : {})} {...(department ? { department } : {})} {...(choosing && !department ? { choosing } : {})} />
 }

@@ -15,6 +15,25 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-yeni-giris-ekrani',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Yeni giriş ekranı',
+    summary: 'Giriş ekranı yenilendi: solda koyu bir kapak ve bölüm renginde derinlik çizgileri, sağda sade giriş formu.',
+    added: [
+      'Kapakta portalın adı, seçili bölüm, fakülte ve içinde bulunulan dönem görünür. Açılışta çizgiler bir kez kendini çizer; form beklemeden kullanılabilir.',
+      'Bölümler arasında tek dokunuşla geçilir ("DUİM’e geç" / "GMİM’e geç"); renk yumuşakça değişir.',
+      'Cihazınızda "hareketi azalt" açıksa çizgiler hareketsiz görünür.',
+    ],
+    fixed: [
+      { before: 'E-posta ya da şifre boşken "Giriş yap" düğmesi soluk ve basılamaz duruyordu; neyin eksik olduğu söylenmiyordu.', after: 'Düğme her zaman basılabilir; eksik alanın altında "E-posta adresinizi yazın." ya da "Şifrenizi yazın." yazar ve imleç o alana gider.' },
+      { before: 'Bölüm değiştirmek için önce bölüm seçme ekranına dönülüyordu.', after: 'Formun altındaki düğme doğrudan öbür bölümün girişini açar.' },
+    ],
+    howTo: [
+      'Siteyi açın, e-posta ve şifrenizi yazıp "Giriş yap"a basın. Yanlış bölümdeyseniz formun altındaki "… ’e geç" düğmesine basın.',
+    ],
+  },
+  {
     id: '2026-12-01-temsilci-rol-kurali',
     date: '2026-12-01',
     type: 'minor',
