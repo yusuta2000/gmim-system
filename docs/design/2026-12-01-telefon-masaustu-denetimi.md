@@ -265,3 +265,52 @@ Kural: WCAG 2.2 1.4.13/4.1.3 (durum iletisi içeriği örtmemeli).
 ### 5.3 Önceki bulguların durumu
 
 Doğrulandı: T01, T04, T05, T06, T07, T08 (benzetim), T09, T13 (eşik altı), T16 (`puan` yazısı `display:none`, kutu 44×44, yer tutucu "?"), T17 (boşluk; satır uzunluğu sorun değil). Kısmen çürütüldü: T03 (Android'de odaktaki alan örtülmüyor; iOS ölçülmedi). Ölçülmedi: T02, T10, T11, T12, T14 (M17), T15, T18 (bu ölçüm listesinde yoktu).
+
+## 6. Düzeltme sonrası ölçüm (2026-12-01)
+
+**Yöntem.** Aynı ortam: Playwright 1.57 + Chromium 1248, `bunx next dev --webpack -p 3000`, staging verisi (boole kanıtı `true`; servis edilen CSS'te `any-pointer: coarse` ve `--keyboard-inset` bulundu). Betik artık repoda: `docs/design/olcum/telefon-masaustu.mjs` (kullanım ve kurulum dosyanın başında; giriş bilgisi yalnız koddan, çıktıya yazılmaz). Ham ölçüler ve görüntüler `local-artifacts/olcum/telefon-masaustu-sonra/` (`olcum.json`, `*.png`; klasör git dışı). Staging'e yazma yok: form gönderilmedi; Çıkış yap (M1) ve sınav güncelleme (T24/T25) isteği `page.route` ile taklit edildi, ağa çıkmadı. Bildirim paneli en kötü veri denemesi de `/api/notifications` taklidiyle (yalnız GET). Kod sürümü: P4 (947851b) ve bu geçişte yapılan üç küçük düzeltme (§6.3). "Önce" sütunu §5'ten.
+
+**Özet: ölçülen 18 maddenin 18'i geçti** (M1-M8, M10-M16, T24, T25 ve masaüstü 1440 farkı; iki beklenmeyen masaüstü farkı ve iki küçük kusur bu geçişte düzeltilerek geçti, §6.3). **Ölçülmedi: gerçek cihaz** (iOS Safari klavye ve `visualViewport.scale`, güvenli alan M17, gerçek Android Geri hareketi T08 kapsam dışı), M8b/T21 (ertelendi), M9 (karar Fatih'in, değişmedi).
+
+### 6.1 Sonuç tablosu
+
+| Ölçüm | Önce | Sonra | Eşik | Sonuç | Görüntü |
+|---|---|---|---|---|---|
+| **M1** avatar → Çıkış yap | düğme sayfada 1193/1508/1304 px, ilk ekranda 0/9, kaydırma 1,41-2,65 ekran | 9/9 durumda 2 dokunuş (avatar, Çıkış yap), kaydırma 0, düğme ilk ekranda: üst/alt kenar 772-820 (390×844), 568-616 (360×640), 496-544 (320×568); Ar.Gör, Temsilci, Dekan aynı; dokunuş `/api/logout`'u 1 kez çağırdı | ≤2 dokunuş, ilk ekranda | **Geçti** | `M1-{user-gmim,admin-gmim,dekan}-{390x844,360x640,320x568}.png` |
+| **M2** dokunma hedefi | 390: 0; 1180: Hesap 32, geri 32, ⋯ 36, Onaylar 36, satırlar 41, takvim 24-25 px, 4 hedef <24 | 390: 20 durum (iki hesap, 9 rota, kayıt) blok <44 = **0**; 1180 dokunmatik 22 durum (Takvim Hafta dahil) blok <44 = **0**, <24 = 1 (satır içi metin bağlantısı "Ayşe YILDIRIM" 96×17, WCAG 2.5.8 satır içi istisnası; "Ana içeriğe geç" atlama bağlantısı hariç) | blok <44 = 0 | **Geçti** | `M2` olcum.json |
+| **M3** yatay taşma | 156 durum 0 | 156 durum (15 rota × 6 genişlik 320-1440 × 3 hesap) html/body/main taşması **0**. Takvim hafta görünümü dokunmatik (1024, 1180, 1366; iki hesap): yarım saat **44 px** (saat 88), taşma 0. Not: Hafta görünümü <1024 px'te yok (yalnız masaüstü yerleşiminde) | 0 | **Geçti** | `M3-hafta-*.png` |
+| **M4** yatay telefon | 667×375: başlık+sekme %30,1; kayıt sayfası 210 px = %56,0. 844×390: %29,0 / %53,8 | 667×375: yalnız alt sekme 57 px = **%15,2**; kayıt sayfası tek alt yüzey (eylem çubuğu) 69 px = **%18,4**. 844×390: **%14,6** / **%17,7**. Güvenli alan payı (iPhone yatay ana gösterge 21 px varsayımı, CSS `env()` Chromium'da 0): %20,8 / %24,0 ve %20,0 / %23,1 | ≤ %25, tek sabit alt yüzey | **Geçti** (§6.3 düzeltme 2 ile) | `M4-*.png` |
+| **M5** klavye (Android benzetimi 844→508) | Reddet çubuğu 182 px = %35,8; Görev formunda ilk alan odaktayken düğme görünmez | 5/5 durumda alan ve birincil düğme tam görünür; `data-keyboard=open`, alt sekme çubuğu gizli; sabit yük formlarda 56 px = **%11**, Reddet sayfasında 125 px = **%24,6** | alan ve düğme görünür; çubuk ≤ %30 | **Geçti** | `M5-*-390x508.png` |
+| **M6** <16 px girdi | 390: 12 (Onaylar); 768: ~25 (hepsi 14 px) | 390, 768 ve 1180 dokunmatik, 42 ekran/form durumu: **0** | 0 | **Geçti** | `M6` olcum.json |
+| **M7** birincil düğme kaydırmasız | 5 formdan 3'ünde görünmez (390×664: Görev oluştur 1030, Görev bildir 840, Yeni sınav 962) | 10/10 (5 form × 2 yükseklik) birincil düğme sabit alt bölümde görünür: üst kenar 604 (664 yükseklik), 784 (844); içerik ayrı kayıyor (örn. 872/441) | görünür | **Geçti** | `M7-*-390x{664,844}.png` |
+| **M8** önizleme 1024-1440 (fare) | 1024: sütun 300 px, Onaylar'da 8 kesilen | 1024: ana sütun **720 px** (önizleme öncesiyle aynı; panel gölgeli ve listenin üzerine biner), kesilen **0** (3 rota); 1280: 556, 1440: 716, kesilen 0, sayfa taşması 0. 1024'te panel altında kalan denetim sayısı 11-51: tasarım gereği (liste solda 364 px görünür) | kesilen 0; 1024'te bindirme | **Geçti** | `M8-*-{1024,1280,1440}.png` |
+| **M10** klavye | Görevler satırından kayıt kapanınca odak başlığa düşüyordu | Tab sırası skip → yan menü → başlık → ana içerik (3 rota; halka ≥4,49:1, halkasız öğe 0). Görevler: satırdan kayıt açılır, Esc sonrası odak **açan satırda**. Ad bağlantısı: odakla önizleme 423 ms, Esc kapatır, Peek Esc sonrası odak bağlantıda | halka ≥3:1; odak açıcıya döner | **Geçti** | olcum.json `M10` |
+| **M11** alttan sayfa Kapat | Bildirimler'de 0 düğme (48 px karartma şeridi) | Bildirimler, Hesap menüsü, Şifre değiştir, Bu sayfada yardım: görünür **Kapat** 69×44 px, 1 dokunuşla kapatır, odak açan düğmeye döner; Görev oluştur: Vazgeç 172×44. Geri tuşu (T08) bu işin dışında, bugünkü gibi | Kapat ≥44 px | **Geçti** | `M11-*.png` |
+| **M12** CLS | `/tasks` 1440: 0,0219; diğerleri ≤ 0,0037 | `/tasks` 1440: **0,0274**; `/points` 0; kayıt 0; 390: 0,0037 / 0,0001 / 0. Üç tekrar aynı | ≤ 0,1 | **Geçti** (0,005 artış, filtre satırı; sorun değil) | olcum.json `M12` |
+| **M13** Dekan 320×568 | taşma 0, 44 px | taşma 0, hepsi 44×44 (GMİM 70, DUİM 67, zil, avatar), en sağ kenar 312 | 0, ≥44 | **Geçti** | `M13-dekan-320-*.png` |
+| **M14** Hesap ve iş hedefleri | `/more` Hesap satırı ilk ekranda değil | Hesap: avatar + satır = **2 dokunuş**, satır 48 px, ilk ekranda (390×664 ve 360×640). İş hedefleri: sekmeler 1 dokunuş (Gelen, Görevler, Onaylar, Puanlar), Takvim, Duyurular, Personel, Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi, Raporlar, Hesap satırı 2 dokunuş (Diğer → ad). `/more`'da ilk ekrana 7 satır sığar; Raporlar ve Hesap satırı kaydırma ister (listenin tamamı sığmaz, aranmıyor) | ≤2 dokunuş | **Geçti** | `M14-more-*.png` |
+| **M15** dokunmatik 1180 | davranış geçti, hedef kaldı | Filtre düğmesi, yan menü var/alt çubuk yok, satıra dokunuş `/tasks/ID` ve `/points/ID` sayfasını açar (Peek yok); blok <44 = 0 | davranış + 44 px | **Geçti** | `M15-*-1180.png` |
+| **M16** yatay 844×390 | geçti | 5 sekme 88×48, etiket kesilmesi yok | ≥44, kesilme yok | **Geçti** | `M16-844x390-admin.png` |
+| **T24** uzun etiket | 375'te "Şimdilik değiştirme" 145 px metin, 131 px kutu, `truncate` | 375×667, 375×812, 320×568, yatay: iki düğme yan yana, metin kesilmiyor (düğme 179 px); **280×653**'te sığmayınca alt alta (birincil üstte, 240 px), kesilme yok | kesilme 0 | **Geçti** | `T25-barem-bildirim-*.png` |
+| **T25** bildirim kesişimi | bildirim 53 px, açıklamanın 49 px'ini örtüyordu | 6 durumda (375×667, 375×812, 320×568, 280×653 dikey; 667×375, 844×390 yatay) bildirim üstte (üst kenar 12 px) ve başlık, alan, eylem dikdörtgenleriyle kesişim **0 px²** | 0 | **Geçti** | `T25-barem-bildirim-*.png` |
+
+### 6.2 Masaüstü fare 1440×900, önce/sonra
+
+Önce: değişiklikten önceki kod (`9e1af80`, ayrı çalışma ağacı, port 3001); sonra: bu kod (port 3000). Aynı hesaplarla aynı ekranlar açıldı; her görünür metin ya da denetimin `getBoundingClientRect` dikdörtgeni karşılaştırıldı (>1 px fark = kayma). 21 durum: Ar.Gör, Temsilci ve Dekan sayfaları, Görev oluştur, Yeni duyuru, Sınav ekle, Görev bildir, hesap menüsünden Şifre değiştir ve Bu sayfada yardım. Görüntüler `D1440-*-{once,sonra}.png`.
+
+| Durum | Kayan | Kayıp | Yeni | Yorum |
+|---|---|---|---|---|
+| 19 durum (tüm sayfalar, üç diyalog formu) | 0 | 0 | 0 (Görevler'de 2) | Fark yok. Görevler'deki 2 "yeni" öğe ekran okuyucuya açık, çizilmeyen "Başlangıç/Bitiş" etiketleri (1×1 px) |
+| Şifre değiştir, Bu sayfada yardım penceresi | 8 / 7 | 2 | 3 | **T18**: pencere ortak gövdeye geçti (genişlik 462 → 430 iç, başlık yazıları ortak ölçü, X simgesi yerine "Kapat" düğmesi) |
+| T20, T23 | | | | 1440'ta görünmez: önizleme bindirmesi yalnız 1024-1279 px'te, odak dönüşü klavyeyle (M8, M10'da ölçüldü) |
+
+İlk karşılaştırmada **iki beklenmeyen fark** çıktı ve düzeltildi (§6.3 düzeltme 3 ve 4): Görevler'de tarih etiketleri masaüstünde çiziliyor, listeyi 24 px aşağı kaydırıyordu (208 öğe); Sınav ekle penceresinde Not alanı 78 px'ten 36 px'e çökmüştü (24 öğe kaydı). Düzeltmeden sonra ikisi de 0.
+
+### 6.3 Bu geçişte yapılan düzeltmeler
+
+1. **Hesap sayfasında sol kenar (tasarım):** satırların yazısı başlığın 12 px içindeydi (başlık x=20, satır yazısı x=32; ayırıcı çizgi x=20). Satırlar `-mx-3 px-3` aldı: yazı, başlık ve ayırıcı tek sol kenarda (x=20; 390, 320 ve yatay 667'de ölçüldü; önce 32).
+2. **Yatay telefonda kayıt eylem çubuğu (M4):** not ve düğmeler alt alta, 97 px = %25,9 (eşik %25). `short` (yatay telefon) iken not ve düğmeler tek satır: 69 px = %18,4.
+3. **Görev tarih etiketleri masaüstünde (§4 madde 4):** "Başlangıç/Bitiş" fare ile masaüstünde çiziliyordu, satırı hizasız yapıp listeyi kaydırıyordu. Masaüstünde ekran okuyucuya özel (`sr-only`) kalır; telefondaki filtre sayfasında görünür (iOS'ta boş tarih kutusu için asıl amaç).
+4. **Sınav ekle, Not alanı masaüstünde çöküyordu:** `lg:h-auto` yeni `lg:not-any-pointer-coarse:h-9` ile çakışıp kaybediyordu; metin alanı tek satır kalıyordu. `lg:not-any-pointer-coarse:h-auto`.
+
+Gözlem (düzeltilmedi): bildirim ve hesap sayfasında "en kötü veri" (66 harflik tek sözcük ad) başlığı kesiyor; gerçekçi uzun ad ("Muhammed Mustafa Abdurrahmanoğulları Karaçorlulu") sarıyor, Kapat yerinde, taşma 0, bu yüzden dokunulmadı. Ad sunucu oturumundan geldiğinden bu deneme başlık metnini sayfada değiştirerek yapıldı (veri sınırından değil).

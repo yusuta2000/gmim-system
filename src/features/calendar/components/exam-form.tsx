@@ -163,7 +163,7 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
         <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" defaultValue={start} className={controlClass} />}</Field>
         <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" defaultValue={end} className={controlClass} />}</Field>
         <div className="lg:col-span-2">
-          <Field label="Not (isteğe bağlı)">{(p) => <textarea {...p} name="notes" rows={3} defaultValue={exam?.notes ?? ''} className={cn(controlClass, 'h-auto py-2 lg:h-auto')} />}</Field>
+          <Field label="Not (isteğe bağlı)">{(p) => <textarea {...p} name="notes" rows={3} defaultValue={exam?.notes ?? ''} className={cn(controlClass, 'h-auto py-2 lg:not-any-pointer-coarse:h-auto')} />}</Field>
         </div>
         {exam && <div role="status" className="text-meta text-ink-muted empty:hidden lg:col-span-2">{notifyNote}</div>}
         {/* Enter in a field submits, as in any form. */}

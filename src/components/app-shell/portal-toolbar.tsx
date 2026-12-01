@@ -24,7 +24,8 @@ import { notificationKeys } from '@/features/notifications/queries/notification-
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
 import { cn } from '@/lib/utils'
 
-const sheetRowClass = 'flex min-h-12 w-full items-center rounded-control px-3 text-left text-body text-ink hover:bg-surface-hover'
+// -mx-3 + px-3: the hover surface bleeds 12 px, the label stays on the sheet's one left edge (title, divider).
+const sheetRowClass = '-mx-3 flex min-h-12 items-center rounded-control px-3 text-left text-body text-ink hover:bg-surface-hover'
 
 function getNotifications(userId: string): Promise<NotificationResponse> {
   return apiFetch<NotificationResponse>(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)

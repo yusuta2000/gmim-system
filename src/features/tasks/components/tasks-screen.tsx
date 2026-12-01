@@ -210,7 +210,8 @@ function TaskRow({ task, viewerId, manager, tagged, href }: { task: TaskDto; vie
 
 type References = ReturnType<typeof useTaskReferenceData>
 
-// The same fields inline on the desktop and in the phone's sheet. Search is sent with Enter (or the sheet's Göster).
+// The same fields inline on the desktop and in the phone's sheet. Inline (fine pointer) the date labels stay screen-reader
+// only, as before: the desktop screen is unchanged (ADR-0009); the sheet shows them (an empty iOS date field is blank). Search is sent with Enter (or the sheet's Göster).
 function FilterFields({ manager, references, value, inline = false, onChange, onClear }: { manager: boolean; references: References; value: Draft; inline?: boolean; onChange: (patch: Partial<Draft>) => void; onClear?: () => void }) {
   const [search, setSearch] = useState(value.search)
   const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink any-pointer-coarse:text-base'
@@ -247,11 +248,11 @@ function FilterFields({ manager, references, value, inline = false, onChange, on
         {references.categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
       <label className="flex min-w-0 flex-col gap-1.5 text-meta font-medium text-ink">
-        <span>Başlangıç</span>
+        <span className={inline ? 'sr-only' : undefined}>Başlangıç</span>
         <Input aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} />
       </label>
       <label className="flex min-w-0 flex-col gap-1.5 text-meta font-medium text-ink">
-        <span>Bitiş</span>
+        <span className={inline ? 'sr-only' : undefined}>Bitiş</span>
         <Input aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} />
       </label>
       {inline && onClear && (

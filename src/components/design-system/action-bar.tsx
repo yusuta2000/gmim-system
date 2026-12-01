@@ -79,12 +79,13 @@ export function ActionBar({ note, secondary, primary, floating = false }: Action
       data-part="action-bar"
       data-floating={floating || undefined}
       className={cn(
-        'flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center lg:gap-3',
+        // short: a landscape phone has under 500 px of height; note and buttons share one row so the fixed bar stays one control tall (ADR-0009, M4).
+        'flex min-w-0 flex-col gap-2 short:flex-row short:items-center short:gap-3 lg:flex-row lg:items-center lg:gap-3',
         floating && 'rounded-panel border border-hairline bg-surface p-3 shadow-float lg:py-2 lg:pr-2 lg:pl-4',
       )}
     >
-      {note && <p className="min-w-0 text-meta text-ink-muted wrap-anywhere lg:flex-1">{note}</p>}
-      <ActionButtons secondary={secondary} primary={primary} className="shrink-0 lg:ml-auto" />
+      {note && <p className="min-w-0 text-meta text-ink-muted wrap-anywhere short:flex-1 lg:flex-1">{note}</p>}
+      <ActionButtons secondary={secondary} primary={primary} className="shrink-0 short:ml-auto lg:ml-auto" />
     </div>
   )
 }

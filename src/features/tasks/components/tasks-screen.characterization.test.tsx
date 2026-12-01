@@ -244,7 +244,9 @@ describe('task filters', () => {
     const dates = [...form.querySelectorAll<HTMLInputElement>('input[type="date"]')]
     const labels = dates.map((date) => date.labels?.[0])
     expect(labels.map((label) => label?.textContent)).toEqual(['Başlangıç', 'Bitiş'])
-    expect(labels.every((label) => label && !label.hidden && !label.classList.contains('sr-only'))).toBe(true)
+    // The desktop screen stays as it was (ADR-0009): its labels are read aloud but not drawn; the phone sheet draws them.
+    const drawn = labels.map((label) => !label?.querySelector('span')?.classList.contains('sr-only'))
+    expect(drawn).toEqual(layout === 'phone' ? [true, true] : [false, false])
     expect([...form.querySelector('select')!.classList]).toContain('any-pointer-coarse:text-base')
   })
 
