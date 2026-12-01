@@ -49,6 +49,22 @@ const peekTasks = [
   { id: 't2', title: 'Staj defteri ön kontrolü, üçüncü grup', person: 'Ayşe Yıldırım', kind: 'Staj komisyonu', due: '2026-11-30T00:00:00Z', place: 'Ayazağa, Gemi İnşaatı binası', points: 3, description: 'Üçüncü grubun 14 defteri imza ve tarih yönünden kontrol edildi.' },
 ]
 
+// The app shell's frame (sidebar column, top bar, #main-content) without its session, so the Peek takes its room from
+// the content area the way it does on a real screen. `beside` sits next to <main>, as the shell's layers do.
+function Frame({ children, beside }: { children: React.ReactNode; beside?: React.ReactNode }) {
+  return (
+    <div className="min-h-dvh lg:pl-60">
+      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-hairline bg-surface pl-5 lg:h-12 lg:pl-8">
+        <span className="text-list-title font-semibold">GMİM</span>
+      </header>
+      <main id="main-content" tabIndex={-1} className="px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-8">
+        <div className="max-w-180">{children}</div>
+      </main>
+      {beside}
+    </div>
+  )
+}
+
 function PersonPreview({ name }: { name: string }) {
   return (
     <HoverPreview trigger={<a href="#kisi" className="text-ink underline-offset-3 hover:underline max-lg:-my-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">{name}</a>}>
@@ -125,19 +141,27 @@ export function PartsShowcase() {
     router.push(link.getAttribute('href')!, { scroll: false })
   }
 
-  if (peek && !desktop) {
+  // Until the pointer is known (server render, hydration) neither the phone page nor the desktop list is drawn.
+  if (peek && desktop === null) return <Frame><div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" /></Frame>
+  if (peek && desktop === false) {
     return (
-      <main className="mx-auto max-w-180 px-5 py-4">
+      <Frame>
         <RecordContainer mode="page" backHref="/parcalar" backLabel="Parçalar">
           <PeekRecord task={peek} />
           {peekBar(peek)}
         </RecordContainer>
-      </main>
+      </Frame>
     )
   }
 
+  const panel = desktop && shown && (
+    <RecordContainer mode="panel" title={shown.title} open={!!peek} recordKey={shown.id} onClose={closePeek} footer={peekBar(shown)}>
+      <PeekRecord task={shown} />
+    </RecordContainer>
+  )
+
   return (
-    <main className="mx-auto max-w-180 px-5 py-6 lg:px-8">
+    <Frame beside={panel}>
       <PageHeader title="Parçalar" actions={<Button type="button">Görev ekle</Button>} />
 
       <section>
@@ -279,11 +303,6 @@ export function PartsShowcase() {
             <Row key={task.id} title={task.title} href={`/parcalar?peek=${task.id}`} meta={`${task.person}, teslim ${formatDay(task.due, 'short')}`} value={formatPoints(task.points)} />
           ))}
         </ul>
-        {desktop && shown && (
-          <RecordContainer mode="panel" open={!!peek} recordKey={shown.id} onClose={closePeek} footer={peekBar(shown)}>
-            <PeekRecord task={shown} />
-          </RecordContainer>
-        )}
       </section>
 
       <section className="mt-8 lg:mt-10">
@@ -333,6 +352,6 @@ export function PartsShowcase() {
         <ListSkeleton />
         <div className="mt-8"><RecordSkeleton /></div>
       </section>
-    </main>
+    </Frame>
   )
 }
