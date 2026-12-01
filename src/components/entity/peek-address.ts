@@ -11,8 +11,10 @@ export function isPeekKind(kind: RecordKind): kind is PeekKind {
   return kinds.includes(kind)
 }
 
+// Record ids are cuid-like or seed ids ("demo-gmim-8"): letters, digits, "-" and "_". Anything else ("..", "/") could
+// change the request path the id is put into, so it opens nothing.
 export function parsePeek(value: string | null): Peek | null {
-  const match = value?.match(/^([a-z]+):(.+)$/)
+  const match = value?.match(/^([a-z]+):([A-Za-z0-9_-]+)$/)
   if (!match || !kinds.includes(match[1])) return null
   return { kind: match[1] as PeekKind, id: match[2] }
 }
