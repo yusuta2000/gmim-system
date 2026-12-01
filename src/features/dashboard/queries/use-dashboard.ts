@@ -5,7 +5,7 @@ import type { DashboardData } from '@/features/dashboard/types'
 import { dashboardKeys } from '@/features/dashboard/queries/dashboard-keys'
 import { apiFetch } from '@/lib/api-client'
 
-function fetchDashboard(department: string): Promise<DashboardData> {
+export function fetchDashboard(department: string): Promise<DashboardData> {
   return apiFetch<DashboardData>(`/api/dashboard?department=${department}`)
 }
 

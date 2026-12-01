@@ -6,6 +6,7 @@ import { Ship } from 'lucide-react'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { getNavigationItems } from '@/components/navigation/nav-config'
 import { navigationIcons } from '@/components/navigation/navigation-icons'
+import { useRoutePrefetch } from '@/components/navigation/use-route-prefetch'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
 import { cn } from '@/lib/utils'
 
@@ -62,6 +63,7 @@ function NavigationSection({
   department?: SessionUser['department']
   className?: string
 }) {
+  const prefetchHandlers = useRoutePrefetch(user, department ?? user.department)
   return (
     <section className={className} aria-labelledby={`nav-${label}`}>
       <h2 id={`nav-${label}`} className="px-3 text-xs font-semibold text-sidebar-foreground/60">
@@ -76,6 +78,7 @@ function NavigationSection({
               <Link
                 href={department ? portalHref(item.href, user, department) : item.href}
                 aria-current={active ? 'page' : undefined}
+                {...prefetchHandlers(item.href)}
                 className={cn(
                   'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200',
                   'focus-visible:outline-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',

@@ -5,7 +5,7 @@ import { MINUTES_TASK, taskPage } from '@/test/fixtures'
 import { byLabel, mockApi, renderScreen } from '@/test/screen'
 
 const show = (role: 'user' | 'admin') => {
-  mockApi({ 'GET /api/tasks': taskPage([MINUTES_TASK]), 'GET /api/categories': [], 'GET /api/assistants': [] })
+  mockApi({ 'GET /api/tasks': taskPage([MINUTES_TASK]), 'GET /api/categories': [], 'GET /api/people': [] })
   return renderScreen(createElement(TasksScreen), { role, path: '/tasks' })
 }
 
@@ -24,7 +24,7 @@ describe('task filter controls on a narrow screen', () => {
   })
 
   it('keeps the date range consistent: the start cannot pass the end', async () => {
-    mockApi({ 'GET /api/tasks': taskPage([]), 'GET /api/categories': [], 'GET /api/assistants': [] })
+    mockApi({ 'GET /api/tasks': taskPage([]), 'GET /api/categories': [], 'GET /api/people': [] })
     await renderScreen(createElement(TasksScreen), { path: '/tasks', search: 'dateFrom=2026-11-01&dateTo=2026-11-30' })
     expect(byLabel('Başlangıç tarihine göre filtrele').getAttribute('max')).toBe('2026-11-30')
     expect(byLabel('Bitiş tarihine göre filtrele').getAttribute('min')).toBe('2026-11-01')

@@ -51,6 +51,9 @@ export function PortalToolbar() {
   const notifications = useQuery({
     queryKey: notificationKeys.user(user.id),
     queryFn: () => getNotifications(user.id),
+    // Lists stay fresh for minutes, but the bell must not: one poll for the whole portal, plus a check when the tab regains focus.
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
   })
 
   const markRead = useMutation({

@@ -5,7 +5,7 @@ import type { PointsResponse } from '@/features/points/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import { apiFetch } from '@/lib/api-client'
 
-function fetchPoints(department: string): Promise<PointsResponse> {
+export function fetchPoints(department: string): Promise<PointsResponse> {
   return apiFetch<PointsResponse>(`/api/points?department=${department}`)
 }
 

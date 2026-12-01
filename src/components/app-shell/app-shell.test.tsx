@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import { AppShell } from '@/components/app-shell/app-shell'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
@@ -6,6 +7,9 @@ import type { PortalSessionUser } from '@/lib/auth/session-repository'
 vi.mock('next/navigation', () => ({
   usePathname: () => '/tasks',
 }))
+
+// The portal layout puts the shell inside the query provider; navigation links read it to warm data.
+const withQueries = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>
 
 const user = (role: PortalSessionUser['role']): PortalSessionUser => ({
   id: `${role}-1`,
@@ -16,9 +20,9 @@ const user = (role: PortalSessionUser['role']): PortalSessionUser => ({
 
 describe('AppShell', () => {
   it('renders the authenticated department context and stable work navigation', () => {
-    const html = renderToStaticMarkup(
+    const html = renderToStaticMarkup(withQueries(
       <AppShell user={user('user')} department="GMIM"><h1>Görevler</h1></AppShell>,
-    )
+    ))
 
     expect(html).toContain('data-department="GMIM"')
     expect(html).toContain('Ada Lovelace')
@@ -29,9 +33,9 @@ describe('AppShell', () => {
   })
 
   it('renders management links and minimum touch-target classes for managers', () => {
-    const html = renderToStaticMarkup(
+    const html = renderToStaticMarkup(withQueries(
       <AppShell user={user('admin')} department="GMIM"><h1>Ana Sayfa</h1></AppShell>,
-    )
+    ))
 
     expect(html).toContain('href="/management/approvals"')
     expect(html).toContain('href="/management/import"')

@@ -17,7 +17,7 @@ const assistants = [
 ]
 const own = taskPage([GEM_TASK, MINUTES_TASK])
 const everyone = taskPage([GEM_TASK, OTHER_TASK, REJECTED_TASK])
-const routes = (list: unknown) => ({ 'GET /api/tasks': list, 'GET /api/categories': categories, 'GET /api/assistants': assistants })
+const routes = (list: unknown) => ({ 'GET /api/tasks': list, 'GET /api/categories': categories, 'GET /api/people': assistants })
 const rows = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Görev kayıtları' }) })
 
 describe('tasks list for an Ar.Gör', () => {
@@ -42,7 +42,7 @@ describe('tasks list for an Ar.Gör', () => {
     expect(findButton('Görev oluştur')).toBeUndefined()
     expect(buttons().filter((b) => /görevini sil$/.test(labelOf(b)))).toHaveLength(0)
     expect(() => byLabel('Kişiye göre filtrele')).toThrow()
-    expect(sent('GET', '/api/assistants')).toHaveLength(0)
+    expect(sent('GET', '/api/people')).toHaveLength(0)
   })
 
   it('user can answer only the task that waits for them', async () => {
@@ -73,6 +73,9 @@ describe('tasks list for a manager', () => {
     const person = byLabel<HTMLSelectElement>('Kişiye göre filtrele')
     // Only active Ar.Gör and Temsilci accounts are offered.
     expect([...person.options].map((o) => o.textContent)).toEqual(['Tüm kişiler', 'Ayşe Yıldırım'])
+    // The picker needs names only: it asks for the short list, not every person's tasks and duties (K18).
+    expect(sent('GET', '/api/people').map((call) => call.query.get('mode'))).toEqual(['options'])
+    expect(sent('GET', '/api/assistants')).toHaveLength(0)
   })
 
   it('manager sees the reason a task was rejected', async () => {

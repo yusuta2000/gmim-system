@@ -6,7 +6,7 @@ import { buttons, labelOf, mockApi, renderScreen } from '@/test/screen'
 
 const answers = () => buttons().filter((b) => ['Kabul', 'Reddet'].includes(labelOf(b))).map(labelOf)
 const show = (items: ReturnType<typeof taskPage>, role: 'user' | 'admin') => {
-  mockApi({ 'GET /api/tasks': items, 'GET /api/categories': [], 'GET /api/assistants': [] })
+  mockApi({ 'GET /api/tasks': items, 'GET /api/categories': [], 'GET /api/people': [] })
   return renderScreen(createElement(TasksScreen), { role, path: '/tasks' })
 }
 

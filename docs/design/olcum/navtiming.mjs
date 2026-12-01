@@ -1,11 +1,12 @@
 // Measures in-app (client-side) navigation: click sidebar link -> URL change -> skeleton gone -> network idle.
 // Records the request chain per navigation (RSC payload vs /api calls) to expose cross-request waterfalls.
-// Usage: node navtiming.mjs <baseUrl> <credsPath> <outJson> [rounds]
+// Usage: node navtiming.mjs <baseUrl> <credsPath> <outJson> [rounds] [hoverMs]
+// hoverMs: pointer rests on the link this long before the click (0 = click at once; ~300 is a typical real hover; link prefetch gets that head start).
 import { chromium } from 'playwright-core'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const [baseUrl, credsPath, outJson, roundsArg = '2'] = process.argv.slice(2)
+const [baseUrl, credsPath, outJson, roundsArg = '2', hoverArg = '0'] = process.argv.slice(2)
 const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8')).accounts
 const exe = path.join(process.env.HOME, 'Library/Caches/ms-playwright/chromium-1248/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')
 const browser = await chromium.launch({ executablePath: exe, headless: true })
@@ -31,6 +32,7 @@ for (const [role, id] of [['admin', 'e2e-admin-gmim'], ['user', 'e2e-user-gmim']
       const onRes = (r) => { const x = reqs.find((q) => q.u === r.url().replace(baseUrl, '').slice(0, 80) && !q.e); if (x) x.e = Date.now() }
       page.on('request', onReq); page.on('response', onRes)
       const link = page.locator('aside nav a, nav[aria-label] a').filter({ hasText: label }).first()
+      if (Number(hoverArg) > 0) { await link.hover(); await page.waitForTimeout(Number(hoverArg)) }
       t0 = Date.now()
       await link.click()
       await page.waitForFunction((l) => document.querySelector('main h1')?.textContent?.includes(l === 'Ana Sayfa' ? 'Merhaba' : l.split(' ')[0]), label, { timeout: 20000 }).catch(() => {})

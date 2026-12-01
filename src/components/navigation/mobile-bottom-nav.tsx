@@ -6,6 +6,7 @@ import { Menu } from 'lucide-react'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { getMoreMobileItems, getPrimaryMobileItems } from '@/components/navigation/nav-config'
 import { navigationIcons } from '@/components/navigation/navigation-icons'
+import { useRoutePrefetch } from '@/components/navigation/use-route-prefetch'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,7 @@ export function MobileBottomNav({ user }: { user: SessionUser }) {
   const primaryItems = getPrimaryMobileItems(user)
   const moreItems = getMoreMobileItems(user)
   const moreActive = moreItems.some((item) => isCurrent(pathname, item.href))
+  const prefetchHandlers = useRoutePrefetch(user, portalContext?.department ?? user.department)
 
   return (
     <nav
@@ -35,6 +37,7 @@ export function MobileBottomNav({ user }: { user: SessionUser }) {
               key={item.id}
               href={portalContext ? portalHref(item.href, user, portalContext.department) : item.href}
               aria-current={active ? 'page' : undefined}
+              {...prefetchHandlers(item.href)}
               className={cn(
                 'flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium text-text-secondary',
                 'transition-colors duration-200 hover:text-text-primary focus-visible:outline-ring',
@@ -75,6 +78,7 @@ export function MobileBottomNav({ user }: { user: SessionUser }) {
                     key={item.id}
                     href={portalContext ? portalHref(item.href, user, portalContext.department) : item.href}
                     aria-current={active ? 'page' : undefined}
+                    {...prefetchHandlers(item.href)}
                     className={cn(
                       'flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-200',
                       'hover:bg-surface-muted focus-visible:outline-ring',

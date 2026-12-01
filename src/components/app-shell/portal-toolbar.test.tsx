@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -41,5 +42,21 @@ describe('password dialog', () => {
     expect(call[1].method).toBe('PUT')
     expect(JSON.parse(call[1].body)).toEqual({ currentPassword: 'yanlis', newPassword: 'yenisifre' })
     expect(toastError).toHaveBeenCalledWith('Mevcut şifre hatalı')
+  })
+})
+
+describe('notification polling', () => {
+  it('asks for notifications again every 60 seconds while the page is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: [], unreadCount: 0 }), { status: 200 })))
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 5 * 60_000 } } })
+      view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
+      await flush()
+      const count = () => fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/notifications')).length
+      expect(count()).toBe(1)
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      expect(count()).toBe(2)
+    } finally { vi.useRealTimers() }
   })
 })

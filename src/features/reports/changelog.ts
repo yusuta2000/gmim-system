@@ -15,6 +15,34 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-sayfalar-arasi-gecis-hizlandi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Sayfalar arası geçiş hızlandı',
+    summary: 'Menüdeki bir bağlantının üzerine geldiğinizde ya da dokunduğunuzda sayfanın bilgileri önceden yükleniyor; tıkladığınızda liste çoğu zaman hazır oluyor. Bir kez açtığınız sayfa 5 dakika boyunca yeniden yüklenmeden açılıyor.',
+    added: [
+      'Menü bağlantısının üzerine gelince, klavyeyle seçince ya da telefonda dokununca o sayfanın bilgileri arka planda hazırlanıyor.',
+      'Bildirim zili bir dakikada bir kendiliğinden yenileniyor; sekmeye geri döndüğünüzde de hemen kontrol ediliyor.',
+    ],
+    fixed: [
+      {
+        before: 'Puan Tablosu her açılışta bütün onaylı görevleri tek tek okuyordu; büyük listelerde geç açılıyordu.',
+        after: 'Kişi ve barem toplamları veritabanında hesaplanıyor; tablo aynı rakamlarla daha hızlı açılıyor.',
+      },
+      {
+        before: 'Görevler sayfasındaki kişi listesi, herkesin son görevlerini ve daimi görevlerini de çekiyordu.',
+        after: 'Yalnızca isim listesi isteniyor; sayfa daha az veri taşıyor.',
+      },
+      {
+        before: 'Gözetmen atamasında yanıt, e-postalar gönderilene kadar bekliyordu; yeni personel eklerken ve daimi görev talebinde her yöneticiye ayrı ayrı bildirim yazılıyordu.',
+        after: 'Atama sonucu hemen görünüyor, e-postalar arkadan gidiyor; bildirimler tek seferde yazılıyor.',
+      },
+    ],
+    howTo: [
+      'Başka biri sizin için bir kayıt eklediğinde, açık olan sayfada değişiklik 5 dakikaya kadar geç görünebilir. Hemen görmek için sayfayı yenileyin; kendi yaptığınız işlemler hemen yansır.',
+    ],
+  },
+  {
     id: '2026-12-01-sira-her-yerde-ayni',
     date: '2026-12-01',
     type: 'minor',

@@ -8,20 +8,25 @@ import { apiFetch } from '@/lib/api-client'
 export type TaskAssistantOption = { id: string; name: string; isActive: boolean; role: string }
 export type TaskCategoryOption = { id: string; name: string; points: number; isActive: boolean }
 
-function fetchJson<T>(url: string): Promise<T> {
-  return apiFetch<T>(url)
+// Name list only (K18): the full /api/assistants payload carries each person's tasks and duties, which a picker never reads.
+export function fetchPeopleOptions(department: string): Promise<TaskAssistantOption[]> {
+  return apiFetch<TaskAssistantOption[]>(`/api/people?department=${department}&mode=options`)
+}
+
+export function fetchCategories(): Promise<TaskCategoryOption[]> {
+  return apiFetch<TaskCategoryOption[]>('/api/categories')
 }
 
 export function useTaskReferenceData(department: string, includeAssistants: boolean) {
   const assistants = useQuery({
-    queryKey: peopleKeys.assistants(department),
-    queryFn: () => fetchJson<TaskAssistantOption[]>(`/api/assistants?department=${department}`),
+    queryKey: peopleKeys.options(department),
+    queryFn: () => fetchPeopleOptions(department),
     enabled: includeAssistants,
     select: (items) => items.filter((item) => item.isActive && (item.role === 'user' || item.role === 'admin')),
   })
   const categories = useQuery({
     queryKey: categoryKeys.all,
-    queryFn: () => fetchJson<TaskCategoryOption[]>('/api/categories'),
+    queryFn: fetchCategories,
     select: (items) => items.filter((item) => item.isActive),
   })
   return { assistants, categories }
