@@ -8,7 +8,8 @@ import { navigationIcons } from '@/components/navigation/navigation-icons'
 import { usePendingApprovalCount } from '@/components/navigation/use-pending-approval-count'
 import type { SessionUser } from '@/lib/auth/session-repository'
 
-// Five tabs, always visible below 1024px (ADR-0006 item 7). A manager's "Diğer" stays selected on every page it lists.
+// Five tabs below 1024px (ADR-0006 item 7). A manager's "Diğer" stays selected on every page it lists. Hidden while the
+// keyboard is open, and on a short screen under a record's action bar (globals.css, phone-tabs; ADR-0009).
 export function MobileBottomNav({ user }: { user: SessionUser }) {
   const pathname = usePathname()
   const department = useOptionalPortalContext()?.department ?? user.department
@@ -18,7 +19,8 @@ export function MobileBottomNav({ user }: { user: SessionUser }) {
   return (
     <nav
       aria-label="Mobil navigasyon"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      data-part="phone-tabs"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] lg:hidden"
     >
       <ul className="mx-auto flex max-w-md px-1 py-1">
         {getPhoneTabs(user).map((tab) => (

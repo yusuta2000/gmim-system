@@ -45,7 +45,8 @@ export function ActionButtons({ secondary, primary, muted = false, danger = fals
     else lock.current = false
   }
   return (
-    <div className={cn('flex gap-2', className)}>
+    // wrap-reverse: when the two labels do not fit one line, the primary (second in Tab order) goes on top (T24).
+    <div className={cn('flex flex-wrap-reverse gap-2', className)}>
       {secondary && <ActionButton action={secondary} emphasis="secondary" busy={busy} />}
       <ActionButton action={{ ...primary, onClick: pressPrimary }} emphasis={muted ? 'secondary' : 'primary'} danger={danger && !muted} busy={busy} />
     </div>
@@ -62,9 +63,10 @@ function ActionButton({ action, emphasis, danger = false, busy }: { action: Acti
       aria-busy={action.pending || undefined}
       disabled={busy || action.disabled}
       onClick={action.onClick}
-      className={cn('min-w-0 flex-1 px-4 text-body lg:flex-none', emphasis === 'primary' && 'font-semibold')}
+      // No min-w-0 and no truncate: a button is never narrower than its label, so the row wraps instead of cutting it.
+      className={cn('flex-1 px-4 text-body lg:flex-none', emphasis === 'primary' && 'font-semibold')}
     >
-      <span className="truncate">{action.pending ? 'Gönderiliyor' : action.label}</span>
+      <span>{action.pending ? 'Gönderiliyor' : action.label}</span>
     </Button>
   )
 }

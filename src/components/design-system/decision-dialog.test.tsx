@@ -151,4 +151,80 @@ describe('DecisionDialog', () => {
     await click(getByRole('button', { name: 'Reddet' }))
     expect(onConfirm).toHaveBeenCalledTimes(2)
   })
+
+  // Characterization (ADR-0009 item 4): forms inside the dialog keep their own Enter-to-send after the body splits.
+  it('Enter in a field of a form inside the dialog sends the form', async () => {
+    const onSubmit = vi.fn()
+    function FormDialog() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Yeni sınav…</button>
+          <DecisionDialog open={open} onOpenChange={setOpen} title="Yeni sınav" actions={{ primary: { label: 'Sınavı kaydet', onClick: onSubmit } }}>
+            <form onSubmit={(event) => { event.preventDefault(); onSubmit() }}>
+              <label>Ders kodu<input name="courseCode" /></label>
+              <button type="submit" hidden />
+            </form>
+          </DecisionDialog>
+        </>
+      )
+    }
+    view = await render(<FormDialog />)
+    await openFrom(getByRole('button', { name: 'Yeni sınav…' }))
+    const field = getByRole('textbox', { name: 'Ders kodu' })
+    // jsdom does not run implicit submission on Enter; requestSubmit is what the browser does for it.
+    await act(async () => { field.closest('form')!.requestSubmit() })
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    expect(getByRole('dialog', { name: 'Yeni sınav' }).contains(field)).toBe(true)
+  })
+
+  it('phone shape: a fixed header, a body that scrolls alone and a fixed foot with the decision; no fake drag handle', async () => {
+    view = await render(<Harness />)
+    await openFrom(trigger())
+    const dialog = getByRole('dialog', { name: 'Neden reddediyorsunuz?' })
+    const parts = [...dialog.children].map((child) => child.getAttribute('data-part'))
+    expect(parts).toEqual(['dialog-header', 'dialog-body', 'dialog-footer'])
+    expect(dialog.querySelector('[data-part="dialog-body"] textarea')).not.toBeNull()
+    expect(getByRole('button', { name: 'Reddet', within: dialog.querySelector<HTMLElement>('[data-part="dialog-footer"]')! })).toBeTruthy()
+    expect(dialog.querySelector('[aria-hidden="true"].rounded-tag')).toBeNull()
+    // A notice moves above an open sheet (notice.tsx reads this).
+    expect(dialog.hasAttribute('data-sheet')).toBe(true)
+  })
+
+  // P1: help and the password form (which draws its own send button) open the same body without a foot.
+  function Footless({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+    const [open, setOpen] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>Yardım</button>
+        <DecisionDialog open={open} onOpenChange={(next) => { onOpenChange?.(next); setOpen(next) }} title="Bu sayfada yardım">
+          <p>Görevler listesi size atanan işleri gösterir.</p>
+        </DecisionDialog>
+      </>
+    )
+  }
+
+  it('without actions: no foot, a visible Kapat in the header closes it and focus goes back to the opener', async () => {
+    view = await render(<Footless />)
+    await openFrom(getByRole('button', { name: 'Yardım' }))
+    const dialog = getByRole('dialog', { name: 'Bu sayfada yardım' })
+    expect(dialog.querySelector('[data-part="dialog-footer"]')).toBeNull()
+    expect(queryAllByRole('button', { name: 'Vazgeç', within: dialog })).toHaveLength(0)
+    const close = getByRole('button', { name: 'Kapat', within: dialog.querySelector<HTMLElement>('[data-part="dialog-header"]')! })
+    expect(close.className).toContain('min-h-11')
+    await click(close)
+    await flush()
+    expect(queryAllByRole('dialog')).toHaveLength(0)
+    expect(document.activeElement).toBe(getByRole('button', { name: 'Yardım' }))
+  })
+
+  it('without actions: Escape closes it too', async () => {
+    const onOpenChange = vi.fn()
+    view = await render(<Footless onOpenChange={onOpenChange} />)
+    await openFrom(getByRole('button', { name: 'Yardım' }))
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(queryAllByRole('dialog')).toHaveLength(0)
+  })
 })

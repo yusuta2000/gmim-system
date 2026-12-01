@@ -22,7 +22,8 @@ export type RecordContainerProps = {
   onClose?: () => void
   // Where focus goes when the opening row is gone by the time the panel closes. Default: the page heading.
   returnFocus?: () => HTMLElement | null
-  // A bar pinned under the record (the Triage ActionBar): at the panel's foot, or on the phone over the tab bar.
+  // A bar pinned under the record (the Triage ActionBar): at the panel's foot, or on the phone over the tab bar (over the
+  // keyboard while it is open, and alone at the bottom of a short screen: globals.css, ADR-0009).
   footer?: React.ReactNode
   children: React.ReactNode
 }
@@ -53,7 +54,7 @@ function BackLink({ href, label, onClick }: { href: string; label?: string; onCl
     <Link
       href={href}
       onClick={onClick}
-      className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title font-medium text-dept-ink underline-offset-3 hover:underline lg:min-h-8"
+      className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title font-medium text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8"
     >
       <ChevronLeft aria-hidden="true" className="size-5 shrink-0 lg:size-[18px]" strokeWidth={1.75} />
       <span className="truncate">{label}</span>
@@ -151,7 +152,7 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
             type="button"
             aria-label="Paneli kapat (Esc)"
             onClick={onClose}
-            className="pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink pointer-coarse:size-11"
+            className="pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink any-pointer-coarse:size-11"
           >
             <X aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
           </button>
@@ -221,7 +222,7 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
           data-part="record-footer"
           data-state={state}
           data-instant={instant || undefined}
-          className="ds-record-page fixed inset-x-0 bottom-[calc(var(--phone-tabs-h)+env(safe-area-inset-bottom))] z-30 border-t border-hairline bg-surface px-5 py-3 lg:bottom-0 lg:left-60 lg:px-8"
+          className="ds-record-page fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset))] z-30 border-t border-hairline bg-surface pt-3 pr-(--edge-right) pb-[calc(0.75rem+var(--phone-footer-safe))] pl-(--edge-left) lg:bottom-0 lg:left-60 lg:px-8 lg:pb-3"
         >
           {footer}
         </div>

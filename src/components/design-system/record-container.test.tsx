@@ -369,4 +369,31 @@ describe('RecordContainer', () => {
     await flush()
     expect(document.querySelector('[data-part="record-page"]')?.getAttribute('data-state')).toBe('open')
   })
+
+  // jsdom has no layout: these pin the CSS contract that globals.css (keyboard, short screen) and the touch rule act on.
+  it('page mode action bar stands on the tab bar space plus the keyboard, and pads the home indicator itself when alone', async () => {
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler" footer={<button type="button">Reddet</button>}>
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    const footer = document.querySelector<HTMLElement>('[data-part="record-footer"]')!
+    expect(footer.className).toContain('bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset))]')
+    expect(footer.className).toContain('var(--phone-footer-safe)')
+  })
+
+  it('back link and panel close keep a 44 px target with any touch pointer; only a mouse-only desktop shrinks them', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+    const close = getByRole('button', { name: 'Paneli kapat (Esc)' })
+    expect(close.className).toContain('any-pointer-coarse:size-11')
+    await view.unmount()
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler"><h1>{tasks[0].title}</h1></RecordContainer>,
+    )
+    const back = getByRole('link', { name: 'Görevler' })
+    expect(back.className).toContain('min-h-11')
+    expect(back.className).not.toMatch(/(^|\s)lg:min-h-8/)
+    expect(back.className).toContain('lg:not-any-pointer-coarse:min-h-8')
+  })
 })

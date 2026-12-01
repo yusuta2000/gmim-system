@@ -15,12 +15,14 @@ const inter = Inter({
 // add a second meta next to a changed one.
 const themeScript = `try{document.documentElement.classList.toggle("dark",localStorage.getItem("gmim_theme")==="dark")}catch(e){}`;
 
-// The on-screen keyboard shrinks the layout instead of covering it, so a bottom sheet with a field (DecisionDialog,
-// max height in dvh) stays above the keyboard.
+// Android: the on-screen keyboard shrinks the layout instead of covering it. iOS ignores this and covers it; the shell's
+// keyboard hook (keyboard-inset.ts) lifts the fixed bottom surfaces there. viewport-fit=cover draws under the notch and
+// the home indicator; every edge surface pads by env(safe-area-inset-*) (ADR-0009).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {

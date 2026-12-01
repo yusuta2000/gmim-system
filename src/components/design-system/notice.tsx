@@ -1,5 +1,6 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import { toast, Toaster } from 'sonner'
 import { usePageTheme } from '@/lib/theme'
 
@@ -23,19 +24,45 @@ export function notify(text: string, options: { undo?: () => void } = {}) {
   ), { duration: 5000 })
 }
 
-// Mounted once in the root layout. Phone: just above the tab bar; desktop: centred under the content area (brief §2).
+// A bottom sheet marks itself data-sheet (DecisionDialog, NotificationPanel); Radix sets data-state on open and close.
+const OPEN_SHEET = '[data-sheet][data-state="open"]'
+const DESKTOP = '(min-width: 1024px)'
+
+function subscribeSheets(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] })
+  return () => observer.disconnect()
+}
+
+function subscribeWidth(onChange: () => void) {
+  const list = window.matchMedia(DESKTOP)
+  list.addEventListener('change', onChange)
+  return () => list.removeEventListener('change', onChange)
+}
+
+// Phone with a bottom sheet open: the notice would land on the sheet's text (T25), so it shows at the top instead.
+function useNoticeOnTop() {
+  const sheetOpen = useSyncExternalStore(subscribeSheets, () => !!document.querySelector(OPEN_SHEET), () => false)
+  const desktop = useSyncExternalStore(subscribeWidth, () => window.matchMedia(DESKTOP).matches, () => false)
+  return sheetOpen && !desktop
+}
+
+// Mounted once in the root layout. Phone: just above the tab bar (above the keyboard while it is open), at the top while
+// a bottom sheet is open; desktop: centred under the content area (brief §2).
 // Sonner's own toasts (toast.success, toast.error) still render here until each screen moves to notify().
 export function NoticeHost() {
   const theme = usePageTheme()
+  const onTop = useNoticeOnTop()
+  const offset = { top: 'calc(env(safe-area-inset-top) + 0.75rem)', bottom: 'var(--notice-offset)' }
   return (
     <Toaster
       theme={theme}
       className="ds-notices"
-      position="bottom-center"
+      position={onTop ? 'top-center' : 'bottom-center'}
       containerAriaLabel="Bildirimler"
       duration={5000}
-      offset={{ bottom: 'var(--notice-offset)' }}
-      mobileOffset={{ bottom: 'var(--notice-offset)' }}
+      offset={offset}
+      mobileOffset={offset}
       style={
         {
           '--width': 'min(30rem, calc(100vw - 2rem))',

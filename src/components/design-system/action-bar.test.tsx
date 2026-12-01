@@ -102,4 +102,17 @@ describe('ActionBar', () => {
     expect(onClick).toHaveBeenCalledTimes(2)
     await unmount()
   })
+
+  // T24 (375 px, "Şimdilik değiştirme"): jsdom has no layout, so this pins the CSS contract. A label is never cut; when two
+  // labels do not fit one line the row wraps in reverse, which puts the primary (last in DOM and Tab order) on top.
+  it('never truncates a label; a row that does not fit wraps with the primary on top', () => {
+    const host = draw(
+      <ActionBar secondary={{ label: 'Şimdilik değiştirme', onClick: () => undefined }} primary={{ label: 'Uygula', onClick: () => undefined }} />,
+    )
+    expect(host.querySelector('.truncate')).toBeNull()
+    const row = host.querySelector('[data-emphasis="primary"]')!.parentElement!
+    expect(row.className).toContain('flex-wrap-reverse')
+    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Şimdilik değiştirme', 'Uygula'])
+    for (const button of row.querySelectorAll('button')) expect(button.className).not.toContain('min-w-0')
+  })
 })

@@ -31,10 +31,17 @@ export function NotificationPanel({ trigger, open, onOpenChange, state, hrefFor,
         <DialogPrimitive.Content
           data-part="notification-panel"
           aria-describedby={undefined}
-          className="ds-dialog fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-3rem)] flex-col gap-3 rounded-t-panel bg-surface px-5 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-ink shadow-float outline-none lg:inset-x-auto lg:top-14 lg:right-3 lg:bottom-auto lg:max-h-[calc(100dvh-5rem)] lg:w-[26rem] lg:max-w-[calc(100vw-1.5rem)] lg:rounded-panel lg:border lg:border-hairline lg:px-5 lg:py-4"
+          data-sheet=""
+          className="ds-dialog fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-3rem)] flex-col gap-3 rounded-t-panel bg-surface pt-3 pr-(--edge-right) pb-[calc(1.5rem+var(--sheet-safe))] pl-(--edge-left) text-ink shadow-float outline-none lg:inset-x-auto lg:top-14 lg:right-3 lg:bottom-auto lg:max-h-[calc(100dvh-5rem)] lg:w-[26rem] lg:max-w-[calc(100vw-1.5rem)] lg:rounded-panel lg:border lg:border-hairline lg:px-5 lg:py-4"
         >
-          <div aria-hidden="true" className="mx-auto h-1 w-9 shrink-0 rounded-tag bg-hairline-strong lg:hidden" />
-          <DialogPrimitive.Title className="text-focus-title">Bildirimler</DialogPrimitive.Title>
+          {/* The sheet is not draggable, so it draws no handle; Kapat says how to leave (T07). The desktop panel closes
+              on an outside press or Escape, as a menu does. */}
+          <div data-part="sheet-header" className="flex shrink-0 items-center gap-2">
+            <DialogPrimitive.Title className="min-w-0 flex-1 text-focus-title">Bildirimler</DialogPrimitive.Title>
+            <DialogPrimitive.Close asChild>
+              <Button type="button" variant="ghost" className="-mr-3 min-h-11 shrink-0 px-3 text-body lg:hidden">Kapat</Button>
+            </DialogPrimitive.Close>
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {state.kind === 'loading' && <ListSkeleton />}
             {state.kind === 'error' && <ErrorBlock message="Bildirimler alınamadı." onRetry={state.retry} />}

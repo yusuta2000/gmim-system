@@ -49,4 +49,34 @@ describe('notify and NoticeHost', () => {
     document.documentElement.classList.remove('dark')
     vi.unstubAllGlobals()
   })
+
+  // T25: a notice above the tab bar lands on an open bottom sheet's text. While a sheet is open it moves to the top.
+  describe('position over an open bottom sheet', () => {
+    const toaster = () => document.querySelector('[data-sonner-toaster]')
+    let sheet: HTMLElement | null = null
+    afterEach(() => { sheet?.remove(); sheet = null; vi.unstubAllGlobals() })
+
+    async function openSheet() {
+      sheet = document.createElement('div')
+      sheet.setAttribute('data-sheet', '')
+      sheet.setAttribute('data-state', 'open')
+      await act(async () => { document.body.appendChild(sheet!); await new Promise((r) => setTimeout(r, 0)) })
+    }
+
+    it('phone: sits at the bottom, moves to the top while a sheet is open, and back when it closes', async () => {
+      await show('Kaydedildi')
+      expect(toaster()?.getAttribute('data-y-position')).toBe('bottom')
+      await openSheet()
+      expect(toaster()?.getAttribute('data-y-position')).toBe('top')
+      await act(async () => { sheet!.setAttribute('data-state', 'closed'); await new Promise((r) => setTimeout(r, 0)) })
+      expect(toaster()?.getAttribute('data-y-position')).toBe('bottom')
+    })
+
+    it('desktop: stays at the bottom (the dialog is centred, nothing to cover)', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }))
+      await show('Kaydedildi')
+      await openSheet()
+      expect(toaster()?.getAttribute('data-y-position')).toBe('bottom')
+    })
+  })
 })

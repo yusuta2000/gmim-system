@@ -55,6 +55,10 @@ describe('root layout', () => {
     expect(viewport).toMatchObject({ width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' })
   })
 
+  it('draws edge to edge so the safe-area insets are real numbers the bars pad by (ADR-0009, T14)', () => {
+    expect(viewport).toMatchObject({ viewportFit: 'cover' })
+  })
+
   it('mounts the notice host (Sonner) with a Turkish region name', () => {
     const markup = renderToStaticMarkup(<>{bodyChildren()}</>)
     // Sonner's live region; the Radix toaster renders a different region label.
