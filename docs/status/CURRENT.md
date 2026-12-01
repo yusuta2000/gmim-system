@@ -1,8 +1,8 @@
 # Güncel Proje Durumu
 
-**Son doğrulanan tarih:** 2026-11-18
+**Son doğrulanan tarih:** 2026-12-01
 
-**Son doğrulanan uygulama commit'i:** `118414d`
+**Son doğrulanan uygulama commit'i:** `f1e5df2` (main; canlı yayın Vercel build sınırı yüzünden bekliyor)
 
 Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları tarihsel kanıttır; aktif iş listesi değildir.
 
@@ -48,6 +48,9 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 - Chrome staging: 2 puanlık görev oluşturma → temsilci onayı → puan yansıması geçti.
 
 ## Açık kapılar
+
+- Arayüz yenilemesi sürüyor: 43 fazın 22'si main'de (`f1e5df2`, geri dönüş etiketi `pre-tasarim-2026-12-01`); canlı yayın Vercel günlük build sınırı kalkınca (Redeploy ya da bir sonraki main push'u). Devir: `docs/superpowers/plans/2026-12-01-devir-notu.md`.
+- Staging Vercel projesine `PORTAL_URL` eklenmeli (staging e-postaları canlıya bağlantı vermesin).
 
 - Portal mailleri İTÜ filtresinde Junk'a düşüyor: kullanıcı bazında güvenilir gönderen veya İTÜ BİDB whitelist.
 - Telafi aracı, araç öncesi elle eklenen telafileri tanımaz (Tarık 13.07–09.10.2026 için tekrar "ekle" yapılmamalı).

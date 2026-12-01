@@ -41,6 +41,11 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`project memory design`](archive/completed-work/2026-07-12-project-memory-and-logbook-design.md) | Bu belge sisteminin onaylı tasarımı | Arşiv | Tasarım gerekçesi gerektiğinde |
 | [`project memory plan`](archive/completed-work/2026-07-12-project-memory-and-logbook.md) | Tamamlanmış uygulama planı | Arşiv | Geçiş adımları araştırılırken |
 | [`portal yenileme istişaresi`](superpowers/specs/2026-11-30-portal-yenileme-istisare.md) | Repo/UX/UI yenileme planı, skill seçimi, ölçüm hedefleri | Aktif, onay bekliyor | Yenileme işine başlarken |
+| [`devir notu`](superpowers/plans/2026-12-01-devir-notu.md) | Tasarım uygulaması: durum, kalan fazlar, döngü, tuzaklar | Aktif | Yenileme işini sürdürürken ilk okunacak |
+| [`tasarım uygulama spec`](superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md) | Fazlar, kabul ölçütleri, kararlar, faz kaydı | Aktif | Her faz başında |
+| [`kod denetimi`](design/2026-12-01-kod-denetimi.md) | Ekran envanteri, K-id bulguları | Aktif | Faz bulgularına bakarken |
+| [`prototip kontrolü`](design/2026-12-01-prototip-kontrol.md) | Tuval kontrolü ve K1–K8 kararları | Aktif | Ekran tasarımı uygulanırken |
+| [`ADR-0006`](decisions/ADR-0006-tasarim-yonu-kullanici-ve-kimlik.md) | Tasarım yönü, Linear tek referans, prototip kuralları | Accepted | Tasarım işine başlarken |
 | [`görünürlük matrisi`](architecture/2026-11-30-gorunurluk-matrisi.md) | Rol × uç × ekran: kim neyi görür, ihlaller ve düzeltme yönü | Aktif | API yetki veya ekran görünürlüğü değiştirilirken |
 | [`rate-limit contract`](superpowers/specs/2026-07-12-rate-limit-release-contract.md) | Login/AI rate-limit kabul sözleşmesi | Aktif, bloke | Dayanıklı limiter tasarlanırken |
 | [`validate-project-docs.ts`](../scripts/validate-project-docs.ts) | Belge/secret/link invariant kontrolü | Aktif | Her anlamlı dokümantasyon değişikliği kapanışında |
