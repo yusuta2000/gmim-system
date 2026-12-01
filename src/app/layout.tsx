@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Runs before first paint: applies the saved theme so a dark choice never flashes light.
+// The meta tells the browser which scheme its own UI (scrollbars, form controls) should use.
+const themeScript = `try{var d=localStorage.getItem("gmim_theme")==="dark";document.documentElement.classList.toggle("dark",d);document.querySelector('meta[name="color-scheme"]').content=d?"dark":"light"}catch(e){}`;
 
 export const metadata: Metadata = {
   title: "İTÜ DF Ar.Gör Portalı",
@@ -38,8 +38,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="tr" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${inter.variable} font-sans antialiased bg-background text-foreground`}
       >
         {children}
         <Toaster />

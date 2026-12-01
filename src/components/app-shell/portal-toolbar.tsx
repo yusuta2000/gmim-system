@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Bell, BellRing, Check, LogOut, Moon, Settings2, Sun } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -35,14 +35,30 @@ function getNotifications(userId: string): Promise<NotificationResponse> {
   return apiFetch<NotificationResponse>(`/api/notifications?assistantId=${encodeURIComponent(userId)}`)
 }
 
+// The theme lives on <html>: the script in the root layout sets it before first paint, the toggle
+// below changes it. Reading it from the page (server: light) keeps the first render in step.
+function subscribeTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  return () => observer.disconnect()
+}
+const themeOnPage = () => (document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+
+function applyTheme(theme: 'light' | 'dark') {
+  document.documentElement.classList.toggle('dark', theme === 'dark')
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', theme)
+  try {
+    localStorage.setItem('gmim_theme', theme)
+  } catch {
+    // Storage blocked: the theme still applies for this page.
+  }
+}
+
 export function PortalToolbar() {
   const { user, department, setDepartment } = usePortalContext()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') return 'light'
-    return localStorage.getItem('gmim_theme') === 'dark' ? 'dark' : 'light'
-  })
+  const theme = useSyncExternalStore(subscribeTheme, themeOnPage, () => 'light')
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [currentPassword, setCurrentPassword] = useState('')
@@ -84,11 +100,6 @@ export function PortalToolbar() {
     onError: (error) => toast.error(error.message),
   })
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem('gmim_theme', theme)
-  }, [theme])
-
   const logout = async () => {
     await fetch('/api/logout', { method: 'POST' })
     localStorage.removeItem('gmim_current_user')
@@ -128,7 +139,7 @@ export function PortalToolbar() {
         size="icon"
         className="size-11"
         aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        onClick={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
       >
         {theme === 'dark' ? <Sun aria-hidden="true" className="size-4" /> : <Moon aria-hidden="true" className="size-4" />}
       </Button>
@@ -138,7 +149,7 @@ export function PortalToolbar() {
           <Button type="button" variant="ghost" size="icon" className="relative size-11" aria-label="Bildirimler">
             {unreadCount > 0 ? <BellRing aria-hidden="true" className="size-4 text-warning" /> : <Bell aria-hidden="true" className="size-4" />}
             {unreadCount > 0 && (
-              <Badge className="absolute right-0 top-0 min-w-5 justify-center border-0 bg-destructive px-1 text-[10px] text-white">
+              <Badge className="absolute right-0 top-0 min-w-5 justify-center border-0 bg-destructive px-1 text-xs text-white">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </Badge>
             )}

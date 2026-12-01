@@ -90,3 +90,37 @@ describe('bell-driven refresh', () => {
     } finally { vi.useRealTimers() }
   })
 })
+
+describe('theme toggle', () => {
+  it('switches the page and the browser UI to dark and saves the choice under gmim_theme', async () => {
+    const saved = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) })
+    document.head.innerHTML = '<meta name="color-scheme" content="light">'
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: [], unreadCount: 0 }), { status: 200 })))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
+    await flush()
+
+    await click(document.querySelector('button[aria-label="Koyu temaya geç"]')!)
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('dark')
+    expect(saved.get('gmim_theme')).toBe('dark')
+    expect(document.querySelector('button[aria-label="Açık temaya geç"]')).not.toBeNull()
+
+    await click(document.querySelector('button[aria-label="Açık temaya geç"]')!)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('light')
+    expect(saved.get('gmim_theme')).toBe('light')
+    document.head.innerHTML = ''
+  })
+
+  it('starts from the theme the page already shows, so the first render matches the server', async () => {
+    document.documentElement.classList.add('dark')
+    fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: [], unreadCount: 0 }), { status: 200 })))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
+    await flush()
+    expect(document.querySelector('button[aria-label="Açık temaya geç"]')).not.toBeNull()
+    document.documentElement.classList.remove('dark')
+  })
+})
