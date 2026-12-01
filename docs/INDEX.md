@@ -50,6 +50,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`telefon-masaüstü denetimi`](design/2026-12-01-telefon-masaustu-denetimi.md) | Kod taraması T01–T25, ekran ölçümü M1–M16 | Aktif | Telefon/masaüstü bulgusuna bakarken |
 | [`hızlı plan`](superpowers/plans/2026-12-01-hizli-plan.md) | D fazlarının üç paralel hatta yürütülmesi | Aktif | Paralel hat işi planlanırken |
 | [`iş sözleşmesi`](superpowers/plans/2026-12-01-tasarim-uygulama-sozlesme.md) | Tasarım uygulamasında ajan sözleşmesi ve yetkiler | Aktif | Fazlara başlarken |
+| [`sınav düzenleme ve telefon logbook`](logbook/2026/2026-12-01-sinav-duzenleme-ve-telefon.md) | Sınav/gözetmen düzenleme, telefon/masaüstü uyumu, ölçüm, inceleme | Append-only | Bu iki işin kanıtı araştırılırken |
 | [`tasarım uygulama logbook`](logbook/2026/2026-12-01-tasarim-uygulama.md) | Gün oturumu: üç hat, birleştirme, E1, E2, Z ölçümü ve açık işler | Append-only | Tasarım uygulamasının durumu ve kanıtı araştırılırken |
 | [`tasarım uygulama gece logbook`](logbook/2026/2026-12-01-tasarim-uygulama-gece.md) | Gece oturumu: F00–D2a ve main birleştirmesi | Append-only | F00–D2a kanıtı araştırılırken |
 | [`kod denetimi`](design/2026-12-01-kod-denetimi.md) | Ekran envanteri, K-id bulguları | Aktif | Faz bulgularına bakarken |
