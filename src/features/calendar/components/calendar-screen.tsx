@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  addDays,
   addMonths,
   addWeeks,
   eachDayOfInterval,
@@ -36,7 +35,6 @@ import {
   RefreshCw,
   Trash2,
   UserCheck,
-  Users,
   Zap,
 } from 'lucide-react'
 import { usePortalContext } from '@/components/app-shell/portal-context'

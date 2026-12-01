@@ -25,7 +25,7 @@ afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastError
 
 describe('password dialog', () => {
   it('sends PUT to /api/change-password and shows the server message when the current password is wrong', async () => {
-    fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    fetchMock.mockImplementation((url: string) =>
       Promise.resolve(url === '/api/change-password'
         ? new Response(JSON.stringify({ error: 'Mevcut şifre hatalı' }), { status: 401 })
         : new Response(JSON.stringify({ notifications: [], unreadCount: 0 }), { status: 200 })))
