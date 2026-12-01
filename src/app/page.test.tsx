@@ -3,15 +3,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('next/navigation', () => ({ redirect: vi.fn((to: string) => { throw new Error(`REDIRECT ${to}`) }) }))
 vi.mock('@/lib/auth/session', () => ({ getSessionUser: vi.fn() }))
 vi.mock('@/app/portal-client', () => ({ default: (props: { next?: string }) => props }))
+const cookie = vi.hoisted(() => ({ value: undefined as string | undefined }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (name: string) => (name === 'portal_department' && cookie.value ? { value: cookie.value } : undefined) }) }))
 
 import { getSessionUser } from '@/lib/auth/session'
 import HomePage from '@/app/page'
 
 const sessionUser = getSessionUser as unknown as ReturnType<typeof vi.fn>
-const page = (next?: string | string[]) => HomePage({ searchParams: Promise.resolve(next === undefined ? {} : { next }) })
+const page = (next?: string | string[], extra: Record<string, string> = {}) => HomePage({ searchParams: Promise.resolve({ ...(next === undefined ? {} : { next }), ...extra }) })
 
 describe('home page', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => { vi.clearAllMocks(); cookie.value = undefined })
 
   it('sends a signed-in person to a safe next', async () => {
     sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
@@ -29,4 +31,29 @@ describe('home page', () => {
     expect((await page('/tasks/task-1')).props).toEqual({ next: '/tasks/task-1' })
     expect((await page('https://dis.example')).props).toEqual({})
   })
+
+  it('reads the chosen department on the server: the address first, then the cookie (D14, K09)', async () => {
+    sessionUser.mockResolvedValue(null)
+    cookie.value = 'DUIM'
+    expect((await page()).props).toEqual({ department: 'DUIM' })
+    expect((await page(undefined, { department: 'GMIM' })).props).toEqual({ department: 'GMIM' })
+    expect((await page('/tasks/task-1')).props).toEqual({ next: '/tasks/task-1', department: 'DUIM' })
+    // "Bölüm değiştir" asks for the choice again; a bad value is ignored.
+    expect((await page(undefined, { bolum: 'sec' })).props).toEqual({ choosing: true })
+    cookie.value = 'XYZ'
+    expect((await page()).props).toEqual({})
+  })
+
+  it('a department in next beats the cookie (a GMIM mail link on a DUIM device)', async () => {
+    sessionUser.mockResolvedValue(null)
+    cookie.value = 'DUIM'
+    expect((await page('/tasks/x?department=GMIM')).props).toEqual({ next: '/tasks/x?department=GMIM', department: 'GMIM' })
+  })
+
+  it('"Bölüm değiştir" asks again even when next carries a department', async () => {
+    sessionUser.mockResolvedValue(null)
+    cookie.value = 'DUIM'
+    expect((await page('/tasks/x?department=GMIM', { bolum: 'sec' })).props).toEqual({ next: '/tasks/x?department=GMIM', choosing: true })
+  })
 })
+

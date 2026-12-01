@@ -1,0 +1,134 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { DecisionDialog, SectionLabel } from '@/components/design-system'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { Button } from '@/components/ui/button'
+import { categoryKeys } from '@/features/management/categories/category-keys'
+import { peopleKeys } from '@/features/people/queries/people-keys'
+import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
+import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
+import type { CalendarExam } from '@/features/calendar/types'
+import { ApiError, apiFetch } from '@/lib/api-client'
+import { invalidateFor } from '@/lib/query-invalidation'
+import { FRESH } from '@/lib/query-freshness'
+
+type PersonOption = { id: string; name: string; role: string; isActive: boolean }
+type SupervisorPayload = { examId: string; assistantId: string; categoryId: string; confirm?: boolean }
+
+const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
+
+// A manager's work on one exam (audit §3, kept as it was): the barem is suggested from the exam and can be changed;
+// suitable supervisors are assigned automatically or one is chosen; a same-day duty asks "Yine de ata"; deleting says
+// what happens to the supervision tasks. Nothing here is shown to an Ar.Gör: the record draws it only for a manager.
+export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDeleted: () => void }) {
+  const portal = usePortalContext()
+  // A dekan can open the other department's exam: its people are the ones to assign.
+  const department = exam.department ?? portal.department
+  const queryClient = useQueryClient()
+  const people = useQuery({
+    queryKey: peopleKeys.options(department),
+    queryFn: () => apiFetch<PersonOption[]>(`/api/people?department=${department}&mode=options`),
+    staleTime: FRESH.long,
+  })
+  const categories = useQuery({
+    queryKey: categoryKeys.all,
+    queryFn: () => apiFetch<(BaremCategory & { isActive: boolean })[]>('/api/categories'),
+    select: (items) => items.filter((item) => item.isActive),
+    staleTime: FRESH.long,
+  })
+  const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
+  const [candidate, setCandidate] = useState('')
+  const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
+  const [chosenCategory, setChosenCategory] = useState('')
+  const categoryId = chosenCategory || (exam.categoryId && barem.options.some((option) => option.id === exam.categoryId) ? exam.categoryId : barem.suggestedId) || ''
+  const candidates = (people.data ?? []).filter((person) => person.isActive && ['user', 'admin'].includes(person.role) && !exam.supervisors.some((item) => item.assistantId === person.id))
+  const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const assign = useMutation({
+    mutationFn: (payload: { examId: string; categoryId: string }) => post<{ message: string }>('/api/supervisor-assign', payload),
+    onSuccess: async (data) => { await invalidateFor(queryClient, 'supervisorAssigned', department); toast.success(data.message) },
+    onError: (error) => toast.error(error.message),
+  })
+  const addSupervisor = useMutation({
+    mutationFn: (payload: SupervisorPayload) => post<{ message: string }>('/api/exam-supervisors', payload),
+    onSuccess: async (data) => { setConfirmSupervisor(null); setCandidate(''); await invalidateFor(queryClient, 'supervisorAssigned', department); toast.success(data.message) },
+    onError: (error, payload) => {
+      if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') { setConfirmSupervisor({ payload, message: error.message }); return }
+      toast.error(error.message)
+    },
+  })
+  const deleteExam = useMutation({
+    mutationFn: (id: string) => apiFetch<{ message: string }>(`/api/exams?id=${id}`, { method: 'DELETE' }),
+    onSuccess: async (data) => {
+      setDeleting(false)
+      await invalidateFor(queryClient, 'examChanged', department)
+      toast.success(data.message)
+      onDeleted()
+    },
+    onError: (error) => toast.error(error.message),
+  })
+  const pendingCount = exam.supervisors.filter((item) => item.status === 'pending').length
+  const acceptedCount = exam.supervisors.filter((item) => item.status === 'accepted').length
+  const deleteText = [
+    `${examTitle(exam)} takvimden silinir.`,
+    pendingCount ? `${pendingCount} bekleyen gözetmenlik görevi kaldırılacak (puan verilmemişti).` : '',
+    acceptedCount ? `${acceptedCount} kabul edilmiş görev ve puanı korunacak; puanı düşürmek gerekiyorsa görevi Görevler ekranından ayrıca silin.` : '',
+  ].filter(Boolean).join(' ')
+
+  return (
+    <div className="flex flex-col gap-8">
+      {gap > 0 && (
+        <section aria-label="Gözetmen ata" className="flex flex-col gap-4">
+          <SectionLabel>Gözetmen ata</SectionLabel>
+          <Field label="Puan baremi" hint="Atanacak gözetmenlere bu barem yazılır.">
+            {(p) => (
+              <select {...p} value={categoryId} onChange={(event) => setChosenCategory(event.target.value)} className={controlClass}>
+                {!barem.options.length && <option value="">Barem bulunamadı</option>}
+                {barem.options.map((option) => <option key={option.id} value={option.id}>{option.name}, {option.points} puan{option.suggested ? ' (önerilen)' : ''}</option>)}
+              </select>
+            )}
+          </Field>
+          <Field label="Gözetmen">
+            {(p) => (
+              <div className="flex min-w-0 flex-col gap-2 lg:flex-row">
+                <select {...p} aria-label={`${exam.courseCode} için gözetmen seç`} value={candidate} onChange={(event) => setCandidate(event.target.value)} className={controlClass}>
+                  <option value="">Kişi seçin</option>
+                  {candidates.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                </select>
+                <Button type="button" variant="secondary" className="self-start" disabled={!candidate || !categoryId || addSupervisor.isPending} onClick={() => addSupervisor.mutate({ examId: exam.id, assistantId: candidate, categoryId })}>
+                  {addSupervisor.isPending && !confirmSupervisor ? 'Gönderiliyor' : 'Gözetmen ekle'}
+                </Button>
+              </div>
+            )}
+          </Field>
+          <div className="flex flex-col items-start gap-1.5">
+            <Button type="button" variant="secondary" disabled={assign.isPending || !categoryId} onClick={() => assign.mutate({ examId: exam.id, categoryId })}>
+              {assign.isPending ? 'Gönderiliyor' : 'Uygun gözetmenleri ata'}
+            </Button>
+            <p className="text-meta text-ink-muted">Sıradaki en düşük puanlı ve o saatte programı boş kişiler atanır.</p>
+          </div>
+        </section>
+      )}
+      <Button type="button" variant="secondary" className="self-start" onClick={() => setDeleting(true)}>Sınavı sil</Button>
+
+      <DecisionDialog
+        open={!!confirmSupervisor}
+        onOpenChange={(open) => { if (!open) setConfirmSupervisor(null) }}
+        title="Aynı gün başka sınav"
+        description={confirmSupervisor?.message}
+        actions={{ primary: { label: 'Yine de ata', onClick: () => (confirmSupervisor ? addSupervisor.mutateAsync({ ...confirmSupervisor.payload, confirm: true }).catch(() => undefined) : undefined), pending: addSupervisor.isPending } }}
+      />
+      <DecisionDialog
+        open={deleting}
+        onOpenChange={setDeleting}
+        title="Bu sınav silinsin mi?"
+        description={deleteText}
+        actions={{ danger: true, primary: { label: 'Sınavı sil', onClick: () => deleteExam.mutateAsync(exam.id).catch(() => undefined), pending: deleteExam.isPending } }}
+      />
+    </div>
+  )
+}

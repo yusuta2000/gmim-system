@@ -89,13 +89,17 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
   // Read through a ref so a new returnFocus function on every render does not re-run this (and pull focus out).
   const fallback = useRef(returnFocus)
   useLayoutEffect(() => { fallback.current = returnFocus })
+  const openNow = useRef(open)
   useLayoutEffect(() => {
     const el = panel.current
+    openNow.current = open
     const giveBack = () => {
       const active = document.activeElement
       if (active && active !== document.body && !el?.contains(active)) return
       // The target is chosen after the commit: the same update may remove the opening row (a deleted task).
       queueMicrotask(() => {
+        // StrictMode's test unmount and remount (dev) runs this cleanup with the panel still open and in the page.
+        if (openNow.current && el?.isConnected) return
         const kept = opener.current?.isConnected ? opener.current : null
         ;(kept ?? fallback.current?.() ?? pageHeading())?.focus({ preventScroll: true })
       })

@@ -4,7 +4,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
-import { requireRole } from '@/lib/authorization/roles';
+import { assertCanManageAccount, requireRole } from '@/lib/authorization/roles';
 
 // Toggle user role between 'admin' and 'user' (admin only)
 export async function PUT(request: Request) {
@@ -34,6 +34,9 @@ export async function PUT(request: Request) {
     if (assistantId === user.id) {
       return NextResponse.json({ error: 'Kendi temsilci rolünüzü kaldıramazsınız' }, { status: 400 });
     }
+
+    // Karar 21: rol değiştirme de karar 17'ye bağlı; Temsilci başka Temsilciyi indiremez
+    assertCanManageAccount(user, assistant);
 
     const newRole = assistant.role === 'admin' ? 'user' : 'admin';
 

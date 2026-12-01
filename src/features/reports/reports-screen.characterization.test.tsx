@@ -1,10 +1,16 @@
 import { act } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const notified = vi.hoisted(() => vi.fn())
+vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
+
 import { PAGE } from '@/test/copy'
-import { describe, expect, it } from 'vitest'
 import { ReportsScreen } from '@/features/reports/reports-screen'
 import { CHANGELOG } from '@/features/reports/changelog'
 import { flush } from '@/test/render'
-import { alerts, buttons, findButton, headings, json, labelOf, mockApi, pageText, press, renderScreen, sent, status, toast } from '@/test/screen'
+import { alerts, buttons, findButton, getByRole, headings, json, labelOf, mockApi, pageText, press, renderScreen, sent, status } from '@/test/screen'
+
+beforeEach(() => notified.mockClear())
 
 const task = (id: string, extra: Record<string, unknown> = {}) => ({ id, number: 1, description: 'GMI 211 sınavı gözetmenliği', hoursWorked: '09:30-11:30', points: 4, status: 'approved', fromCalendar: true, categoryName: 'Tuzla haftaiçi 1 sınav', ...extra })
 const report = {
@@ -56,6 +62,40 @@ describe('reports screen tabs', () => {
     expect(pageText()).toContain('Minör')
     expect(sent('GET', '/api/reports/exam-supervision')).toHaveLength(0)
   })
+
+  it('changelog entries are collapsible and the newest is open', async () => {
+    mockApi(routes())
+    await renderScreen(<ReportsScreen />, { role: 'admin' })
+
+    const entries = [...document.querySelectorAll('details')]
+    expect(entries).toHaveLength(CHANGELOG.length)
+    expect(entries.map((entry) => entry.open)).toEqual(CHANGELOG.map((_, index) => index === 0))
+    expect(entries[0].querySelector('summary')?.textContent).toContain(CHANGELOG[0].title)
+    // A collapsed entry still names itself and its day; the before and after wait inside.
+    expect(entries[1].querySelector('summary')?.textContent).toContain(CHANGELOG[1].title)
+    expect(entries[0].textContent).toContain('Eskiden')
+    expect(entries[0].textContent).toContain('Şimdi')
+  })
+
+  it.each([['Değişiklikler'], ['Gözetmenlik kontrol listesi'], ['Düzeltme planı']])('headings are in order on %s', async (tab) => {
+    mockApi(routes())
+    await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
+    await openTab(tab)
+
+    const levels = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((el) => el.closest('[hidden]') === null).map((el) => Number(el.tagName[1]))
+    expect(levels[0]).toBe(1)
+    levels.forEach((level, index) => { if (index > 0) expect(level, `heading ${index} after level ${levels[index - 1]}`).toBeLessThanOrEqual(levels[index - 1] + 1) })
+  })
+
+  it('the screen text names no person', async () => {
+    mockApi(routes())
+    await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
+    for (const tab of ['Değişiklikler', 'Gözetmenlik kontrol listesi', 'Düzeltme planı']) {
+      await openTab(tab)
+      expect(pageText()).not.toMatch(/Tarık|Sinan/)
+    }
+    expect(pageText()).toContain('yetkili hesaplar')
+  })
 })
 
 describe('supervision checklist', () => {
@@ -73,6 +113,8 @@ describe('supervision checklist', () => {
     expect(pageText()).toContain('2 puan fazla yazılmış')
     expect(pageText()).toContain('Takvim\'den girilmiş')
     expect(pageText()).toContain('Görevler ekranından girilmiş')
+    // The person and the day head each group; the lines under it are rows.
+    expect(headings()).toContain('Emre Aydın, 8 Aralık 2026 Salı')
   })
 
   it('changes nothing: it has no action button', async () => {
@@ -89,7 +131,7 @@ describe('supervision checklist', () => {
     await renderScreen(<ReportsScreen />, { role: 'admin' })
     await openTab('Gözetmenlik kontrol listesi')
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Rapor yükleniyor')
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Yükleniyor')
   })
 
   it('shows an error with a retry button', async () => {
@@ -115,17 +157,30 @@ describe('supervision checklist', () => {
 
 describe('fix plan', () => {
   const selectedLabel = () => findButton(/^Seçilenleri düzelt/)?.textContent?.trim()
+  const choice = (name: string) => getByRole('checkbox', { name: new RegExp(name) }) as HTMLInputElement
 
   it('starts with the sure rows selected and the ones to check unselected', async () => {
     mockApi(routes())
     await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
     await openTab('Düzeltme planı')
 
-    expect((document.querySelector('input[aria-label^="Emre Aydın"]') as HTMLInputElement).checked).toBe(true)
-    expect((document.querySelector('input[aria-label^="Mehmet Kaplan"]') as HTMLInputElement).checked).toBe(false)
+    expect(choice('Emre Aydın').checked).toBe(true)
+    expect(choice('Mehmet Kaplan').checked).toBe(false)
     expect(selectedLabel()).toBe('Seçilenleri düzelt (1)')
     expect(pageText()).toContain('Kontrol edin')
     expect(pageText()).toContain('Fazla görevi siler.')
+  })
+
+  it('every action is one selectable row with its problem and its manual steps inside the target', async () => {
+    mockApi(routes())
+    await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
+    await openTab('Düzeltme planı')
+
+    const row = choice('Emre Aydın').closest('[data-part="row"]')!
+    expect(row.querySelector('[data-slot="title"]')?.textContent).toBe('Emre Aydın, 8 Aralık 2026 Salı')
+    expect(row.querySelector('[data-slot="value"]')?.textContent).toBe('-4 puan')
+    expect(row.querySelector('[data-slot="detail"]')?.textContent).toContain('Sorun: Aynı sınav iki kez girilmiş.')
+    expect(row.querySelector('[data-slot="detail"]')?.textContent).toContain('2. Fazla görevi silin')
   })
 
   it('select all and clear change what would be applied', async () => {
@@ -139,28 +194,50 @@ describe('fix plan', () => {
     expect(findButton(/^Seçilenleri düzelt/)?.disabled).toBe(true)
   })
 
-  it('shows the effect per person and applies only the chosen rows after confirmation', async () => {
+  it('shows the effect per person and applies only the chosen rows after confirmation, saying so only afterwards', async () => {
     mockApi(routes({ 'POST /api/reports/fix-plan/apply': { message: '1 kayıt düzeltildi', skipped: [] } }))
     await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
     await openTab('Düzeltme planı')
     await press(/^Seçilenleri düzelt/)
 
     expect(headings()).toContain('1 kayıt düzeltilsin mi?')
+    expect(document.querySelector('[data-part="decision-dialog"]')?.textContent).toContain('Emre Aydın')
     expect(sent('POST', '/api/reports/fix-plan/apply')).toHaveLength(0)
+    expect(notified).not.toHaveBeenCalled()
     await press('Düzelt')
     expect(sent('POST', '/api/reports/fix-plan/apply')[0].body).toEqual({ taskIds: ['p-1'] })
-    expect(toast.success).toHaveBeenCalledWith('1 kayıt düzeltildi')
+    expect(notified).toHaveBeenCalledWith('1 kayıt düzeltildi')
   })
 
-  it('tells what was skipped as a warning, not as a success', async () => {
+  it('tells what was skipped in the same notice as what was done', async () => {
     mockApi(routes({ 'POST /api/reports/fix-plan/apply': { message: '0 kayıt düzeltildi.', skipped: [{ taskId: 'p-1', reason: 'Dönemi kapanmış' }] } }))
     await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
     await openTab('Düzeltme planı')
     await press(/^Seçilenleri düzelt/)
     await press('Düzelt')
 
-    expect(toast.warning).toHaveBeenCalledWith('0 kayıt düzeltildi. Atlananlar: Dönemi kapanmış')
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(notified).toHaveBeenCalledWith('0 kayıt düzeltildi. Atlananlar: Dönemi kapanmış')
+  })
+
+  it('shows the refusal in the dialog and says nothing was fixed', async () => {
+    mockApi(routes({ 'POST /api/reports/fix-plan/apply': json({ error: 'FORBIDDEN', message: 'Bu işlem için yetkiniz yok.' }, 403) }))
+    await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
+    await openTab('Düzeltme planı')
+    await press(/^Seçilenleri düzelt/)
+    await press('Düzelt')
+
+    expect(alerts().join()).toContain('Bu işlem için yetkiniz yok.')
+    expect(notified).not.toHaveBeenCalled()
+  })
+
+  it('the dangerous apply is the only filled button once the dialog is open', async () => {
+    mockApi(routes())
+    await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
+    await openTab('Düzeltme planı')
+    await press(/^Seçilenleri düzelt/)
+
+    const filled = [...document.querySelectorAll<HTMLButtonElement>('button[data-emphasis="primary"][data-danger="true"]')]
+    expect(filled.map(labelOf)).toEqual(['Düzelt'])
   })
 
   it('cancelling the confirmation applies nothing', async () => {
@@ -187,7 +264,7 @@ describe('fix plan', () => {
     await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
     await openTab('Düzeltme planı')
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Düzeltme planı yükleniyor')
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Yükleniyor')
   })
 
   it('shows an error with a retry button', async () => {

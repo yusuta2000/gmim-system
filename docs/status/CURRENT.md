@@ -1,8 +1,8 @@
 # Güncel Proje Durumu
 
-**Son doğrulanan tarih:** 2026-11-30
+**Son doğrulanan tarih:** 2026-12-01
 
-**Son doğrulanan uygulama commit'i:** `548a1c3`
+**Son doğrulanan uygulama commit'i:** main, arayüz yenilemesi D2b–Z birleşimi (canlı yayın Vercel build sınırına bağlı)
 
 Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları tarihsel kanıttır; aktif iş listesi değildir.
 
@@ -52,7 +52,8 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 - Rol görünürlüğü (ADR-0002) canlıda; giriş güvenliği (pasif kişi girişi, oturum iptali, deneme sınırı, şifre uzunluğu) ve Next.js 16.2.11 yaması ayrı spec bekliyor.
 - Git geçmişinde staging dışı Neon parolası (güncel ağaç temiz): production rotation repo sahibinde.
-- Tasarım yenilemesi: `claude/tasarim-yonu-0ddfb0` dalı Fatih'in 4 kararını bekliyor (ADR-0006).
+- Arayüz yenilemesi main'de: 43 fazın E3a–E3d, E4 (silme listesi, Fatih onayı) ve D4u (karar 11) dışındakiler bitti. Spec §5 karar 18–21 ve D7 özet kutuları Fatih onaylı (2026-12-01). Kanıt ve açık işler: [`2026-12-01-tasarim-uygulama.md`](../logbook/2026/2026-12-01-tasarim-uygulama.md).
+- Staging Vercel projesine `PORTAL_URL` eklenmeli (staging e-postaları canlıya bağlantı vermesin); production'a `FIX_PLAN_EMAILS` tanımlanmalı (repo sahibi, spec §5 karar 5 ve 20).
 - Portal mailleri İTÜ filtresinde Junk'a düşüyor: kullanıcı bazında güvenilir gönderen veya İTÜ BİDB whitelist.
 - Telafi aracı, araç öncesi elle eklenen telafileri tanımaz (Tarık 13.07–09.10.2026 için tekrar "ekle" yapılmamalı).
 - Temsilcinin kendi bildirdiği görevi onaylaması engellenmiyor; kural kararı bekliyor.
@@ -80,6 +81,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## İlgili kanıt ve prosedürler
 
+- Tasarım uygulaması (gün oturumu, Z ölçümü): [`2026-12-01-tasarim-uygulama.md`](../logbook/2026/2026-12-01-tasarim-uygulama.md); [spec](../superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md), [iş sözleşmesi](../superpowers/plans/2026-12-01-tasarim-uygulama-sozlesme.md), [hızlı plan](../superpowers/plans/2026-12-01-hizli-plan.md), [kod denetimi](../design/2026-12-01-kod-denetimi.md)
 - Rol görünürlüğü, AGENTS.md, yenileme başlangıcı: [`2026-11-30-role-visibility-agents-md-and-redesign-start.md`](../logbook/2026/2026-11-30-role-visibility-agents-md-and-redesign-start.md)
 - Gözetmenlik baremi seçimi, aynı gün uyarısı, sınav silme: [`2026-11-24-exam-barem-same-day-warning-and-delete.md`](../logbook/2026/2026-11-24-exam-barem-same-day-warning-and-delete.md)
 - Sınav ayrıntıları, kabul tabanlı gözetmenlik ve yönetici yardımı: [`2026-11-18-exam-supervision-and-page-help.md`](../logbook/2026/2026-11-18-exam-supervision-and-page-help.md)

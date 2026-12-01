@@ -15,6 +15,7 @@ const examSelect = {
   classroom: true,
   requiredSupervisors: true,
   notes: true,
+  department: true,
   supervisors: {
     select: {
       id: true,
@@ -43,7 +44,8 @@ export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionU
       status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
     }))
     if (!manager) {
-      return { ...exam, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null }
+      const { department: _department, ...own } = exam
+      return { ...own, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null }
     }
     return {
       ...exam,

@@ -158,6 +158,17 @@ const endpoints: Endpoint[] = [
     call: (d) => approveTaskPUT(send('PUT', '/api/approve-task', { taskId: `task-user-pending-${p(d)}`, action: 'approve' })),
   },
   {
+    // Onaylar's batch (D4): both pending tasks of a department in one request.
+    name: 'approve-task PUT (batch)',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => approveTaskPUT(send('PUT', '/api/approve-task', { taskIds: [`task-user-pending-${p(d)}`, `task-peer-pending-${p(d)}`], action: 'approve' })),
+  },
+  {
+    name: 'approve-task PUT (batch reject with reason)',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => approveTaskPUT(send('PUT', '/api/approve-task', { taskIds: [`task-user-pending-${p(d)}`, `task-peer-pending-${p(d)}`], action: 'reject', rejectionReason: 'Barem dışı' })),
+  },
+  {
     name: 'categories POST',
     access: 'anyManager', ok: 201, writesIn: 'home',
     call: () => categoriesPOST(send('POST', '/api/categories', { name: 'Yeni barem', points: 3 })),
@@ -419,6 +430,16 @@ describe('an Ar.Gör cannot act on a colleague in their own department', () => {
   })
 })
 
+describe('approve-task batch across departments (D4)', () => {
+  beforeEach(() => { writes.length = 0 })
+  it('rejects the whole batch if one task belongs to another department (admin)', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'admin-gmim')!.user
+    const response = await approveTaskPUT(send('PUT', '/api/approve-task', { taskIds: ['task-user-pending-gmim', 'task-user-pending-duim'], action: 'approve' }))
+    expect(response.status).toBe(403)
+    expect(writes).toEqual([])
+  })
+})
+
 describe('a manager cannot reach the other department through the body', () => {
   const admin = () => actors.find((actor) => actor.key === 'admin-gmim')!.user
   beforeEach(() => {
@@ -509,6 +530,21 @@ describe('managing an account needs a higher rank than the account (decision 17)
       expect((await resetPassword(otherAdmin.id)).status).toBe(403)
       expect((await setPassive(otherAdmin.id)).status).toBe(403)
       expect(writes).toEqual([])
+    } finally {
+      visibilityTables.researchAssistant.pop()
+    }
+  })
+
+  it('a Temsilci cannot demote another Temsilci (decision 21)', async () => {
+    visibilityTables.researchAssistant.push({ ...visibilityTables.researchAssistant.find((row) => row.id === 'admin-gmim')!, ...otherAdmin, email: 'admin2@example.test' })
+    try {
+      as('admin-gmim')
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(403)
+      expect(writes).toEqual([])
+      as('baskan-gmim')
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(200)
+      as('admin-gmim')
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: 'user-gmim' }))).status).toBe(200)
     } finally {
       visibilityTables.researchAssistant.pop()
     }

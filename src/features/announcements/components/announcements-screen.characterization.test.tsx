@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// notify() draws through Sonner's custom toast; the test reads the words the screen asked it to say.
+const notified = vi.hoisted(() => vi.fn())
+vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
+
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
 import { PAGE } from '@/test/copy'
-import { submit } from '@/test/render'
-import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, pageText, press, renderScreen, sent, status, toast } from '@/test/screen'
+import { alerts, buttons, byLabel, fill, findButton, findLink, headings, json, links, mockApi, pageText, press, renderScreen, sent, status } from '@/test/screen'
+
+beforeEach(() => notified.mockClear())
 
 const announcements = [
   {
@@ -14,122 +20,132 @@ const announcements = [
     id: 'ann-2', title: 'Bölüm kurulu toplantısı', content: 'Toplantı Perşembe günü yapılacak.',
     createdAt: '2026-11-28T09:00:00.000Z', updatedAt: '2026-11-28T09:00:00.000Z', author: { id: 'baskan-1', name: 'Bölüm Başkanı', role: 'baskan' }, comments: [],
   },
+  {
+    id: 'ann-3', title: 'Yıllık izin takvimi', content: 'İzin taleplerinizi ay sonuna kadar iletin.',
+    createdAt: '2026-11-20T09:00:00.000Z', updatedAt: '2026-11-20T09:00:00.000Z', author: { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin' }, comments: [],
+  },
 ]
-const read = { 'GET /api/announcements': announcements }
-const deleteButtons = () => buttons().filter((b) => /duyurusunu sil$/.test(labelOf(b)))
+const unread = (announcementId: string) => ({
+  notifications: [{ id: `n-${announcementId}`, title: 'Yeni Duyuru', message: 'x', type: 'info', isRead: false, relatedId: announcementId, createdAt: '2026-11-30T09:00:00.000Z' }],
+  unreadCount: 1,
+})
+const nothingUnread = { notifications: [], unreadCount: 0 }
+const read = { 'GET /api/announcements': announcements, 'GET /api/notifications': nothingUnread }
+const h2 = () => [...document.body.querySelectorAll('h2')].map((el) => el.textContent?.trim())
 
-describe('announcements for an Ar.Gör', () => {
-  it('user reads each announcement with its author, role, text and comments', async () => {
+describe('announcements list', () => {
+  it('newest unread announcement is the focus', async () => {
+    mockApi({ ...read, 'GET /api/notifications': unread('ann-2') })
+    await renderScreen(<AnnouncementsScreen />, { role: 'user' })
+
+    // The older one is unread, so it leads; the newest read one drops into the list.
+    expect(headings()[0]).toBe(PAGE.announcements)
+    expect(h2()[0]).toBe('Bölüm kurulu toplantısı')
+    expect(pageText()).toContain('Toplantı Perşembe günü yapılacak.')
+    expect(findLink(/Final sınavları gözetmen müsaitliği/)).toBeDefined()
+  })
+
+  it('the newest one leads when everything is read', async () => {
     mockApi(read)
     await renderScreen(<AnnouncementsScreen />, { role: 'user' })
 
-    expect(headings()).toEqual(expect.arrayContaining([PAGE.announcements, 'Final sınavları gözetmen müsaitliği', 'Bölüm kurulu toplantısı']))
+    expect(h2()[0]).toBe('Final sınavları gözetmen müsaitliği')
     expect(pageText()).toContain('Aralık finalleri için müsait olduğunuz saatleri')
-    expect(pageText()).toContain('Zeynep Arslan')
-    expect(pageText()).toContain('Temsilci')
-    expect(pageText()).toContain('Bölüm Başkanı')
-    expect(pageText()).toContain('1 yorum')
-    expect(pageText()).toContain('0 yorum')
-    expect(pageText()).toContain('Salı günü müsaitim.')
+  })
+
+  it('others are single lines with a date', async () => {
+    mockApi(read)
+    await renderScreen(<AnnouncementsScreen />, { role: 'user' })
+
+    expect(h2()).toContain('Önceki duyurular')
+    const row = findLink(/Bölüm kurulu toplantısı/)!
+    expect(row.getAttribute('href')).toBe('/announcements/ann-2')
+    expect(row.textContent).toContain('Bölüm Başkanı, 28 Kas')
+    // A row is title and meta only: no body text, no comment count.
+    expect(row.textContent).not.toContain('Toplantı Perşembe')
+    expect(pageText()).not.toContain('yorum')
+  })
+
+  it('every announcement links to its own record', async () => {
+    mockApi(read)
+    await renderScreen(<AnnouncementsScreen />, { role: 'user' })
+
+    expect(links().map((a) => a.getAttribute('href'))).toEqual(expect.arrayContaining(['/announcements/ann-1', '/announcements/ann-2', '/announcements/ann-3']))
     expect(sent('GET', '/api/announcements')[0].query.get('department')).toBe('GMIM')
   })
 
-  it('user cannot publish or delete', async () => {
+  it('user sees no create or delete', async () => {
     mockApi(read)
     await renderScreen(<AnnouncementsScreen />, { role: 'user' })
 
-    expect(findButton('Yayınla')).toBeUndefined()
-    expect(() => byLabel('Başlık')).toThrow()
-    expect(deleteButtons()).toHaveLength(0)
-  })
-
-  it('user can comment, and the comment button waits for some text', async () => {
-    mockApi({ ...read, 'PUT /api/announcements': { ok: true } })
-    await renderScreen(<AnnouncementsScreen />, { role: 'user' })
-    expect(findButton('Yorum ekle')?.disabled).toBe(true)
-    await fill(document.getElementById('comment-ann-2') as HTMLInputElement, '  Katılacağım  ')
-    await submit(document.getElementById('comment-ann-2')!.closest('form')!)
-
-    expect(sent('PUT', '/api/announcements')[0].body).toEqual({ announcementId: 'ann-2', content: 'Katılacağım' })
-    expect(toast.success).toHaveBeenCalledWith('Yorum eklendi')
+    expect(findButton('Yeni duyuru')).toBeUndefined()
+    expect(buttons().filter((b) => /sil/i.test(b.textContent ?? ''))).toHaveLength(0)
   })
 })
 
-describe('announcements for a manager', () => {
-  it.each(['admin', 'baskan', 'dekan'] as const)('%s sees the publish form and a delete button on every announcement', async (role) => {
+describe('creating an announcement', () => {
+  it.each(['admin', 'baskan', 'dekan'] as const)('%s sees the new announcement button', async (role) => {
     mockApi(read)
     await renderScreen(<AnnouncementsScreen />, { role })
 
-    expect(pageText()).toContain('Yeni duyuru')
-    expect(findButton('Yayınla')).toBeDefined()
-    expect(deleteButtons()).toHaveLength(2)
+    expect(findButton('Yeni duyuru')).toBeDefined()
   })
 
-  it('publishes to the department being shown and clears the form after the server answers', async () => {
-    mockApi({ ...read, 'POST /api/announcements': { id: 'ann-3' } })
+  it('manager can create in a dialog that publishes to the department being shown', async () => {
+    mockApi({ ...read, 'POST /api/announcements': { id: 'ann-9' } })
     await renderScreen(<AnnouncementsScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
+    expect(() => byLabel('Başlık')).toThrow()
+    await press('Yeni duyuru')
     await fill(byLabel('Başlık'), 'Yurtdışı telafisi')
     await fill(byLabel<HTMLTextAreaElement>('İçerik'), 'Dönenler için telafi puanı hesaplanacak.')
-    await submit(byLabel('Başlık').closest('form')!)
+    await press('Yayınla')
 
     expect(sent('POST', '/api/announcements')[0].body).toEqual({ title: 'Yurtdışı telafisi', content: 'Dönenler için telafi puanı hesaplanacak.', department: 'DUIM' })
-    expect(toast.success).toHaveBeenCalledWith('Duyuru yayınlandı')
-    expect(byLabel('Başlık').value).toBe('')
+    expect(notified).toHaveBeenCalledWith('Duyuru yayınlandı.')
+    expect(() => byLabel('Başlık')).toThrow()
   })
 
-  it('shows the server refusal and no success when publishing fails', async () => {
+  it('shows the server refusal inside the dialog and says nothing is published', async () => {
     mockApi({ ...read, 'POST /api/announcements': json({ error: 'VALIDATION_ERROR', message: 'Başlık gerekli' }, 400) })
     await renderScreen(<AnnouncementsScreen />, { role: 'admin' })
-    await submit(byLabel('Başlık').closest('form')!)
+    await press('Yeni duyuru')
+    await press('Yayınla')
 
-    expect(toast.error).toHaveBeenCalledWith('Başlık gerekli')
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(alerts().join()).toContain('Başlık gerekli')
+    expect(notified).not.toHaveBeenCalled()
+    expect(byLabel('Başlık')).toBeDefined()
   })
 
-  it('deleting asks first, names the announcement, and sends nothing when cancelled', async () => {
-    mockApi({ ...read, 'DELETE /api/announcements': { ok: true } })
+  it('the list has one button, the new announcement one', async () => {
+    mockApi(read)
     await renderScreen(<AnnouncementsScreen />, { role: 'admin' })
-    await press('Bölüm kurulu toplantısı duyurusunu sil')
 
-    expect(headings()).toContain('Duyuruyu sil?')
-    expect(pageText()).toContain('“Bölüm kurulu toplantısı” duyurusu ve tüm yorumları kalıcı olarak silinecek.')
-    await press('Vazgeç')
-    expect(sent('DELETE', '/api/announcements')).toHaveLength(0)
-  })
-
-  it('deleting sends that announcement id once confirmed', async () => {
-    mockApi({ ...read, 'DELETE /api/announcements': { ok: true } })
-    await renderScreen(<AnnouncementsScreen />, { role: 'admin' })
-    await press('Bölüm kurulu toplantısı duyurusunu sil')
-    await press('Duyuruyu sil')
-
-    expect(sent('DELETE', '/api/announcements')[0].query.get('id')).toBe('ann-2')
-    expect(toast.success).toHaveBeenCalledWith('Duyuru silindi')
+    expect(buttons().map((b) => b.textContent?.trim())).toEqual(['Yeni duyuru'])
   })
 })
 
 describe('announcements states', () => {
   it('shows a status region while loading', async () => {
-    mockApi({ 'GET /api/announcements': () => new Promise(() => {}) })
+    mockApi({ 'GET /api/announcements': () => new Promise(() => {}), 'GET /api/notifications': nothingUnread })
     await renderScreen(<AnnouncementsScreen />)
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Duyurular yükleniyor')
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Yükleniyor')
   })
 
   it('shows the empty state text', async () => {
-    mockApi({ 'GET /api/announcements': [] })
+    mockApi({ 'GET /api/announcements': [], 'GET /api/notifications': nothingUnread })
     await renderScreen(<AnnouncementsScreen />)
 
-    expect(headings()).toContain('Henüz duyuru yok')
+    expect(pageText()).toContain('Henüz duyuru yok.')
   })
 
   it('shows an error with a retry button', async () => {
     let attempt = 0
-    mockApi({ 'GET /api/announcements': () => (++attempt === 1 ? json({ error: 'X' }, 500) : announcements) })
+    mockApi({ 'GET /api/announcements': () => (++attempt === 1 ? json({ error: 'X' }, 500) : announcements), 'GET /api/notifications': nothingUnread })
     await renderScreen(<AnnouncementsScreen />)
 
     expect(alerts().join()).toContain('Duyurular yüklenemedi')
     await press('Yeniden dene')
-    expect(headings()).toContain('Bölüm kurulu toplantısı')
+    expect(pageText()).toContain('Bölüm kurulu toplantısı')
   })
 })

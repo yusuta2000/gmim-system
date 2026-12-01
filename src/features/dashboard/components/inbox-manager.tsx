@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, notify, PointRow, SectionLabel } from '@/components/design-system'
+import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
@@ -101,13 +102,16 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
   const queryClient = useQueryClient()
   const muted = usePeekOpen()
   const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
   const approvalsHref = portalHref('/management/approvals', user, department)
 
   const review = useMutation({
-    mutationFn: (action: 'approve' | 'reject') => apiFetch('/api/approve-task', { method: 'PUT', json: { taskId: focus.id, action } }),
+    // A reject carries its reason (K25); the person reads it on their task.
+    mutationFn: (action: 'approve' | 'reject') => apiFetch('/api/approve-task', { method: 'PUT', json: { taskId: focus.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) } }),
     onSuccess: (_data, action) => {
       notify(action === 'approve' ? `Onaylandı, ${formatPoints(focus.points)} eklendi.` : 'Kayıt reddedildi.')
       setRejecting(false)
+      setReason('')
       return invalidateFor(queryClient, 'taskApproved', department)
     },
   })
@@ -134,11 +138,13 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
       {review.isError && !rejecting && <p role="alert" className="mt-3 text-meta text-status-rejected-ink">{review.error.message}</p>}
       <DecisionDialog
         open={rejecting}
-        onOpenChange={setRejecting}
-        title="Bu kayıt reddedilsin mi?"
-        description={`${focus.assistant.name} bildirim alır; puan eklenmez.`}
-        actions={{ primary: { label: 'Reddet', onClick: () => send('reject'), pending: review.isPending && review.variables === 'reject' } }}
-      />
+        onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}
+        title="Neden reddediyorsunuz?"
+        description={`${focus.assistant.name} gerekçenizi bildirimde görür; puan eklenmez.`}
+        actions={{ primary: { label: 'Reddet', onClick: () => send('reject'), pending: review.isPending && review.variables === 'reject', disabled: !reason.trim() } }}
+      >
+        <RejectReasonField id="approval-reject-reason" placeholder="Örneğin: barem dışı iş." value={reason} onChange={setReason} disabled={review.isPending} error={review.isError && rejecting ? review.error.message : undefined} />
+      </DecisionDialog>
     </>
   )
 }

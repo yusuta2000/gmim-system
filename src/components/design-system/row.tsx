@@ -11,15 +11,29 @@ export type RowProps = {
   // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
   scroll?: boolean
   meta?: string
+  // Longer text under the meta that wraps and is not cut (a problem, a reason); line breaks are kept. Plain text only: it sits inside the row's one target.
+  detail?: string
   value?: string
   // The value is the right-hand column of numbers ("2 puan"), set in tabular figures (brief §9.1); false for text like "A-101".
   numericValue?: boolean
   status?: StatusKey
   perspective?: Perspective
   origin?: TaskOrigin
+  // A press on the row. A link row still navigates; a row with no href but an onClick is one button.
+  onClick?: () => void
+  // Set on a list that tracks reading (notifications). true: a small dot and a hidden "Okunmamış" before the title, so
+  // colour is not the only sign. false: the dot's room stays, so titles keep one left edge.
+  unread?: boolean
   selectable?: boolean
   selected?: boolean
   onSelectedChange?: (selected: boolean) => void
+  // A control beside the row, outside its one target (Onaylar's editable points). It replaces `value`.
+  aside?: React.ReactNode
+  // Wrap the meta line instead of cutting it: an e-mail is told apart by its end (Personel, spec D9).
+  wrapMeta?: boolean
+  // The row was decided and is on its way out: it fades and folds its height (220 ms) so the rows below close the gap
+  // (globals.css .ds-row). It takes no input meanwhile. The screen drops it once the exit is over.
+  leaving?: boolean
 }
 
 // Canvas part Satir. One list row: title, a meta line, one value on the right (brief §9.2, at most three parts).
@@ -28,12 +42,12 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
+export function Row({ title, href, scroll, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
   const body = (
-    <span className="flex min-w-0 items-center gap-3 border-b border-hairline py-3.5 group-last/row:border-transparent lg:py-2.5">
+    <span className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
       {selectable && (
         // The drawn box; the real checkbox lies over the whole row (below), so the target is the row, never 20px.
         <span
@@ -47,21 +61,25 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
           <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
         </span>
       )}
+      {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
+      {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span data-slot="title" title={title} className="line-clamp-2 text-list-title text-ink lg:line-clamp-1">
+          {unread && <span className="sr-only">Okunmamış, </span>}
           {title}
         </span>
         {(meta || status) && (
           <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta text-ink-muted">
             {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
-            <span className="min-w-0 truncate">
+            <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
               {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
               {finished && meta ? `, ${meta}` : meta}
             </span>
           </span>
         )}
+        {detail && <span data-slot="detail" className="whitespace-pre-line text-meta text-ink-muted wrap-anywhere">{detail}</span>}
       </span>
-      {value && (
+      {value && !aside && (
         <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
           {value}
         </span>
@@ -76,23 +94,33 @@ export function Row({ title, href, scroll, meta, value, numericValue = true, sta
     'hover:bg-surface-hover',
   )
 
+  const row = selectable ? (
+    <label className={cn(target, 'group/select relative block cursor-pointer lg:min-h-11')}>
+      <input
+        type="checkbox"
+        checked={selected}
+        onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
+        className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
+      />
+      {body}
+    </label>
+  ) : href ? (
+    <Link href={href} scroll={scroll} onClick={onClick} className={target}>{body}</Link>
+  ) : onClick ? (
+    <button type="button" onClick={onClick} className={cn(target, 'w-full text-left')}>{body}</button>
+  ) : (
+    <div className="-mx-3 px-3">{body}</div>
+  )
+
+  // With an aside the hairline runs under both, so the row still reads as one line.
   return (
-    <li data-part="row" className="group/row list-none">
-      {selectable ? (
-        <label className={cn(target, 'group/select relative cursor-pointer lg:min-h-11')}>
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
-            className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
-          />
-          {body}
-        </label>
-      ) : href ? (
-        <Link href={href} scroll={scroll} className={target}>{body}</Link>
-      ) : (
-        <div className="-mx-3 px-3">{body}</div>
-      )}
+    <li data-part="row" data-leaving={leaving ? '' : undefined} inert={leaving} className="ds-row group/row list-none">
+      {aside ? (
+        <div className="flex min-w-0 items-center gap-3 border-b border-hairline group-last/row:border-transparent">
+          <div className="min-w-0 flex-1">{row}</div>
+          <div data-slot="aside" className="shrink-0">{aside}</div>
+        </div>
+      ) : row}
     </li>
   )
 }

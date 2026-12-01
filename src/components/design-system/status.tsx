@@ -21,9 +21,10 @@ const textTone: Partial<Record<StatusKey, string>> = {
 }
 
 // Canvas Satir .pc-et: a small tag for a status that waits on someone (section-label size, 500, 2px 8px, 4px corner).
+// A status changes only after the server answered (invariant 11); its colour then eases over 150 ms, the words at once.
 export function StatusTag({ status, perspective, origin, className }: StatusProps) {
   return (
-    <span data-tag="" data-status={status} className={cn('shrink-0 whitespace-nowrap rounded-tag px-2 py-0.5 text-section-label font-medium', tagTone[status], className)}>
+    <span data-tag="" data-status={status} className={cn('shrink-0 whitespace-nowrap rounded-tag px-2 py-0.5 text-section-label font-medium transition-colors duration-150', tagTone[status], className)}>
       {statusLabel(status, perspective, origin)}
     </span>
   )
@@ -32,7 +33,7 @@ export function StatusTag({ status, perspective, origin, className }: StatusProp
 // Canvas Satir .pc-bit: a finished status is coloured text, weight 500, no box.
 export function StatusText({ status, perspective, origin, className }: StatusProps) {
   return (
-    <span data-status={status} className={cn('font-medium', textTone[status], className)}>
+    <span data-status={status} className={cn('font-medium transition-colors duration-150', textTone[status], className)}>
       {statusLabel(status, perspective, origin)}
     </span>
   )

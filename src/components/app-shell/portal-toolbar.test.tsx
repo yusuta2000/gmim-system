@@ -103,6 +103,94 @@ describe('account in the top bar', () => {
   })
 })
 
+describe('notification list', () => {
+  const note = (id: string, title: string, type: string, relatedId: string | null, isRead = false) =>
+    ({ id, title, message: `${title} mesajı`, type, isRead, relatedId, createdAt: '2026-12-01T10:00:00.000Z' })
+  const serve = (notifications: ReturnType<typeof note>[]) => fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
+    Promise.resolve(new Response(JSON.stringify(init?.method === 'PUT' ? { ok: true } : { notifications, unreadCount: notifications.filter((n) => !n.isRead).length }), { status: 200 })))
+  const bell = () => document.querySelector<HTMLButtonElement>('button[aria-label^="Bildirimler"]')!
+  const openBell = async () => { await click(bell()); await flush() }
+  const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([, init]) => JSON.parse(init.body))
+
+  it('the unread count has an accessible label', async () => {
+    serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9'), note('n2', 'Yeni Duyuru', 'info', 'ann-1'), note('n3', 'Görev Onaylandı', 'success', 'task-3', true)])
+    await renderToolbar()
+    expect(bell().getAttribute('aria-label')).toBe('Bildirimler, 2 okunmamış')
+  })
+
+  it('a notification row opens its record and marks it read', async () => {
+    serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9')])
+    await renderToolbar()
+    await openBell()
+    const link = document.querySelector<HTMLAnchorElement>('[role="dialog"] a[href="/tasks/task-9"]')!
+    expect(link.textContent).toContain('Yeni Görev Atandı')
+    await click(link)
+    await flush()
+    expect(puts()).toEqual([{ notificationId: 'n1' }])
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+  })
+
+  it('an announcement notification opens the announcement record', async () => {
+    serve([note('n1', 'Yeni Duyuru', 'info', 'ann-1')])
+    await renderToolbar()
+    await openBell()
+    expect(document.querySelector('[role="dialog"] a[href="/announcements/ann-1"]')).not.toBeNull()
+  })
+
+  it('a dekan keeps the department when a row opens a record', async () => {
+    ctx.user = { id: 'dekan-1', name: 'Özcan Dekan', role: 'dekan', department: 'GMIM' }
+    ctx.department = 'DUIM'
+    serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9')])
+    await renderToolbar()
+    await openBell()
+    expect(document.querySelector('[role="dialog"] a[href="/tasks/task-9?department=DUIM"]')).not.toBeNull()
+  })
+
+  it('a notice without a destination is marked read by pressing its row', async () => {
+    serve([note('n1', 'Şifreniz Sıfırlandı', 'warning', null)])
+    await renderToolbar()
+    await openBell()
+    const row = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) => b.textContent?.includes('Şifreniz Sıfırlandı'))!
+    await click(row)
+    await flush()
+    expect(puts()).toEqual([{ notificationId: 'n1' }])
+  })
+
+  it('a read notification is not marked again', async () => {
+    serve([note('n1', 'Görev Onaylandı', 'success', 'task-3', true)])
+    await renderToolbar()
+    await openBell()
+    await click(document.querySelector('[role="dialog"] a[href="/tasks/task-3"]')!)
+    await flush()
+    expect(puts()).toEqual([])
+  })
+
+  it('marks everything read in one request, only while something is unread', async () => {
+    serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9'), note('n2', 'Yeni Duyuru', 'info', 'ann-1')])
+    await renderToolbar()
+    await openBell()
+    const all = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) => b.textContent === 'Tümünü okundu işaretle')!
+    await click(all)
+    await flush()
+    expect(puts()).toEqual([{ markAllRead: true, assistantId: 'user-1' }])
+  })
+
+  it('says so when there is nothing, and offers no mark-all', async () => {
+    serve([])
+    await renderToolbar()
+    await openBell()
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Yeni bildiriminiz yok.')
+    expect([...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent === 'Tümünü okundu işaretle')).toBe(false)
+  })
+
+  it('shows an error with a retry when the list cannot be read', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(new Response('{}', { status: 500 })))
+    await renderToolbar()
+    await openBell()
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain('Bildirimler alınamadı.')
+  })
+})
+
 describe('password dialog', () => {
   it('sends PUT to /api/change-password and shows the server message when the current password is wrong', async () => {
     fetchMock.mockImplementation((url: string) =>

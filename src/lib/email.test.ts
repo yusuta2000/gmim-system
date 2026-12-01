@@ -65,6 +65,16 @@ describe('sendEmail', () => {
     expect(info).toHaveBeenCalledWith(expect.stringContaining('Konu'))
   })
 
+  it('logs the recipient count and subject, not the addresses', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    await sendEmail(['a@example.com', 'b@example.com'], 'Konu', 'Mesaj')
+
+    const logged = info.mock.calls.flat().join(' ')
+    expect(logged).toContain('2')
+    expect(logged).toContain('Konu')
+    expect(logged).not.toContain('@')
+  })
+
   it('does nothing when mail credentials are not configured', async () => {
     vi.stubEnv('GMAIL_APP_PASSWORD', '')
     await sendEmail('a@example.com', 'Konu', 'Mesaj')

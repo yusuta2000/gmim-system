@@ -16,6 +16,36 @@ export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekda
   return (length === 'long' ? dayLong : length === 'weekday' ? dayWeekday : dayShort).format(date)
 }
 
+const monthYear = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const weekdayShort = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', timeZone: 'UTC' })
+const dayMonth = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+const dayOnly = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', timeZone: 'UTC' })
+
+// The calendar header (canvas AyIzgara): "Aralık 2026"; month is 1 to 12.
+export function formatMonth(year: number, month: number): string {
+  return monthYear.format(new Date(Date.UTC(year, month - 1, 1)))
+}
+
+// A weekday head: "Pzt" to "Paz".
+export function formatWeekdayShort(day: string | Date): string {
+  return weekdayShort.format(new Date(day))
+}
+
+// A week as words: "7 ile 13 Aralık 2026", or "30 Kasım ile 6 Aralık 2026" across a month.
+export function formatWeekRange(start: string | Date, end: string | Date): string {
+  const from = new Date(start)
+  const to = new Date(end)
+  const sameMonth = from.getUTCMonth() === to.getUTCMonth()
+  return `${(sameMonth ? dayOnly : dayMonth).format(from)} ile ${dayMonth.format(to)} ${to.getUTCFullYear()}`
+}
+
+const istanbulDate = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: ISTANBUL })
+
+// Today in Istanbul as 'YYYY-MM-DD', the calendar's "today" whatever the device's or server's zone.
+export function istanbulDay(now: Date = new Date()): string {
+  return istanbulDate.format(now)
+}
+
 // An exam's time slot ("17:30-19:30") as words: "17:30 ile 19:30 arası". A slot in another shape is shown as written.
 export function formatTimeSlot(slot: string): string {
   const match = slot.match(/^(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})$/)
@@ -47,8 +77,35 @@ export function formatDateTime(moment: string | Date, length: 'short' | 'long' |
   return `${day} ${momentTime.format(date)}`
 }
 
+// The calendar day of a moment, in Istanbul time ("28 Kas", "28 Kasım 2026 Cumartesi"): when something was published.
+export function formatMomentDay(moment: string | Date, length: 'short' | 'long'): string {
+  return (length === 'long' ? momentDayLong : momentDayShort).format(new Date(moment))
+}
+
 export function formatPoints(points: number): string {
   return `${points} puan`
+}
+
+// The word a number ends on when read aloud decides its ending: üç → 3'ten, 3'e; dokuz → 9'dan, 9'a.
+const UNITS = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz']
+const TENS = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan']
+
+function lastSpokenWord(n: number): string {
+  const whole = Math.abs(Math.trunc(n))
+  if (whole === 0) return UNITS[0]
+  if (whole % 10) return UNITS[whole % 10]
+  if (whole % 100) return TENS[(whole % 100) / 10]
+  if (whole % 1000) return 'yüz'
+  return 'bin'
+}
+
+export function numberWithCase(n: number, grammaticalCase: 'from' | 'to'): string {
+  const word = lastSpokenWord(n)
+  const back = /[aıou][^aeıioöuü]*$/.test(word)
+  const endsInVowel = /[aeıioöuü]$/.test(word)
+  if (grammaticalCase === 'to') return `${n}'${endsInVowel ? 'y' : ''}${back ? 'a' : 'e'}`
+  const hard = /[çfhkpsştş]$/.test(word)
+  return `${n}'${hard ? 't' : 'd'}${back ? 'a' : 'e'}n`
 }
 
 export type Role = 'user' | 'admin' | 'baskan' | 'dekan'

@@ -3,9 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const portal = { user: { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }, department: 'GMIM' }
 vi.mock('@/components/app-shell/portal-context', () => ({ usePortalContext: () => portal, portalHref: (href: string) => href }))
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/people', useSearchParams: () => new URLSearchParams() }))
 
 import { PeopleScreen } from '@/features/people/components/people-screen'
+import { act } from 'react'
 import { flush, render, type Rendered } from '@/test/render'
 
 const person = (id: string, name: string, role: string) => ({ id, name, email: `${id}@example.test`, faculty: 'DZ', department: 'GMIM', role, isActive: true, permanentDuties: [] })
@@ -31,30 +32,51 @@ async function show(role: string) {
   await flush()
 }
 
-// The account buttons on one person's card, by the name in its title.
-function accountButtons(name: string) {
-  const card = [...view.container.querySelectorAll('h3, [data-slot="card-title"], div')].find((el) => el.textContent === name)?.closest('[data-slot="card"]')
-  expect(card, name).toBeTruthy()
-  return [...card!.querySelectorAll('button')].map((b) => b.textContent?.trim()).filter((label) => label === 'Pasif yap' || label === 'Parola sıfırla')
+// The account actions in one person's "⋯" menu (none when the row has no menu), opened from the keyboard.
+async function accountButtons(name: string, labels = ['Pasife al', 'Parola sıfırla']) {
+  const trigger = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === `${name} için işlemler`)
+  if (!trigger) return []
+  trigger.focus()
+  await act(async () => { trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+  await flush()
+  const entries = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent).filter((label) => labels.includes(label ?? ''))
+  await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+  await flush()
+  return entries
 }
 
 describe('people screen account buttons (ADR-0002 addendum 2026-12-01)', () => {
   it('shows a Temsilci the password and passive buttons only for Ar.Gör accounts', async () => {
     await show('admin')
-    expect(accountButtons('Ada Yılmaz')).toEqual(['Pasif yap', 'Parola sıfırla'])
-    for (const name of ['Özcan Dekan', 'Bölüm Başkanı', 'Zeynep Arslan', 'İkinci Temsilci']) expect(accountButtons(name)).toEqual([])
+    expect(await accountButtons('Ada Yılmaz')).toEqual(['Parola sıfırla', 'Pasife al'])
+    for (const name of ['Özcan Dekan', 'Bölüm Başkanı', 'Zeynep Arslan', 'İkinci Temsilci']) expect(await accountButtons(name)).toEqual([])
   })
 
   it('shows the Bölüm Başkanı the buttons for Temsilci and Ar.Gör accounts', async () => {
     await show('baskan')
-    for (const name of ['Zeynep Arslan', 'İkinci Temsilci', 'Ada Yılmaz']) expect(accountButtons(name)).toEqual(['Pasif yap', 'Parola sıfırla'])
-    for (const name of ['Özcan Dekan', 'Bölüm Başkanı']) expect(accountButtons(name)).toEqual([])
+    for (const name of ['Zeynep Arslan', 'İkinci Temsilci', 'Ada Yılmaz']) expect(await accountButtons(name)).toEqual(['Parola sıfırla', 'Pasife al'])
+    for (const name of ['Özcan Dekan', 'Bölüm Başkanı']) expect(await accountButtons(name)).toEqual([])
   })
 
-  // Dekan and Başkan cards sit in their own section without account buttons, for every viewer.
+  // Dekan and Başkan rows sit in their own section without a menu, for every viewer.
   it('shows the Dekan the buttons for every Temsilci and Ar.Gör account', async () => {
     await show('dekan')
-    for (const name of ['Zeynep Arslan', 'İkinci Temsilci', 'Ada Yılmaz']) expect(accountButtons(name)).toEqual(['Pasif yap', 'Parola sıfırla'])
-    for (const name of ['Özcan Dekan', 'Bölüm Başkanı']) expect(accountButtons(name)).toEqual([])
+    for (const name of ['Zeynep Arslan', 'İkinci Temsilci', 'Ada Yılmaz']) expect(await accountButtons(name)).toEqual(['Parola sıfırla', 'Pasife al'])
+    for (const name of ['Özcan Dekan', 'Bölüm Başkanı']) expect(await accountButtons(name)).toEqual([])
+  })
+
+  // Decision 21: role changes follow the same rank rule as password and passive.
+  const roleLabels = ['Temsilci yap', 'Temsilciliği kaldır']
+  it('lets a Temsilci promote an Ar.Gör but not demote another Temsilci', async () => {
+    await show('admin')
+    expect(await accountButtons('Ada Yılmaz', roleLabels)).toEqual(['Temsilci yap'])
+    expect(await accountButtons('İkinci Temsilci', roleLabels)).toEqual([])
+  })
+
+  it('lets the Bölüm Başkanı and the Dekan demote a Temsilci', async () => {
+    for (const viewer of ['baskan', 'dekan'] as const) {
+      await show(viewer)
+      expect(await accountButtons('İkinci Temsilci', roleLabels)).toEqual(['Temsilciliği kaldır'])
+    }
   })
 })

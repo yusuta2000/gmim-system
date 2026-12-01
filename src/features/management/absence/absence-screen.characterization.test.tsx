@@ -1,10 +1,17 @@
 import { act } from 'react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const notified = vi.hoisted(() => vi.fn())
+vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
 import { PAGE } from '@/test/copy'
 import { AbsenceScreen } from '@/features/management/absence/absence-screen'
 import { pointsResponse } from '@/test/fixtures'
 import { click, flush } from '@/test/render'
-import { alerts, byLabel, fill, findButton, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { alerts, byLabel, fill, findButton, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent } from '@/test/screen'
+
+beforeEach(() => notified.mockClear())
+const person = (name: string) => getByRole('checkbox', { name: new RegExp(name) }) as HTMLInputElement
+const rows = () => [...document.querySelectorAll('[data-part="row"]')]
 
 const row = (id: string, name: string, points: number, extra: Record<string, unknown> = {}) => ({ id, name, points, joinedDuringRange: false, absentDuringRange: false, excluded: false, ...extra })
 const compensation = {
@@ -43,18 +50,37 @@ describe('absence compensation', () => {
 
     const query = sent('GET', '/api/absence-compensation')[0].query
     expect(Object.fromEntries(query)).toEqual({ assistantId: 'u-deniz', start: '2026-09-01', end: '2026-09-30' })
-    expect(pageText()).toContain('Emre Aydın · en düşük')
     expect(pageText()).toContain('Bu aralıkta kendisi de yurtdışındaydı')
-    expect((byLabel('Selin Korkmaz karşılaştırmaya dahil') as HTMLInputElement).checked).toBe(false)
-    expect((byLabel('Emre Aydın karşılaştırmaya dahil') as HTMLInputElement).checked).toBe(true)
+    expect(person('Selin Korkmaz').checked).toBe(false)
+    expect(person('Emre Aydın').checked).toBe(true)
     expect(pageText()).toContain('hesabına 3 puan eklenecek (Emre Aydın).')
+  })
+
+  it('the lowest person is marked with en düşük', async () => {
+    mockApi(routes())
+    await renderScreen(<AbsenceScreen />, { role: 'admin' })
+    await calculate()
+
+    const meta = (name: string) => rows().find((row) => row.querySelector('[data-slot="title"]')?.textContent === name)?.querySelector('[data-slot="meta"]')?.textContent
+    expect(meta('Emre Aydın')).toBe('en düşük')
+    expect(meta('Mehmet Kaplan')).toBeUndefined()
+    expect(meta('Selin Korkmaz')).toBe('Bu aralıkta kendisi de yurtdışındaydı')
+    expect(rows().map((row) => row.querySelector('[data-slot="value"]')?.textContent)).toEqual(['3 puan', '5 puan', '1 puan'])
+  })
+
+  it('the whole person row is the label of its checkbox, so the target is the row and not a 16px box (44px is measured in the browser)', async () => {
+    mockApi(routes())
+    await renderScreen(<AbsenceScreen />, { role: 'admin' })
+    await calculate()
+
+    expect(person('Emre Aydın').closest('label')?.textContent).toContain('Emre Aydın')
   })
 
   it('changing who is included asks again with the excluded list', async () => {
     mockApi(routes())
     await renderScreen(<AbsenceScreen />, { role: 'admin' })
     await calculate()
-    await click(byLabel('Emre Aydın karşılaştırmaya dahil'))
+    await click(person('Emre Aydın'))
     await flush()
 
     const last = sent('GET', '/api/absence-compensation').at(-1)!
@@ -80,12 +106,12 @@ describe('absence compensation', () => {
     // While the server has not answered: busy, no second request, no success yet (invariant 11).
     expect(findButton('Gönderiliyor')?.disabled).toBe(true)
     expect(sent('POST', '/api/absence-compensation')).toHaveLength(1)
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(notified).not.toHaveBeenCalled()
     answer({ message: 'Telafi puanı eklendi' })
     await flush()
     await flush()
     expect(sent('POST', '/api/absence-compensation')[0].body).toEqual({ assistantId: 'u-deniz', start: '2026-09-01', end: '2026-09-30', excludedIds: ['u-selin'], expectedPoints: 3 })
-    expect(toast.success).toHaveBeenCalledWith('Telafi puanı eklendi')
+    expect(notified).toHaveBeenCalledWith('Telafi puanı eklendi')
   })
 
   it('sends nothing when the confirmation is declined', async () => {
@@ -97,6 +123,17 @@ describe('absence compensation', () => {
 
     expect(queryAllByRole('alertdialog')).toHaveLength(0)
     expect(sent('POST', '/api/absence-compensation')).toHaveLength(0)
+  })
+
+  it('shows the refusal in the dialog when adding fails, and says nothing was added', async () => {
+    mockApi(routes({ 'POST /api/absence-compensation': json({ error: 'CONFLICT', message: 'Puanlar değişti, yeniden hesaplayın' }, 409) }))
+    await renderScreen(<AbsenceScreen />, { role: 'admin' })
+    await calculate()
+    await press('Telafi puanını ekle')
+    await press('Puanı ekle')
+
+    expect(alerts().join()).toContain('Puanlar değişti, yeniden hesaplayın')
+    expect(notified).not.toHaveBeenCalled()
   })
 
   it('does not offer to add points that were already added', async () => {

@@ -172,6 +172,8 @@ const endpoints: Endpoint[] = [
       if (isManager(actor)) {
         expect(body.map((exam: { id: string }) => exam.id).sort()).toEqual([`exam-empty-${p}`, `exam-peer-${p}`, `exam-shared-${p}`])
         expect(body.find((exam: { id: string }) => exam.id === `exam-peer-${p}`).declined).toEqual([{ id: `passive-${p}`, name: `${d} Pasif Kişi` }])
+        // A manager gets the exam's department (the dekan's form lists that department's people).
+        for (const exam of body) expect(exam.department).toBe(d)
         return
       }
       // ADR-0002 madde 1: only the exams they supervise, only their own name and status, nobody who declined.
@@ -179,6 +181,8 @@ const endpoints: Endpoint[] = [
       expect(body[0].supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
       expect(body[0].declined).toEqual([])
       expect(body[0].categoryId).toBeNull()
+      // The department of an exam is for managers only.
+      for (const exam of body) expect('department' in exam).toBe(false)
     },
   },
   {
@@ -193,11 +197,13 @@ const endpoints: Endpoint[] = [
       expect(body.id).toBe(`exam-shared-${p}`)
       if (isManager(actor)) {
         expect(body.supervisors.map((row: { assistantId: string }) => row.assistantId).sort()).toEqual([`peer-${p}`, `user-${p}`])
+        expect(body.department).toBe(d)
         return
       }
       expect(body.supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
       expect(body.declined).toEqual([])
       expect(body.categoryId).toBeNull()
+      expect('department' in body).toBe(false)
     },
   },
   ...(['ranking', 'tasks', 'exams'] as const).map((type): Endpoint => ({
@@ -349,6 +355,8 @@ const endpoints: Endpoint[] = [
       ...fields('id', 'description', 'status', 'points', 'date', 'hoursWorked', 'createdAt', 'source', 'notes', 'rejectionReason'),
       category: fields('name'), assignedBy: NAME_REF, assistant: NAME_REF,
       exam: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'classroom'),
+      // What answering does (D2b): accept on the reader's own waiting task, approve for a manager on a pending one.
+      consequence: fields('kind', 'points', 'rankNow', 'rankAfter', 'total', 'totalAfter'),
     },
   },
   {
@@ -505,6 +513,38 @@ describe('GET /api/tasks/[id] for an Ar.Gör (ADR-0002 madde 4)', () => {
     const response = await taskRecord('exam-shared-gmim')
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual(expect.objectContaining({ id: 'task-user-sup-gmim', assistant: { id: 'user-gmim', name: 'GMIM Ar.Gör Bir' } }))
+  })
+})
+
+describe('GET /api/tasks with several statuses (D3)', () => {
+  it('returns only the tasks in the listed statuses, still only the Ar.Gör own', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user
+    const body = await (await tasksGET(request('/api/tasks', 'GMIM', 'status=pending,assigned'))).json()
+    expect(body.items.map((task: { id: string }) => task.id).sort()).toEqual(['task-user-pending-gmim', 'task-user-sup-gmim'])
+    expect(body.total).toBe(2)
+  })
+
+  it('refuses an unknown status in the list', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'admin-gmim')!.user
+    expect((await tasksGET(request('/api/tasks', 'GMIM', 'status=approved,done'))).status).toBe(400)
+  })
+})
+
+describe('GET /api/tasks/[id] consequence (D2b)', () => {
+  const as = (key: string) => { sessionState.current = actors.find((actor) => actor.key === key)!.user }
+  const consequenceOf = async (id: string) => (await (await taskRecord(id)).json()).consequence
+
+  it("consequence fields appear only on the user's own waiting task and for managers", async () => {
+    as('user-gmim')
+    expect(await consequenceOf('task-user-sup-gmim')).toEqual(expect.objectContaining({ kind: 'accept', points: 4 }))
+    expect(await consequenceOf('task-user-pending-gmim')).toBeNull()
+    expect(await consequenceOf('task-user-gmim')).toBeNull()
+    for (const manager of ['admin-gmim', 'baskan-gmim', 'dekan']) {
+      as(manager)
+      expect(await consequenceOf('task-peer-pending-gmim')).toEqual({ kind: 'approve', points: 4, totalAfter: 24 })
+      expect(await consequenceOf('task-user-sup-gmim')).toBeNull()
+      expect(await consequenceOf('task-peer-gmim')).toBeNull()
+    }
   })
 })
 

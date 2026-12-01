@@ -184,6 +184,27 @@ export async function approveTask(input: {
   taskId: string
   action: 'approve' | 'reject'
   points?: number // reviewer may set or correct the points when approving
+  rejectionReason?: string
+  reviewer: SessionUser
+}) {
+  const [reviewed] = await reviewTasks({
+    taskIds: [input.taskId],
+    action: input.action,
+    points: input.points === undefined ? undefined : { [input.taskId]: input.points },
+    rejectionReason: input.rejectionReason,
+    reviewer: input.reviewer,
+  })
+  return reviewed
+}
+
+// Onaylar's decision on one or more pending tasks (D4). All or nothing: every task is read and checked (department,
+// open period, still pending) before the first write, and the writes run in one transaction, so one bad id leaves
+// every task as it was. A reject keeps its reason in the task notes (decision 15) and tells the person why.
+export async function reviewTasks(input: {
+  taskIds: string[]
+  action: 'approve' | 'reject'
+  points?: Record<string, number> // reviewer may set or correct the points when approving, per task
+  rejectionReason?: string
   reviewer: SessionUser
 }) {
   if (!isManager(input.reviewer)) {
@@ -192,55 +213,80 @@ export async function approveTask(input: {
   if (!['approve', 'reject'].includes(input.action)) {
     throw new TaskServiceError('BAD_REQUEST', 'Geçersiz işlem')
   }
+  const reason = input.rejectionReason?.trim()
+  if (input.action === 'reject' && !reason) {
+    throw new TaskServiceError('BAD_REQUEST', 'Reddetmek için bir gerekçe yazın')
+  }
+  const taskIds = [...new Set(input.taskIds)]
 
   const reviewed = await db.$transaction(async (tx) => {
-    const task = await getTaskForMutation(tx, input.taskId)
-    assertTaskDepartment(input.reviewer, task)
-    await assertTaskPeriodOpen(input.taskId, tx)
-
-    const newStatus = input.action === 'approve' ? 'approved' : 'rejected'
-    const reviewerPoints = input.action === 'approve' ? input.points : undefined
-    const points = reviewerPoints ?? task.points
-    const updated = await tx.task.updateMany({
-      where: { id: input.taskId, status: 'pending' },
-      data: { status: newStatus, assignedBy: input.reviewer.id, ...(reviewerPoints !== undefined ? { points: reviewerPoints } : {}) },
-    })
-    if (updated.count !== 1) {
-      throw new TaskServiceError('CONFLICT', 'Bu görev zaten işlenmiş')
+    const tasks: TaskWithAssistant[] = []
+    for (const taskId of taskIds) {
+      const task = await getTaskForMutation(tx, taskId)
+      assertTaskDepartment(input.reviewer, task)
+      await assertTaskPeriodOpen(taskId, tx)
+      if (task.status !== 'pending') throw new TaskServiceError('CONFLICT', 'Bu görev zaten işlenmiş')
+      tasks.push(task)
     }
 
-    if (input.action === 'approve' && points > 0) {
-      await tx.researchAssistant.update({
-        where: { id: task.assistantId },
-        data: { totalPoints: { increment: points } },
+    const results: Prisma.TaskGetPayload<{ include: { assistant: { select: typeof responseAssistantSelect }; category: true } }>[] = []
+    for (const task of tasks) {
+      const newStatus = input.action === 'approve' ? 'approved' : 'rejected'
+      const reviewerPoints = input.action === 'approve' ? input.points?.[task.id] : undefined
+      const points = reviewerPoints ?? task.points
+      const updated = await tx.task.updateMany({
+        where: { id: task.id, status: 'pending' },
+        data: {
+          status: newStatus,
+          assignedBy: input.reviewer.id,
+          ...(reviewerPoints !== undefined ? { points: reviewerPoints } : {}),
+          ...(input.action === 'reject' ? { notes: appendRejectionReason(task.notes, reason!) } : {}),
+        },
       })
+      // Someone else reviewed it after the check above: the transaction rolls every write back.
+      if (updated.count !== 1) {
+        throw new TaskServiceError('CONFLICT', 'Bu görev zaten işlenmiş')
+      }
+
+      if (input.action === 'approve' && points > 0) {
+        await tx.researchAssistant.update({
+          where: { id: task.assistantId },
+          data: { totalPoints: { increment: points } },
+        })
+      }
+
+      await tx.notification.create({
+        data: {
+          title: input.action === 'approve' ? 'Görev Onaylandı' : 'Görev Reddedildi',
+          message: input.action === 'approve'
+            ? `"${task.description}" göreviniz onaylandı. +${points} puan eklendi.`
+            : `"${task.description}" göreviniz reddedildi. Gerekçe: ${reason}`,
+          type: input.action === 'approve' ? 'success' : 'warning',
+          assistantId: task.assistantId,
+          relatedId: task.id,
+        },
+      })
+
+      results.push(await tx.task.findUniqueOrThrow({
+        where: { id: task.id },
+        include: { assistant: { select: responseAssistantSelect }, category: true },
+      }))
     }
+    return results
+  // About six queries per task: a full batch (25) needs more than Prisma's default five seconds on the remote database.
+  }, { maxWait: 5000, timeout: 20000 })
 
-    await tx.notification.create({
-      data: {
-        title: input.action === 'approve' ? 'Görev Onaylandı' : 'Görev Reddedildi',
-        message: input.action === 'approve'
-          ? `"${task.description}" göreviniz onaylandı. +${points} puan eklendi.`
-          : `"${task.description}" göreviniz reddedildi.`,
-        type: input.action === 'approve' ? 'success' : 'warning',
-        assistantId: task.assistantId,
-        relatedId: task.id,
-      },
-    })
-
-    return tx.task.findUniqueOrThrow({
-      where: { id: input.taskId },
-      include: { assistant: { select: responseAssistantSelect }, category: true },
-    })
-  })
-
-  if (input.action === 'approve' && !['baskan', 'dekan'].includes(reviewed.assistant.role)) {
-    await sendEmail(
-      reviewed.assistant.email,
-      'Göreviniz onaylandı',
-      `Merhaba ${reviewed.assistant.name},\n\n"${reviewed.description}" göreviniz onaylandı. +${reviewed.points} puan eklendi.`,
-      { link: taskMailLink(reviewed) },
-    )
+  // Mails go one after another after the commit (B3): a failed mail never undoes an approval.
+  if (input.action === 'approve') {
+    for (const task of reviewed) {
+      if (['baskan', 'dekan'].includes(task.assistant.role)) continue
+      await sendEmail(
+        task.assistant.email,
+        'Göreviniz onaylandı',
+        `Merhaba ${task.assistant.name},\n\n"${task.description}" göreviniz onaylandı. +${task.points} puan eklendi.`,
+        { link: taskMailLink(task) },
+      )
+    }
   }
   return reviewed
 }
