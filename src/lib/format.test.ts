@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatPoints, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatPoints, formatTimeSlot, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -68,5 +68,18 @@ describe('format', () => {
     expect(taskOrigin('external')).toBe('report')
     expect(taskOrigin('import')).toBe('report')
     expect(taskOrigin('absence_compensation')).toBe('report')
+  })
+
+  it('writes a day as day, month and weekday for the focus card', () => {
+    // Brief §9.4: the big value is "11 Aralık Cuma"; the year is not repeated on the inbox.
+    expect(formatDay('2026-12-11T00:00:00.000Z', 'weekday')).toBe('11 Aralık Cuma')
+    expect(formatDay('2026-12-08T00:00:00.000Z', 'weekday')).toBe('8 Aralık Salı')
+  })
+
+  it('writes an exam time slot as a range in words', () => {
+    expect(formatTimeSlot('17:30-19:30')).toBe('17:30 ile 19:30 arası')
+    expect(formatTimeSlot('09.30 – 11.30')).toBe('09.30 ile 11.30 arası')
+    // Anything else is shown as written.
+    expect(formatTimeSlot('Öğleden sonra')).toBe('Öğleden sonra')
   })
 })

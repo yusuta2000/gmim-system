@@ -12,6 +12,8 @@ export type PointRowProps =
       role?: string
       points: number
       href?: string
+      // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list (C6).
+      scroll?: boolean
       // The signed-in person's own row: "(siz)" beside the name, never a box (brief §9.9 K7).
       self?: boolean
     }
@@ -34,7 +36,7 @@ export function PointRow(props: PointRowProps) {
     )
   }
 
-  const { rank, name, role, points, href, self } = props
+  const { rank, name, role, points, href, scroll, self } = props
   const body = (
     <span className={cn(columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:py-2.5')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-sm text-ink-muted tabular-nums">{rank}</span>
@@ -53,7 +55,7 @@ export function PointRow(props: PointRowProps) {
     <li data-part="point-row" className="group/point max-w-160 list-none">
       {href ? (
         // The hit area runs 12px past the text on both sides, like Row, so the columns keep the page's left edge.
-        <Link href={href} className="-mx-3 block rounded-control px-3 transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
+        <Link href={href} scroll={scroll} className="-mx-3 block rounded-control px-3 transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
           {body}
         </Link>
       ) : (

@@ -8,10 +8,18 @@ const ISTANBUL = 'Europe/Istanbul'
 
 const dayLong = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })
 const dayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const dayWeekday = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
 
-export function formatDay(day: string | Date, length: 'short' | 'long'): string {
+// short "11 Ara", long "11 Aralık 2026 Cuma", weekday "11 Aralık Cuma" (the focus card's big value, brief §9.4).
+export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday'): string {
   const date = new Date(day)
-  return (length === 'long' ? dayLong : dayShort).format(date)
+  return (length === 'long' ? dayLong : length === 'weekday' ? dayWeekday : dayShort).format(date)
+}
+
+// An exam's time slot ("17:30-19:30") as words: "17:30 ile 19:30 arası". A slot in another shape is shown as written.
+export function formatTimeSlot(slot: string): string {
+  const match = slot.match(/^(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})$/)
+  return match ? `${match[1]} ile ${match[2]} arası` : slot
 }
 
 const momentDayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: ISTANBUL })

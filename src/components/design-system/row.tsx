@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils'
 export type RowProps = {
   title: string
   href?: string
+  // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
+  scroll?: boolean
   meta?: string
   value?: string
   // The value is the right-hand column of numbers ("2 puan"), set in tabular figures (brief §9.1); false for text like "A-101".
@@ -26,7 +28,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
+export function Row({ title, href, scroll, meta, value, numericValue = true, status, perspective = 'self', origin, selectable, selected = false, onSelectedChange }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -87,7 +89,7 @@ export function Row({ title, href, meta, value, numericValue = true, status, per
           {body}
         </label>
       ) : href ? (
-        <Link href={href} className={target}>{body}</Link>
+        <Link href={href} scroll={scroll} className={target}>{body}</Link>
       ) : (
         <div className="-mx-3 px-3">{body}</div>
       )}

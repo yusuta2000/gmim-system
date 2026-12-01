@@ -15,6 +15,10 @@ export type FocusCardProps = {
   // Other jobs waiting besides this one; the card words the link itself.
   moreCount?: number
   moreHref?: string
+  // The more link's own words when the queue is not jobs to answer ("1 sınavda daha gözetmen eksik").
+  moreLabel?: string
+  // The card's landmark name: what waits ("Yanıt bekleyen iş", "Onay bekleyen kayıt").
+  label?: string
   emptyText?: string
   // Another surface (Peek) owns the screen's one primary button: Kabul et is drawn as secondary (brief §9.9 K3).
   muted?: boolean
@@ -23,12 +27,12 @@ export type FocusCardProps = {
 // Canvas part OdakKarti, the inbox's one focus (brief §9.4): accent-soft ground, 12px corner, 16px padding; the title
 // (focus title, ink, opens the record), meta, the date as the big value, time and place as meta, then Reddet and
 // Kabul et. Under the card a text link to the other waiting jobs. No label above the card.
-export function FocusCard({ title, href, meta, figure, detail, secondary, primary, moreCount = 0, moreHref, emptyText = 'Yanıt bekleyen işiniz yok.', muted = false }: FocusCardProps) {
+export function FocusCard({ title, href, meta, figure, detail, secondary, primary, moreCount = 0, moreHref, moreLabel, label = 'Yanıt bekleyen iş', emptyText = 'Yanıt bekleyen işiniz yok.', muted = false }: FocusCardProps) {
   if (!title) return <p data-part="focus-card" className="text-body text-ink-muted">{emptyText}</p>
 
   return (
     <div data-part="focus-card" className="flex min-w-0 flex-col gap-3">
-      <section aria-label="Yanıt bekleyen iş" className="flex min-w-0 flex-col gap-4 rounded-panel bg-dept-soft p-4">
+      <section aria-label={label} className="flex min-w-0 flex-col gap-4 rounded-panel bg-dept-soft p-4">
         <div className="flex min-w-0 flex-col gap-1">
           {href ? (
             <Link href={href} className="line-clamp-3 text-focus-title text-balance wrap-anywhere text-ink underline-offset-3 hover:underline">
@@ -50,7 +54,7 @@ export function FocusCard({ title, href, meta, figure, detail, secondary, primar
       {moreCount > 0 && moreHref && (
         // On a phone the link is a 44px target; the negative margin keeps its text where the canvas puts it.
         <Link href={moreHref} className="self-start text-body font-medium text-dept-ink underline-offset-3 hover:underline max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
-          {moreCount} iş daha yanıt bekliyor
+          {moreLabel ?? `${moreCount} iş daha yanıt bekliyor`}
         </Link>
       )}
     </div>

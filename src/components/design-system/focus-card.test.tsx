@@ -58,4 +58,11 @@ describe('FocusCard', () => {
     expect(host.querySelector('[data-emphasis="primary"]')).toBeNull()
     expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Kabul et'])
   })
+
+  it("names its region and words the more link for a manager's queue", () => {
+    // Inbox D1: a manager's focus is an exam that misses a supervisor or a report awaiting approval.
+    const host = draw(<FocusCard {...job} label="Gözetmeni eksik sınav" moreHref="/calendar" moreCount={1} moreLabel="1 sınavda daha gözetmen eksik" />)
+    expect(host.querySelector('section')!.getAttribute('aria-label')).toBe('Gözetmeni eksik sınav')
+    expect([...host.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/calendar')!.textContent).toBe('1 sınavda daha gözetmen eksik')
+  })
 })
