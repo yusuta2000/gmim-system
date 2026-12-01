@@ -45,8 +45,17 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
       ))}
       <section aria-label="Hesap" className="mt-8">
         <h2 className="pb-1 text-section-label text-ink-muted">Hesap</h2>
-        <p className="text-list-title">{user.name}</p>
-        <p className="text-meta text-ink-muted">{roleLabel(user.role)}</p>
+        <Link
+          href={portalHref('/account', user, department)}
+          {...prefetch('/account')}
+          className="pressable -mx-2 flex min-h-14 items-center gap-3 rounded-control px-2 text-ink hover:bg-surface-hover"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-list-title">{user.name}</span>
+            <span className="block text-meta text-ink-muted">{roleLabel(user.role)}</span>
+          </span>
+          <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-subtle" />
+        </Link>
       </section>
     </div>
   )

@@ -108,7 +108,7 @@ export async function press(label: string | RegExp) {
 }
 
 // Role and name queries over the whole document or one region (`within`), so tests do not depend on tags or nesting.
-const TAG_ROLES: Record<string, string> = { button: 'button', li: 'listitem', ul: 'list', ol: 'list', textarea: 'textbox', select: 'combobox', article: 'article', form: 'form' }
+const TAG_ROLES: Record<string, string> = { button: 'button', li: 'listitem', ul: 'list', ol: 'list', textarea: 'textbox', select: 'combobox', article: 'article', form: 'form', table: 'table' }
 function roleOf(el: Element): string | null {
   const explicit = el.getAttribute('role')
   if (explicit) return explicit

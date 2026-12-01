@@ -37,7 +37,10 @@ describe('the "Diğer" page', () => {
     const doc = new DOMParser().parseFromString(await html(), 'text/html')
     expect(doc.querySelector('h1')?.textContent).toBe('Diğer')
     // The dean's links keep the department in the address (spec §2 item 2).
-    const links = [...doc.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')!.replace('?department=GMIM', '')])
+    const account = doc.querySelector('section[aria-label="Hesap"] a')!
+    expect(account.getAttribute('href')!.replace('?department=GMIM', '')).toBe('/account')
+    expect(account.textContent).toContain('Zeynep Arslan')
+    const links = [...doc.querySelectorAll('a')].filter((a) => a !== account).map((a) => [a.textContent, a.getAttribute('href')!.replace('?department=GMIM', '')])
     if (role === 'dekan') expect([...doc.querySelectorAll('a')].every((a) => a.getAttribute('href')!.endsWith('?department=GMIM'))).toBe(true)
     expect(links).toEqual([
       ['Takvim', '/calendar'], ['Duyurular', '/announcements'], ['Personel', '/people'],
@@ -45,6 +48,5 @@ describe('the "Diğer" page', () => {
       ['Dönem Yönetimi', '/management/periods'], ['Yurtdışı Telafisi', '/management/absence'], ['Raporlar', '/management/reports'],
     ])
     expect([...doc.querySelectorAll('h2')].map((h) => h.textContent)).toEqual(['Yönetim', 'Hesap'])
-    expect(doc.body.textContent).toContain('Zeynep Arslan')
   })
 })
