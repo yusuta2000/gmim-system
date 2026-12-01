@@ -11,9 +11,9 @@ import { notificationHref } from '@/components/app-shell/notification-link'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { PageHelpDialog } from '@/components/app-shell/page-help'
 import { departmentName, isManager, roleLabel } from '@/components/navigation/nav-config'
+import { Menu } from '@/components/design-system/menu'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
@@ -147,26 +147,27 @@ export function PortalToolbar() {
         <Avatar name={user.name} />
       </Link>
 
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger
-          aria-label={`Hesap menüsü: ${user.name}`}
-          className="pressable hidden min-h-8 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex"
-        >
-          <Avatar name={user.name} />
-          <span className="whitespace-nowrap">{user.name} <span className="text-meta text-ink-muted">{roleLabel(user.role)}</span></span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-52 rounded-control border-hairline bg-surface p-1 shadow-float">
-          <DropdownMenuItem asChild><Link href={accountHref}>Hesap</Link></DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setPasswordOpen(true)}>Şifre değiştir</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setPageTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-          </DropdownMenuItem>
-          {help && <DropdownMenuItem onSelect={() => setHelpOpen(true)}>Bu sayfada yardım</DropdownMenuItem>}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => void logout()}>Çıkış yap</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Menu
+        trigger={
+          <button
+            type="button"
+            aria-label={`Hesap menüsü: ${user.name}`}
+            className="pressable hidden min-h-8 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex"
+          >
+            <Avatar name={user.name} />
+            <span className="whitespace-nowrap">{user.name} <span className="text-meta text-ink-muted">{roleLabel(user.role)}</span></span>
+          </button>
+        }
+        items={[
+          { label: 'Hesap', href: accountHref },
+          'separator',
+          { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
+          { label: theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç', onSelect: () => setPageTheme(theme === 'dark' ? 'light' : 'dark') },
+          ...(help ? [{ label: 'Bu sayfada yardım', onSelect: () => setHelpOpen(true) }] : []),
+          'separator',
+          { label: 'Çıkış yap', onSelect: () => void logout() },
+        ]}
+      />
 
       <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
         <DialogContent className="max-w-sm">
