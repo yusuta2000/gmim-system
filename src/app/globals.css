@@ -452,6 +452,11 @@
 .ds-peek[data-state="closed"] {
   animation: ds-slide-out 200ms var(--ease-drawer) forwards;
 }
+/* A record already open when the page loads is simply there (record-container.tsx, userOpened). */
+.ds-peek[data-instant][data-state="open"],
+.ds-record-page[data-instant][data-state="open"] {
+  animation: none !important;
+}
 /* The preview card grows out of the name it describes. */
 .ds-preview {
   transform-origin: var(--radix-hover-card-content-transform-origin);

@@ -11,7 +11,7 @@ vi.mock('next/font/google', () => {
 vi.mock('next/navigation', async () => {
   const { nav, currentSearchParams } = await import('./nav-state')
   return {
-    useRouter: () => ({ replace: nav.replace, push: nav.push, refresh: nav.refresh, back: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({ replace: nav.replace, push: nav.push, refresh: nav.refresh, back: nav.back, prefetch: vi.fn() }),
     usePathname: () => nav.pathname,
     useSearchParams: () => currentSearchParams(),
     redirect: (to: string) => { throw new Error(`NEXT_REDIRECT ${to}`) },

@@ -1,14 +1,18 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ChevronLeft, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
+import { cameFrom } from '@/components/app-shell/previous-path'
 import { pageHeading } from './decision-dialog'
 
 export type RecordContainerProps = {
   // panel: the desktop Peek beside the list. page: the record as a whole page (phone, and any record address).
   mode: 'panel' | 'page'
+  // Panel only: the record's title, in the panel's landmark name ("Kayıt: <title>").
+  title?: string
   // Panel only. false plays the exit and then removes the panel; a screen may also simply stop rendering it.
   open?: boolean
   // Panel only. A new key (another row pressed while the panel is open) moves focus into the new record.
@@ -30,6 +34,14 @@ function animates(el: HTMLElement | null) {
   return !!name && name !== 'none'
 }
 
+// The open motion is for an open the person asked for. A record already open when the page loads (a link from an
+// e-mail, a reload) is simply there; a browser without user activation never animates it either.
+function userOpened() {
+  return typeof navigator !== 'undefined' && !!(navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive
+}
+
+const noSubscribe = () => () => {}
+
 // Canvas: the record container (brief §2). One part, two shapes: the Peek panel on desktop and the whole page on the
 // phone. The panel is not modal (Linear Peek): the list stays visible and usable, nothing is inert, Tab can leave.
 export function RecordContainer(props: RecordContainerProps) {
@@ -49,11 +61,18 @@ function BackLink({ href, label, onClick }: { href: string; label?: string; onCl
   )
 }
 
-function RecordPanel({ open = true, recordKey, backHref, backLabel, onClose, returnFocus, footer, children }: RecordContainerProps) {
+function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClose, returnFocus, footer, children }: RecordContainerProps) {
   const panel = useRef<HTMLElement>(null)
   const opener = useRef<HTMLElement | null>(null)
   const [present, setPresent] = useState(open)
-  if (open && !present) setPresent(true)
+  const [instant, setInstant] = useState(() => !userOpened())
+  // Each open decides afresh: a panel that loaded open and was closed slides in when the person opens it again.
+  if (open && !present) {
+    setPresent(true)
+    setInstant(!userOpened())
+  }
+  // The panel is a landmark beside <main>, not inside it: it renders under <body>, which only exists on the client.
+  const client = useSyncExternalStore(noSubscribe, () => true, () => false)
 
   // Focus follows the record: the record's heading (canvas), so a screen reader starts at its title.
   useLayoutEffect(() => {
@@ -88,7 +107,14 @@ function RecordPanel({ open = true, recordKey, backHref, backLabel, onClose, ret
   useEffect(() => {
     if (!open || !onClose) return
     // Radix layers (dialog, menu, preview card) handle Escape first and mark it handled: one Escape closes one layer.
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose() }
+    // A field in the list keeps its own Escape (clearing a search must not close the record).
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      const typing = !!target?.closest?.('input, textarea, select, [contenteditable="true"]')
+      if (typing && !panel.current?.contains(target)) return
+      onClose()
+    }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose])
@@ -101,13 +127,16 @@ function RecordPanel({ open = true, recordKey, backHref, backLabel, onClose, ret
     return () => { live = false }
   }, [open])
 
-  if (!present) return null
-  return (
+  if (!present || !client) return null
+  return createPortal(
     <aside
       ref={panel}
-      aria-label="Kayıt"
+      aria-label={title ? `Kayıt: ${title}` : 'Kayıt'}
       data-part="record-panel"
       data-state={open ? 'open' : 'closed'}
+      data-instant={instant || undefined}
+      // While it slides out nothing in it can be reached; focus has already gone back to the list.
+      inert={!open}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && !open) setPresent(false) }}
       className="ds-peek fixed top-12 right-0 bottom-0 z-30 flex w-[26.25rem] max-w-full flex-col border-l border-hairline bg-surface text-ink outline-none"
     >
@@ -126,29 +155,42 @@ function RecordPanel({ open = true, recordKey, backHref, backLabel, onClose, ret
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">{children}</div>
       {footer && <div className="shrink-0 border-t border-hairline px-6 py-3">{footer}</div>}
-    </aside>
+    </aside>,
+    document.body,
   )
 }
 
 function RecordPage({ backHref, backLabel, children }: RecordContainerProps) {
   const router = useRouter()
-  const page = useRef<HTMLDivElement>(null)
-  const [leaving, setLeaving] = useState<string | null>(null)
+  const pathname = usePathname()
+  const [instant] = useState(() => !userOpened())
+  const [leaving, setLeaving] = useState(false)
 
-  // Back slides the page out to the right before the list returns (brief §2). A new tab or window is left to the browser.
+  // Back slides the page out to the right while the list loads (brief §2): navigation starts with the exit, so a slow
+  // network shows the page leaving, not an empty screen. If the list has not arrived a second later the page comes back.
+  // History is used when the list is the page before this one, so the list keeps its scroll. A new tab is the browser's.
   const back = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!backHref || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    setLeaving(backHref)
+    setLeaving(true)
+    try {
+      if (cameFrom(pathname) === backHref) router.back()
+      else router.push(backHref)
+    } catch {
+      setLeaving(false)
+    }
   }
-  useEffect(() => { if (leaving && !animates(page.current)) router.push(leaving) }, [leaving, router])
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => setLeaving(false), 1000)
+    return () => clearTimeout(timer)
+  }, [leaving])
 
   return (
     <div
-      ref={page}
       data-part="record-page"
       data-state={leaving ? 'closed' : 'open'}
-      onAnimationEnd={(event) => { if (event.target === event.currentTarget && leaving) router.push(leaving) }}
+      data-instant={instant || undefined}
       className="ds-record-page flex flex-col gap-4"
     >
       {backHref && <BackLink href={backHref} label={backLabel} onClick={back} />}
