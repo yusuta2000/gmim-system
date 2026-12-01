@@ -16,7 +16,10 @@ const demo = [
   { id: 'elif', totalPoints: 15, order: 9, isActive: true },
 ]
 
-const rankOf = (id: string, people = demo) => rankPeople(people).find((entry) => entry.id === id)
+const rankOf = (id: string, people = demo) => {
+  const entry = rankPeople(people).find((candidate) => candidate.id === id)
+  return entry && { id: entry.id, rank: entry.rank, total: entry.total }
+}
 
 describe('rankPeople', () => {
   it('gives rank 1 to the lowest total', () => {
@@ -41,6 +44,11 @@ describe('rankPeople', () => {
     const withPassive = [...demo, { id: 'pasif', totalPoints: 0, order: 0, isActive: false }]
     expect(rankOf('pasif', withPassive)).toBeUndefined()
     expect(rankOf('emre', withPassive)).toEqual({ id: 'emre', rank: 1, total: 10 })
+  })
+
+  it('hands back the row it was given with each rank', () => {
+    const named = [{ id: 'emre', name: 'Emre Aydın', totalPoints: 8, order: 1, isActive: true }]
+    expect(rankPeople(named)[0].person.name).toBe('Emre Aydın')
   })
 
   it('returns the people in rank order', () => {

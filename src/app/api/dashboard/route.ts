@@ -163,10 +163,7 @@ async function managerDashboard(user: PortalSessionUser, department: SessionUser
       { label: 'Görev değişikliği', value: pendingDutyChanges, detail: 'Onay bekliyor' },
     ],
     recentTasks: serializeTasks(recentTasks),
-    ranking: rankPeople(ranking).slice(0, 5).map(({ id, rank }) => {
-      const person = ranking.find((candidate) => candidate.id === id)!
-      return { id, name: person.name, totalPoints: person.totalPoints, rank }
-    }),
+    ranking: rankPeople(ranking).slice(0, 5).map(({ id, rank, person }) => ({ id, name: person.name, totalPoints: person.totalPoints, rank })),
     upcomingExams: allUpcomingExams.slice(0, UPCOMING_EXAMS_SHOWN),
   }
 }
