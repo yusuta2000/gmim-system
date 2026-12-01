@@ -12,8 +12,12 @@ describe('recordHref', () => {
   })
 
   it('returns the list address for kinds without a record page', () => {
-    expect(recordHref('person', 'user-1')).toBe('/points')
     expect(recordHref('announcement', 'ann-1')).toBe('/announcements')
+  })
+
+  it('record-links sends person to /points/<id>', () => {
+    expect(recordHref('person', 'user-1')).toBe('/points/user-1')
+    expect(recordHref('person', 'user-1', 'DUIM')).toBe('/points/user-1?department=DUIM')
   })
 
   it('record-links sends exam to /calendar/exams/<id>', () => {

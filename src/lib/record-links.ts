@@ -11,6 +11,7 @@ export function asDepartment(value: string | null | undefined): RecordDepartment
 const recordPath: Partial<Record<RecordKind, string>> = {
   task: '/tasks',
   exam: '/calendar/exams',
+  person: '/points',
 }
 
 const listPath: Record<Exclude<RecordKind, 'task'>, string> = {

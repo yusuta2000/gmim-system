@@ -38,8 +38,8 @@ describe('EntityLink', () => {
     pointer(false)
     await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { path: '/tasks/t9' })
     const link = getByRole('link', { name: 'Can Öztürk' })
-    // Today a person has no page of their own: the link goes to the points list (D7 turns it into /points/<id>).
-    expect(link.getAttribute('href')).toBe('/points')
+    // A person's own page (D7).
+    expect(link.getAttribute('href')).toBe('/points/p1')
     await click(link)
     expect(nav.push).not.toHaveBeenCalled()
   })
