@@ -4,9 +4,10 @@ import { vi } from 'vitest'
 export const nav = { pathname: '/', search: '', replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }
 export const toast = { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() }
 
-const cache = new Map<string, URLSearchParams>()
-export function currentSearchParams() {
-  let params = cache.get(nav.search)
-  if (!params) { params = new URLSearchParams(nav.search); cache.set(nav.search, params) }
-  return params
+export const currentSearchParams = () => new URLSearchParams(nav.search)
+
+export function resetNavigation() {
+  for (const fn of [nav.replace, nav.push, nav.refresh, ...Object.values(toast)]) fn.mockReset()
+  nav.pathname = '/'
+  nav.search = ''
 }

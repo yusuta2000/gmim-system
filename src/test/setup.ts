@@ -1,4 +1,5 @@
-import { vi } from 'vitest'
+import { afterEach, vi } from 'vitest'
+import { resetNavigation } from './nav-state'
 
 // next/font/google needs the Next compiler; Vitest only needs the shape.
 vi.mock('next/font/google', () => {
@@ -20,5 +21,8 @@ vi.mock('sonner', async () => {
   const { toast } = await import('./nav-state')
   return { ...(await vi.importActual<Record<string, unknown>>('sonner')), toast }
 })
+
+// Every file starts with a clean address and no recorded notices.
+afterEach(resetNavigation)
 
 export {}

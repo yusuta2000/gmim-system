@@ -1,5 +1,5 @@
 import { act } from 'react'
-import { afterEach, vi } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
@@ -15,6 +15,8 @@ type Handler = unknown | ((call: ApiCall) => unknown)
 export const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 export const calls: ApiCall[] = []
+// Requests no route answered; the test fails afterwards. A test that wants a 404 mocks it explicitly.
+const unmatched: string[] = []
 export const sent = (method: string, path: string) => calls.filter((call) => call.method === method && call.path === path)
 
 // Keys are "METHOD /api/path". A handler returns the JSON body, or a `Response` (e.g. `json(body, 409)`) to choose the status.
@@ -27,7 +29,10 @@ export function mockApi(routes: Record<string, Handler>) {
     const call: ApiCall = { method, path: url.pathname, query: url.searchParams, body }
     calls.push(call)
     const handler = routes[`${method} ${url.pathname}`]
-    if (handler === undefined) return json({ error: 'NOT_FOUND', message: `No test route for ${method} ${url.pathname}` }, 404)
+    if (handler === undefined) {
+      unmatched.push(`${method} ${url.pathname}`)
+      return json({ error: 'NOT_FOUND', message: `No test route for ${method} ${url.pathname}` }, 404)
+    }
     const result = typeof handler === 'function' ? (handler as (c: ApiCall) => unknown)(call) : handler
     const settled = await result
     return settled instanceof Response ? settled : json(settled)
@@ -40,14 +45,17 @@ export function userOf(role: Role, department: 'GMIM' | 'DUIM' = 'GMIM'): Portal
 }
 
 const open: Rendered[] = []
+// A screen test that never called `mockApi` must not reach a real fetch.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => { unmatched.push(`${String(input)} (no mockApi)`); throw new Error(`fetch ${String(input)} without mockApi`) }))
+})
 afterEach(async () => {
   for (const view of open.splice(0)) await view.unmount()
   calls.length = 0
-  for (const fn of [nav.replace, nav.push, nav.refresh, ...Object.values(toast)]) fn.mockReset()
-  nav.pathname = '/'
-  nav.search = ''
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  const missed = unmatched.splice(0)
+  if (missed.length) throw new Error(`Requests without a test route: ${missed.join(', ')}`)
 })
 
 export async function renderScreen(ui: React.ReactElement, options: { role?: Role; department?: 'GMIM' | 'DUIM'; path?: string; search?: string; settle?: number } = {}) {
@@ -98,3 +106,43 @@ export async function press(label: string | RegExp) {
   await flush()
   await flush()
 }
+
+// Role and name queries over the whole document or one region (`within`), so tests do not depend on tags or nesting.
+const TAG_ROLES: Record<string, string> = { button: 'button', li: 'listitem', ul: 'list', ol: 'list', textarea: 'textbox', select: 'combobox', article: 'article', form: 'form' }
+function roleOf(el: Element): string | null {
+  const explicit = el.getAttribute('role')
+  if (explicit) return explicit
+  const tag = el.tagName.toLowerCase()
+  if (/^h[1-6]$/.test(tag)) return 'heading'
+  if (tag === 'a' && el.hasAttribute('href')) return 'link'
+  if (tag === 'section') return el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby') ? 'region' : null
+  if (tag === 'input') { const type = (el as HTMLInputElement).type; return type === 'checkbox' ? 'checkbox' : type === 'radio' ? 'radio' : ['button', 'submit', 'hidden', 'file'].includes(type) ? null : 'textbox' }
+  return TAG_ROLES[tag] ?? null
+}
+export function nameOf(el: Element): string {
+  const label = el.getAttribute('aria-label')
+  if (label) return label
+  const by = el.getAttribute('aria-labelledby')
+  if (by) return by.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+  const labels = (el as HTMLInputElement).labels
+  if (labels?.length) return [...labels].map((l) => l.textContent?.replace(/\s*\*$/, '').trim()).join(' ')
+  return el.textContent?.trim() ?? ''
+}
+type RoleOptions = { name?: string | RegExp; within?: Element | null }
+export function queryAllByRole(role: string, options: RoleOptions = {}): HTMLElement[] {
+  const root = options.within ?? document.body
+  return [...root.querySelectorAll<HTMLElement>('*')].filter((el) => {
+    if (roleOf(el) !== role) return false
+    if (options.name === undefined) return true
+    const name = nameOf(el)
+    return typeof options.name === 'string' ? name === options.name : options.name.test(name)
+  })
+}
+export function getByRole(role: string, options: RoleOptions = {}): HTMLElement {
+  const found = queryAllByRole(role, options)
+  if (found.length !== 1) throw new Error(`Expected one ${role} named ${String(options.name)}, found ${found.length}`)
+  return found[0]
+}
+// An element that carries its own accessible label (a rank, a points figure).
+export const labelled = (root: Element, name: string | RegExp) =>
+  [...root.querySelectorAll('[aria-label]')].filter((el) => (typeof name === 'string' ? el.getAttribute('aria-label') === name : name.test(el.getAttribute('aria-label')!)))
