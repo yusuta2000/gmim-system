@@ -414,9 +414,101 @@
   background-color: color-mix(in oklch, var(--surface-muted) 45%, var(--card));
 }
 
-/* Bildirimler masaüstünde içerik alanının (kenar çubuğu 15rem = 240px) altı ortasında durur. */
+/* Pop-up layers (brief §1 and §2): only transform and opacity move. Radix keeps a closing layer mounted until its
+   animation ends (a transition does not count), so dialog and menu exits are keyframes. */
+:root {
+  /* Notices sit just above the phone tab bar; from 1024 px under the content area. */
+  --notice-offset: calc(5rem + env(safe-area-inset-bottom));
+}
+
+.ds-scrim[data-state="open"] {
+  animation: ds-fade-in 240ms var(--ease-out);
+}
+.ds-scrim[data-state="closed"] {
+  animation: ds-fade-out 180ms var(--ease-out) forwards;
+}
+.ds-dialog {
+  overscroll-behavior: contain;
+}
+.ds-dialog[data-state="open"] {
+  animation: ds-sheet-in 240ms var(--ease-drawer);
+}
+.ds-dialog[data-state="closed"] {
+  animation: ds-sheet-out 180ms var(--ease-drawer) forwards;
+}
+.ds-menu {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+}
+.ds-menu[data-state="open"] {
+  animation: ds-pop-in 150ms var(--ease-out);
+}
+.ds-menu[data-state="closed"] {
+  animation: ds-pop-out 150ms var(--ease-out) forwards;
+}
+/* Sonner retargets transitions, so a notice fired twice never restarts from zero. Height is left to snap. */
+.ds-notices[data-sonner-toaster] [data-sonner-toast] {
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+.ds-notices[data-sonner-toaster] {
+  font-family: inherit;
+}
+/* Sonner sizes only its own styled toasts; a notify() notice takes the toaster's width too (phone width is Sonner's). */
+@media (min-width: 600px) {
+  .ds-notices[data-sonner-toaster] [data-sonner-toast] {
+    width: var(--width);
+  }
+}
+
 @media (min-width: 1024px) {
-  .toaster[data-sonner-toaster][data-x-position="center"] {
+  :root {
+    --notice-offset: 1.5rem;
+  }
+  .ds-dialog[data-state="open"] {
+    animation: ds-pop-in 240ms var(--ease-out);
+  }
+  .ds-dialog[data-state="closed"] {
+    animation: ds-pop-out 180ms var(--ease-out) forwards;
+  }
+  /* Centred under the content area, not the window: the sidebar is 15rem wide. */
+  .ds-notices[data-sonner-toaster][data-x-position="center"] {
     left: calc(50% + 7.5rem);
   }
+}
+
+/* Reduced motion keeps a 150 ms fade and drops all movement; these outrank the global near-zero rule above. */
+@media (prefers-reduced-motion: reduce) {
+  .ds-scrim[data-state="open"],
+  .ds-dialog[data-state="open"],
+  .ds-menu[data-state="open"] {
+    animation: ds-fade-in 150ms var(--ease-out) !important;
+  }
+  .ds-scrim[data-state="closed"],
+  .ds-dialog[data-state="closed"],
+  .ds-menu[data-state="closed"] {
+    animation: ds-fade-out 150ms var(--ease-out) forwards !important;
+  }
+  .ds-notices[data-sonner-toaster] [data-sonner-toast] {
+    transition: opacity 150ms var(--ease-out) !important;
+  }
+}
+
+@keyframes ds-fade-in {
+  from { opacity: 0; }
+}
+@keyframes ds-fade-out {
+  to { opacity: 0; }
+}
+@keyframes ds-sheet-in {
+  from { transform: translate3d(0, 100%, 0); }
+}
+@keyframes ds-sheet-out {
+  to { transform: translate3d(0, 100%, 0); }
+}
+@keyframes ds-pop-in {
+  from { opacity: 0; transform: scale(0.97); }
+}
+@keyframes ds-pop-out {
+  to { opacity: 0; transform: scale(0.97); }
 }
