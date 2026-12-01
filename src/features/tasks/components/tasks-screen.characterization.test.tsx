@@ -3,7 +3,7 @@ import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
 import { alerts, buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
-import { submit } from '@/test/render'
+import { click, flush, submit } from '@/test/render'
 
 const categories = [
   { id: 'cat-gozetmen', name: 'Gözetmenlik, mesai dışı', points: 5, isActive: true },
@@ -113,15 +113,29 @@ describe('tasks list for a manager', () => {
     expect(sent('DELETE', '/api/delete-task')).toHaveLength(0)
   })
 
-  it('deleting sends the task id once confirmed', async () => {
-    mockApi({ ...routes(everyone), 'DELETE /api/delete-task': { ok: true } })
+  it('deleting sends the task id once confirmed, once even when pressed twice', async () => {
+    let answer!: (body: unknown) => void
+    const afterDelete = taskPage([GEM_TASK, REJECTED_TASK])
+    mockApi({ ...routes(everyone), 'GET /api/tasks': () => (sent('DELETE', '/api/delete-task').length ? afterDelete : everyone), 'DELETE /api/delete-task': () => new Promise((resolve) => { answer = resolve }) })
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press(`${OTHER_TASK.description} görevini sil`)
-    await press('Görevi sil')
+    const confirm = findButton('Görevi sil')!
+    await click(confirm)
+    // A person's second press comes a moment later, after the busy state has drawn (React Query notifies on a timer).
+    await flush()
+    await click(confirm)
 
+    // While the server has not answered, the dialog says so and takes no second press.
+    expect(findButton('Gönderiliyor')?.disabled).toBe(true)
     expect(sent('DELETE', '/api/delete-task')).toHaveLength(1)
     expect(sent('DELETE', '/api/delete-task')[0].query.get('id')).toBe('task-mudek')
+    answer({ ok: true })
+    await flush()
+    await flush()
     expect(queryAllByRole('alertdialog')).toHaveLength(0)
+    // The row (and its delete button) is gone after the refresh: focus moves to the list, not to the page body.
+    expect(rows()).toHaveLength(2)
+    expect(document.activeElement).toBe(getByRole('list', { within: getByRole('region', { name: 'Görev kayıtları' }) }))
   })
 })
 

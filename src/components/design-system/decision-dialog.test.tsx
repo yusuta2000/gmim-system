@@ -104,4 +104,42 @@ describe('DecisionDialog', () => {
     expect(document.activeElement).toBe(getByRole('button', { name: 'Vazgeç', within: dialog }))
     expect(getByRole('button', { name: 'Reddet', within: dialog }).getAttribute('data-danger')).toBe('true')
   })
+
+  // The opener can vanish while the dialog is open (a deleted row): focus must land somewhere meaningful, never on body.
+  function Vanishing({ returnFocus }: { returnFocus?: () => HTMLElement | null }) {
+    const [open, setOpen] = useState(false)
+    const [row, setRow] = useState(true)
+    return (
+      <main>
+        <h1>Görevler</h1>
+        <ul aria-label="Görev listesi" tabIndex={-1} id="liste">{row && <li><button type="button" onClick={() => setOpen(true)}>Sil…</button></li>}</ul>
+        <DecisionDialog
+          open={open}
+          onOpenChange={setOpen}
+          title="Bu görev kaydı silinsin mi?"
+          returnFocus={returnFocus}
+          actions={{ danger: true, primary: { label: 'Görevi sil', onClick: () => { setRow(false); setOpen(false) } } }}
+        />
+      </main>
+    )
+  }
+
+  it('returns focus to returnFocus when the opener is gone', async () => {
+    view = await render(<Vanishing returnFocus={() => document.getElementById('liste')} />)
+    await openFrom(getByRole('button', { name: 'Sil…' }))
+    await click(getByRole('button', { name: 'Görevi sil' }))
+    await flush()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toBe(document.getElementById('liste'))
+  })
+
+  it('falls back to the page heading when the opener is gone and no target is given', async () => {
+    view = await render(<Vanishing />)
+    await openFrom(getByRole('button', { name: 'Sil…' }))
+    await click(getByRole('button', { name: 'Görevi sil' }))
+    await flush()
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toBe(getByRole('heading', { name: 'Görevler' }))
+    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1')
+  })
 })
