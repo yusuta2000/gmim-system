@@ -2,19 +2,15 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, LoaderCircle, Plane } from 'lucide-react'
-import { toast } from 'sonner'
+import { ActionBar, DecisionDialog, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { usePoints } from '@/features/points/queries/use-points'
 import type { AbsenceRow } from '@/features/tasks/server/absence-compensation'
-import { cn } from '@/lib/utils'
 import { apiFetch } from '@/lib/api-client'
+import { formatPoints } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
 
 type Preview = {
@@ -32,6 +28,8 @@ function rowNote(row: AbsenceRow) {
   return null
 }
 
+// A tool screen with no canvas (spec D12): the form on one line of fields, then the people who are compared as selectable
+// rows (the whole row is the target), then the one decision in an ActionBar and a confirmation dialog.
 export function AbsenceScreen() {
   const { department } = usePortalContext()
   const points = usePoints(department)
@@ -61,103 +59,94 @@ export function AbsenceScreen() {
       },
     }),
     onSuccess: async (data) => {
+      setConfirming(false)
       preview.reset()
-      toast.success(data.message)
+      notify(data.message)
       await invalidateFor(queryClient, 'absenceAdded', department)
     },
-    onError: (error) => toast.error(error.message),
-    onSettled: () => setConfirming(false),
   })
 
   const data = preview.data
   const toggle = (row: AbsenceRow) => {
-    if (!data) return
+    if (!data || preview.isPending) return
     preview.mutate(data.rows.filter((item) => (item.id === row.id ? !item.excluded : item.excluded)).map((item) => item.id))
   }
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Yurtdışı telafisi</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Yurtdışından dönen araştırma görevlisine, yokken bölümde tüm süre bulunanlardan en az puan alanın o aralıktaki puanı eklenir.
-        </p>
-      </header>
+    <div className="max-w-xl">
+      <PageHeader
+        title="Yurtdışı telafisi"
+        meta="Dönen kişiye, yokken en az puan alanın o aralıktaki puanı eklenir."
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Dönen kişi ve tarihler</CardTitle>
-          <CardDescription>{department} bölümü · tarih aralığı gidiş ve dönüş günlerini kapsar</CardDescription>
-        </CardHeader>
-        <CardContent className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="absence-person">Araştırma görevlisi</Label>
-            <select id="absence-person" value={assistantId} onChange={(event) => { setAssistantId(event.target.value); preview.reset() }} className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm">
-              <option value="">Kişi seçin</option>
-              {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-            </select>
-          </div>
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="absence-start">Gidiş tarihi</Label>
-            <Input id="absence-start" type="date" value={start} onChange={(event) => { setStart(event.target.value); preview.reset() }} />
-          </div>
-          <div className="min-w-0 space-y-2">
-            <Label htmlFor="absence-end">Dönüş tarihi</Label>
-            <Input id="absence-end" type="date" value={end} onChange={(event) => { setEnd(event.target.value); preview.reset() }} />
-          </div>
-          <Button className="min-h-11 gap-2" disabled={!assistantId || !start || !end || preview.isPending} onClick={() => preview.mutate(undefined)}>
-            {preview.isPending ? <LoaderCircle className="size-4 animate-spin" /> : <Plane className="size-4" />}Hesapla
-          </Button>
-        </CardContent>
-      </Card>
+      <section aria-label="Dönen kişi ve tarihler" className="grid min-w-0 gap-4 sm:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
+          <Label htmlFor="absence-person" className="text-meta text-ink-muted">Araştırma görevlisi</Label>
+          <select id="absence-person" value={assistantId} onChange={(event) => { setAssistantId(event.target.value); preview.reset() }} className="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base md:text-sm">
+            <option value="">Kişi seçin</option>
+            {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select>
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="absence-start" className="text-meta text-ink-muted">Gidiş tarihi</Label>
+          <Input id="absence-start" type="date" value={start} onChange={(event) => { setStart(event.target.value); preview.reset() }} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="absence-end" className="text-meta text-ink-muted">Dönüş tarihi</Label>
+          <Input id="absence-end" type="date" value={end} onChange={(event) => { setEnd(event.target.value); preview.reset() }} />
+        </div>
+        <p className="text-meta text-ink-muted sm:col-span-2">{department} bölümü. Tarih aralığı gidiş ve dönüş günlerini kapsar.</p>
+        <Button type="button" variant="secondary" className="self-start" disabled={!assistantId || !start || !end || preview.isPending} aria-busy={preview.isPending || undefined} onClick={() => preview.mutate(undefined)}>
+          {preview.isPending && !data ? 'Hesaplanıyor' : 'Hesapla'}
+        </Button>
+      </section>
 
-      {preview.isError ? (
-        <Alert variant="destructive"><AlertTriangle className="size-4" /><AlertTitle>Hesaplanamadı</AlertTitle><AlertDescription>{preview.error.message}</AlertDescription></Alert>
-      ) : null}
+      {preview.isError && <p role="alert" className="mt-6 text-body text-ink">Hesaplanamadı. {preview.error.message}</p>}
 
-      {data ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Aralıkta kazanılan puanlar</CardTitle>
-            <CardDescription>
-              Onaylı görevler (gözetmenlik dahil) sayılır. İşaretsiz kişiler karşılaştırmaya girmez; gerekirse işareti değiştirin.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <ul className="divide-y divide-border rounded-xl border border-border">
+      {data && (
+        <>
+          <section className="mt-8 lg:mt-10">
+            <SectionLabel>Aralıkta kazanılan puanlar</SectionLabel>
+            <p className="mb-2 text-meta text-ink-muted">Onaylı görevler (gözetmenlik dahil) sayılır. İşaretsiz kişiler karşılaştırmaya girmez; gerekirse işareti değiştirin.</p>
+            <ul aria-label="Karşılaştırılan kişiler">
               {data.rows.map((row) => (
-                <li key={row.id} className={cn('flex items-center gap-3 px-4 py-3', row.excluded && 'text-text-secondary')}>
-                  <input type="checkbox" aria-label={`${row.name} karşılaştırmaya dahil`} checked={!row.excluded} disabled={preview.isPending} onChange={() => toggle(row)} className="size-4" />
-                  <div className="min-w-0 flex-1">
-                    <p className={cn('font-medium', data.minimum?.id === row.id && 'text-primary')}>{row.name}{data.minimum?.id === row.id ? ' · en düşük' : ''}</p>
-                    {rowNote(row) ? <p className="text-xs">{rowNote(row)}</p> : null}
-                  </div>
-                  <span className="font-semibold tabular-nums">{row.points} puan</span>
-                </li>
+                <Row
+                  key={row.id}
+                  title={row.name}
+                  meta={[data.minimum?.id === row.id ? 'en düşük' : null, rowNote(row)].filter(Boolean).join(', ') || undefined}
+                  value={formatPoints(row.points)}
+                  selectable
+                  selected={!row.excluded}
+                  onSelectedChange={() => toggle(row)}
+                />
               ))}
             </ul>
+          </section>
 
+          <div className="mt-8 lg:mt-10">
             {data.alreadyCompensated ? (
-              <Alert variant="destructive"><AlertTriangle className="size-4" /><AlertTitle>Zaten eklenmiş</AlertTitle><AlertDescription>{data.assistant.name} için bu aralıkla çakışan bir telafi puanı zaten var.</AlertDescription></Alert>
+              <p role="alert" className="text-body text-ink">Zaten eklenmiş. {data.assistant.name} için bu aralıkla çakışan bir telafi puanı zaten var.</p>
             ) : data.minimum ? (
-              <div className="flex flex-col gap-3 rounded-xl bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm"><strong>{data.assistant.name}</strong> hesabına <strong className="tabular-nums">{data.minimum.points} puan</strong> eklenecek ({data.minimum.name}).</p>
-                <Button className="min-h-11 gap-2" disabled={commit.isPending || preview.isPending} onClick={() => setConfirming(true)}>
-                  {commit.isPending ? <LoaderCircle className="size-4 animate-spin" /> : null}Telafi puanını ekle
-                </Button>
+              <>
+                <ActionBar
+                  note={`${data.assistant.name} hesabına ${data.minimum.points} puan eklenecek (${data.minimum.name}).`}
+                  primary={{ label: 'Telafi puanını ekle', disabled: commit.isPending || preview.isPending, onClick: () => setConfirming(true) }}
+                />
                 <DecisionDialog
                   open={confirming}
-                  onOpenChange={setConfirming}
+                  onOpenChange={(open) => { setConfirming(open); if (!open) commit.reset() }}
                   title={`${data.assistant.name} hesabına ${data.minimum.points} puan eklensin mi?`}
-                  actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutateAsync(data) } }}
-                />
-              </div>
+                  actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutateAsync(data).catch(() => undefined) } }}
+                >
+                  {commit.isError ? <p role="alert" className="text-meta text-ink">{commit.error.message}</p> : null}
+                </DecisionDialog>
+              </>
             ) : (
-              <p className="text-sm text-text-secondary">Karşılaştırmaya dahil kimse yok; en az bir kişiyi işaretleyin.</p>
+              <p className="text-body text-ink-muted">Karşılaştırmaya dahil kimse yok; en az bir kişiyi işaretleyin.</p>
             )}
-          </CardContent>
-        </Card>
-      ) : null}
+          </div>
+        </>
+      )}
     </div>
   )
 }
