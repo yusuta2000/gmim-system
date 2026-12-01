@@ -29,7 +29,8 @@ export async function resolveExamCategory(exam: BaremExam, categoryId?: string |
 export type SameDayDuty = { assistantId: string; description: string; hoursWorked: string | null; sameCourse: boolean }
 
 // Exam duties the given people already have on the exam's date (pending or accepted), so a manager can be warned.
-export async function sameDayExamDuties(exam: { date: Date; courseCode: string }, assistantIds: string[]): Promise<SameDayDuty[]> {
+// `excludeExamId`: an edited exam's own duties are not "another exam that day".
+export async function sameDayExamDuties(exam: { date: Date; courseCode: string }, assistantIds: string[], options: { excludeExamId?: string } = {}): Promise<SameDayDuty[]> {
   if (!assistantIds.length) return []
   const dayStart = new Date(exam.date)
   dayStart.setUTCHours(0, 0, 0, 0)
@@ -40,6 +41,7 @@ export async function sameDayExamDuties(exam: { date: Date; courseCode: string }
   })
   const code = normalizeTr(exam.courseCode).replace(/\s+/g, '')
   return (tasks ?? [])
+    .filter((task) => !options.excludeExamId || linkedExamId(task.notes) !== options.excludeExamId)
     .filter((task) => linkedExamId(task.notes) || isExamRelated(task.description) || isExamRelated(task.category?.name))
     .map((task) => ({
       assistantId: task.assistantId,
@@ -47,6 +49,19 @@ export async function sameDayExamDuties(exam: { date: Date; courseCode: string }
       hoursWorked: task.hoursWorked,
       sameCourse: code.length >= 3 && (courseCodes(task.description).includes(code) || normalizeTr(task.description).replace(/\s+/g, '').includes(code)),
     }))
+}
+
+// The confirmation a manager sees before giving someone a second (or third) exam on the same day; null when there is none to give.
+// Same course twice is likely a double entry.
+export async function sameDayWarning(exam: { date: Date; courseCode: string }, assistant: { id: string; name: string }, options: { excludeExamId?: string } = {}) {
+  const duties = await sameDayExamDuties(exam, [assistant.id], options)
+  if (!duties.length) return null
+  const sameCourse = duties.find((duty) => duty.sameCourse)
+  const list = duties.map((duty) => `"${duty.description}"${duty.hoursWorked ? ` (${duty.hoursWorked})` : ''}`).join(', ')
+  const message = sameCourse
+    ? `${assistant.name} bu gün ${exam.courseCode} için zaten bir görev almış: "${sameCourse.description}". Aynı sınav iki kez puanlanabilir. Yine de atansın mı?`
+    : `Bu, ${assistant.name} için bu günün ${duties.length + 1}. sınavı olacak (mevcut: ${list}). Yine de atansın mı?`
+  return { message, sameCourse: Boolean(sameCourse) }
 }
 
 // `deferNotification`: the caller writes the returned notification itself (one createMany for a whole batch).
@@ -64,7 +79,7 @@ export async function addSupervisor(input: { exam: SupervisionExam; assistant: S
       description: `Gözetmenlik: ${exam.courseCode} - ${exam.courseName}`,
       hoursWorked: exam.timeSlot,
       date: exam.date,
-      points: category?.points || 4,
+      points: category?.points ?? 4,
       status: 'assigned',
       source: 'auto_assigned',
       assignedBy: input.actorId,

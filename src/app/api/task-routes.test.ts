@@ -458,7 +458,30 @@ describe('task routes', () => {
       where: { id: 'target-1' },
       data: { totalPoints: { decrement: 5 } },
     })
-    expect(task.deleteMany).toHaveBeenCalledWith({ where: { id: 'task-1' } })
+    expect(task.deleteMany).toHaveBeenCalledWith({ where: { id: 'task-1', status: 'approved', points: 5 } })
+  })
+
+  it('delete-task is conditional: when the task was accepted or changed meanwhile, 409 and the total is not touched (kabul 9a)', async () => {
+    task.findUnique.mockResolvedValue({ ...baseTask, status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-9' })
+    task.deleteMany.mockResolvedValue({ count: 0 })
+
+    const response = await deleteTask(new Request('http://localhost/api/delete-task?id=task-1', { method: 'DELETE' }))
+
+    expect(response.status).toBe(409)
+    expect(task.deleteMany).toHaveBeenCalledWith({ where: { id: 'task-1', status: 'assigned', points: 5 } })
+    expect(researchAssistant.update).not.toHaveBeenCalled()
+    expect(notification.create).not.toHaveBeenCalled()
+  })
+
+  it('deleting an old rejected supervision task keeps the re-added supervisor row (kabul 9b)', async () => {
+    const examSupervisor = (db as unknown as { examSupervisor: { deleteMany: ReturnType<typeof vi.fn> } }).examSupervisor
+    task.findUnique.mockResolvedValue({ ...baseTask, status: 'rejected', source: 'auto_assigned', notes: '[SINAV] exam-9\n\n[RET_SEBEBI]\nRaporluyum' })
+
+    const response = await deleteTask(new Request('http://localhost/api/delete-task?id=task-1', { method: 'DELETE' }))
+
+    expect(response.status).toBe(200)
+    expect(task.deleteMany).toHaveBeenCalledWith({ where: { id: 'task-1', status: 'rejected', points: 5 } })
+    expect(examSupervisor.deleteMany).not.toHaveBeenCalled()
   })
 
   it('mails a task assignment to the assistant but never to başkan or dekan', async () => {

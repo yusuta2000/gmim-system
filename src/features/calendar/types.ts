@@ -21,7 +21,20 @@ export type CalendarExam = {
   categoryId: string | null
   // Sent to managers only: the people list of the exam's own department (a dekan can open the other department's exam).
   department?: 'GMIM' | 'DUIM'
+  // Managers only: the version to send as `expectedUpdatedAt` when editing (ISO).
+  updatedAt?: string
 }
+
+// PATCH /api/exams/[id]: the exam as saved, how many people got a notification, who has another exam that day, and a
+// changed barem suggestion for the manager to decide on.
+export type ExamBaremOffer = {
+  toId: string
+  toName: string
+  toPoints: number
+  tasks: { taskId: string; assistantId: string; assistantName: string; status: string; fromCategoryName: string | null; fromPoints: number }[]
+}
+export type ExamUpdateResult = { exam: CalendarExam; notified: number; sameDay: string[]; barem: ExamBaremOffer | null }
+export type ApplyBaremResult = { applied: string[]; skipped: { taskId: string; assistantName: string; reason: string }[]; message: string }
 
 export type WeeklyScheduleEntry = {
   id: string

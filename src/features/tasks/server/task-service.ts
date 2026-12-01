@@ -44,7 +44,7 @@ function approvedPoints(task: Pick<Task, 'status' | 'points'>) {
   return task.status === 'approved' && task.points > 0 ? task.points : 0
 }
 
-async function assertTaskPeriodOpen(taskId: string, tx: TaskTransaction) {
+export async function assertTaskPeriodOpen(taskId: string, tx: TaskTransaction) {
   const hasPeriodColumn = await tx.$queryRaw<Array<{ exists: boolean }>>`
     SELECT EXISTS (
       SELECT 1
@@ -387,33 +387,40 @@ export async function deleteTask(input: { taskId: string; requester: SessionUser
     assertTaskDepartment(input.requester, task)
     await assertTaskPeriodOpen(input.taskId, tx)
 
-    const pointsToRemove = approvedPoints(task)
-    if (pointsToRemove > 0) {
-      await tx.researchAssistant.update({
-        where: { id: task.assistantId },
-        data: { totalPoints: { decrement: pointsToRemove } },
-      })
-    }
-
-    const deleted = await tx.task.deleteMany({ where: { id: input.taskId } })
-    if (deleted.count !== 1) {
-      throw new TaskServiceError('CONFLICT', 'Görev silinemedi')
-    }
-    const examId = supervisedExamId(task)
-    if (examId) {
-      await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
-    }
+    const { pointsRemoved } = await deleteTaskRow(tx, task)
 
     await tx.notification.create({
       data: {
         title: 'Görev Silindi',
-        message: `"${task.description}" göreviniz temsilci tarafından silindi. ${pointsToRemove > 0 ? `${pointsToRemove} puan düşürüldü.` : ''}`,
+        message: `"${task.description}" göreviniz temsilci tarafından silindi. ${pointsRemoved > 0 ? `${pointsRemoved} puan düşürüldü.` : ''}`,
         type: 'warning',
         assistantId: task.assistantId,
         relatedId: null,
       },
     })
   })
+}
+
+// Deletes a task read earlier in this transaction (department and period already checked by the caller). The delete is
+// conditional on the status and points that were read, so a concurrent accept cannot leave the total wrong (spec 3.0).
+// A live supervision duty also frees its exam slot; an old rejected one does not, since the person may have been re-added.
+export async function deleteTaskRow(tx: TaskTransaction, task: Pick<Task, 'id' | 'assistantId' | 'status' | 'points' | 'source' | 'notes'>) {
+  const deleted = await tx.task.deleteMany({ where: { id: task.id, status: task.status, points: task.points } })
+  if (deleted.count !== 1) {
+    throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
+  }
+  const pointsRemoved = approvedPoints(task)
+  if (pointsRemoved > 0) {
+    await tx.researchAssistant.update({
+      where: { id: task.assistantId },
+      data: { totalPoints: { decrement: pointsRemoved } },
+    })
+  }
+  const examId = supervisedExamId(task)
+  if (examId && task.status !== 'rejected') {
+    await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
+  }
+  return { pointsRemoved }
 }
 
 // Corrects the points/barem of a supervision task found wrong by the fix plan. Approved tasks move the person's total by the difference.
@@ -433,36 +440,46 @@ export async function correctTaskPoints(input: {
     const task = await getTaskForMutation(tx, input.taskId)
     assertTaskDepartment(input.requester, task)
     await assertTaskPeriodOpen(input.taskId, tx)
-    if (!['approved', 'assigned', 'pending'].includes(task.status) || task.points !== input.expectedPoints) {
-      throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
-    }
+    await applyPointCorrection(tx, task, { ...input, requesterName: input.requester.name })
+  })
+}
 
-    const today = new Date().toLocaleDateString('tr-TR')
-    const note = `Puan düzeltmesi (${today}, ${input.requester.name}): ${task.points} → ${input.points} puan, barem: ${input.categoryName}`
-    const updated = await tx.task.updateMany({
-      where: { id: task.id, points: input.expectedPoints, status: task.status },
-      data: { points: input.points, categoryId: input.categoryId, notes: task.notes ? `${task.notes}\n\n${note}` : note },
+// The write half of correctTaskPoints, for a task read in this transaction (department and period already checked by the
+// caller): conditional on the points and status read, it moves an approved task's total by the difference and tells the person.
+export async function applyPointCorrection(
+  tx: TaskTransaction,
+  task: Pick<Task, 'id' | 'assistantId' | 'status' | 'points' | 'notes' | 'description'>,
+  input: { expectedPoints: number; points: number; categoryId: string | null; categoryName: string; requesterName: string },
+) {
+  if (!['approved', 'assigned', 'pending'].includes(task.status) || task.points !== input.expectedPoints) {
+    throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
+  }
+
+  const today = new Date().toLocaleDateString('tr-TR')
+  const note = `Puan düzeltmesi (${today}, ${input.requesterName}): ${task.points} → ${input.points} puan, barem: ${input.categoryName}`
+  const updated = await tx.task.updateMany({
+    where: { id: task.id, points: input.expectedPoints, status: task.status },
+    data: { points: input.points, categoryId: input.categoryId, notes: task.notes ? `${task.notes}\n\n${note}` : note },
+  })
+  if (updated.count !== 1) {
+    throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
+  }
+
+  const difference = input.points - task.points
+  if (task.status === 'approved' && difference !== 0) {
+    await tx.researchAssistant.update({
+      where: { id: task.assistantId },
+      data: { totalPoints: { increment: difference } },
     })
-    if (updated.count !== 1) {
-      throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
-    }
+  }
 
-    const difference = input.points - task.points
-    if (task.status === 'approved' && difference !== 0) {
-      await tx.researchAssistant.update({
-        where: { id: task.assistantId },
-        data: { totalPoints: { increment: difference } },
-      })
-    }
-
-    await tx.notification.create({
-      data: {
-        title: 'Puan Düzeltildi',
-        message: `"${task.description}" görevinizin puanı baremine göre ${task.points} puandan ${input.points} puana düzeltildi (${input.categoryName}).${task.status === 'approved' ? '' : ' Görevi kabul ettiğinizde bu puan eklenecek.'}`,
-        type: 'warning',
-        assistantId: task.assistantId,
-        relatedId: task.id,
-      },
-    })
+  await tx.notification.create({
+    data: {
+      title: 'Puan Düzeltildi',
+      message: `"${task.description}" görevinizin puanı baremine göre ${task.points} puandan ${input.points} puana düzeltildi (${input.categoryName}).${task.status === 'approved' ? '' : ' Görevi kabul ettiğinizde bu puan eklenecek.'}`,
+      type: 'warning',
+      assistantId: task.assistantId,
+      relatedId: task.id,
+    },
   })
 }

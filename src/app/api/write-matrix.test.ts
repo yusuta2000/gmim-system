@@ -69,7 +69,9 @@ import { PUT as approveTaskPUT } from '@/app/api/approve-task/route'
 import { POST as categoriesPOST } from '@/app/api/categories/route'
 import { PUT as changePasswordPUT } from '@/app/api/change-password/route'
 import { DELETE as deleteTaskDELETE } from '@/app/api/delete-task/route'
-import { POST as examSupervisorsPOST } from '@/app/api/exam-supervisors/route'
+import { DELETE as examSupervisorsDELETE, POST as examSupervisorsPOST, PUT as examSupervisorsPUT } from '@/app/api/exam-supervisors/route'
+import { PATCH as examPATCH } from '@/app/api/exams/[id]/route'
+import { POST as examBaremPOST } from '@/app/api/exams/[id]/barem/route'
 import { DELETE as examsDELETE, POST as examsPOST } from '@/app/api/exams/route'
 import { POST as notificationsPOST, PUT as notificationsPUT } from '@/app/api/notifications/route'
 import { POST as pendingDutyPOST, PUT as pendingDutyPUT } from '@/app/api/pending-duty/route'
@@ -113,6 +115,10 @@ const isManager = (actor: Actor) => actor.user.role !== 'user'
 
 const send = (method: string, path: string, body?: unknown) =>
   new Request(`http://localhost${path}`, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
+
+// The fixture exams' version (`updatedAt`), which the exam editor sends back as `expectedUpdatedAt`.
+const examVersion = '2025-01-01T00:00:00.000Z'
+const examParams = (id: string) => ({ params: Promise.resolve({ id }) })
 
 const workbook = Buffer.from('workbook bytes')
 function syncForm(department: Department, mode: 'preview' | 'commit') {
@@ -187,6 +193,27 @@ const endpoints: Endpoint[] = [
     name: 'exam-supervisors POST',
     access: 'managers', ok: 201, writesIn: 'target',
     call: (d) => examSupervisorsPOST(send('POST', '/api/exam-supervisors', { examId: `exam-empty-${p(d)}`, assistantId: `user-${p(d)}`, confirm: true })),
+  },
+  {
+    name: 'exam-supervisors DELETE',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => examSupervisorsDELETE(send('DELETE', `/api/exam-supervisors?examId=exam-shared-${p(d)}&assistantId=peer-${p(d)}`)),
+  },
+  {
+    // Swap: peer-<d> is on the exam, the Temsilci admin-<d> is an eligible replacement of the same department.
+    name: 'exam-supervisors PUT',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => examSupervisorsPUT(send('PUT', '/api/exam-supervisors', { examId: `exam-shared-${p(d)}`, fromAssistantId: `peer-${p(d)}`, toAssistantId: `admin-${p(d)}`, confirm: true })),
+  },
+  {
+    name: 'exams PATCH',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => examPATCH(send('PATCH', `/api/exams/exam-shared-${p(d)}`, { classroom: 'D-202', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${p(d)}`)),
+  },
+  {
+    name: 'exams/[id]/barem POST',
+    access: 'managers', ok: 200, writesIn: 'target',
+    call: (d) => examBaremPOST(send('POST', `/api/exams/exam-shared-${p(d)}/barem`, { categoryId: 'cat-general', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${p(d)}`)),
   },
   {
     name: 'exams POST',
@@ -470,6 +497,25 @@ describe('a manager cannot reach the other department through the body', () => {
   it('exam-supervisors: a person of the other department cannot be put on an own-department exam', async () => {
     const response = await examSupervisorsPOST(send('POST', '/api/exam-supervisors', { examId: 'exam-empty-gmim', assistantId: 'user-duim', confirm: true }))
     expect(response.status).toBe(400)
+    expect(writes).toEqual([])
+  })
+
+  it('exam-supervisors PUT: a person of the other department cannot replace a supervisor of an own-department exam', async () => {
+    const response = await examSupervisorsPUT(send('PUT', '/api/exam-supervisors', { examId: 'exam-shared-gmim', fromAssistantId: 'peer-gmim', toAssistantId: 'user-duim', confirm: true }))
+    expect(response.status).toBe(400)
+    expect(writes).toEqual([])
+  })
+
+  it('exams PATCH: a department in the body does not move the exam', async () => {
+    const response = await examPATCH(send('PATCH', '/api/exams/exam-shared-gmim', { classroom: 'D-202', department: 'DUIM', expectedUpdatedAt: examVersion }), examParams('exam-shared-gmim'))
+    expect(response.status).toBe(200)
+    expect(writes.filter((write) => write.model === 'exam').map((write) => (write.args as { data: Row }).data)).toEqual([expect.not.objectContaining({ department: expect.anything() })])
+  })
+
+  it('exams PATCH and barem POST: a stale version is 409 and writes nothing', async () => {
+    const stale = '2024-01-01T00:00:00.000Z'
+    expect((await examPATCH(send('PATCH', '/api/exams/exam-shared-gmim', { classroom: 'D-202', expectedUpdatedAt: stale }), examParams('exam-shared-gmim'))).status).toBe(409)
+    expect((await examBaremPOST(send('POST', '/api/exams/exam-shared-gmim/barem', { categoryId: 'cat-general', expectedUpdatedAt: stale }), examParams('exam-shared-gmim'))).status).toBe(409)
     expect(writes).toEqual([])
   })
 })

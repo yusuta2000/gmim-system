@@ -6,7 +6,9 @@ import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
-import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
+import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayWarning } from '@/features/calendar/server/supervision';
+import { findActiveExamDuties, lockExam, removeSupervisor } from '@/features/calendar/server/exam-duties';
+import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
 
 const bodySchema = z.object({
   examId: z.string().min(1),
@@ -25,40 +27,41 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Sınav ve kişi seçin' }, { status: 400 });
     }
 
-    const exam = await db.exam.findUnique({ where: { id: parsed.data.examId }, include: { supervisors: true } });
-    if (!exam) {
-      return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
-    }
-    assertDepartmentAccess(user, exam.department as SessionUser['department']);
-
-    const assistant = await db.researchAssistant.findUnique({ where: { id: parsed.data.assistantId } });
-    if (!assistant || !assistant.isActive || !['user', 'admin'].includes(assistant.role) || assistant.department !== exam.department) {
-      return NextResponse.json({ error: 'BAD_REQUEST', message: 'Bu kişi bu sınava gözetmen olarak eklenemez' }, { status: 400 });
-    }
-    if (exam.supervisors.some((supervisor) => supervisor.assistantId === assistant.id)) {
-      return NextResponse.json({ error: 'CONFLICT', message: `${assistant.name} zaten bu sınavın gözetmeni` }, { status: 409 });
-    }
-
-    const category = await resolveExamCategory(exam, parsed.data.categoryId);
-    if (parsed.data.categoryId && !category) {
-      return NextResponse.json({ error: 'BAD_REQUEST', message: 'Seçilen barem bulunamadı' }, { status: 400 });
-    }
-
-    // Warn before giving someone a second (or third) exam on the same day; same course twice is likely a double entry.
-    if (!parsed.data.confirm) {
-      const duties = await sameDayExamDuties(exam, [assistant.id]);
-      if (duties.length) {
-        const sameCourse = duties.find((duty) => duty.sameCourse);
-        const list = duties.map((duty) => `"${duty.description}"${duty.hoursWorked ? ` (${duty.hoursWorked})` : ''}`).join(', ');
-        const message = sameCourse
-          ? `${assistant.name} bu gün ${exam.courseCode} için zaten bir görev almış: "${sameCourse.description}". Aynı sınav iki kez puanlanabilir. Yine de atansın mı?`
-          : `Bu, ${assistant.name} için bu günün ${duties.length + 1}. sınavı olacak (mevcut: ${list}). Yine de atansın mı?`;
-        return NextResponse.json({ error: 'CONFIRM_REQUIRED', message, sameCourse: Boolean(sameCourse) }, { status: 409 });
+    const { examId, assistantId, categoryId, confirm } = parsed.data;
+    // Checks and writes run under the exam lock, so two managers cannot fill the same slot (spec 3.0); mail goes after the commit.
+    const outcome = await db.$transaction(async (tx) => {
+      const exam = await lockExam(tx, examId);
+      if (!exam) {
+        return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
       }
-    }
+      assertDepartmentAccess(user, exam.department as SessionUser['department']);
 
-    const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category });
-    await mailSupervisor(assistant, message, taskId, exam.department);
+      const assistant = await tx.researchAssistant.findUnique({ where: { id: assistantId } });
+      if (!assistant || !assistant.isActive || !['user', 'admin'].includes(assistant.role) || assistant.department !== exam.department) {
+        return NextResponse.json({ error: 'BAD_REQUEST', message: 'Bu kişi bu sınava gözetmen olarak eklenemez' }, { status: 400 });
+      }
+      if (exam.supervisors.some((supervisor) => supervisor.assistantId === assistant.id)) {
+        return NextResponse.json({ error: 'CONFLICT', message: `${assistant.name} zaten bu sınavın gözetmeni` }, { status: 409 });
+      }
+
+      const category = await resolveExamCategory(exam, categoryId);
+      if (categoryId && !category) {
+        return NextResponse.json({ error: 'BAD_REQUEST', message: 'Seçilen barem bulunamadı' }, { status: 400 });
+      }
+
+      // Warn before giving someone a second (or third) exam on the same day.
+      if (!confirm) {
+        const warning = await sameDayWarning(exam, assistant);
+        if (warning) return NextResponse.json({ error: 'CONFIRM_REQUIRED', ...warning }, { status: 409 });
+      }
+
+      const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category }, tx);
+      return { assistant, message, taskId, department: exam.department };
+    });
+    if (outcome instanceof NextResponse) return outcome;
+
+    const { assistant, message, taskId, department } = outcome;
+    await mailSupervisor(assistant, message, taskId, department);
     return NextResponse.json({ message: `${assistant.name} gözetmen olarak eklendi; kabul etmesi bekleniyor` }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
@@ -69,5 +72,118 @@ export async function POST(request: Request) {
     }
     console.error('Error adding supervisor:', error);
     return NextResponse.json({ error: 'Gözetmen eklenemedi' }, { status: 500 });
+  }
+}
+
+// Manager takes a supervisor off an exam (spec 3.3): an accepted duty gives its points back (ADR-0008 K2).
+export async function DELETE(request: Request) {
+  try {
+    const user = await requireSession();
+    requireRole(user, ['admin', 'dekan', 'baskan']);
+    const params = new URL(request.url).searchParams;
+    const examId = params.get('examId');
+    const assistantId = params.get('assistantId');
+    if (!examId || !assistantId) {
+      return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Sınav ve kişi seçin' }, { status: 400 });
+    }
+
+    const outcome = await db.$transaction(async (tx) => {
+      const exam = await lockExam(tx, examId);
+      if (!exam) {
+        return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
+      }
+      assertDepartmentAccess(user, exam.department as SessionUser['department']);
+      const assistant = await tx.researchAssistant.findUnique({ where: { id: assistantId }, select: { name: true } });
+      if (!assistant) {
+        return NextResponse.json({ error: 'NOT_FOUND', message: 'Kişi bulunamadı' }, { status: 404 });
+      }
+      const { pointsRemoved } = await removeSupervisor(tx, { exam, assistantId });
+      return { name: assistant.name, pointsRemoved };
+    });
+    if (outcome instanceof NextResponse) return outcome;
+
+    const { name, pointsRemoved } = outcome;
+    return NextResponse.json({ message: `${name} gözetmenlikten çıkarıldı${pointsRemoved > 0 ? ` · ${pointsRemoved} puan düşürüldü` : ''}`, pointsRemoved });
+  } catch (error) {
+    return supervisorError(error, 'Gözetmen çıkarılamadı');
+  }
+}
+
+function supervisorError(error: unknown, fallback: string) {
+  if (error instanceof UnauthenticatedError) {
+    return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
+  }
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json({ error: error.code }, { status: 403 });
+  }
+  if (error instanceof TaskServiceError) {
+    return NextResponse.json({ error: error.code, message: error.message }, { status: taskErrorStatus(error) });
+  }
+  console.error(fallback, error);
+  return NextResponse.json({ error: fallback }, { status: 500 });
+}
+
+const replaceSchema = z.object({
+  examId: z.string().min(1),
+  fromAssistantId: z.string().min(1),
+  toAssistantId: z.string().min(1),
+  confirm: z.boolean().optional(),
+});
+
+// Manager swaps one supervisor for another (spec 3.4): removal and addition share one transaction, the mail goes after it.
+export async function PUT(request: Request) {
+  try {
+    const user = await requireSession();
+    requireRole(user, ['admin', 'dekan', 'baskan']);
+    const parsed = replaceSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Sınav ve kişileri seçin' }, { status: 400 });
+    }
+
+    const { examId, fromAssistantId, toAssistantId, confirm } = parsed.data;
+    const outcome = await db.$transaction(async (tx) => {
+      const exam = await lockExam(tx, examId);
+      if (!exam) {
+        return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
+      }
+      assertDepartmentAccess(user, exam.department as SessionUser['department']);
+
+      const to = await tx.researchAssistant.findUnique({ where: { id: toAssistantId } });
+      if (!to || !to.isActive || !['user', 'admin'].includes(to.role) || to.department !== exam.department) {
+        return NextResponse.json({ error: 'BAD_REQUEST', message: 'Bu kişi bu sınava gözetmen olarak eklenemez' }, { status: 400 });
+      }
+      if (exam.supervisors.some((supervisor) => supervisor.assistantId === to.id)) {
+        return NextResponse.json({ error: 'BAD_REQUEST', message: `${to.name} zaten bu sınavın gözetmeni` }, { status: 400 });
+      }
+      const from = exam.supervisors.some((supervisor) => supervisor.assistantId === fromAssistantId)
+        ? await tx.researchAssistant.findUnique({ where: { id: fromAssistantId }, select: { name: true } })
+        : null;
+      if (!from) {
+        return NextResponse.json({ error: 'NOT_FOUND', message: 'Bu kişi bu sınavın gözetmeni değil' }, { status: 404 });
+      }
+
+      if (!confirm) {
+        const warning = await sameDayWarning(exam, to, { excludeExamId: exam.id });
+        if (warning) return NextResponse.json({ error: 'CONFIRM_REQUIRED', ...warning }, { status: 409 });
+      }
+
+      // The new person gets the barem of the removed person's live duty; without one, the exam's suggestion.
+      const [oldDuty] = await findActiveExamDuties(tx, exam.id, fromAssistantId);
+      const oldCategory = oldDuty?.categoryId
+        ? await tx.pointCategory.findFirst({ where: { id: oldDuty.categoryId, isActive: true }, select: { id: true, name: true, points: true } })
+        : null;
+      const category = oldCategory ?? await resolveExamCategory(exam);
+
+      await removeSupervisor(tx, { exam, assistantId: fromAssistantId });
+      const { message, taskId } = await addSupervisor({ exam, assistant: to, actorId: user.id, category }, tx);
+      return { to, fromName: from.name, message, taskId, department: exam.department };
+    });
+    if (outcome instanceof NextResponse) return outcome;
+
+    const { to, fromName, message, taskId, department } = outcome;
+    await mailSupervisor(to, message, taskId, department);
+    return NextResponse.json({ message: `${fromName} yerine ${to.name} atandı; kabul etmesi bekleniyor` });
+  } catch (error) {
+    return supervisorError(error, 'Gözetmen değiştirilemedi');
   }
 }

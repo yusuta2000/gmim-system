@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { createExamSchema, departmentSchema } from '@/features/calendar/schemas';
 import { examMarker, linkedExamId } from '@/features/calendar/server/supervision';
 import { loadExamViews } from '@/features/calendar/server/exam-view';
+import { lockExam } from '@/features/calendar/server/exam-duties';
 
 export async function GET(request: Request) {
   try {
@@ -85,13 +86,10 @@ export async function DELETE(request: Request) {
     if (!id) {
       return NextResponse.json({ error: 'BAD_REQUEST', message: 'Sınav seçin' }, { status: 400 });
     }
-    const exam = await db.exam.findUnique({ where: { id } });
-    if (!exam) {
-      return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
-    }
-    assertDepartmentAccess(user, exam.department as SessionUser['department']);
-
     const result = await db.$transaction(async (tx) => {
+      const exam = await lockExam(tx, id);
+      if (!exam) return null;
+      assertDepartmentAccess(user, exam.department as SessionUser['department']);
       const tasks = await tx.task.findMany({
         where: { source: 'auto_assigned', notes: { startsWith: examMarker(exam.id) } },
         select: { id: true, assistantId: true, status: true, notes: true },
@@ -114,6 +112,9 @@ export async function DELETE(request: Request) {
       await tx.exam.delete({ where: { id: exam.id } });
       return { removedPending: pending.length, keptAccepted: linked.filter((task) => task.status === 'approved').length };
     });
+    if (!result) {
+      return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
+    }
 
     return NextResponse.json({
       ...result,

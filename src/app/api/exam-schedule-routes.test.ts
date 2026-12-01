@@ -7,6 +7,7 @@ vi.mock('@/lib/db', () => {
       findUnique: vi.fn(),
       create: vi.fn(),
       delete: vi.fn(),
+      updateMany: vi.fn(),
     },
     weeklySchedule: {
       findMany: vi.fn(),
@@ -32,12 +33,14 @@ vi.mock('@/lib/db', () => {
       findMany: vi.fn(),
       create: vi.fn(),
       deleteMany: vi.fn(),
+      updateMany: vi.fn(),
     },
     notification: {
       create: vi.fn(),
       createMany: vi.fn(),
     },
     $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
   }
   db.$transaction.mockImplementation(async (fn: (tx: typeof db) => unknown) => fn(db))
   return { db }
@@ -72,6 +75,8 @@ import { GET as getSchedules, POST as createSchedule, DELETE as deleteSchedule }
 import { sendEmail } from '@/lib/email'
 import { POST as assignSupervisors } from '@/app/api/supervisor-assign/route'
 import { POST as addSupervisor } from '@/app/api/exam-supervisors/route'
+import { PATCH as patchExam } from '@/app/api/exams/[id]/route'
+import { POST as applyBarem } from '@/app/api/exams/[id]/barem/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
 
@@ -80,7 +85,9 @@ const exam = db.exam as unknown as {
   findUnique: ReturnType<typeof vi.fn>
   create: ReturnType<typeof vi.fn>
   delete: ReturnType<typeof vi.fn>
+  updateMany: ReturnType<typeof vi.fn>
 }
+const queryRaw = (db as unknown as { $queryRaw: ReturnType<typeof vi.fn> }).$queryRaw
 const weeklySchedule = db.weeklySchedule as unknown as {
   findMany: ReturnType<typeof vi.fn>
   findUnique: ReturnType<typeof vi.fn>
@@ -94,7 +101,7 @@ const researchAssistant = db.researchAssistant as unknown as {
 }
 const examSupervisor = db.examSupervisor as unknown as { create: ReturnType<typeof vi.fn>; deleteMany: ReturnType<typeof vi.fn> }
 const pointCategory = db.pointCategory as unknown as { findFirst: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn> }
-const task = db.task as unknown as { findFirst: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; deleteMany: ReturnType<typeof vi.fn> }
+const task = db.task as unknown as { findFirst: ReturnType<typeof vi.fn>; findMany: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; deleteMany: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> }
 const notification = db.notification as unknown as { create: ReturnType<typeof vi.fn>; createMany: ReturnType<typeof vi.fn> }
 const baremCategories = [
   { id: 'cat-weekday', name: 'Gözetmenlik (1 sınav)', points: 4 },
@@ -155,6 +162,9 @@ describe('exam and schedule routes', () => {
     task.findMany.mockResolvedValue([])
     task.create.mockResolvedValue({})
     notification.create.mockResolvedValue({})
+    queryRaw.mockResolvedValue([{ exists: false }])
+    exam.updateMany.mockResolvedValue({ count: 1 })
+    task.updateMany.mockResolvedValue({ count: 1 })
   })
 
   it('GET routes require a session and department access', async () => {
@@ -559,5 +569,357 @@ describe('exam and schedule routes', () => {
     expect(response.status).toBe(200)
     expect(body.exam.supervisors[0].assistant.name).toBe('User One')
     expect(hasPasswordKey(body)).toBe(false)
+  })
+
+  // Spec 2026-12-01 sınav/gözetmen düzenleme, adım A.
+  describe('exam editing and the exam lock', () => {
+    const version = '2026-11-30T10:00:00.000Z'
+    const lockedExam = {
+      ...examRecord,
+      courseCode: 'ERS 1',
+      courseName: 'Engine Room Simulator',
+      instructor: 'Hoca',
+      date: new Date('2026-12-02T00:00:00.000Z'),
+      day: 'Çarşamba',
+      timeSlot: '16:30-17:00',
+      classroom: 'A101',
+      notes: null,
+      requiredSupervisors: 2,
+      updatedAt: new Date(version),
+      supervisors: [
+        { id: 's-1', examId: 'exam-1', assistantId: 'assistant-1' },
+        { id: 's-2', examId: 'exam-1', assistantId: 'assistant-2' },
+      ],
+    }
+    const person = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, department: 'GMIM' })
+    const duty = (id: string, assistantId: string, status: string, extra: Record<string, unknown> = {}) => ({
+      id, assistantId, status, points: 4, source: 'auto_assigned', notes: '[SINAV] exam-1', description: 'Gözetmenlik: ERS 1 - Engine Room Simulator',
+      categoryId: 'cat-weekday', category: { name: 'Gözetmenlik (1 sınav)' }, assistant: person(assistantId, `Name ${assistantId}`), ...extra,
+    })
+    const duties = [
+      duty('t-pending', 'assistant-1', 'assigned'),
+      duty('t-accepted', 'assistant-2', 'approved'),
+      duty('t-rejected', 'assistant-3', 'rejected'),
+      duty('t-other-exam', 'assistant-4', 'assigned', { notes: '[SINAV] exam-10' }),
+    ]
+    // Answers task.findMany like the database would for the queries these routes make.
+    function serveTasks(rows: Array<Record<string, unknown>>) {
+      task.findMany.mockImplementation(async (args: { where?: { status?: { not?: string }; notes?: { startsWith?: string }; assistantId?: unknown } }) => {
+        const where = args?.where ?? {}
+        return rows.filter((row) => (!where.status?.not || row.status !== where.status.not)
+          && (!where.notes?.startsWith || String(row.notes).startsWith(where.notes.startsWith))
+          && (typeof where.assistantId !== 'string' || row.assistantId === where.assistantId))
+      })
+    }
+    const patch = (body: unknown, id = 'exam-1') => patchExam(
+      new Request(`http://localhost/api/exams/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+      { params: Promise.resolve({ id }) },
+    )
+    const barem = (body: unknown, id = 'exam-1') => applyBarem(
+      new Request(`http://localhost/api/exams/${id}/barem`, { method: 'POST', body: JSON.stringify(body) }),
+      { params: Promise.resolve({ id }) },
+    )
+    const lockCalls = () => queryRaw.mock.calls.filter(([sql]) => String((sql as string[]).join('?')).includes('FOR UPDATE'))
+
+    beforeEach(() => {
+      exam.findUnique.mockResolvedValue(lockedExam)
+      exam.findMany.mockResolvedValue([lockedExam])
+      serveTasks(duties)
+    })
+
+    describe('PATCH /api/exams/[id]', () => {
+      it('refuses an Ar.Gör, a manager of the other department and a stale version, writing nothing (kabul 1)', async () => {
+        requireSessionMock.mockResolvedValue(regularUser)
+        expect((await patch({ timeSlot: '10:00-12:00', expectedUpdatedAt: version })).status).toBe(403)
+
+        requireSessionMock.mockResolvedValue(adminUser)
+        exam.findUnique.mockResolvedValueOnce({ ...lockedExam, department: 'DUIM' })
+        expect((await patch({ timeSlot: '10:00-12:00', expectedUpdatedAt: version })).status).toBe(403)
+
+        const stale = await patch({ timeSlot: '10:00-12:00', expectedUpdatedAt: '2026-11-29T10:00:00.000Z' })
+        expect(stale.status).toBe(409)
+        expect(await stale.json()).toMatchObject({ error: 'CONFLICT', message: 'Sınav bu arada değişmiş; sayfayı yenileyin' })
+
+        exam.findUnique.mockResolvedValueOnce(null)
+        expect((await patch({ timeSlot: '10:00-12:00', expectedUpdatedAt: version }, 'missing')).status).toBe(404)
+
+        expect(exam.updateMany).not.toHaveBeenCalled()
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(notification.createMany).not.toHaveBeenCalled()
+      })
+
+      it('writes the version into the where, so an edit that raced another one is a 409 (kabul 1)', async () => {
+        exam.updateMany.mockResolvedValue({ count: 0 })
+
+        const response = await patch({ timeSlot: '10:00-12:00', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(409)
+        expect(exam.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'exam-1', updatedAt: new Date(version) } }))
+        expect(task.updateMany).not.toHaveBeenCalled()
+      })
+
+      it('refuses an edit that changes nothing, writing nothing', async () => {
+        const response = await patch({ expectedUpdatedAt: version, department: 'DUIM', day: 'Pazar' })
+
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ error: 'BAD_REQUEST', message: 'Değiştirilecek bir bilgi yok' })
+        expect(exam.updateMany).not.toHaveBeenCalled()
+      })
+
+      it('locks the exam row in the transaction before reading it', async () => {
+        await patch({ timeSlot: '10:00-12:00', expectedUpdatedAt: version })
+
+        expect(lockCalls()).toHaveLength(1)
+        expect(lockCalls()[0]).toContain('exam-1')
+        expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
+      })
+
+      it('moves the pending and accepted duties to the new day and time, leaves the rejected one, and derives the day (kabul 2)', async () => {
+        const response = await patch({ date: '2026-12-09', timeSlot: '16:30-17:30', day: 'Pazar', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(200)
+        expect(exam.updateMany).toHaveBeenCalledWith({
+          where: { id: 'exam-1', updatedAt: new Date(version) },
+          data: { date: new Date('2026-12-09T00:00:00.000Z'), day: 'Çarşamba', timeSlot: '16:30-17:30' },
+        })
+        expect(task.updateMany).toHaveBeenCalledWith({
+          where: { id: { in: ['t-pending', 't-accepted'] }, status: { not: 'rejected' } },
+          data: { description: 'Gözetmenlik: ERS 1 - Engine Room Simulator', hoursWorked: '16:30-17:30', date: new Date('2026-12-09T00:00:00.000Z') },
+        })
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(task.create).not.toHaveBeenCalled()
+      })
+
+      it('tells each supervisor about a new day, time or room, then mails them after the commit (kabul 3)', async () => {
+        afterState.deferred = true
+        const response = await patch({ date: '2026-12-09', expectedUpdatedAt: version })
+        const body = await response.json()
+
+        expect(notification.createMany).toHaveBeenCalledWith({
+          data: ['assistant-1', 'assistant-2'].map((assistantId) => ({
+            title: 'Sınav Bilgisi Değişti',
+            // Spec 3.1 example, with the suffix read from the last number (on yedi → 'den, 'ye).
+            message: "ERS 1 Engine Room Simulator sınavı 2 Aralık 16:30-17:00'den 9 Aralık 16:30-17:00'ye taşındı.",
+            type: 'warning',
+            assistantId,
+            relatedId: 'exam-1',
+          })),
+        })
+        expect(body.notified).toBe(2)
+        expect(sendEmail).not.toHaveBeenCalled()
+        await Promise.all(afterState.queued.map((send) => send()))
+        expect(sendEmail).toHaveBeenCalledWith('assistant-1@example.com', 'Sınav Bilgisi Değişti', expect.stringContaining('9 Aralık'), { link: '/tasks/t-pending?department=GMIM' })
+        expect(sendEmail).toHaveBeenCalledTimes(2)
+      })
+
+      it('reads the time suffix from the last number spoken', async () => {
+        await patch({ timeSlot: '16:00-17:30', expectedUpdatedAt: version })
+
+        expect(notification.createMany).toHaveBeenCalledWith({
+          data: expect.arrayContaining([expect.objectContaining({ message: "ERS 1 Engine Room Simulator sınavı 2 Aralık 16:30-17:00'den 2 Aralık 16:00-17:30'a taşındı." })]),
+        })
+      })
+
+      it('names a room change in the notification', async () => {
+        await patch({ classroom: 'B202', expectedUpdatedAt: version })
+
+        expect(notification.createMany).toHaveBeenCalledWith({
+          data: expect.arrayContaining([expect.objectContaining({ message: 'ERS 1 Engine Room Simulator sınavının sınıfı değişti: A101 → B202.' })]),
+        })
+      })
+
+      it('does not notify anyone when only the course name is corrected (kabul 3)', async () => {
+        const response = await patch({ courseName: 'Engine Room Simulator I', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({ notified: 0 })
+        expect(task.updateMany).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ description: 'Gözetmenlik: ERS 1 - Engine Room Simulator I' }) }))
+        expect(notification.createMany).not.toHaveBeenCalled()
+        expect(sendEmail).not.toHaveBeenCalled()
+      })
+
+      it('refuses fewer required supervisors than the exam has (kabul 4)', async () => {
+        const response = await patch({ requiredSupervisors: 1, expectedUpdatedAt: version })
+
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ message: 'Önce 1 gözetmeni çıkarın' })
+        expect(exam.updateMany).not.toHaveBeenCalled()
+      })
+
+      it('refuses the whole edit when a linked duty is in a closed period (kabul 5)', async () => {
+        queryRaw.mockImplementation(async (sql: string[]) => {
+          const text = sql.join('?')
+          if (text.includes('information_schema')) return [{ exists: true }]
+          if (text.includes('AcademicPeriod')) return [{ status: 'closed' }]
+          return []
+        })
+
+        const response = await patch({ date: '2026-12-09', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ message: 'Kapalı dönemdeki gözetmenlik etkilenir; düzenleme yapılamaz' })
+        expect(exam.updateMany).not.toHaveBeenCalled()
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(notification.createMany).not.toHaveBeenCalled()
+      })
+
+      it('keeps the fields it was not sent (kabul 9d)', async () => {
+        await patch({ courseName: 'Yeni ad', expectedUpdatedAt: version })
+
+        expect(exam.updateMany).toHaveBeenCalledWith({ where: { id: 'exam-1', updatedAt: new Date(version) }, data: { courseName: 'Yeni ad' } })
+      })
+
+      it('rejects a date that is not a calendar day and a body without a version', async () => {
+        expect((await patch({ date: '2026-02-30', expectedUpdatedAt: version })).status).toBe(400)
+        expect((await patch({ date: '2026-12-09' })).status).toBe(400)
+        expect(exam.updateMany).not.toHaveBeenCalled()
+      })
+
+      it('reports supervisors who already have another exam on the new day, not this one (excludeExamId)', async () => {
+        serveTasks([...duties, duty('t-elsewhere', 'assistant-2', 'approved', { notes: '[SINAV] exam-7', description: 'Gözetmenlik: FIZ101 - Fizik' })])
+
+        const body = await (await patch({ date: '2026-12-09', expectedUpdatedAt: version })).json()
+
+        expect(body.sameDay).toEqual(['Name assistant-2'])
+      })
+
+      it('returns the manager view with the new version', async () => {
+        const updatedAt = new Date('2026-12-01T09:00:00.000Z')
+        exam.findMany.mockResolvedValue([{ ...lockedExam, updatedAt }])
+
+        const body = await (await patch({ courseName: 'Yeni ad', expectedUpdatedAt: version })).json()
+
+        expect(body.exam).toMatchObject({ id: 'exam-1', updatedAt: updatedAt.toISOString() })
+        expect(body.barem).toBeNull()
+      })
+    })
+
+    describe('barem change (kabul 6, 9c)', () => {
+      const weekdayExam = { ...lockedExam, timeSlot: '10:00-12:00' }
+      beforeEach(() => { exam.findUnique.mockResolvedValue(weekdayExam) })
+
+      it('offers the new suggestion when a weekday 10:00 exam moves to Saturday 10:00', async () => {
+        const body = await (await patch({ date: '2026-12-05', expectedUpdatedAt: version })).json()
+
+        expect(body.barem).toEqual({
+          toId: 'cat-weekend',
+          toName: 'Haftasonu sınavı',
+          toPoints: 5,
+          tasks: [
+            { taskId: 't-pending', assistantId: 'assistant-1', assistantName: 'Name assistant-1', status: 'assigned', fromCategoryName: 'Gözetmenlik (1 sınav)', fromPoints: 4 },
+            { taskId: 't-accepted', assistantId: 'assistant-2', assistantName: 'Name assistant-2', status: 'approved', fromCategoryName: 'Gözetmenlik (1 sınav)', fromPoints: 4 },
+          ],
+        })
+        expect(task.updateMany).not.toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ points: expect.anything() }) }))
+      })
+
+      it('applies it on request: the accepted person moves by the difference, the pending one waits', async () => {
+        exam.findUnique.mockResolvedValue({ ...weekdayExam, day: 'Cumartesi', date: new Date('2026-12-05T00:00:00.000Z') })
+
+        const response = await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({ applied: ['t-pending', 't-accepted'], skipped: [] })
+        expect(lockCalls()).toHaveLength(1)
+        expect(task.updateMany).toHaveBeenCalledWith({ where: { id: 't-accepted', points: 4, status: 'approved' }, data: expect.objectContaining({ points: 5, categoryId: 'cat-weekend' }) })
+        expect(researchAssistant.update).toHaveBeenCalledTimes(1)
+        expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'assistant-2' }, data: { totalPoints: { increment: 1 } } })
+        expect(notification.create).toHaveBeenCalledTimes(2)
+      })
+
+      it('is a no-op the second time (kabul 9c)', async () => {
+        serveTasks(duties.map((row) => ({ ...row, categoryId: 'cat-weekend', points: 5 })))
+
+        const body = await (await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).json()
+
+        expect(body.applied).toEqual([])
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(notification.create).not.toHaveBeenCalled()
+      })
+
+      it('writes zero points for a zero-point barem (kabul 9c)', async () => {
+        pointCategory.findMany.mockResolvedValue([...baremCategories, { id: 'cat-zero', name: 'Gönüllü gözetmenlik', points: 0 }])
+
+        await barem({ categoryId: 'cat-zero', expectedUpdatedAt: version })
+
+        expect(task.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 't-accepted' }), data: expect.objectContaining({ points: 0 }) }))
+        expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'assistant-2' }, data: { totalPoints: { increment: -4 } } })
+      })
+
+      it('skips a duty of a closed period and reports it', async () => {
+        queryRaw.mockImplementation(async (sql: string[], ...values: unknown[]) => {
+          const text = sql.join('?')
+          if (text.includes('information_schema')) return [{ exists: true }]
+          if (text.includes('AcademicPeriod')) return [{ status: values[0] === 't-accepted' ? 'closed' : 'open' }]
+          return []
+        })
+
+        const body = await (await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).json()
+
+        expect(body.applied).toEqual(['t-pending'])
+        expect(body.skipped).toEqual([{ taskId: 't-accepted', assistantName: 'Name assistant-2', reason: 'Kapalı dönemde görev değişikliği yapılamaz' }])
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+      })
+
+      it('refuses a stale version, an unknown or inactive barem, an Ar.Gör and the other department', async () => {
+        expect((await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: '2026-11-29T10:00:00.000Z' })).status).toBe(409)
+        expect((await barem({ categoryId: 'missing', expectedUpdatedAt: version })).status).toBe(400)
+        requireSessionMock.mockResolvedValue(regularUser)
+        expect((await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).status).toBe(403)
+        requireSessionMock.mockResolvedValue(adminUser)
+        exam.findUnique.mockResolvedValue({ ...weekdayExam, department: 'DUIM' })
+        expect((await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).status).toBe(403)
+        expect(task.updateMany).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('existing exam writes take the exam lock first (spec 3.0)', () => {
+      beforeEach(() => {
+        exam.findUnique.mockResolvedValue(examRecord)
+        task.findMany.mockResolvedValue([])
+      })
+
+      it('POST /api/exam-supervisors', async () => {
+        const response = await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))
+
+        expect(response.status).toBe(201)
+        expect(lockCalls()).toHaveLength(1)
+        expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
+        expect(db.$transaction).toHaveBeenCalledTimes(1)
+      })
+
+      it('POST /api/exam-supervisors writes zero points for a zero-point barem (kabul 9c)', async () => {
+        pointCategory.findMany.mockResolvedValue([...baremCategories, { id: 'cat-zero', name: 'Gönüllü gözetmenlik', points: 0 }])
+
+        await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1', categoryId: 'cat-zero' }))
+
+        expect(task.create).toHaveBeenCalledWith({ data: expect.objectContaining({ points: 0, categoryId: 'cat-zero' }) })
+      })
+
+      it('POST /api/exam-supervisors sends no mail when the write fails', async () => {
+        task.create.mockRejectedValue(new Error('db down'))
+
+        const response = await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))
+
+        expect(response.status).toBe(500)
+        expect(sendEmail).not.toHaveBeenCalled()
+      })
+
+      it('POST /api/supervisor-assign', async () => {
+        await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+        expect(lockCalls()).toHaveLength(1)
+        expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
+        expect(db.$transaction).toHaveBeenCalledTimes(1)
+      })
+
+      it('DELETE /api/exams', async () => {
+        await deleteExamRoute(new Request('http://localhost/api/exams?id=exam-1', { method: 'DELETE' }))
+
+        expect(lockCalls()).toHaveLength(1)
+        expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
+      })
+    })
   })
 })

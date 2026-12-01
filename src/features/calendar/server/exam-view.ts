@@ -16,6 +16,8 @@ const examSelect = {
   requiredSupervisors: true,
   notes: true,
   department: true,
+  // Managers send it back as `expectedUpdatedAt` when they edit the exam (spec 3.1).
+  updatedAt: true,
   supervisors: {
     select: {
       id: true,
@@ -44,7 +46,7 @@ export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionU
       status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
     }))
     if (!manager) {
-      const { department: _department, ...own } = exam
+      const { department: _department, updatedAt: _updatedAt, ...own } = exam
       return { ...own, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null }
     }
     return {

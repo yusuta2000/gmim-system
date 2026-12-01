@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { parseExamDate } from '@/features/calendar/exam-date'
 
 export const departmentSchema = z.enum(['GMIM', 'DUIM'])
 
@@ -13,6 +14,25 @@ export const createExamSchema = z.object({
   requiredSupervisors: z.number().int().min(1).max(20).default(1),
   notes: z.string().trim().max(500).nullable().optional(),
   department: departmentSchema.optional(),
+})
+
+// PATCH /api/exams/[id]: any field of an exam except its department; `day` is derived from `date` on the server.
+// `expectedUpdatedAt` is the version the editor loaded (spec 3.1).
+export const updateExamSchema = z.object({
+  courseCode: createExamSchema.shape.courseCode.optional(),
+  courseName: createExamSchema.shape.courseName.optional(),
+  instructor: z.string().trim().max(160).optional(),
+  date: z.string().refine((value) => parseExamDate(value) !== null, 'Tarih YYYY-AA-GG biçiminde olmalı').transform((value) => parseExamDate(value)!).optional(),
+  timeSlot: createExamSchema.shape.timeSlot.optional(),
+  classroom: createExamSchema.shape.classroom,
+  requiredSupervisors: z.number().int().min(1).max(20).optional(),
+  notes: createExamSchema.shape.notes,
+  expectedUpdatedAt: z.iso.datetime().transform((value) => new Date(value)),
+})
+
+export const applyExamBaremSchema = z.object({
+  categoryId: z.string().min(1),
+  expectedUpdatedAt: z.iso.datetime().transform((value) => new Date(value)),
 })
 
 export const createScheduleSchema = z.object({

@@ -9,7 +9,7 @@ import { actors, contactOf, departmentOfId, secretValues, visibilityTables, type
 vi.mock('@/lib/db', async () => {
   const { createFakeDb } = await import('@/test/apply-where')
   const { visibilityTables: tables } = await import('@/test/visibility-fixtures')
-  return { db: createFakeDb(tables) }
+  return { db: createFakeDb(tables, { writes: [] }) }
 })
 
 const sessionState = vi.hoisted(() => ({ current: null as null | { id: string; name: string; role: string; department: string } }))
@@ -27,6 +27,13 @@ vi.mock('@/lib/auth/session', () => {
   }
 })
 
+// The exam write routes send mail and use `after()`, which needs a live request; outside one it runs the callback at once.
+vi.mock('@/lib/email', () => ({ sendEmail: vi.fn(async () => undefined) }))
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (callback: () => unknown) => { void callback() },
+}))
+
 // Only the fix plan owner check is replaced: the fixture has no real people's addresses.
 vi.mock('@/features/reports/server/load-report', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/reports/server/load-report')>()),
@@ -40,7 +47,9 @@ import { GET as assistantsGET } from '@/app/api/assistants/route'
 import { GET as categoriesGET } from '@/app/api/categories/route'
 import { GET as dashboardGET } from '@/app/api/dashboard/route'
 import { GET as examsGET } from '@/app/api/exams/route'
-import { GET as examRecordGET } from '@/app/api/exams/[id]/route'
+import { GET as examRecordGET, PATCH as examPATCH } from '@/app/api/exams/[id]/route'
+import { POST as examBaremPOST } from '@/app/api/exams/[id]/barem/route'
+import { DELETE as examSupervisorsDELETE, PUT as examSupervisorsPUT } from '@/app/api/exam-supervisors/route'
 import { GET as exportExcelGET } from '@/app/api/export-excel/route'
 import { GET as notificationsGET } from '@/app/api/notifications/route'
 import { GET as pendingDutyGET } from '@/app/api/pending-duty/route'
@@ -97,6 +106,16 @@ const request = (path: string, department: Department, query = '') =>
 const taskRecord = (id: string) => taskRecordGET(new Request(`http://localhost/api/tasks/${id}`), { params: Promise.resolve({ id }) })
 const personSummary = (id: string) => personSummaryGET(new Request(`http://localhost/api/people/${id}/summary`), { params: Promise.resolve({ id }) })
 const examRecord = (id: string) => examRecordGET(new Request(`http://localhost/api/exams/${id}`), { params: Promise.resolve({ id }) })
+const examParams = (id: string) => ({ params: Promise.resolve({ id }) })
+const jsonRequest = (method: string, path: string, body?: unknown) =>
+  new Request(`http://localhost${path}`, { method, ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) })
+// The exam fixtures' version (`updatedAt`) that the editor sends back.
+const examVersion = '2025-01-01T00:00:00.000Z'
+// The answer of a write route carries no contact detail of anyone (ADR-0002 madde 3), not even to a manager.
+const noContact = (body: unknown) => {
+  const contact = new Set(visibilityTables.researchAssistant.flatMap((row) => contactOf(row.id as string)))
+  expect(strings(body).filter((value) => contact.has(value) || /^(email|phone)$/.test(value))).toEqual([])
+}
 // Records an Ar.Gör cannot see are 404 in any department (existence does not leak); a manager outside their
 // department is 403, as on the lists; the Dekan sees both.
 const recordAccess = (actor: Actor, d: Department) => (!isManager(actor) ? (d === actor.user.department ? 200 : 404) : actor.user.role === 'dekan' || d === actor.user.department ? 200 : 403)
@@ -184,6 +203,39 @@ const endpoints: Endpoint[] = [
       // The department of an exam is for managers only.
       for (const exam of body) expect('department' in exam).toBe(false)
     },
+  },
+  {
+    // Write routes of the exam editor (spec 3.1-3.4): what they answer a manager must stay as narrow as the GETs.
+    name: 'exams/[id] PATCH (response)',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => examPATCH(jsonRequest('PATCH', `/api/exams/exam-shared-${prefix(d)}`, { classroom: 'D-202', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${prefix(d)}`)),
+    allowed: { exam: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true }, notified: true, sameDay: true, barem: true },
+    check: (body) => noContact(body),
+  },
+  {
+    name: 'exams/[id]/barem POST (response)',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => examBaremPOST(jsonRequest('POST', `/api/exams/exam-shared-${prefix(d)}/barem`, { categoryId: 'cat-general', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${prefix(d)}`)),
+    allowed: { ...fields('applied', 'message'), skipped: fields('taskId', 'assistantName', 'reason') },
+    check: (body) => noContact(body),
+  },
+  {
+    name: 'exam-supervisors DELETE (response)',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => examSupervisorsDELETE(jsonRequest('DELETE', `/api/exam-supervisors?examId=exam-shared-${prefix(d)}&assistantId=peer-${prefix(d)}`)),
+    allowed: fields('message', 'pointsRemoved'),
+    check: (body) => noContact(body),
+  },
+  {
+    name: 'exam-supervisors PUT (response)',
+    access: 'managers',
+    dataDepartment: 'requested',
+    call: (d) => examSupervisorsPUT(jsonRequest('PUT', '/api/exam-supervisors', { examId: `exam-shared-${prefix(d)}`, fromAssistantId: `peer-${prefix(d)}`, toAssistantId: `admin-${prefix(d)}`, confirm: true })),
+    allowed: fields('message'),
+    check: (body) => noContact(body),
   },
   {
     // One exam for the Peek (spec C6): an Ar.Gör only an exam they supervise, with only their own row on it.
@@ -463,7 +515,7 @@ async function readBody(endpoint: Endpoint, response: Response): Promise<Body> {
 
 const departments: Department[] = ['GMIM', 'DUIM']
 
-describe('GET visibility matrix (ADR-0002)', () => {
+describe('visibility matrix: GET routes and the answers of the exam write routes (ADR-0002)', () => {
   beforeEach(() => { sessionState.current = null })
 
   describe.each(endpoints.map((endpoint) => [endpoint.name, endpoint] as const))('%s', (_name, endpoint) => {
