@@ -61,14 +61,26 @@ describe('absence compensation', () => {
   })
 
   it('telafi sends expectedPoints and the excluded list, only after the person confirms', async () => {
-    mockApi(routes({ 'POST /api/absence-compensation': { message: 'Telafi puanı eklendi' } }))
+    let answer!: (body: unknown) => void
+    mockApi(routes({ 'POST /api/absence-compensation': () => new Promise((resolve) => { answer = resolve }) }))
     await renderScreen(<AbsenceScreen />, { role: 'admin' })
     await calculate()
     await press('Telafi puanını ekle')
 
     getByRole('alertdialog', { name: 'Deniz Çelik hesabına 3 puan eklensin mi?' })
     expect(sent('POST', '/api/absence-compensation')).toHaveLength(0)
-    await press('Puanı ekle')
+    const confirm = findButton('Puanı ekle')!
+    await click(confirm)
+    // A person's second press comes a moment later, after the busy state has drawn (React Query notifies on a timer).
+    await flush()
+    await click(confirm)
+    // While the server has not answered: busy, no second request, no success yet (invariant 11).
+    expect(findButton('Gönderiliyor')?.disabled).toBe(true)
+    expect(sent('POST', '/api/absence-compensation')).toHaveLength(1)
+    expect(toast.success).not.toHaveBeenCalled()
+    answer({ message: 'Telafi puanı eklendi' })
+    await flush()
+    await flush()
     expect(sent('POST', '/api/absence-compensation')[0].body).toEqual({ assistantId: 'u-deniz', start: '2026-09-01', end: '2026-09-30', excludedIds: ['u-selin'], expectedPoints: 3 })
     expect(toast.success).toHaveBeenCalledWith('Telafi puanı eklendi')
   })
