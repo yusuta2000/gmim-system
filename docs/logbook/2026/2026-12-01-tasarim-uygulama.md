@@ -68,3 +68,8 @@ Yeni ADR yok. Spec §5 karar 18–21 ve Puan Tablosu özet kutularının kaldır
 ## Addenda
 
 Yok.
+
+## Ek: Fatih kararları ve main'e taşıma (2026-12-01)
+
+- Fatih "öneriler ok" dedi: spec §5 karar 18–21 önerildiği gibi kabul; Puan Tablosu özet kutuları kaldırılmış kalır.
+- Karar 21 uygulandı (ADR-0002 madde 9): Temsilci başka Temsilciyi indiremez. Önce kırmızı test (matris 200≠403, menü), sonra uç ve menü; eski davranışı sabitleyen karakterizasyon testi yeni kurala çevrildi.

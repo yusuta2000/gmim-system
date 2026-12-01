@@ -33,13 +33,13 @@ async function show(role: string) {
 }
 
 // The account actions in one person's "⋯" menu (none when the row has no menu), opened from the keyboard.
-async function accountButtons(name: string) {
+async function accountButtons(name: string, labels = ['Pasife al', 'Parola sıfırla']) {
   const trigger = [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === `${name} için işlemler`)
   if (!trigger) return []
   trigger.focus()
   await act(async () => { trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
   await flush()
-  const entries = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent).filter((label) => label === 'Pasife al' || label === 'Parola sıfırla')
+  const entries = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent).filter((label) => labels.includes(label ?? ''))
   await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   await flush()
   return entries
@@ -63,5 +63,20 @@ describe('people screen account buttons (ADR-0002 addendum 2026-12-01)', () => {
     await show('dekan')
     for (const name of ['Zeynep Arslan', 'İkinci Temsilci', 'Ada Yılmaz']) expect(await accountButtons(name)).toEqual(['Parola sıfırla', 'Pasife al'])
     for (const name of ['Özcan Dekan', 'Bölüm Başkanı']) expect(await accountButtons(name)).toEqual([])
+  })
+
+  // Decision 21: role changes follow the same rank rule as password and passive.
+  const roleLabels = ['Temsilci yap', 'Temsilciliği kaldır']
+  it('lets a Temsilci promote an Ar.Gör but not demote another Temsilci', async () => {
+    await show('admin')
+    expect(await accountButtons('Ada Yılmaz', roleLabels)).toEqual(['Temsilci yap'])
+    expect(await accountButtons('İkinci Temsilci', roleLabels)).toEqual([])
+  })
+
+  it('lets the Bölüm Başkanı and the Dekan demote a Temsilci', async () => {
+    for (const viewer of ['baskan', 'dekan'] as const) {
+      await show(viewer)
+      expect(await accountButtons('İkinci Temsilci', roleLabels)).toEqual(['Temsilciliği kaldır'])
+    }
   })
 })

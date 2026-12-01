@@ -15,6 +15,20 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-temsilci-rol-kurali',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Temsilci başka bir Temsilcinin rolünü değiştiremez',
+    summary: 'Temsilcilik kaldırma artık parola sıfırlama ve pasife alma ile aynı kurala bağlı.',
+    added: [],
+    fixed: [
+      { before: 'Bir Temsilci, başka bir Temsilcinin temsilciliğini kaldırabiliyordu.', after: 'Bunu yalnız Bölüm Başkanı ve Dekan yapabilir; Temsilci hâlâ bir araştırma görevlisini Temsilci yapabilir.' },
+    ],
+    howTo: [
+      'Personel ekranında kişinin "⋯" menüsünden "Temsilciliği kaldır" seçilir. Temsilci olarak giriş yaptıysanız bu seçenek başka Temsilcilerde görünmez.',
+    ],
+  },
+  {
     id: '2026-12-01-yumusak-gecisler',
     date: '2026-12-01',
     type: 'minor',

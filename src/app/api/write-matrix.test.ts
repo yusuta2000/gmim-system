@@ -535,6 +535,21 @@ describe('managing an account needs a higher rank than the account (decision 17)
     }
   })
 
+  it('a Temsilci cannot demote another Temsilci (decision 21)', async () => {
+    visibilityTables.researchAssistant.push({ ...visibilityTables.researchAssistant.find((row) => row.id === 'admin-gmim')!, ...otherAdmin, email: 'admin2@example.test' })
+    try {
+      as('admin-gmim')
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(403)
+      expect(writes).toEqual([])
+      as('baskan-gmim')
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(200)
+      as('admin-gmim')
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: 'user-gmim' }))).status).toBe(200)
+    } finally {
+      visibilityTables.researchAssistant.pop()
+    }
+  })
+
   it.each(['dekan', 'baskan-gmim'])('a Temsilci still cannot change the role of %s', async (id) => {
     as('admin-gmim')
     expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: id }))).status).toBe(400)
