@@ -427,6 +427,20 @@ describe('a manager cannot reach the other department through the body', () => {
     expect(writes).toEqual([])
   })
 
+  // K02: carrying totals into a new period never takes points from the body, which may be stale or edited.
+  it('reset-period: carrying over ignores totals sent in the body and writes no points', async () => {
+    const before = visibilityTables.researchAssistant.map((row) => [row.id, row.totalPoints])
+    const response = await resetPeriodPOST(send('POST', '/api/reset-period', {
+      action: 'archive', department: 'GMIM', confirmation: 'GMIM TAŞI', currentPassword: 'admin-gmim',
+      carryOverPoints: { 'user-gmim': 999, 'peer-gmim': 0, 'user-duim': 999 },
+    }))
+    expect(response.status).toBe(200)
+    expect(writes.filter((write) => write.model === 'researchAssistant')).toEqual([])
+    expect(visibilityTables.researchAssistant.map((row) => [row.id, row.totalPoints])).toEqual(before)
+    expect(writes.length).toBeGreaterThan(0)
+    expect(writes.every((write) => JSON.stringify(write.args).includes('GMIM'))).toBe(true)
+  })
+
   it('exam-supervisors: a person of the other department cannot be put on an own-department exam', async () => {
     const response = await examSupervisorsPOST(send('POST', '/api/exam-supervisors', { examId: 'exam-empty-gmim', assistantId: 'user-duim', confirm: true }))
     expect(response.status).toBe(400)
