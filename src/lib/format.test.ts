@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatMomentDay, formatPoints, formatTimeSlot, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -89,6 +89,22 @@ describe('format', () => {
     expect(numberWithCase(9, 'to')).toBe("9'a")
     expect([1, 2, 6, 10, 12, 15, 40, 60, 100, 0].map((n) => numberWithCase(n, 'from'))).toEqual(["1'den", "2'den", "6'dan", "10'dan", "12'den", "15'ten", "40'tan", "60'tan", "100'den", "0'dan"])
     expect([1, 2, 6, 10, 12, 15, 40, 60, 100, 0].map((n) => numberWithCase(n, 'to'))).toEqual(["1'e", "2'ye", "6'ya", "10'a", "12'ye", "15'e", "40'a", "60'a", "100'e", "0'a"])
+  })
+
+  it('names a month and a week for the calendar header', () => {
+    // Canvas AyIzgara: "Aralık 2026", weekday heads "Pzt" to "Paz", a week "7 ile 13 Aralık 2026".
+    expect(formatMonth(2026, 12)).toBe('Aralık 2026')
+    expect(formatMonth(2027, 1)).toBe('Ocak 2027')
+    expect(formatWeekdayShort('2026-12-07')).toBe('Pzt')
+    expect(formatWeekdayShort('2026-12-13')).toBe('Paz')
+    expect(formatWeekRange('2026-12-07', '2026-12-13')).toBe('7 ile 13 Aralık 2026')
+    expect(formatWeekRange('2026-11-30', '2026-12-06')).toBe('30 Kasım ile 6 Aralık 2026')
+  })
+
+  it("gives today's day in Istanbul, not in UTC", () => {
+    // 21:30 UTC on 30 November is 00:30 on 1 December in Istanbul (UTC+3).
+    expect(istanbulDay(new Date('2026-11-30T21:30:00Z'))).toBe('2026-12-01')
+    expect(istanbulDay(new Date('2026-11-30T20:30:00Z'))).toBe('2026-11-30')
   })
 })
 

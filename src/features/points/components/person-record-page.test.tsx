@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest'
+import { PersonRecordPage } from '@/features/points/components/person-record-page'
+import type { PersonSummary } from '@/features/points/types'
+import { findLink, getByRole, headings, mockApi, pageText, queryAllByRole, renderScreen } from '@/test/screen'
+
+// The person's record at /points/<id> (D7, brief §9.7). The summary endpoint shapes the answer per reader (ADR-0002;
+// its own tests in the visibility matrix); these tests show that the page draws exactly what came back. The old
+// PointRow tests ("an Ar.Gör opens only their own breakdown") moved here.
+const colleague: PersonSummary = { id: 'u-mehmet', name: 'Mehmet Kaplan', totalPoints: 10, rank: 2, total: 10 }
+const self: PersonSummary = {
+  id: 'user-1', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10,
+  breakdown: [{ name: 'Gözetmenlik, mesai dışı', points: 5, count: 1 }, { name: 'Tutanak', points: 5, count: 2 }],
+}
+const forManager: PersonSummary = {
+  id: 'u-emre', name: 'Emre Aydın', totalPoints: 8, rank: 1, total: 10, role: 'user', isActive: true,
+  breakdown: [{ name: 'Gözetmenlik (mesai içi)', points: 3, count: 1 }, { name: 'Staj komisyonu', points: 3, count: 1 }, { name: 'Tutanak', points: 2, count: 1 }],
+  contact: { email: 'emre.aydin@ornek.test', phone: null },
+  recentTasks: Array.from({ length: 5 }, (_, i) => ({ id: `t-${i}`, description: `Görev ${i + 1}`, status: 'approved', date: `2026-11-2${i}T00:00:00.000Z`, points: 2, source: 'external' })),
+  upcomingSupervisions: [{ id: 'exam-211', courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08T00:00:00.000Z', timeSlot: '09:30-11:30', status: 'accepted' }],
+}
+const open = (summary: PersonSummary, role: 'user' | 'admin' | 'baskan' | 'dekan') => {
+  mockApi({ [`GET /api/people/${summary.id}/summary`]: summary })
+  return renderScreen(<PersonRecordPage id={summary.id} />, { role, path: `/points/${summary.id}` })
+}
+const breakdownTable = () => queryAllByRole('table', { name: 'Barem dökümü' })
+
+describe('person record', () => {
+  it('user opening another person sees only name, points and rank', async () => {
+    await open(colleague, 'user')
+
+    expect(headings()).toContain('Mehmet Kaplan')
+    expect(pageText()).toContain('10 puan, sıra 2 / 10')
+    expect(breakdownTable()).toEqual([])
+    for (const hidden of ['Son görevler', 'Yaklaşan gözetmenlikler', 'E-posta']) expect(pageText(), hidden).not.toContain(hidden)
+    expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
+  })
+
+  it('user opening self sees own breakdown', async () => {
+    await open(self, 'user')
+
+    expect(breakdownTable()).toHaveLength(1)
+    expect(breakdownTable()[0].textContent).toContain('Gözetmenlik, mesai dışı')
+    expect(pageText()).not.toContain('Başka bir kişinin')
+  })
+
+  it('manager sees breakdown, last five tasks and upcoming supervisions', async () => {
+    await open(forManager, 'admin')
+
+    expect(breakdownTable()).toHaveLength(1)
+    const tasks = getByRole('region', { name: 'Son görevler' })
+    expect(queryAllByRole('link', { within: tasks })).toHaveLength(5)
+    expect(getByRole('region', { name: 'Yaklaşan gözetmenlikler' }).textContent).toContain('GMI 211 Termodinamik I')
+    expect(pageText()).toContain('emre.aydin@ornek.test')
+  })
+
+  it('on a phone the record is the page, with a back link to the table', async () => {
+    await open(colleague, 'user')
+
+    expect(document.querySelector('h1')?.textContent).toBe('Puan Tablosu')
+    expect(findLink('Puan Tablosu')?.getAttribute('href')).toBe('/points')
+  })
+})

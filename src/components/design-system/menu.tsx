@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import * as MenuPrimitive from '@radix-ui/react-dropdown-menu'
 
-export type MenuItem = { label: string; onSelect: () => void } | { label: string; href: string } | 'separator'
+// `download` is a file from an API route: a plain link, so the router never prefetches (and builds) the file.
+export type MenuItem = { label: string; onSelect: () => void } | { label: string; href: string; download?: boolean } | 'separator'
 
 const itemClass =
   'flex min-h-[var(--control-h)] cursor-default items-center rounded-control px-3 text-body text-ink outline-none select-none data-[highlighted]:bg-surface-hover'
@@ -27,7 +28,7 @@ export function Menu({ trigger, items }: { trigger: React.ReactElement; items: M
               <MenuPrimitive.Separator key={`separator-${index}`} className="my-1 h-px bg-hairline" />
             ) : 'href' in item ? (
               <MenuPrimitive.Item key={item.label} asChild className={itemClass}>
-                <Link href={item.href}>{item.label}</Link>
+                {item.download ? <a href={item.href} download>{item.label}</a> : <Link href={item.href}>{item.label}</Link>}
               </MenuPrimitive.Item>
             ) : (
               <MenuPrimitive.Item key={item.label} onSelect={item.onSelect} className={itemClass}>

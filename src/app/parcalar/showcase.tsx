@@ -13,6 +13,9 @@ import {
   HoverPreview,
   ListSkeleton,
   Menu,
+  MonthGrid,
+  type MonthGridEvent,
+  type MonthGridView,
   notify,
   PageHeader,
   PersonRecord,
@@ -48,6 +51,43 @@ const peekTasks = [
   { id: 't1', title: 'MÜDEK öz değerlendirme raporu tablo girişi', person: 'Can Öztürk', kind: 'Akreditasyon', due: '2026-11-27T00:00:00Z', place: 'Çevrim içi', points: 4, description: 'Ölçme ve değerlendirme tabloları son iki yılın verileriyle dolduruldu.' },
   { id: 't2', title: 'Staj defteri ön kontrolü, üçüncü grup', person: 'Ayşe Yıldırım', kind: 'Staj komisyonu', due: '2026-11-30T00:00:00Z', place: 'Ayazağa, Gemi İnşaatı binası', points: 3, description: 'Üçüncü grubun 14 defteri imza ve tarih yönünden kontrol edildi.' },
 ]
+
+// Canvas AyIzgara demo: today 1 December 2026; the own exam is GEM 312E, two exams still need a supervisor, and 18
+// December has five exams (break-ui: a busy day).
+const calendarEvents: MonthGridEvent[] = [
+  { id: 'x1', date: '2026-11-27', time: '13:30', label: 'GMI 105', title: 'GMI 105 Teknik Resim', place: 'Tuzla Kampüsü A-101' },
+  { id: 'x2', date: '2026-12-08', time: '09:30', label: 'GMI 211', title: 'GMI 211 Termodinamik I', place: 'Tuzla Kampüsü A-101', missing: 1 },
+  { id: 'x3', date: '2026-12-11', time: '09:30', label: 'MAT 103', title: 'MAT 103 Matematik I', place: 'Tuzla Kampüsü A-201', missing: 1 },
+  { id: 'x4', date: '2026-12-11', time: '17:30', endTime: '19:30', label: 'GEM 312E', title: 'GEM 312E Gemi Makineleri II', place: 'Tuzla Kampüsü B-204', tone: 'own' },
+  { id: 'x5', date: '2026-12-15', time: '13:30', label: 'GEM 221', title: 'GEM 221 Mukavemet', place: 'Tuzla Kampüsü B-105' },
+  { id: 'x6', date: '2026-12-18', time: '09:30', label: 'FIZ 101', title: 'FIZ 101 Fizik I', place: 'Tuzla Kampüsü A-201' },
+  { id: 'x7', date: '2026-12-18', time: '10:00', label: 'KIM 101', title: 'KIM 101 Genel Kimya', place: 'Tuzla Kampüsü A-202' },
+  { id: 'x8', date: '2026-12-18', time: '13:30', label: 'GMI 302', title: 'GMI 302 Isı Transferi', place: 'Tuzla Kampüsü B-105' },
+  { id: 'x9', date: '2026-12-18', time: '15:00', label: 'GEM 401E', title: 'GEM 401E Gemi Dizaynı ve Uygulamaları Projesi', place: 'Tuzla Kampüsü B-204' },
+  { id: 'x10', date: '2026-12-18', time: '17:30', label: 'ING 201', title: 'ING 201 İngilizce', place: 'Tuzla Kampüsü A-101' },
+]
+
+function CalendarDemo() {
+  const [month, setMonth] = useState({ year: 2026, month: 12 })
+  const [day, setDay] = useState<string | null>('2026-12-11')
+  // `?gorunum=hafta|liste` opens that view on load for the screen script.
+  const asked = useSearchParams().get('gorunum')
+  const [view, setView] = useState<MonthGridView>(asked === 'hafta' ? 'week' : asked === 'liste' ? 'list' : 'month')
+  return (
+    <MonthGrid
+      month={month}
+      events={calendarEvents}
+      selectedDay={day}
+      today="2026-12-01"
+      view={view}
+      onSelectDay={setDay}
+      onMonthChange={setMonth}
+      onToday={() => { setMonth({ year: 2026, month: 12 }); setDay('2026-12-01') }}
+      onViewChange={setView}
+      eventHref={(event) => `#sinav-${event.id}`}
+    />
+  )
+}
 
 // The app shell's frame (sidebar column, top bar, #main-content) without its session, so the Peek takes its room from
 // the content area the way it does on a real screen. `beside` sits next to <main>, as the shell's layers do.
@@ -340,6 +380,11 @@ export function PartsShowcase() {
           description="Onaylanmış puan varsa geri alınır."
           actions={{ danger: true, primary: { label: 'Görevi sil', onClick: () => setDialog(null) } }}
         />
+      </section>
+
+      <section className="mt-8 lg:mt-10">
+        <SectionLabel>Takvim</SectionLabel>
+        <CalendarDemo />
       </section>
 
       <section className="mt-8 lg:mt-10">

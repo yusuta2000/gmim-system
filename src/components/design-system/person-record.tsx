@@ -36,7 +36,9 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
   return (
     <div data-part="person-record" className="flex min-w-0 flex-col gap-8 lg:gap-10">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-focus-title text-balance wrap-anywhere text-ink">{name}</h2>
+        {/* The record container moves focus here when the record opens (for a screen reader); not a control, so no ring,
+            as on RecordGrid's heading. */}
+        <h2 tabIndex={-1} className="text-focus-title text-balance wrap-anywhere text-ink focus-visible:outline-none">{name}</h2>
         {role && role !== plainRole && <span className="text-meta text-ink-muted">{role}</span>}
         {points !== undefined && (
           <span className="mt-3 text-figure text-ink">{rank ? `${formatPoints(points)}, sıra ${rank} / ${total}` : `${formatPoints(points)}, sırada değil`}</span>

@@ -11,10 +11,14 @@ describe('recordHref', () => {
     expect(recordHref('task', 'a/b?c')).toBe('/tasks/a%2Fb%3Fc')
   })
 
-  it('returns the list address for kinds without a record page', () => {
-    expect(recordHref('exam', 'exam-1')).toBe('/calendar')
-    expect(recordHref('person', 'user-1')).toBe('/points')
-    expect(recordHref('exam', 'exam-1', 'GMIM')).toBe('/calendar?department=GMIM')
+  it('record-links sends person to /points/<id>', () => {
+    expect(recordHref('person', 'user-1')).toBe('/points/user-1')
+    expect(recordHref('person', 'user-1', 'DUIM')).toBe('/points/user-1?department=DUIM')
+  })
+
+  it('record-links sends exam to /calendar/exams/<id>', () => {
+    expect(recordHref('exam', 'exam-1')).toBe('/calendar/exams/exam-1')
+    expect(recordHref('exam', 'exam-1', 'GMIM')).toBe('/calendar/exams/exam-1?department=GMIM')
   })
 })
 

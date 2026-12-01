@@ -56,4 +56,14 @@ describe('Menu', () => {
     expect(onSelect).toHaveBeenCalledTimes(1)
     expect(queryAllByRole('menu')).toHaveLength(0)
   })
+
+  it('downloads a file through a plain link, never a prefetching route link', async () => {
+    view = await render(<Menu trigger={<button type="button">İndir</button>} items={[{ label: 'Sıralamayı Excel olarak indir', href: '/api/export-excel?type=ranking', download: true }]} />)
+    const button = getByRole('button', { name: 'İndir' })
+    button.focus()
+    await key(button, 'Enter')
+    const link = getByRole('menuitem', { name: 'Sıralamayı Excel olarak indir' })
+    expect(link.getAttribute('href')).toBe('/api/export-excel?type=ranking')
+    expect(link.hasAttribute('download')).toBe(true)
+  })
 })

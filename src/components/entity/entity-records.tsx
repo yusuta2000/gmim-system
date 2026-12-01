@@ -2,13 +2,13 @@
 
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { usePathname, useSearchParams } from 'next/navigation'
-import { ErrorBlock, PersonRecord, RecordGrid, RecordSkeleton } from '@/components/design-system'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { ErrorBlock, PersonRecord, RecordSkeleton } from '@/components/design-system'
 import type { PersonTaskRow } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { EntityLink } from '@/components/entity/entity-link'
 import { peekHref, type Peek } from '@/components/entity/peek-address'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
+import { ExamRecordContent } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
@@ -140,32 +140,11 @@ function PersonBody({ person }: { person: PersonSummary }) {
 }
 
 function ExamBody({ exam }: { exam: CalendarExam }) {
-  const { manager, userId } = usePortal()
-  const own = exam.supervisors.find((row) => row.assistantId === userId)
-  const supervisors = exam.supervisors.map((row) => (
-    <span key={row.id} className="block">
-      <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
-      {row.status === 'pending' ? <span className="text-ink-muted">, yanıt bekliyor</span> : null}
-    </span>
-  ))
-  return (
-    <RecordGrid
-      title={examTitle(exam)}
-      fullTitle
-      kind="Sınav"
-      status={!manager && own ? (own.status === 'pending' ? 'assigned' : 'approved') : undefined}
-      origin="assignment"
-      keyRows={[
-        { label: 'Ne zaman', value: formatDay(exam.date, 'long'), detail: exam.timeSlot },
-        ...(exam.classroom ? [{ label: 'Nerede', value: exam.classroom }] : []),
-      ]}
-      rows={[
-        { label: 'Hoca', value: exam.instructor },
-        ...(manager ? [{ label: 'Gözetmenler', value: supervisors.length ? supervisors : `Henüz yok, ${exam.requiredSupervisors} gerekli` }] : []),
-      ]}
-      description={exam.notes ?? undefined}
-    />
-  )
+  const router = useRouter()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  // The Peek draws the same record and manager tools as the exam's page; after a delete the Peek closes.
+  return <ExamRecordContent id={exam.id} onDeleted={() => router.push(peekHref(pathname, search, null), { scroll: false })} />
 }
 
 function TaskBody({ task }: { task: TaskRecordDto }) {
