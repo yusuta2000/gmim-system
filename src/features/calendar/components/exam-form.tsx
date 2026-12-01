@@ -86,6 +86,7 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
   const queryClient = useQueryClient()
   const portal = usePortalContext()
   const form = useRef<HTMLFormElement>(null)
+  const submitting = useRef(false)
   const [errors, setErrors] = useState<ExamErrors>({})
   const [notifyNote, setNotifyNote] = useState('')
   const supervisorCount = exam?.supervisors.length ?? 0
@@ -114,6 +115,7 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
       await refreshExam(queryClient, 'examChanged', department, portal.department, exam!.id)
     },
   })
+  const isPending = create.isPending || update.isPending
 
   // A changed date, time or room tells the supervisors; the form says how many before it is saved.
   function updateNote() {
@@ -123,6 +125,8 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
   }
 
   function submit() {
+    if (submitting.current || isPending) return
+
     const data = new FormData(form.current!)
     const found = validate(data, Math.max(1, supervisorCount))
     setErrors(found)
@@ -130,17 +134,17 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
       form.current!.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
       return
     }
-    if (exam) {
-      const patch = changedFields(data, exam)
-      if (!Object.keys(patch).length) { onOpenChange(false); return }
-      return update.mutateAsync(patch).catch(() => undefined)
-    }
+    const patch = exam ? changedFields(data, exam) : null
+    if (patch && !Object.keys(patch).length) { onOpenChange(false); return }
+
     const text = (name: string) => String(data.get(name) ?? '').trim()
-    return create.mutateAsync({
+    submitting.current = true
+    const request = patch ? update.mutateAsync(patch) : create.mutateAsync({
       courseCode: text('courseCode'), courseName: text('courseName'), instructor: text('instructor'),
       date: text('date'), day: dayNameOf(text('date')), timeSlot: `${text('start')}-${text('end')}`, classroom: text('classroom'),
       requiredSupervisors: Number(text('requiredSupervisors')), notes: text('notes'),
-    }).catch(() => undefined)
+    })
+    return request.catch(() => undefined).finally(() => { submitting.current = false })
   }
 
   return (
@@ -149,7 +153,7 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
       onOpenChange={(next) => { if (!next) { setErrors({}); setNotifyNote('') } onOpenChange(next) }}
       title={exam ? 'Sınavı düzenle' : 'Yeni sınav'}
       description={exam ? `${exam.courseCode} ${exam.courseName}` : `${department === 'DUIM' ? 'DUİM' : 'GMİM'} takvimine eklenir.`}
-      actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: create.isPending || update.isPending } }}
+      actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: isPending } }}
     >
       <form ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
         <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" defaultValue={exam?.courseCode} className={controlClass} />}</Field>

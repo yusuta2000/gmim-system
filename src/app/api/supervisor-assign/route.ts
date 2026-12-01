@@ -1,7 +1,8 @@
 import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { addSupervisor, examMarker, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
-import { lockExam } from '@/features/calendar/server/exam-duties';
+import { assertNoActiveExamDuty, lockExam } from '@/features/calendar/server/exam-duties';
+import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
@@ -110,6 +111,7 @@ export async function POST(request: Request) {
       const assignments: { assistantId: string; name: string }[] = [];
       const notifications: Awaited<ReturnType<typeof addSupervisor>>['notification'][] = [];
       const mails: Array<() => Promise<void>> = [];
+      for (const assistant of toAssign) await assertNoActiveExamDuty(tx, exam.id, assistant.id);
       for (const assistant of toAssign) {
         const { message, taskId, notification } = await addSupervisor({ exam, assistant, actorId: user.id, category, deferNotification: true }, tx);
         notifications.push(notification);
@@ -140,6 +142,9 @@ export async function POST(request: Request) {
     }
     if (error instanceof AuthorizationError) {
       return NextResponse.json({ error: error.code }, { status: 403 });
+    }
+    if (error instanceof TaskServiceError) {
+      return NextResponse.json({ error: error.code, message: error.message }, { status: taskErrorStatus(error) });
     }
 
     console.error('Error assigning supervisors:', error);

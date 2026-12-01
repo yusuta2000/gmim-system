@@ -55,7 +55,7 @@ describe('useKeyboardInset', () => {
     expect(state()).toBeUndefined()
   })
 
-  it('iOS: the keyboard covers the layout from below; the covered height is written for fixed surfaces', async () => {
+  it('iOS at scale 1 opens the keyboard and insets fixed surfaces', async () => {
     await focusField()
     await keyboard({ visible: 508 })
     expect(inset()).toBe('336px')
@@ -78,6 +78,14 @@ describe('useKeyboardInset', () => {
 
   it('a pinch zoom without a focused field is not a keyboard', async () => {
     await keyboard({ visible: 400 })
+    expect(inset()).toBe('0px')
+    expect(state()).toBeUndefined()
+  })
+
+  it('keeps the keyboard closed when a focused field is zoomed at scale 2', async () => {
+    await focusField()
+    viewport.scale = 2
+    await keyboard({ visible: 422, top: 120 })
     expect(inset()).toBe('0px')
     expect(state()).toBeUndefined()
   })

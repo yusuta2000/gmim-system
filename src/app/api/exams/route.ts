@@ -10,6 +10,8 @@ import { createExamSchema, departmentSchema } from '@/features/calendar/schemas'
 import { examMarker, linkedExamId } from '@/features/calendar/server/supervision';
 import { loadExamViews } from '@/features/calendar/server/exam-view';
 import { lockExam } from '@/features/calendar/server/exam-duties';
+import { assertTaskPeriodOpen } from '@/features/tasks/server/task-service';
+import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
 
 export async function GET(request: Request) {
   try {
@@ -96,10 +98,15 @@ export async function DELETE(request: Request) {
       });
       const linked = tasks.filter((task) => linkedExamId(task.notes) === exam.id);
       const pending = linked.filter((task) => task.status === 'assigned');
-      if (pending.length) {
-        await tx.task.deleteMany({ where: { id: { in: pending.map((task) => task.id) }, status: 'assigned' } });
+      for (const task of pending) await assertTaskPeriodOpen(task.id, tx);
+      const removed: typeof pending = [];
+      for (const task of pending) {
+        const { count } = await tx.task.deleteMany({ where: { id: task.id, status: 'assigned' } });
+        if (count === 1) removed.push(task);
+      }
+      if (removed.length) {
         await tx.notification.createMany({
-          data: pending.map((task) => ({
+          data: removed.map((task) => ({
             title: 'Gözetmenlik İptal Edildi',
             message: `${exam.courseCode} - ${exam.courseName} sınavı takvimden silindi; bekleyen gözetmenlik göreviniz kaldırıldı.`,
             type: 'warning',
@@ -110,7 +117,7 @@ export async function DELETE(request: Request) {
       }
       await tx.examSupervisor.deleteMany({ where: { examId: exam.id } });
       await tx.exam.delete({ where: { id: exam.id } });
-      return { removedPending: pending.length, keptAccepted: linked.filter((task) => task.status === 'approved').length };
+      return { removedPending: removed.length, keptAccepted: linked.filter((task) => task.status === 'approved').length };
     });
     if (!result) {
       return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
@@ -126,6 +133,9 @@ export async function DELETE(request: Request) {
     }
     if (error instanceof AuthorizationError) {
       return NextResponse.json({ error: error.code }, { status: 403 });
+    }
+    if (error instanceof TaskServiceError) {
+      return NextResponse.json({ error: error.code, message: error.message }, { status: taskErrorStatus(error) });
     }
     console.error('Error deleting exam:', error);
     return NextResponse.json({ error: 'Sınav silinemedi' }, { status: 500 });

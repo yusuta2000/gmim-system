@@ -29,7 +29,7 @@ vi.mock('@/lib/auth/session', () => {
 import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth/session'
 import { sendEmail } from '@/lib/email'
-import { DELETE as removeSupervisor, PUT as replaceSupervisor } from '@/app/api/exam-supervisors/route'
+import { POST as addSupervisor, DELETE as removeSupervisor, PUT as replaceSupervisor } from '@/app/api/exam-supervisors/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
 
 type Fn = ReturnType<typeof vi.fn>
@@ -108,6 +108,47 @@ const noWrites = () => {
   expect(notification.create).not.toHaveBeenCalled()
 }
 
+describe('POST /api/exam-supervisors', () => {
+  const add = () => addSupervisor(new Request('http://localhost/api/exam-supervisors', {
+    method: 'POST',
+    body: JSON.stringify({ examId: 'exam-1', assistantId: 'assistant-3', confirm: true }),
+  }))
+
+  it('rejects a full exam under the lock', async () => {
+    const response = await add()
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Sınavın gözetmen sayısı dolu' })
+    expect(lockCalls()).toHaveLength(1)
+    expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+    expect(task.create).not.toHaveBeenCalled()
+  })
+
+  it('rejects a second active duty even without a supervisor row', async () => {
+    exam.findUnique.mockResolvedValue({ ...lockedExam, requiredSupervisors: 3 })
+    serveTasks([...duties, duty('t-orphan', 'assistant-3', 'approved')])
+
+    const response = await add()
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Bu kişinin bu sınavda zaten gözetmenlik görevi var' })
+    expect(lockCalls()).toHaveLength(1)
+    expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(task.findMany.mock.invocationCallOrder[0])
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+    expect(task.create).not.toHaveBeenCalled()
+    noWrites()
+  })
+
+  it('allows reassignment when the only prior duty was rejected', async () => {
+    exam.findUnique.mockResolvedValue({ ...lockedExam, requiredSupervisors: 3 })
+    serveTasks([...duties, duty('t-rejected', 'assistant-3', 'rejected')])
+
+    expect((await add()).status).toBe(201)
+    expect(task.create).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('DELETE /api/exam-supervisors', () => {
   const remove = (query = 'examId=exam-1&assistantId=assistant-1') => removeSupervisor(
     new Request(`http://localhost/api/exam-supervisors?${query}`, { method: 'DELETE' }),
@@ -178,13 +219,20 @@ describe('DELETE /api/exam-supervisors', () => {
     expect(notification.create).not.toHaveBeenCalled()
   })
 
-  it('answers 404 for a person who is not on the exam', async () => {
+  it('returns the same 404 for a missing person and a non-supervisor', async () => {
     serveTasks([])
     examSupervisor.deleteMany.mockResolvedValue({ count: 0 })
 
     const response = await remove('examId=exam-1&assistantId=assistant-9')
 
+    researchAssistant.findUnique.mockResolvedValueOnce(null)
+    const missing = await remove('examId=exam-1&assistantId=assistant-9')
+
     expect(response.status).toBe(404)
+    expect(missing.status).toBe(404)
+    const expected = { error: 'NOT_FOUND', message: 'Bu kişi bu sınavın gözetmeni değil' }
+    expect(await response.json()).toEqual(expected)
+    expect(await missing.json()).toEqual(expected)
     expect(notification.create).not.toHaveBeenCalled()
   })
 
@@ -253,10 +301,22 @@ describe('PUT /api/exam-supervisors', () => {
     noAddition()
   })
 
-  it('refuses a candidate who is already on the exam with 400', async () => {
+  it('returns CONFLICT when the replacement is already a supervisor', async () => {
     const response = await replace({ ...swap, toAssistantId: 'assistant-2' })
 
-    expect(response.status).toBe(400)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: 'CONFLICT' })
+    noWrites()
+    noAddition()
+  })
+
+  it('refuses a replacement with an active duty before any writes', async () => {
+    serveTasks([...duties, duty('t-orphan', 'assistant-3', 'assigned')])
+
+    const response = await replace(swap)
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Bu kişinin bu sınavda zaten gözetmenlik görevi var' })
     noWrites()
     noAddition()
   })
@@ -292,7 +352,12 @@ describe('PUT /api/exam-supervisors', () => {
     expect(examSupervisor.create).toHaveBeenCalledWith({ data: { examId: 'exam-1', assistantId: 'assistant-4' } })
   })
 
-  it('swaps the supervisor: removes the old one with their points, adds the new one in the same barem, mails after the commit (kabul 7, 9)', async () => {
+  it('swaps on a full exam and mails both people after commit', async () => {
+    ;(db.$transaction as unknown as Fn).mockImplementationOnce(async (fn: (tx: typeof db) => unknown) => {
+      const outcome = await fn(db)
+      expect(sendEmail).not.toHaveBeenCalled()
+      return outcome
+    })
     const response = await replace(swap)
     const body = await response.json()
 
@@ -303,7 +368,8 @@ describe('PUT /api/exam-supervisors', () => {
     expect(task.create).toHaveBeenCalledWith({ data: expect.objectContaining({ assistantId: 'assistant-3', categoryId: 'cat-weekday', points: 4, status: 'assigned', notes: '[SINAV] exam-1' }) })
     expect(notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ title: 'Gözetmenlik Kaldırıldı', assistantId: 'assistant-1' }) })
     expect(notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ title: 'Gözetmenlik Ataması - Yanıt Bekleniyor', assistantId: 'assistant-3' }) })
-    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(sendEmail).toHaveBeenCalledTimes(2)
+    expect(sendEmail).toHaveBeenCalledWith('assistant-1@example.com', 'Gözetmenlik Kaldırıldı', expect.stringContaining('ERS 1 - Engine Room Simulator sınavındaki gözetmenliğiniz temsilci tarafından kaldırıldı. 4 puan düşürüldü.'))
     expect(sendEmail).toHaveBeenCalledWith('assistant-3@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/t-new?department=GMIM' })
     expect(JSON.stringify(body)).not.toMatch(/email|@example\.com/)
   })

@@ -5,6 +5,7 @@ import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-reposito
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { examBaremOptions } from '@/features/calendar/barem'
 import { examDateLabel, examDayName } from '@/features/calendar/exam-date'
+import { loadExamViews } from '@/features/calendar/server/exam-view'
 import { examMarker, linkedExamId, sameDayExamDuties } from '@/features/calendar/server/supervision'
 import { applyPointCorrection, assertTaskPeriodOpen, deleteTaskRow } from '@/features/tasks/server/task-service'
 import { TaskServiceError } from '@/features/tasks/server/errors'
@@ -54,6 +55,12 @@ export async function findActiveExamDuties(tx: Tx, examId: string, assistantId?:
   return tasks.filter((task) => linkedExamId(task.notes) === examId)
 }
 
+export async function assertNoActiveExamDuty(tx: Tx, examId: string, assistantId: string) {
+  if ((await findActiveExamDuties(tx, examId, assistantId)).length) {
+    throw new TaskServiceError('CONFLICT', 'Bu kişinin bu sınavda zaten gözetmenlik görevi var')
+  }
+}
+
 // Takes a person off an exam (spec 3.3). Their one live duty is deleted like deleteTask does (an accepted one takes its
 // points back, conditionally on what was read); without a duty only the old supervisor row goes. More than one live
 // duty for the same person is a data error: 409 and nothing changes. The caller has locked the exam.
@@ -72,16 +79,15 @@ export async function removeSupervisor(tx: Tx, input: { exam: Pick<Exam, 'id' | 
     const removed = await tx.examSupervisor.deleteMany({ where: { examId: exam.id, assistantId } })
     if (removed.count === 0) throw new TaskServiceError('NOT_FOUND', 'Bu kişi bu sınavın gözetmeni değil')
   }
-  await tx.notification.create({
-    data: {
-      title: 'Gözetmenlik Kaldırıldı',
-      message: `${exam.courseCode} - ${exam.courseName} sınavındaki gözetmenliğiniz temsilci tarafından kaldırıldı.${pointsRemoved > 0 ? ` ${pointsRemoved} puan düşürüldü.` : ''}`,
-      type: 'warning',
-      assistantId,
-      relatedId: null,
-    },
-  })
-  return { taskId: duty?.id ?? null, pointsRemoved }
+  const notice = {
+    title: 'Gözetmenlik Kaldırıldı',
+    message: `${exam.courseCode} - ${exam.courseName} sınavındaki gözetmenliğiniz temsilci tarafından kaldırıldı.${pointsRemoved > 0 ? ` ${pointsRemoved} puan düşürüldü.` : ''}`,
+    type: 'warning',
+    assistantId,
+    relatedId: null,
+  }
+  await tx.notification.create({ data: notice })
+  return { taskId: duty?.id ?? null, pointsRemoved, notice }
 }
 
 export type ExamPatch = {
@@ -156,7 +162,9 @@ export async function editExam(tx: Tx, input: { examId: string; user: SessionUse
     }
   }
 
+  const [savedExam] = await loadExamViews({ id: exam.id }, input.user, tx)
   return {
+    exam: savedExam,
     notified: message ? people.length : 0,
     mails,
     barem: await baremOffer(tx, exam, next, duties),

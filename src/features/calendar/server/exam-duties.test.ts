@@ -31,7 +31,7 @@ describe('removeSupervisor (spec 3.0 tek aktif bağ, 3.3)', () => {
   it('takes an accepted person off: their points go, the duty and the supervisor row are deleted, they are told', async () => {
     tx = fakeTx([duty('t-old', 'rejected'), duty('t-live', 'approved')])
 
-    expect(await removeSupervisor(asTx(tx), { exam, assistantId: 'a1' })).toEqual({ taskId: 't-live', pointsRemoved: 4 })
+    expect(await removeSupervisor(asTx(tx), { exam, assistantId: 'a1' })).toMatchObject({ taskId: 't-live', pointsRemoved: 4 })
     expect(tx.task.deleteMany).toHaveBeenCalledWith({ where: { id: 't-live', status: 'approved', points: 4 } })
     expect(tx.researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { totalPoints: { decrement: 4 } } })
     expect(tx.examSupervisor.deleteMany).toHaveBeenCalledWith({ where: { examId: 'exam-1', assistantId: 'a1' } })
@@ -45,7 +45,7 @@ describe('removeSupervisor (spec 3.0 tek aktif bağ, 3.3)', () => {
   it('takes a pending person off without touching points', async () => {
     tx = fakeTx([duty('t-live', 'assigned')])
 
-    expect(await removeSupervisor(asTx(tx), { exam, assistantId: 'a1' })).toEqual({ taskId: 't-live', pointsRemoved: 0 })
+    expect(await removeSupervisor(asTx(tx), { exam, assistantId: 'a1' })).toMatchObject({ taskId: 't-live', pointsRemoved: 0 })
     expect(tx.researchAssistant.update).not.toHaveBeenCalled()
     expect(tx.notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ message: 'ERS 1 - Engine Room Simulator sınavındaki gözetmenliğiniz temsilci tarafından kaldırıldı.' }) })
   })
@@ -69,7 +69,7 @@ describe('removeSupervisor (spec 3.0 tek aktif bağ, 3.3)', () => {
   })
 
   it('removes only the supervisor row of an old manual entry without a duty, ignoring a rejected one', async () => {
-    expect(await removeSupervisor(asTx(tx), { exam, assistantId: 'a1' })).toEqual({ taskId: null, pointsRemoved: 0 })
+    expect(await removeSupervisor(asTx(tx), { exam, assistantId: 'a1' })).toMatchObject({ taskId: null, pointsRemoved: 0 })
     expect(tx.task.deleteMany).not.toHaveBeenCalled()
     expect(tx.examSupervisor.deleteMany).toHaveBeenCalledWith({ where: { examId: 'exam-1', assistantId: 'a1' } })
   })

@@ -3,13 +3,20 @@ import { parseExamDate } from '@/features/calendar/exam-date'
 
 export const departmentSchema = z.enum(['GMIM', 'DUIM'])
 
+const examTimeSlotSchema = z.string().trim().refine((value) => {
+  const match = value.match(/^([01]?\d|2[0-3]):([0-5]\d)\s*[-–]\s*([01]?\d|2[0-3]):([0-5]\d)$/)
+  if (!match) return false
+  const [startHour, startMinute, endHour, endMinute] = match.slice(1).map(Number)
+  return endHour * 60 + endMinute > startHour * 60 + startMinute
+}, 'Saat aralığı 09:00-11:00 biçiminde olmalı ve bitiş başlangıçtan sonra olmalı')
+
 export const createExamSchema = z.object({
   courseCode: z.string().trim().min(1, 'Ders kodu gerekli').max(30),
   courseName: z.string().trim().min(1, 'Ders adı gerekli').max(160),
   instructor: z.string().trim().max(160).default(''),
   date: z.coerce.date(),
   day: z.string().trim().min(1, 'Gün gerekli').max(20),
-  timeSlot: z.string().trim().regex(/^\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}$/, 'Saat aralığı 09:00-11:00 biçiminde olmalı'),
+  timeSlot: examTimeSlotSchema,
   classroom: z.string().trim().max(80).nullable().optional(),
   requiredSupervisors: z.number().int().min(1).max(20).default(1),
   notes: z.string().trim().max(500).nullable().optional(),

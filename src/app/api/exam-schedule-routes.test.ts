@@ -165,6 +165,7 @@ describe('exam and schedule routes', () => {
     queryRaw.mockResolvedValue([{ exists: false }])
     exam.updateMany.mockResolvedValue({ count: 1 })
     task.updateMany.mockResolvedValue({ count: 1 })
+    task.deleteMany.mockResolvedValue({ count: 1 })
   })
 
   it('GET routes require a session and department access', async () => {
@@ -235,6 +236,17 @@ describe('exam and schedule routes', () => {
       data: expect.objectContaining({ department: 'GMIM' }),
     }))
   })
+
+  it.each([['25:00-26:00', 400], ['10:00-09:00', 400], ['10:60-12:00', 400], ['10:00-10:00', 400], ['9:00 – 23:59', 201]])(
+    'POST validates exam time %s', async (timeSlot, status) => {
+      const response = await createExam(jsonRequest('/api/exams', {
+        courseCode: 'ABC', courseName: 'Course', date: '2026-01-01', day: 'Pazartesi', timeSlot,
+      }))
+
+      expect(response.status).toBe(status)
+      expect(exam.create).toHaveBeenCalledTimes(status === 201 ? 1 : 0)
+    },
+  )
 
   it('weekly-schedule POST requires manager access to the target assistant department', async () => {
     researchAssistant.findUnique.mockResolvedValue({ ...assistant, department: 'DUIM' })
@@ -523,6 +535,20 @@ describe('exam and schedule routes', () => {
     expect(await response.json()).toMatchObject({ sameCourse: true })
   })
 
+  it('auto assignment also refuses an orphaned active duty', async () => {
+    task.findMany.mockImplementation(async ({ where }) => where.assistantId === assistant.id
+      ? [{ id: 't-orphan', assistantId: assistant.id, notes: '[SINAV] exam-1', status: 'assigned' }]
+      : [])
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Bu kişinin bu sınavda zaten gözetmenlik görevi var' })
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+    expect(task.create).not.toHaveBeenCalled()
+    expect(notification.createMany).not.toHaveBeenCalled()
+  })
+
   it('auto assignment skips someone who already has the same course that day', async () => {
     task.findMany.mockResolvedValue([{ assistantId: 'assistant-1', description: 'ABC gözetmenlik', hoursWorked: null, notes: null, category: null }])
 
@@ -542,10 +568,46 @@ describe('exam and schedule routes', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ removedPending: 1, keptAccepted: 1 })
-    expect(task.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['t-pending'] }, status: 'assigned' } })
+    expect(task.deleteMany).toHaveBeenCalledWith({ where: { id: 't-pending', status: 'assigned' } })
     expect(researchAssistant.update).not.toHaveBeenCalled()
     expect(examSupervisor.deleteMany).toHaveBeenCalledWith({ where: { examId: 'exam-1' } })
     expect(exam.delete).toHaveBeenCalledWith({ where: { id: 'exam-1' } })
+  })
+
+  it('exam DELETE counts and notifies only duties actually deleted', async () => {
+    task.findMany.mockResolvedValue([
+      { id: 't-pending', assistantId: 'assistant-1', status: 'assigned', notes: '[SINAV] exam-1' },
+      { id: 't-raced', assistantId: 'assistant-2', status: 'assigned', notes: '[SINAV] exam-1' },
+    ])
+    task.deleteMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 })
+
+    const response = await deleteExamRoute(new Request('http://localhost/api/exams?id=exam-1', { method: 'DELETE' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ removedPending: 1 })
+    expect(task.deleteMany).toHaveBeenNthCalledWith(1, { where: { id: 't-pending', status: 'assigned' } })
+    expect(task.deleteMany).toHaveBeenNthCalledWith(2, { where: { id: 't-raced', status: 'assigned' } })
+    expect(notification.createMany).toHaveBeenCalledWith({ data: [expect.objectContaining({ assistantId: 'assistant-1' })] })
+  })
+
+  it('exam DELETE rejects a closed period before deleting any duty', async () => {
+    task.findMany.mockResolvedValue([
+      { id: 't-open', assistantId: 'assistant-1', status: 'assigned', notes: '[SINAV] exam-1' },
+      { id: 't-closed', assistantId: 'assistant-2', status: 'assigned', notes: '[SINAV] exam-1' },
+    ])
+    queryRaw.mockImplementation(async (sql: TemplateStringsArray, id: string) => {
+      if (sql.join('?').includes('information_schema')) return [{ exists: true }]
+      return [{ status: id === 't-closed' ? 'closed' : 'open' }]
+    })
+
+    const response = await deleteExamRoute(new Request('http://localhost/api/exams?id=exam-1', { method: 'DELETE' }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: 'CONFLICT' })
+    expect(task.deleteMany).not.toHaveBeenCalled()
+    expect(notification.createMany).not.toHaveBeenCalled()
+    expect(examSupervisor.deleteMany).not.toHaveBeenCalled()
+    expect(exam.delete).not.toHaveBeenCalled()
   })
 
   it('exam DELETE requires a manager of the exam department', async () => {
@@ -783,9 +845,25 @@ describe('exam and schedule routes', () => {
         expect(body.sameDay).toEqual(['Name assistant-2'])
       })
 
-      it('returns the manager view with the new version', async () => {
+      it.each([['25:00-26:00', 400], ['10:00-09:00', 400], ['10:00-12:60', 400], ['0:00-23:59', 200]])(
+        'PATCH validates exam time %s', async (timeSlot, status) => {
+          const response = await patch({ timeSlot, expectedUpdatedAt: version })
+
+          expect(response.status).toBe(status)
+          expect(exam.updateMany).toHaveBeenCalledTimes(status === 200 ? 1 : 0)
+        },
+      )
+
+      it('returns the version written by PATCH even when a later edit commits', async () => {
         const updatedAt = new Date('2026-12-01T09:00:00.000Z')
-        exam.findMany.mockResolvedValue([{ ...lockedExam, updatedAt }])
+        const later = new Date('2026-12-01T09:01:00.000Z')
+        let committed = false
+        ;(db.$transaction as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(async (fn: (tx: typeof db) => unknown) => {
+          const result = await fn(db)
+          committed = true
+          return result
+        })
+        exam.findMany.mockImplementation(async () => [{ ...lockedExam, updatedAt: committed ? later : updatedAt }])
 
         const body = await (await patch({ courseName: 'Yeni ad', expectedUpdatedAt: version })).json()
 
@@ -827,12 +905,30 @@ describe('exam and schedule routes', () => {
         expect(notification.create).toHaveBeenCalledTimes(2)
       })
 
-      it('is a no-op the second time (kabul 9c)', async () => {
-        serveTasks(duties.map((row) => ({ ...row, categoryId: 'cat-weekend', points: 5 })))
+      it('reapplying the same barem writes points and notices only once', async () => {
+        const rows = duties.map((row) => ({ ...row }))
+        serveTasks(rows)
+        task.updateMany.mockImplementation(async ({ where, data }) => {
+          const index = rows.findIndex((row) => row.id === where.id && row.status === where.status && row.points === where.points)
+          if (index === -1) return { count: 0 }
+          rows[index] = { ...rows[index], ...data }
+          return { count: 1 }
+        })
+        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version }
 
-        const body = await (await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).json()
+        const first = await barem(payload)
+        expect(first.status).toBe(200)
+        expect(await first.json()).toMatchObject({ applied: ['t-pending', 't-accepted'], skipped: [] })
+        expect(task.updateMany).toHaveBeenCalledTimes(2)
+        expect(researchAssistant.update).toHaveBeenCalledTimes(1)
+        expect(notification.create).toHaveBeenCalledTimes(2)
+        task.updateMany.mockClear()
+        researchAssistant.update.mockClear()
+        notification.create.mockClear()
 
-        expect(body.applied).toEqual([])
+        const second = await barem(payload)
+        expect(second.status).toBe(200)
+        expect(await second.json()).toMatchObject({ applied: [], skipped: [] })
         expect(task.updateMany).not.toHaveBeenCalled()
         expect(researchAssistant.update).not.toHaveBeenCalled()
         expect(notification.create).not.toHaveBeenCalled()

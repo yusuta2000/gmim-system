@@ -52,8 +52,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // E-mail goes out after the response is sent, one by one.
     after(async () => { for (const send of edit.mails) await send() })
 
-    const [exam] = await loadExamViews({ id }, user)
-    return NextResponse.json({ exam, notified: edit.notified, sameDay: await sameDaySupervisors(edit.sameDayCheck), barem: edit.barem })
+    return NextResponse.json({ exam: edit.exam, notified: edit.notified, sameDay: await sameDaySupervisors(edit.sameDayCheck), barem: edit.barem })
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.code }, { status: 403 })

@@ -361,7 +361,7 @@ describe('task routes', () => {
 
     expect(response.status).toBe(200)
     expect(task.updateMany).toHaveBeenCalledWith({
-      where: { id: 'task-1', assistantId: 'user-1', status: 'assigned' },
+      where: { id: 'task-1', assistantId: 'user-1', status: 'assigned', points: 5 },
       data: { status: 'approved' },
     })
   })
@@ -397,7 +397,7 @@ describe('task routes', () => {
 
     expect(response.status).toBe(200)
     expect(task.updateMany).toHaveBeenCalledWith({
-      where: { id: 'task-1', assistantId: 'user-1', status: 'assigned' },
+      where: { id: 'task-1', assistantId: 'user-1', status: 'assigned', points: 5 },
       data: {
         status: 'rejected',
         notes: 'Planlama notu\n\n[RET_SEBEBI]\nDers programımla çakışıyor',
@@ -428,6 +428,35 @@ describe('task routes', () => {
 
     expect(response.status).toBe(409)
     expect(researchAssistant.update).not.toHaveBeenCalled()
+  })
+
+  it.each(['accept', 'reject'] as const)('locks the exam before %s and treats changed points as a conflict', async (action) => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    task.findUnique.mockResolvedValue({
+      ...baseTask, assistantId: regularUser.id, status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-9',
+    })
+    task.updateMany.mockImplementationOnce(async ({ where }) => ({ count: where.points === 5 ? 0 : 1 }))
+
+    const response = await respondTask(jsonRequest('/api/respond-task', { taskId: 'task-1', action, rejectionReason: 'Raporluyum' }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: 'CONFLICT' })
+    const lock = queryRaw.mock.calls.findIndex(([sql, id]) => sql.join('?').includes('FOR UPDATE') && id === 'exam-9')
+    expect(lock).toBeGreaterThanOrEqual(0)
+    expect(queryRaw.mock.invocationCallOrder[lock]).toBeLessThan(task.updateMany.mock.invocationCallOrder[0])
+    expect(researchAssistant.update).not.toHaveBeenCalled()
+    expect(notification.create).not.toHaveBeenCalled()
+  })
+
+  it('locks the exam before deleting its task', async () => {
+    task.findUnique.mockResolvedValue({ ...baseTask, source: 'auto_assigned', notes: '[SINAV] exam-9' })
+
+    const response = await deleteTask(new Request('http://localhost/api/delete-task?id=task-1', { method: 'DELETE' }))
+
+    expect(response.status).toBe(200)
+    const lock = queryRaw.mock.calls.findIndex(([sql, id]) => sql.join('?').includes('FOR UPDATE') && id === 'exam-9')
+    expect(lock).toBeGreaterThanOrEqual(0)
+    expect(queryRaw.mock.invocationCallOrder[lock]).toBeLessThan(task.deleteMany.mock.invocationCallOrder[0])
   })
 
   it('delete-task rejects non-manager sessions', async () => {

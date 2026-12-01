@@ -26,8 +26,9 @@ export function useKeyboardInset() {
     const update = (focused: Element | null = document.activeElement) => {
       if (window.innerWidth !== tallest.width) tallest = { width: window.innerWidth, height: window.innerHeight }
       tallest.height = Math.max(tallest.height, window.innerHeight)
-      const editing = editable(focused)
-      const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight
+      const scale = viewport?.scale ?? 1
+      const editing = editable(focused) && scale <= 1
+      const visibleBottom = viewport ? (viewport.offsetTop + viewport.height) * scale : window.innerHeight
       const covered = editing ? Math.max(0, Math.round(window.innerHeight - visibleBottom)) : 0
       const open = editing && (covered > 0 || window.innerHeight < tallest.height)
       root.style.setProperty('--keyboard-inset', `${covered}px`)

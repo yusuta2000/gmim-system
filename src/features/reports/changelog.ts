@@ -15,6 +15,32 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-telefon-ve-masaustu',
+    date: '2026-12-01',
+    type: 'major',
+    title: 'Telefonda ve tablette kullanım kolaylaştı',
+    summary: 'Telefon ve masaüstü artık her biri kendi alışılmış yoluyla çalışıyor: telefonda her şey başparmakla ve alttan, masaüstünde yoğun ve yan panelli.',
+    added: [
+      'Telefonda sağ üstteki baş harflerinize dokununca alttan kısa bir menü açılır: Hesap, Şifre değiştir, tema, Bu sayfada yardım ve Çıkış yap.',
+      'Telefonda alttan açılan formlarda kaydet düğmesi hep altta görünür; form uzun olsa da aramanız gerekmez.',
+      'Klavye açılınca alt sekme çubuğu gizlenir; yazdığınız alan ve düğme klavyenin üstünde kalır.',
+      'Bildirimler sayfasında görünür bir "Kapat" düğmesi var.',
+      'Görevler\'deki tarih süzgecinde telefonda "Başlangıç" ve "Bitiş" yazar.',
+    ],
+    fixed: [
+      { before: 'Telefonda çıkış yapmak için Hesap sayfasını en alta kadar kaydırmak gerekiyordu.', after: 'Baş harflerinize dokunup "Çıkış yap" deyin: iki dokunuş.' },
+      { before: 'iPhone\'da Onaylar\'daki puan kutusuna dokununca sayfa kendiliğinden büyüyordu.', after: 'Dokunmatik ekranlarda yazı alanları büyümeye yol açmayacak boyutta.' },
+      { before: 'iPad\'de ve dokunmatik dizüstünde bazı düğme ve satırlar parmakla basmak için küçüktü.', after: 'Dokunmatik ekranlarda bütün düğme ve satırlar rahat basılacak büyüklükte; fareyle kullanırken görünüm değişmedi.' },
+      { before: 'Telefonu yan çevirince üst ve alt çubuklar ekranın yarısını kaplıyordu.', after: 'Yan çevrilmiş telefonda üst çubuk sayfayla kayar; içerik için yer açılır.' },
+      { before: 'Küçük dizüstü ekranında bir kayda tıklayınca liste daralıyor, satırlar kesiliyordu.', after: 'Bu ekranlarda kayıt listenin üstünde açılır; liste daralmaz.' },
+      { before: 'Telefonda bir pencere açıkken çıkan "kaydedildi" bildirimi pencerenin yazısını örtüyordu.', after: 'Pencere açıkken bildirim ekranın üstünde çıkar.' },
+    ],
+    howTo: [
+      'Telefonda sağ üstteki baş harflerinize dokunun; çıkış, şifre ve yardım oradadır.',
+      'Masaüstünde değişen bir şey yok; sağ üstteki adınıza tıklayınca aynı menü açılır.',
+    ],
+  },
+  {
     id: '2026-12-01-sinav-ve-gozetmen-duzenleme',
     date: '2026-12-01',
     type: 'major',

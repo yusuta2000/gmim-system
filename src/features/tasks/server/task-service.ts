@@ -40,6 +40,10 @@ function supervisedExamId(task: Pick<Task, 'source' | 'notes'>) {
   return task.source === 'auto_assigned' ? linkedExamId(task.notes) : null
 }
 
+async function lockSupervisedExam(tx: TaskTransaction, examId: string | null) {
+  if (examId) await tx.$queryRaw`SELECT id FROM "Exam" WHERE id = ${examId} FOR UPDATE`
+}
+
 function approvedPoints(task: Pick<Task, 'status' | 'points'>) {
   return task.status === 'approved' && task.points > 0 ? task.points : 0
 }
@@ -310,14 +314,16 @@ export async function respondToTask(input: {
 
   const { responded, mail } = await db.$transaction(async (tx) => {
     const task = await getTaskForMutation(tx, input.taskId)
-    await assertTaskPeriodOpen(input.taskId, tx)
     if (task.assistantId !== input.responder.id) {
       throw new TaskServiceError('FORBIDDEN', 'Bu göreve yanıt verme yetkiniz yok')
     }
+    const examId = supervisedExamId(task)
+    await lockSupervisedExam(tx, examId)
+    await assertTaskPeriodOpen(input.taskId, tx)
 
     const newStatus = input.action === 'accept' ? 'approved' : 'rejected'
     const updated = await tx.task.updateMany({
-      where: { id: input.taskId, assistantId: input.responder.id, status: 'assigned' },
+      where: { id: input.taskId, assistantId: input.responder.id, status: 'assigned', points: task.points },
       data: {
         status: newStatus,
         ...(input.action === 'reject' ? { notes: appendRejectionReason(task.notes, rejectionReason!) } : {}),
@@ -326,7 +332,6 @@ export async function respondToTask(input: {
     if (updated.count !== 1) {
       throw new TaskServiceError('CONFLICT', 'Bu görev zaten yanıtlanmış')
     }
-    const examId = supervisedExamId(task)
     if (input.action === 'reject' && examId) {
       await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
     }
@@ -385,6 +390,7 @@ export async function deleteTask(input: { taskId: string; requester: SessionUser
   await db.$transaction(async (tx) => {
     const task = await getTaskForMutation(tx, input.taskId)
     assertTaskDepartment(input.requester, task)
+    await lockSupervisedExam(tx, supervisedExamId(task))
     await assertTaskPeriodOpen(input.taskId, tx)
 
     const { pointsRemoved } = await deleteTaskRow(tx, task)
