@@ -153,6 +153,14 @@ function shape(tables: Tables, model: string, row: Row, args?: Args): Row {
   const projected = project(hydrated, args)
   // project() drops empty relation lists and null relations it cannot tell from scalars; Prisma returns them.
   for (const name of Object.keys(wanted)) if (relations[model]?.[name] && wanted[name] && !(name in projected)) projected[name] = hydrated[name]
+  // `_count: { select: { tasks: true } }` counts the related rows, as Prisma does.
+  const count = (wanted as { _count?: { select?: Record<string, boolean> } })._count?.select
+  if (count) {
+    projected._count = Object.fromEntries(Object.keys(count).filter((name) => count[name] && relations[model]?.[name]).map((name) => {
+      const value = related(tables, model, row, name)
+      return [name, Array.isArray(value) ? value.length : value ? 1 : 0]
+    }))
+  }
   return projected
 }
 
