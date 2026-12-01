@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import PortalLoading from '@/app/(portal)/loading'
 import { click, flush, render, type Rendered } from '@/test/render'
+import { LOADING } from '@/test/copy'
 
 // Target sizes (44 px) cannot be measured without layout; the screen check (`ekran.mjs`, minTargetPx) measures them in a browser.
 let view: Rendered
@@ -86,6 +87,6 @@ describe('loading announcements', () => {
     await show(h(PortalLoading))
 
     const region = byRole('status')[0]
-    expect(region.getAttribute('aria-label')).toBe('Portal yükleniyor')
+    expect(region.getAttribute('aria-label')).toBe(LOADING.page)
   })
 })

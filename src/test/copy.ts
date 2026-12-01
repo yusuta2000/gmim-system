@@ -24,3 +24,6 @@ export const DASHBOARD = {
 
 // Words the design brief bans from the product ("1 = en düşük puan = yeni görev ilk ona"; no trophy or success language).
 export const BANNED_RANKING_WORDS = /kupa|şampiyon|birincilik|başarı sırası|en başarılı/i
+
+// The loading region's name, between pages and before the session is known.
+export const LOADING = { page: 'Sayfa yükleniyor' }

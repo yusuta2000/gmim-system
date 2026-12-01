@@ -3,6 +3,7 @@ import { Suspense } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { PortalLayoutClient } from '@/components/app-shell/portal-layout-client'
+import { SessionLoading } from '@/components/app-shell/portal-loading'
 import { getSessionUser } from '@/lib/auth/session'
 import { loginHref } from '@/lib/next-path'
 
@@ -12,7 +13,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
   if (!user) redirect(loginHref((await headers()).get('x-portal-path')))
 
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+    <Suspense fallback={<SessionLoading />}>
       <PortalLayoutClient user={user}>{children}</PortalLayoutClient>
     </Suspense>
   )
