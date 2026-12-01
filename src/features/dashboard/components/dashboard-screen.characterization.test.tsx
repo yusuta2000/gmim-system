@@ -1,70 +1,240 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// notify() draws through Sonner's custom toast; the test reads the words the screen asked it to say.
+const notified = vi.hoisted(() => vi.fn())
+vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
+
 import { DashboardScreen } from '@/features/dashboard/components/dashboard-screen'
-import { dashboardAssistant, dashboardManager } from '@/test/fixtures'
-import { DASHBOARD, PAGE } from '@/test/copy'
-import { findButton, findLink, getByRole, headings, json, labelled, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+import { dashboardApproval, dashboardAssistant, dashboardManager, GEM_TASK } from '@/test/fixtures'
+import { BANNED_RANKING_WORDS } from '@/test/copy'
+import { alerts, byLabel, calls, click, fill, flush, findButton, findLink, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+
+beforeEach(() => notified.mockClear())
 
 const never = () => new Promise(() => {})
+// A server answer the test releases by hand, to look at the screen while the request runs.
+function held<T>() {
+  let release!: (value: T) => void
+  const promise = new Promise<T>((resolve) => { release = resolve })
+  return { promise, release }
+}
+// The dialog's own button, not the card's button of the same name behind it.
+const inDialog = (role: string, label: string) => queryAllByRole('button', { within: getByRole(role) }).find((button) => button.textContent === label) as HTMLButtonElement
+async function pressIn(role: string, label: string) {
+  await click(inDialog(role, label))
+  for (let i = 0; i < 3; i++) await flush()
+}
+const focusCard = () => getByRole('region', { name: 'Yanıt bekleyen iş' })
+const emphasis = (label: string) => findButton(label)?.getAttribute('data-emphasis')
 
-describe('dashboard for an Ar.Gör', () => {
-  it('user sees their greeting, what to do next, their own numbers and recent task', async () => {
+describe('inbox for an Ar.Gör', () => {
+  it("user with two waiting tasks sees the focus card and '1 iş daha yanıt bekliyor'", async () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
-    await renderScreen(<DashboardScreen />, { role: 'user' })
+    await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard' })
 
-    expect(headings()).toContain(PAGE.greeting('Can Öztürk'))
-    expect(headings()).toContain('1 görev yanıtınızı bekliyor')
-    expect(findLink('Görevlere git')?.getAttribute('href')).toBe('/tasks')
-    for (const label of ['Toplam puan', 'Sıranız', 'Bekleyen görev', 'Onaylı görev']) expect(pageText()).toContain(label)
-    expect(pageText()).toContain('3 / 10')
-    expect(pageText()).toContain('GEM 312E Gemi Makineleri II final sınavı gözetmenliği')
-    expect(pageText()).toContain('5 puan')
-    expect(pageText()).toContain('Yanıt bekliyor')
+    expect(headings()).toContain('Gelen kutusu')
+    const card = focusCard()
+    const title = findLink(GEM_TASK.description)!
+    expect(card.contains(title)).toBe(true)
+    expect(title.getAttribute('href')).toBe('/tasks/task-gem')
+    expect(card.textContent).toContain('Gözetmenlik, 5 puan')
+    expect(card.textContent).toContain('11 Aralık Cuma')
+    expect(card.textContent).toContain('17:30 ile 19:30 arası, Tuzla Kampüsü B-204')
+    expect(emphasis('Reddet')).toBe('secondary')
+    expect(emphasis('Kabul et')).toBe('primary')
+    expect(findLink('1 iş daha yanıt bekliyor')?.getAttribute('href')).toBe('/tasks?status=assigned')
     expect(sent('GET', '/api/dashboard')[0].query.get('department')).toBe('GMIM')
   })
 
-  it('user does not see the department ranking list', async () => {
+  it("user with none sees 'Yanıt bekleyen işiniz yok.'", async () => {
+    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, focus: null, moreCount: 0 } })
+    await renderScreen(<DashboardScreen />, { role: 'user' })
+
+    expect(pageText()).toContain('Yanıt bekleyen işiniz yok.')
+    expect(queryAllByRole('region', { name: 'Yanıt bekleyen iş' })).toHaveLength(0)
+    expect(findButton('Kabul et')).toBeUndefined()
+  })
+
+  it('accepting from the focus card shows the notice only after the server confirms', async () => {
+    const answer = held<unknown>()
+    let loads = 0
+    mockApi({
+      'GET /api/dashboard': () => (++loads === 1 ? dashboardAssistant : { ...dashboardAssistant, focus: null, moreCount: 0 }),
+      'PUT /api/respond-task': () => answer.promise,
+    })
+    await renderScreen(<DashboardScreen />, { role: 'user' })
+
+    await press('Kabul et')
+    expect(sent('PUT', '/api/respond-task')[0].body).toEqual({ taskId: 'task-gem', action: 'accept' })
+    expect(findButton('Gönderiliyor')?.disabled).toBe(true)
+    expect(findButton('Reddet')?.disabled).toBe(true)
+    expect(notified).not.toHaveBeenCalled()
+
+    answer.release({ message: 'ok' })
+    for (let i = 0; i < 4; i++) await flush()
+
+    expect(notified).toHaveBeenCalledWith('Kabul edildi, 5 puan eklendi.')
+    expect(sent('GET', '/api/dashboard')).toHaveLength(2)
+    expect(pageText()).toContain('Yanıt bekleyen işiniz yok.')
+  })
+
+  it('a failed accept keeps the card and shows the error', async () => {
+    mockApi({
+      'GET /api/dashboard': dashboardAssistant,
+      'PUT /api/respond-task': json({ error: 'CONFLICT', message: 'Bu görev zaten yanıtlanmış' }, 409),
+    })
+    await renderScreen(<DashboardScreen />, { role: 'user' })
+
+    await press('Kabul et')
+
+    expect(alerts()).toContain('Bu görev zaten yanıtlanmış')
+    expect(focusCard()).toBeDefined()
+    expect(findButton('Kabul et')?.disabled).toBe(false)
+    expect(notified).not.toHaveBeenCalled()
+  })
+
+  it('rejecting asks for a reason before anything is sent', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardAssistant, 'PUT /api/respond-task': { message: 'ok' } })
+    await renderScreen(<DashboardScreen />, { role: 'user' })
+
+    await press('Reddet')
+    expect(getByRole('dialog', { name: 'Neden reddediyorsunuz?' })).toBeDefined()
+    expect(inDialog('dialog', 'Reddet').disabled).toBe(true)
+
+    await fill(byLabel<HTMLTextAreaElement>('Gerekçe'), '  Aynı saatte dersim var.  ')
+    await pressIn('dialog', 'Reddet')
+
+    expect(sent('PUT', '/api/respond-task')[0].body).toEqual({ taskId: 'task-gem', action: 'reject', rejectionReason: 'Aynı saatte dersim var.' })
+    expect(notified).toHaveBeenCalledWith('Görev reddedildi.')
+  })
+
+  it('shows finished updates as coloured status text, newest first', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardAssistant })
+    await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard' })
+
+    const list = getByRole('list', { name: 'Son güncellemeler' })
+    const rows = queryAllByRole('listitem', { within: list })
+    expect(rows.map((row) => row.querySelector('[data-slot="title"]')?.textContent)).toEqual([
+      'Laboratuvar dersi saat çizelgesi düzenleme',
+      'GMI 105 Teknik Resim sınavı gözetmenliği',
+    ])
+    expect(rows[0].querySelector('[data-status]')?.textContent).toBe('Onaylandı')
+    // A job a manager gave and this person accepted reads in their own words.
+    expect(rows[1].querySelector('[data-status]')?.textContent).toBe('Kabul ettiniz')
+    expect(rows[0].textContent).toContain('2 puan')
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/dashboard?peek=task:task-lab')
+  })
+
+  it('an Ar.Gör asks only for their own inbox', async () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
     await renderScreen(<DashboardScreen />, { role: 'user' })
 
-    expect(queryAllByRole('region', { name: DASHBOARD.rankingRegion })).toHaveLength(0)
-    expect(pageText()).not.toContain('Emre Aydın')
+    expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(['GET /api/dashboard'])
+    expect(pageText()).not.toContain('Sıradaki görevliler')
   })
 })
 
-describe('dashboard for a manager', () => {
-  it('manager sees the approvals shortcut, the ranking and the exams that miss supervisors', async () => {
+describe('inbox for a manager', () => {
+  it('shows the nearest exam that misses a supervisor and opens the calendar on its day', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardManager })
+    await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard' })
+
+    const card = getByRole('region', { name: 'Gözetmeni eksik sınav' })
+    expect(card.textContent).toContain('GMI 211 Termodinamik I sınavında 1 gözetmen eksik')
+    expect(card.textContent).toContain('Sınav, 3 / 4 gözetmen')
+    expect(card.textContent).toContain('8 Aralık Salı')
+    expect(card.textContent).toContain('09:30 ile 11:30 arası, Tuzla Kampüsü A-101')
+    expect(findLink('GMI 211 Termodinamik I sınavında 1 gözetmen eksik')?.getAttribute('href')).toBe('/dashboard?peek=exam:exam-211')
+    expect(findLink('1 sınavda daha gözetmen eksik')?.getAttribute('href')).toBe('/calendar?domain=exams')
+
+    await press('Gözetmen ekle')
+    expect(nav.push).toHaveBeenCalledWith('/calendar?domain=exams&view=agenda&date=2026-12-08')
+  })
+
+  it('approves the oldest waiting report from the card after the server confirms', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardApproval, 'PUT /api/approve-task': { message: 'Görev onaylandı' } })
+    await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard' })
+
+    const card = getByRole('region', { name: 'Onay bekleyen kayıt' })
+    expect(card.textContent).toContain('Doktora yeterlik sınavı tutanağı')
+    expect(card.textContent).toContain('Elif Şahin, Tutanak, 2 puan')
+    expect(findLink('4 kayıt daha onay bekliyor')?.getAttribute('href')).toBe('/management/approvals')
+
+    await press('Onayla')
+
+    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: 'task-yeterlik', action: 'approve' })
+    expect(notified).toHaveBeenCalledWith('Onaylandı, 2 puan eklendi.')
+  })
+
+  it('asks before rejecting a report', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardApproval, 'PUT /api/approve-task': { message: 'Görev reddedildi' } })
+    await renderScreen(<DashboardScreen />, { role: 'admin' })
+
+    await press('Reddet')
+    expect(sent('PUT', '/api/approve-task')).toHaveLength(0)
+    await pressIn('alertdialog', 'Reddet')
+
+    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: 'task-yeterlik', action: 'reject' })
+    expect(notified).toHaveBeenCalledWith('Kayıt reddedildi.')
+  })
+
+  it('sends a report the reviewer must score to Onaylar instead of approving it', async () => {
+    mockApi({ 'GET /api/dashboard': { ...dashboardApproval, focus: { ...dashboardApproval.focus, points: 0, category: null, reviewerSetsPoints: true } } })
+    await renderScreen(<DashboardScreen />, { role: 'admin' })
+
+    expect(findButton('Onayla')).toBeUndefined()
+    await press('Puan ver')
+    expect(nav.push).toHaveBeenCalledWith('/management/approvals')
+  })
+
+  it('manager strip lists ranks ascending without trophy wording', async () => {
     mockApi({ 'GET /api/dashboard': dashboardManager })
     await renderScreen(<DashboardScreen />, { role: 'admin' })
 
-    expect(headings()).toContain(PAGE.greeting('Zeynep Arslan'))
-    expect(findLink('Onaylara git')?.getAttribute('href')).toBe('/management/approvals')
-    const ranking = queryAllByRole('listitem', { within: getByRole('region', { name: DASHBOARD.rankingRegion }) })
-    expect(ranking).toHaveLength(5)
-    ;[['Emre Aydın', 8], ['Mehmet Kaplan', 10], ['Can Öztürk', 10], ['Burak Demir', 10], ['Selin Korkmaz', 10]].forEach(([name, points], index) => {
-      expect(ranking[index].textContent).toContain(name as string)
-      expect(labelled(ranking[index], DASHBOARD.rankLabel(index + 1))).toHaveLength(1)
-      expect(labelled(ranking[index], DASHBOARD.pointsLabel(points as number))).toHaveLength(1)
-    })
-    expect(pageText()).toContain('1 eksik')
+    const strip = getByRole('list', { name: 'Sıradaki görevliler' })
+    const rows = queryAllByRole('listitem', { within: strip }).filter((row) => row.querySelector('[data-slot="rank"]'))
+    expect(rows.map((row) => [row.querySelector('[data-slot="rank"]')?.textContent, row.querySelector('[data-slot="name"]')?.textContent, row.querySelector('[data-slot="points"]')?.textContent])).toEqual([
+      ['1', 'Emre Aydın', '8'], ['2', 'Mehmet Kaplan', '10'], ['3', 'Can Öztürk', '10'], ['4', 'Burak Demir', '10'], ['5', 'Selin Korkmaz', '10'],
+    ])
+    expect(pageText()).not.toMatch(BANNED_RANKING_WORDS)
+    expect(pageText()).not.toMatch(/sıralama/i)
+  })
+
+  it("names the person on a manager's update rows", async () => {
+    mockApi({ 'GET /api/dashboard': dashboardManager })
+    await renderScreen(<DashboardScreen />, { role: 'admin' })
+
+    const rows = queryAllByRole('listitem', { within: getByRole('list', { name: 'Son güncellemeler' }) })
+    expect(rows[0].querySelector('[data-status]')?.textContent).toBe('Reddedildi')
+    expect(rows[0].textContent).toContain('Elif Şahin')
+    // A refused job adds no points, so the row shows none.
+    expect(rows[0].querySelector('[data-slot="value"]')).toBeNull()
+  })
+
+  it('draws the card button as secondary while a Peek owns the primary button', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardManager })
+    await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard', search: 'peek=exam:exam-211' })
+
+    expect(emphasis('Gözetmen ekle')).toBe('secondary')
   })
 
   it('dekan keeps the chosen department on every link', async () => {
-    mockApi({ 'GET /api/dashboard': { ...dashboardManager, context: { ...dashboardManager.context, department: 'DUIM' } } })
-    await renderScreen(<DashboardScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
+    mockApi({ 'GET /api/dashboard': dashboardApproval })
+    await renderScreen(<DashboardScreen />, { role: 'dekan', department: 'DUIM', path: '/dashboard', search: 'department=DUIM' })
 
     expect(sent('GET', '/api/dashboard')[0].query.get('department')).toBe('DUIM')
-    expect(findLink('Onaylara git')?.getAttribute('href')).toBe('/management/approvals?department=DUIM')
-    expect(findLink('Tümünü gör')?.getAttribute('href')).toBe('/tasks?department=DUIM')
+    expect(findLink('4 kayıt daha onay bekliyor')?.getAttribute('href')).toBe('/management/approvals?department=DUIM')
+    expect(findLink('Doktora yeterlik sınavı tutanağı')?.getAttribute('href')).toBe('/dashboard?department=DUIM&peek=task:task-yeterlik')
   })
 })
 
-describe('dashboard states', () => {
-  it('shows a status region while loading', async () => {
+describe('inbox states', () => {
+  it('draws the page title and a status region while loading', async () => {
     mockApi({ 'GET /api/dashboard': never })
     await renderScreen(<DashboardScreen />)
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Özet yükleniyor')
-    expect(headings()).not.toContain(PAGE.greeting('Can Öztürk'))
+    expect(headings()).toContain('Gelen kutusu')
+    expect(status().length).toBeGreaterThan(0)
   })
 
   it('shows an error with a retry button that asks again', async () => {
@@ -72,18 +242,16 @@ describe('dashboard states', () => {
     mockApi({ 'GET /api/dashboard': () => (++attempt === 1 ? json({ error: 'SERVER' }, 500) : dashboardAssistant) })
     await renderScreen(<DashboardScreen />)
 
-    expect(headings()).toContain('Özet yüklenemedi')
-    expect(findButton('Yeniden dene')).toBeDefined()
+    expect(alerts().join(' ')).toContain('Gelen kutusu yüklenemedi')
     await press('Yeniden dene')
     expect(sent('GET', '/api/dashboard')).toHaveLength(2)
-    expect(headings()).toContain(PAGE.greeting('Can Öztürk'))
+    expect(focusCard()).toBeDefined()
   })
 
-  it('shows the empty state text when there are no tasks and no exams', async () => {
-    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, recentTasks: [], upcomingExams: [] } })
+  it('says so when nothing has finished yet', async () => {
+    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, recent: [] } })
     await renderScreen(<DashboardScreen />)
 
-    expect(pageText()).toContain('Henüz görev kaydı yok')
-    expect(pageText()).toContain('Yaklaşan sınav bulunmuyor.')
+    expect(pageText()).toContain('Henüz sonuçlanan görev yok.')
   })
 })

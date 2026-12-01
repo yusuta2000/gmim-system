@@ -15,6 +15,28 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-gelen-kutusu',
+    date: '2026-12-01',
+    type: 'major',
+    title: 'Gelen kutusu: yanıt bekleyen iş en üstte, tek dokunuşla kabul',
+    summary: 'Ana sayfanın adı artık Gelen kutusu. Her şey aynı anda gelmiyor: en üstte sizden beklenen tek iş durur, altında sonuçlanan son görevler sade bir liste olarak görünür.',
+    added: [
+      'Araştırma görevlisi en yakın tarihli bekleyen işini tarih, saat, yer ve puanıyla en üstte görür; "Kabul et" ile tek dokunuşta kabul eder, "Reddet" bir gerekçe ister.',
+      'Kabul ya da ret sunucuya yazıldıktan sonra kısa bir bildirim çıkar ("Kabul edildi, 5 puan eklendi."); sıradaki iş kartın yerine gelir.',
+      'Başka bekleyen iş varsa kartın altında "1 iş daha yanıt bekliyor" bağlantısı onları açar.',
+      'Temsilci, Bölüm Başkanı ve Dekan en üstte bölümün en acil işini görür: önce gözetmeni eksik en yakın sınav, o yoksa en eski onay bekleyen kayıt. Kaydı kartın üzerinden onaylayabilir ya da reddedebilir.',
+      'Yöneticiler altta sıradaki beş görevliyi görür: 1 en düşük puandır, yeni görev ilk ona verilir.',
+    ],
+    fixed: [
+      { before: 'Ana sayfada uyarı kartı, sayı kutuları, son görevler ve yaklaşan sınavlar aynı anda görünüyor, nereye bakılacağı belli olmuyordu.', after: 'Ekranda tek odak var: sizden beklenen iş. Gerisi altında sade bir liste.' },
+      { before: 'Atanan görevi kabul etmek için önce Görevler ekranına gitmek gerekiyordu.', after: 'Görev doğrudan Gelen kutusundaki karttan kabul ediliyor.' },
+    ],
+    howTo: [
+      'Portala girince Gelen kutusu açılır. Kartta işin başlığına dokunursanız ayrıntısı açılır; "Kabul et" ya da "Reddet" ile yanıtlarsınız.',
+      'Bilgisayarda son güncellemelerdeki bir göreve tıklayınca ayrıntısı sağdaki panelde açılır.',
+    ],
+  },
+  {
     id: '2026-12-01-adlar-yerinde-aciliyor',
     date: '2026-12-01',
     type: 'minor',

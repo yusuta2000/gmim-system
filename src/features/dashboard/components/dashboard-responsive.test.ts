@@ -1,22 +1,19 @@
 import { createElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/components/design-system/notice', () => ({ notify: vi.fn(), NoticeHost: () => null }))
+
 import { DashboardScreen } from '@/features/dashboard/components/dashboard-screen'
 import { dashboardAssistant } from '@/test/fixtures'
-import { findLink, mockApi, pageText, renderScreen } from '@/test/screen'
+import { mockApi, pageText, renderScreen } from '@/test/screen'
 
-describe('dashboard content that must survive narrow screens', () => {
-  it('opens exams inside the existing calendar route', async () => {
-    mockApi({ 'GET /api/dashboard': dashboardAssistant })
-    await renderScreen(createElement(DashboardScreen))
-
-    expect(findLink('Aç')?.getAttribute('href')).toBe('/calendar?domain=exams')
-  })
-
-  it('keeps a very long task description whole in the page', async () => {
+describe('inbox content that must survive narrow screens', () => {
+  it('keeps a very long update title whole in the page and in the row title', async () => {
     const long = 'Erasmus+ değişim programı başvurularının ön değerlendirmesi ve bölüm koordinatörlüğüne raporlanması '.repeat(3).trim()
-    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, recentTasks: [{ ...dashboardAssistant.recentTasks[0], description: long }] } })
+    mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, recent: [{ ...dashboardAssistant.recent[0], description: long }] } })
     await renderScreen(createElement(DashboardScreen))
 
     expect(pageText()).toContain(long)
+    expect(document.querySelector(`[data-slot="title"][title="${long}"]`)).not.toBeNull()
   })
 })

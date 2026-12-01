@@ -3,13 +3,15 @@ import type { ReactElement } from 'react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { getNavigationItems } from '@/components/navigation/nav-config'
 import { AccountScreen } from '@/features/account/account-screen'
+import { DashboardScreen } from '@/features/dashboard/components/dashboard-screen'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
-import { GEM_TASK, MINUTES_TASK, pointsResponse, taskPage } from '@/test/fixtures'
+import { dashboardAssistant, GEM_TASK, MINUTES_TASK, pointsResponse, taskPage } from '@/test/fixtures'
 import { buttons, labelOf, links, mockApi, renderScreen } from '@/test/screen'
 
 // The Ar.Gör's own screens, with data that shows every control they can use (a task waiting for their answer, an announcement to comment on).
 const screens: Record<string, { ui: ReactElement; api: Record<string, unknown> }> = {
+  '/dashboard': { ui: <DashboardScreen />, api: { 'GET /api/dashboard': dashboardAssistant } },
   '/tasks': {
     ui: <TasksScreen />,
     api: { 'GET /api/tasks': taskPage([GEM_TASK, MINUTES_TASK]), 'GET /api/categories': [{ id: 'cat-tutanak', name: 'Tutanak', points: 2, isActive: true }] },

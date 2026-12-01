@@ -457,6 +457,10 @@
 .ds-record-page[data-instant][data-state="open"] {
   animation: none !important;
 }
+/* Inbox: the next job fades into the answered one's place (D1); the notice says what happened, so nothing travels. */
+.ds-arrive {
+  animation: ds-fade-in 200ms var(--ease-out);
+}
 /* The preview card grows out of the name it describes. */
 .ds-preview {
   transform-origin: var(--radix-hover-card-content-transform-origin);

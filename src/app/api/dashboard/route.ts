@@ -7,55 +7,57 @@ import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-reposito
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
-import type { DashboardData, DashboardExam, DashboardTask } from '@/features/dashboard/types'
+import type { AssistantFocus, DashboardData, InboxUpdate, ManagerFocus } from '@/features/dashboard/types'
+import { linkedExamId } from '@/features/calendar/server/supervision'
 import { rankPeople } from '@/features/points/rank'
+import { taskOrigin, type Status } from '@/lib/format'
 
+// The inbox (spec D1): what waits for the reader first, then the latest finished updates. An Ar.Gör reads only their
+// own tasks; exam gaps, approvals and the ranking strip are manager data (ADR-0002).
 const querySchema = z.object({ department: z.enum(['GMIM', 'DUIM']).optional() })
 
-const recentTaskSelect = {
+const RECENT_SHOWN = 5
+const RANKING_SHOWN = 5
+// Waiting tasks live in the focus card and its "more" link; the updates list only what has finished.
+const FINISHED: Status[] = ['approved', 'rejected', 'completed']
+// Only addSupervisor writes a real supervision task; a marker in a hand-written note links nothing (A2a).
+const SUPERVISION_SOURCE = 'auto_assigned'
+
+const updateSelect = {
   id: true,
   description: true,
   status: true,
-  date: true,
+  source: true,
   points: true,
+  updatedAt: true,
   assistant: { select: { name: true } },
 } satisfies Prisma.TaskSelect
 
-// The people who can get tasks in a department, with what rankPeople needs.
-const rankedPeopleQuery = (department: SessionUser['department']) => ({
-  where: { department, isActive: true, role: { in: ['admin', 'user'] } },
-  select: { id: true, name: true, totalPoints: true, order: true, isActive: true },
-}) satisfies Prisma.ResearchAssistantFindManyArgs
+type UpdateRow = Prisma.TaskGetPayload<{ select: typeof updateSelect }>
 
-// The home screen lists this many upcoming exams; the supervisor gap counts all of them.
-const UPCOMING_EXAMS_SHOWN = 6
+const recentQuery = (where: Prisma.TaskWhereInput) => ({
+  where: { ...where, status: { in: FINISHED } },
+  orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+  take: RECENT_SHOWN,
+  select: updateSelect,
+}) satisfies Prisma.TaskFindManyArgs
 
-const upcomingExamSelect = {
-  id: true,
-  courseCode: true,
-  date: true,
-  requiredSupervisors: true,
-  supervisors: { select: { assistantId: true } },
-} satisfies Prisma.ExamSelect
-
-function serializeTasks(tasks: Array<{ id: string; description: string; status: string; date: Date; points: number; assistant: { name: string } }>): DashboardTask[] {
-  return tasks.map((task) => ({
-    id: task.id,
-    description: task.description,
-    status: task.status,
-    date: task.date.toISOString(),
-    points: task.points,
-    assistantName: task.assistant.name,
+function serializeUpdates(rows: UpdateRow[]): InboxUpdate[] {
+  return rows.map((row) => ({
+    id: row.id,
+    description: row.description,
+    status: row.status as Status,
+    origin: taskOrigin(row.source),
+    points: row.points,
+    updatedAt: row.updatedAt.toISOString(),
+    assistantName: row.assistant.name,
   }))
 }
 
-function serializeExams(exams: Array<{ id: string; courseCode: string; date: Date; requiredSupervisors: number; supervisors: Array<{ assistantId: string }> }>): DashboardExam[] {
-  return exams.map((exam) => ({
-    id: exam.id,
-    courseCode: exam.courseCode,
-    date: exam.date.toISOString(),
-    supervisorGap: Math.max(0, exam.requiredSupervisors - exam.supervisors.length),
-  }))
+// A day is stored as midnight UTC (format.ts), so today's exam is still ahead until the day ends.
+function startOfToday() {
+  const now = new Date()
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
 }
 
 export async function GET(request: Request) {
@@ -67,9 +69,7 @@ export async function GET(request: Request) {
     const department = parsed.data.department || user.department
     assertDepartmentAccess(user, department)
 
-    const data = isManager(user)
-      ? await managerDashboard(user, department)
-      : await assistantDashboard(user, department)
+    const data = isManager(user) ? await managerInbox(department) : await assistantInbox(user)
     return NextResponse.json(data)
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
@@ -79,91 +79,94 @@ export async function GET(request: Request) {
   }
 }
 
-async function assistantDashboard(user: PortalSessionUser, department: SessionUser['department']): Promise<DashboardData> {
-  const assistant = await db.researchAssistant.findUnique({
-    where: { id: user.id },
-    select: { id: true, name: true, role: true, department: true, totalPoints: true },
-  })
-  if (!assistant) throw new UnauthenticatedError()
-
-  const [recentTasks, assignedTask, assignedCount, taskCount, rankedPeople, upcomingExams] = await Promise.all([
-    db.task.findMany({ where: { assistantId: user.id }, orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 5, select: recentTaskSelect }),
-    db.task.findFirst({ where: { assistantId: user.id, status: 'assigned' }, orderBy: [{ date: 'desc' }, { id: 'desc' }], select: { id: true, description: true, points: true } }),
-    db.task.count({ where: { assistantId: user.id, status: 'assigned' } }),
-    db.task.count({ where: { assistantId: user.id } }),
-    db.researchAssistant.findMany(rankedPeopleQuery(department)),
-    db.exam.findMany({
-      where: { department, date: { gte: new Date() }, supervisors: { some: { assistantId: user.id } } },
+async function assistantInbox(user: PortalSessionUser): Promise<DashboardData> {
+  const waiting = { assistantId: user.id, status: 'assigned' } satisfies Prisma.TaskWhereInput
+  const [first, waitingCount, recent] = await Promise.all([
+    db.task.findFirst({
+      where: waiting,
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
-      take: 3,
-      select: upcomingExamSelect,
+      select: { id: true, description: true, points: true, date: true, source: true, notes: true, category: { select: { name: true } } },
     }),
+    db.task.count({ where: waiting }),
+    db.task.findMany(recentQuery({ assistantId: user.id })),
   ])
-  const ranks = rankPeople(rankedPeople)
-  const ownRank = ranks.find((entry) => entry.id === user.id)
 
-  return {
-    kind: 'assistant',
-    context: { userName: assistant.name, department, generatedAt: new Date().toISOString() },
-    priority: assignedTask ? {
-      title: assignedCount > 1 ? `Yanıtını bekleyen ${assignedCount} görev var` : 'Yanıtını bekleyen bir görev var',
-      description: `${assignedTask.description} · ${assignedTask.points} puan`,
-      href: '/tasks', label: 'Görevi incele', count: assignedCount, tone: 'warning',
-    } : {
-      title: 'Görev kayıtların güncel',
-      description: 'Yeni bir çalışma tamamladığında görev kaydı oluşturabilirsin.',
-      href: '/tasks', label: 'Görevleri aç', tone: 'neutral',
-    },
-    metrics: [
-      { label: 'Toplam puan', value: assistant.totalPoints, detail: 'Mevcut dönem' },
-      { label: 'Görevlendirme önceliği', value: ownRank ? `${ownRank.rank} / ${ownRank.total}` : 'Sıralamaya dahil değil', detail: '1 = görevlendirmede ilk öncelik' },
-      { label: 'Görev kaydı', value: taskCount, detail: 'Tüm durumlar' },
-    ],
-    recentTasks: serializeTasks(recentTasks),
-    ranking: [],
-    // ADR-0002: how many others are (not) assigned is manager information, as in the Calendar.
-    upcomingExams: serializeExams(upcomingExams).map((exam) => ({ ...exam, supervisorGap: 0 })),
+  let focus: AssistantFocus | null = null
+  if (first) {
+    const examId = first.source === SUPERVISION_SOURCE ? linkedExamId(first.notes) : null
+    const exam = examId ? await db.exam.findUnique({ where: { id: examId }, select: { timeSlot: true, classroom: true } }) : null
+    focus = {
+      id: first.id,
+      description: first.description,
+      points: first.points,
+      category: first.category?.name ?? null,
+      date: first.date.toISOString(),
+      timeSlot: exam?.timeSlot ?? null,
+      place: exam?.classroom ?? null,
+    }
   }
+
+  return { kind: 'assistant', focus, moreCount: Math.max(0, waitingCount - 1), recent: serializeUpdates(recent) }
 }
 
-async function managerDashboard(user: PortalSessionUser, department: SessionUser['department']): Promise<DashboardData> {
-  const [ranking, totalTasks, pendingTasks, recentTasks, upcomingExamRows, pendingDutyChanges] = await Promise.all([
-    db.researchAssistant.findMany(rankedPeopleQuery(department)),
-    db.task.count({ where: { assistant: { department } } }),
-    db.task.count({ where: { assistant: { department }, status: 'pending' } }),
-    db.task.findMany({ where: { assistant: { department } }, orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 5, select: recentTaskSelect }),
-    db.exam.findMany({ where: { department, date: { gte: new Date() } }, orderBy: [{ date: 'asc' }, { id: 'asc' }], select: upcomingExamSelect }),
-    db.pendingDutyChange.count({ where: { assistant: { department }, status: 'pending' } }),
+async function managerInbox(department: SessionUser['department']): Promise<DashboardData> {
+  const pending = { status: 'pending', assistant: { department } } satisfies Prisma.TaskWhereInput
+  const [people, upcomingExams, oldestPending, pendingCount, recent] = await Promise.all([
+    db.researchAssistant.findMany({
+      where: { department, isActive: true, role: { in: ['admin', 'user'] } },
+      select: { id: true, name: true, totalPoints: true, order: true, isActive: true },
+    }),
+    db.exam.findMany({
+      where: { department, date: { gte: startOfToday() } },
+      orderBy: [{ date: 'asc' }, { id: 'asc' }],
+      select: { id: true, courseCode: true, courseName: true, date: true, timeSlot: true, classroom: true, requiredSupervisors: true, supervisors: { select: { assistantId: true } } },
+    }),
+    db.task.findFirst({
+      where: pending,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, description: true, points: true, date: true, category: { select: { name: true } }, assistant: { select: { id: true, name: true } } },
+    }),
+    db.task.count({ where: pending }),
+    db.task.findMany(recentQuery({ assistant: { department } })),
   ])
-  const allUpcomingExams = serializeExams(upcomingExamRows)
-  const examsWithGap = allUpcomingExams.filter((exam) => exam.supervisorGap > 0).length
 
-  const priority = pendingTasks > 0 ? {
-    title: 'Görev onayları bekliyor',
-    description: `${pendingTasks} görev kaydı incelenmeyi bekliyor.`,
-    href: '/management/approvals', label: 'Onayları incele', count: pendingTasks, tone: 'warning' as const,
-  } : examsWithGap > 0 ? {
-    title: 'Gözetmen ataması eksik',
-    description: `${examsWithGap} yaklaşan sınavda gözetmen açığı var.`,
-    href: '/calendar?domain=exams', label: 'Sınavları aç', count: examsWithGap, tone: 'warning' as const,
-  } : {
-    title: 'Bekleyen kritik işlem yok',
-    description: 'Görev onayları ve yaklaşan sınav atamaları güncel.',
-    href: '/tasks', label: 'Görevleri aç', tone: 'neutral' as const,
+  // An exam that misses a supervisor is the most urgent: it has a date and cannot wait like a report can.
+  const gaps = upcomingExams.filter((exam) => exam.supervisors.length < exam.requiredSupervisors)
+  let focus: ManagerFocus | null = null
+  let moreCount = 0
+  if (gaps.length > 0) {
+    const exam = gaps[0]
+    focus = {
+      kind: 'exam',
+      id: exam.id,
+      courseCode: exam.courseCode,
+      courseName: exam.courseName,
+      date: exam.date.toISOString(),
+      timeSlot: exam.timeSlot,
+      place: exam.classroom,
+      requiredSupervisors: exam.requiredSupervisors,
+      supervisorCount: exam.supervisors.length,
+    }
+    moreCount = gaps.length - 1
+  } else if (oldestPending) {
+    focus = {
+      kind: 'approval',
+      id: oldestPending.id,
+      description: oldestPending.description,
+      points: oldestPending.points,
+      category: oldestPending.category?.name ?? null,
+      date: oldestPending.date.toISOString(),
+      assistant: { id: oldestPending.assistant.id, name: oldestPending.assistant.name },
+      reviewerSetsPoints: oldestPending.points === 0 && !oldestPending.category,
+    }
+    moreCount = pendingCount - 1
   }
 
   return {
     kind: 'manager',
-    context: { userName: user.name, department, generatedAt: new Date().toISOString() },
-    priority,
-    metrics: [
-      { label: 'Toplam görev', value: totalTasks, detail: 'Bölüm genelinde' },
-      { label: 'Onay bekleyen', value: pendingTasks, detail: 'Görev kaydı' },
-      { label: 'Gözetmen açığı', value: examsWithGap, detail: 'Yaklaşan sınav' },
-      { label: 'Görev değişikliği', value: pendingDutyChanges, detail: 'Onay bekliyor' },
-    ],
-    recentTasks: serializeTasks(recentTasks),
-    ranking: rankPeople(ranking).slice(0, 5).map(({ id, rank, person }) => ({ id, name: person.name, totalPoints: person.totalPoints, rank })),
-    upcomingExams: allUpcomingExams.slice(0, UPCOMING_EXAMS_SHOWN),
+    focus,
+    moreCount,
+    recent: serializeUpdates(recent),
+    ranking: rankPeople(people).slice(0, RANKING_SHOWN).map(({ id, rank, person }) => ({ id, name: person.name, totalPoints: person.totalPoints, rank })),
   }
 }

@@ -147,20 +147,18 @@ const endpoints: Endpoint[] = [
     dataDepartment: 'requested',
     call: (d) => dashboardGET(request('/api/dashboard', d)),
     allowed: {
-      kind: true,
-      context: fields('userName', 'department', 'generatedAt'),
-      priority: fields('title', 'description', 'href', 'label', 'count', 'tone'),
-      metrics: fields('label', 'value', 'detail'),
-      recentTasks: fields('id', 'description', 'status', 'date', 'points', 'assistantName'),
+      ...fields('kind', 'moreCount'),
+      focus: { ...fields('kind', 'id', 'description', 'points', 'category', 'date', 'timeSlot', 'place', 'courseCode', 'courseName', 'requiredSupervisors', 'supervisorCount', 'reviewerSetsPoints'), assistant: NAME_REF },
+      recent: fields('id', 'description', 'status', 'origin', 'points', 'updatedAt', 'assistantName'),
       ranking: fields('id', 'name', 'totalPoints', 'rank'),
-      upcomingExams: fields('id', 'courseCode', 'date', 'supervisorGap'),
     },
     check: (body, actor) => {
       if (isManager(actor)) return
+      // An Ar.Gör's inbox is their own jobs only: no ranking strip, no exam gap, no one else's report (ADR-0002).
       expect(body.kind).toBe('assistant')
-      expect(body.ranking).toEqual([])
-      expect(body.recentTasks.map((task: { assistantName: string }) => task.assistantName)).toEqual(body.recentTasks.map(() => actor.user.name))
-      expect(body.upcomingExams.map((exam: { supervisorGap: number }) => exam.supervisorGap)).toEqual(body.upcomingExams.map(() => 0))
+      expect(body).not.toHaveProperty('ranking')
+      expect(body.focus === null || !('kind' in body.focus)).toBe(true)
+      expect(body.recent.map((task: { assistantName: string }) => task.assistantName)).toEqual(body.recent.map(() => actor.user.name))
     },
   },
   {

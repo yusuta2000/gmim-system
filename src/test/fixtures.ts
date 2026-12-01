@@ -83,21 +83,32 @@ export function pointsResponse(role: 'user' | 'manager', options: { inactive?: b
   return { department: 'GMIM', canViewDetails: role === 'manager', rankedCount: 10, people }
 }
 
-const dashboardBase = { context: { userName: '', department: 'GMIM' as const, generatedAt: '2026-12-01T09:00:00.000Z' } }
+// The inbox (brief §4 demo): Can's GEM 312E supervision waits with one more job behind it; Zeynep's focus is GMI 211 short of a supervisor.
+const update = (id: string, description: string, status: 'approved' | 'rejected', points: number, updatedAt: string, assistantName: string, origin: 'assignment' | 'report' = 'report') =>
+  ({ id, description, status, origin, points, updatedAt, assistantName })
 export const dashboardAssistant: DashboardData = {
-  kind: 'assistant', context: { ...dashboardBase.context, userName: 'Can Öztürk' },
-  priority: { title: '1 görev yanıtınızı bekliyor', description: 'Görevi kabul edin ya da gerekçesiyle reddedin.', href: '/tasks', label: 'Görevlere git', count: 1, tone: 'warning' },
-  metrics: [{ label: 'Toplam puan', value: 10, detail: 'Dönem toplamı' }, { label: 'Sıranız', value: '3 / 10', detail: 'Yeni görev önceliği' }, { label: 'Bekleyen görev', value: 1, detail: 'Yanıtınız bekleniyor' }, { label: 'Onaylı görev', value: 2, detail: 'Bu dönem' }],
-  recentTasks: [{ id: 'task-gem', description: GEM_TASK.description, status: 'assigned', date: GEM_TASK.date, points: 5, assistantName: 'Can Öztürk' }],
-  ranking: [], upcomingExams: [{ id: 'exam-211', courseCode: 'GMI 211', date: '2026-12-08T00:00:00.000Z', supervisorGap: 0 }],
+  kind: 'assistant',
+  focus: { id: 'task-gem', description: GEM_TASK.description, points: 5, category: 'Gözetmenlik', date: GEM_TASK.date, timeSlot: '17:30-19:30', place: 'Tuzla Kampüsü B-204' },
+  moreCount: 1,
+  recent: [
+    update('task-lab', 'Laboratuvar dersi saat çizelgesi düzenleme', 'approved', 2, '2026-11-28T09:00:00.000Z', 'Can Öztürk'),
+    update('task-gmi105', 'GMI 105 Teknik Resim sınavı gözetmenliği', 'approved', 3, '2026-11-28T08:00:00.000Z', 'Can Öztürk', 'assignment'),
+  ],
 }
 export const dashboardManager: DashboardData = {
-  kind: 'manager', context: { ...dashboardBase.context, userName: 'Zeynep Arslan' },
-  priority: { title: '2 görev onayınızı bekliyor', description: 'Bekleyen görevleri inceleyin.', href: '/management/approvals', label: 'Onaylara git', count: 2, tone: 'warning' },
-  metrics: [{ label: 'Aktif kişi', value: 10, detail: 'Araştırma görevlisi' }, { label: 'Onay bekleyen', value: 2, detail: 'Görev' }, { label: 'Eksik gözetmen', value: 2, detail: 'Yaklaşan sınavlar' }, { label: 'Toplam puan', value: 118, detail: 'Aktif kişiler' }],
-  recentTasks: [{ id: 'task-mudek', description: OTHER_TASK.description, status: 'pending', date: OTHER_TASK.date, points: 4, assistantName: 'Ayşe Yıldırım' }],
+  kind: 'manager',
+  focus: { kind: 'exam', id: exam211.id, courseCode: exam211.courseCode, courseName: exam211.courseName, date: exam211.date, timeSlot: exam211.timeSlot, place: 'Tuzla Kampüsü A-101', requiredSupervisors: 4, supervisorCount: 3 },
+  moreCount: 1,
+  recent: [
+    update('task-mat103', 'MAT 103 Matematik I sınavı gözetmenliği', 'rejected', 3, '2026-11-30T12:00:00.000Z', 'Elif Şahin', 'assignment'),
+    update('task-gmi105', 'GMI 105 Teknik Resim sınavı gözetmenliği', 'approved', 3, '2026-11-28T08:00:00.000Z', 'Can Öztürk', 'assignment'),
+  ],
   ranking: DEMO_PEOPLE.slice(0, 5).map((person, index) => ({ id: person.id, name: person.name, totalPoints: person.points, rank: index + 1 })),
-  upcomingExams: [{ id: 'exam-211', courseCode: 'GMI 211', date: '2026-12-08T00:00:00.000Z', supervisorGap: 1 }, { id: 'exam-103', courseCode: 'MAT 103', date: '2026-12-11T00:00:00.000Z', supervisorGap: 1 }],
+}
+export const dashboardApproval: DashboardData = {
+  ...dashboardManager,
+  focus: { kind: 'approval', id: 'task-yeterlik', description: 'Doktora yeterlik sınavı tutanağı', points: 2, category: 'Tutanak', date: '2026-11-25T00:00:00.000Z', assistant: { id: 'u-elif', name: 'Elif Şahin' }, reviewerSetsPoints: false },
+  moreCount: 4,
 }
 
 export function person(id: string, name: string, role: string, overrides: Partial<PersonDto> = {}): PersonDto {

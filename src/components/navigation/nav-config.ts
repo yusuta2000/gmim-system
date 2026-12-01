@@ -25,7 +25,7 @@ export type NavigationItem = {
 type Destination = NavigationItem & { phoneLabel?: string; managerOnly?: boolean }
 
 // Canvas order (desktop sidebar): Gelen kutusu, Görevler, Onaylar, Takvim, Puan Tablosu, Duyurular, Personel.
-// "Gelen kutusu" opens the current home screen until the inbox screen (D1) replaces it at the same address.
+// "Gelen kutusu" is the inbox screen (D1) at the home address /dashboard (spec invariant 7: addresses do not change).
 const workItems: Destination[] = [
   { id: 'inbox', label: 'Gelen kutusu', phoneLabel: 'Gelen', href: '/dashboard', icon: 'inbox' },
   { id: 'tasks', label: 'Görevler', href: '/tasks', icon: 'tasks' },

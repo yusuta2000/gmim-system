@@ -122,7 +122,7 @@ describe('account page', () => {
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
     const titles = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details summary')].map((el) => el.textContent)
-    expect(titles).toEqual(['Ana Sayfa', 'Görevler', 'Takvim', 'Puan Tablosu', 'Duyurular', 'Hesap'])
+    expect(titles).toEqual(['Gelen kutusu', 'Görevler', 'Takvim', 'Puan Tablosu', 'Duyurular', 'Hesap'])
     expect(pageText()).not.toContain('Çöp kutusu')
   })
 })

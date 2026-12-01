@@ -15,10 +15,11 @@ const ACCOUNT_HELP: PageHelp = {
 
 const USER_HELP: Record<string, PageHelp> = {
   '/dashboard': {
-    title: 'Ana Sayfa',
+    title: 'Gelen kutusu',
     items: [
-      'Üstte sizden beklenen sıradaki iş görünür; butonu ilgili ekranı açar.',
-      'Altta kendi puanınız, görev sayılarınız ve son görevleriniz özetlenir.',
+      'Üstteki kart, yanıtınızı bekleyen en yakın tarihli işi gösterir. "Kabul et" puanı hemen ekler; "Reddet" bir gerekçe ister.',
+      'Başka bekleyen iş varsa kartın altındaki bağlantı onları Görevler ekranında açar.',
+      'Son güncellemeler, sonuçlanan görevlerinizi gösterir; birine dokununca ayrıntısı açılır.',
     ],
   },
   '/tasks': {
@@ -56,11 +57,11 @@ const USER_HELP: Record<string, PageHelp> = {
 
 const PAGE_HELP: Record<string, PageHelp> = {
   '/dashboard': {
-    title: 'Ana Sayfa',
+    title: 'Gelen kutusu',
     items: [
-      'Üstteki kart bölümdeki en acil işi gösterir: onay bekleyen görevler veya gözetmeni eksik sınavlar. Butonu ilgili ekranı açar.',
-      'Kutucuklar bölümün toplam görev, onay bekleyen kayıt, gözetmen açığı ve bekleyen daimi görev değişikliği sayılarını verir.',
-      'Altta son görev kayıtları ve yaklaşan sınavlar listelenir.',
+      'Üstteki kart bölümdeki en acil işi gösterir: önce gözetmeni eksik en yakın sınav, o yoksa en eski onay bekleyen kayıt.',
+      'Onay bekleyen kaydı kartın üzerinden onaylayabilir ya da reddedebilirsiniz. Puanını sizin belirleyeceğiniz kayıt Onaylar ekranında açılır.',
+      'Altta son sonuçlanan görevler ve sıradaki görevliler görünür: 1 en düşük puandır, yeni görev ilk ona verilir.',
     ],
   },
   '/points': {
