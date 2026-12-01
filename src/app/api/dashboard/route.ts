@@ -8,6 +8,7 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
 import type { DashboardData, DashboardExam, DashboardTask } from '@/features/dashboard/types'
+import { rankPeople } from '@/features/points/rank'
 
 const querySchema = z.object({ department: z.enum(['GMIM', 'DUIM']).optional() })
 
@@ -19,6 +20,15 @@ const recentTaskSelect = {
   points: true,
   assistant: { select: { name: true } },
 } satisfies Prisma.TaskSelect
+
+// The people who can get tasks in a department, with what rankPeople needs.
+const rankedPeopleQuery = (department: SessionUser['department']) => ({
+  where: { department, isActive: true, role: { in: ['admin', 'user'] } },
+  select: { id: true, name: true, totalPoints: true, order: true, isActive: true },
+}) satisfies Prisma.ResearchAssistantFindManyArgs
+
+// The home screen lists this many upcoming exams; the supervisor gap counts all of them.
+const UPCOMING_EXAMS_SHOWN = 6
 
 const upcomingExamSelect = {
   id: true,
@@ -72,27 +82,16 @@ export async function GET(request: Request) {
 async function assistantDashboard(user: PortalSessionUser, department: SessionUser['department']): Promise<DashboardData> {
   const assistant = await db.researchAssistant.findUnique({
     where: { id: user.id },
-    select: { id: true, name: true, role: true, department: true, totalPoints: true, order: true },
+    select: { id: true, name: true, role: true, department: true, totalPoints: true },
   })
   if (!assistant) throw new UnauthenticatedError()
 
-  const [recentTasks, assignedTask, taskCount, priorityAhead, activeAssistantCount, upcomingExams] = await Promise.all([
+  const [recentTasks, assignedTask, assignedCount, taskCount, rankedPeople, upcomingExams] = await Promise.all([
     db.task.findMany({ where: { assistantId: user.id }, orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 5, select: recentTaskSelect }),
     db.task.findFirst({ where: { assistantId: user.id, status: 'assigned' }, orderBy: [{ date: 'desc' }, { id: 'desc' }], select: { id: true, description: true, points: true } }),
+    db.task.count({ where: { assistantId: user.id, status: 'assigned' } }),
     db.task.count({ where: { assistantId: user.id } }),
-    db.researchAssistant.count({
-      where: {
-        department,
-        isActive: true,
-        role: { in: ['admin', 'user'] },
-        OR: [
-          { totalPoints: { lt: assistant.totalPoints } },
-          { totalPoints: assistant.totalPoints, order: { lt: assistant.order } },
-          { totalPoints: assistant.totalPoints, order: assistant.order, id: { lt: assistant.id } },
-        ],
-      },
-    }),
-    db.researchAssistant.count({ where: { department, isActive: true, role: { in: ['admin', 'user'] } } }),
+    db.researchAssistant.findMany(rankedPeopleQuery(department)),
     db.exam.findMany({
       where: { department, date: { gte: new Date() }, supervisors: { some: { assistantId: user.id } } },
       orderBy: [{ date: 'asc' }, { id: 'asc' }],
@@ -100,14 +99,16 @@ async function assistantDashboard(user: PortalSessionUser, department: SessionUs
       select: upcomingExamSelect,
     }),
   ])
+  const ranks = rankPeople(rankedPeople)
+  const ownRank = ranks.find((entry) => entry.id === user.id)
 
   return {
     kind: 'assistant',
     context: { userName: assistant.name, department, generatedAt: new Date().toISOString() },
     priority: assignedTask ? {
-      title: 'Yanıtını bekleyen bir görev var',
+      title: assignedCount > 1 ? `Yanıtını bekleyen ${assignedCount} görev var` : 'Yanıtını bekleyen bir görev var',
       description: `${assignedTask.description} · ${assignedTask.points} puan`,
-      href: '/tasks', label: 'Görevi incele', count: 1, tone: 'warning',
+      href: '/tasks', label: 'Görevi incele', count: assignedCount, tone: 'warning',
     } : {
       title: 'Görev kayıtların güncel',
       description: 'Yeni bir çalışma tamamladığında görev kaydı oluşturabilirsin.',
@@ -115,7 +116,7 @@ async function assistantDashboard(user: PortalSessionUser, department: SessionUs
     },
     metrics: [
       { label: 'Toplam puan', value: assistant.totalPoints, detail: 'Mevcut dönem' },
-      { label: 'Görevlendirme önceliği', value: `${priorityAhead + 1} / ${activeAssistantCount}`, detail: '1 = görevlendirmede ilk öncelik' },
+      { label: 'Görevlendirme önceliği', value: ownRank ? `${ownRank.rank} / ${ownRank.total}` : 'Sıralamaya dahil değil', detail: '1 = görevlendirmede ilk öncelik' },
       { label: 'Görev kaydı', value: taskCount, detail: 'Tüm durumlar' },
     ],
     recentTasks: serializeTasks(recentTasks),
@@ -127,20 +128,15 @@ async function assistantDashboard(user: PortalSessionUser, department: SessionUs
 
 async function managerDashboard(user: PortalSessionUser, department: SessionUser['department']): Promise<DashboardData> {
   const [ranking, totalTasks, pendingTasks, recentTasks, upcomingExamRows, pendingDutyChanges] = await Promise.all([
-    db.researchAssistant.findMany({
-      where: { department, isActive: true, role: { in: ['admin', 'user'] } },
-      orderBy: [{ totalPoints: 'desc' }, { order: 'asc' }, { id: 'asc' }],
-      take: 5,
-      select: { id: true, name: true, totalPoints: true, order: true },
-    }),
+    db.researchAssistant.findMany(rankedPeopleQuery(department)),
     db.task.count({ where: { assistant: { department } } }),
     db.task.count({ where: { assistant: { department }, status: 'pending' } }),
     db.task.findMany({ where: { assistant: { department } }, orderBy: [{ date: 'desc' }, { id: 'desc' }], take: 5, select: recentTaskSelect }),
-    db.exam.findMany({ where: { department, date: { gte: new Date() } }, orderBy: [{ date: 'asc' }, { id: 'asc' }], take: 6, select: upcomingExamSelect }),
+    db.exam.findMany({ where: { department, date: { gte: new Date() } }, orderBy: [{ date: 'asc' }, { id: 'asc' }], select: upcomingExamSelect }),
     db.pendingDutyChange.count({ where: { assistant: { department }, status: 'pending' } }),
   ])
-  const upcomingExams = serializeExams(upcomingExamRows)
-  const examsWithGap = upcomingExams.filter((exam) => exam.supervisorGap > 0).length
+  const allUpcomingExams = serializeExams(upcomingExamRows)
+  const examsWithGap = allUpcomingExams.filter((exam) => exam.supervisorGap > 0).length
 
   const priority = pendingTasks > 0 ? {
     title: 'Görev onayları bekliyor',
@@ -167,7 +163,10 @@ async function managerDashboard(user: PortalSessionUser, department: SessionUser
       { label: 'Görev değişikliği', value: pendingDutyChanges, detail: 'Onay bekliyor' },
     ],
     recentTasks: serializeTasks(recentTasks),
-    ranking: ranking.map(({ id, name, totalPoints }) => ({ id, name, totalPoints })),
-    upcomingExams,
+    ranking: rankPeople(ranking).slice(0, 5).map(({ id, rank }) => {
+      const person = ranking.find((candidate) => candidate.id === id)!
+      return { id, name: person.name, totalPoints: person.totalPoints, rank }
+    }),
+    upcomingExams: allUpcomingExams.slice(0, UPCOMING_EXAMS_SHOWN),
   }
 }

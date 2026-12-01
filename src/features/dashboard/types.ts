@@ -33,6 +33,8 @@ export type DashboardRanking = {
   id: string
   name: string
   totalPoints: number
+  // Görevlendirme sırası from rankPeople (1 = lowest points).
+  rank: number
 }
 
 export type DashboardData = {

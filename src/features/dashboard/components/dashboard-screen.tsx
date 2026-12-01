@@ -124,7 +124,7 @@ function Ranking({ data }: { data: DashboardData }) {
     <section aria-labelledby="ranking-title" className="rounded-xl border border-border bg-surface p-5">
       <div className="flex items-center gap-2"><Trophy aria-hidden="true" className="size-4 text-brand-gold" /><h2 id="ranking-title" className="font-semibold">Puan sıralaması</h2></div>
       {data.ranking.length === 0 ? <p className="mt-5 text-sm text-text-secondary">Sıralama verisi bulunmuyor.</p> : (
-        <ol className="mt-4 space-y-3">{data.ranking.map((person, index) => <li key={person.id} className="flex items-center gap-3 text-sm"><span className="flex size-7 items-center justify-center rounded-md bg-surface-muted font-semibold tabular-nums">{index + 1}</span><span className="min-w-0 flex-1 truncate">{person.name}</span><span className="font-semibold tabular-nums">{person.totalPoints}</span></li>)}</ol>
+        <ol className="mt-4 space-y-3">{data.ranking.map((person) => <li key={person.id} className="flex items-center gap-3 text-sm"><span className="flex size-7 items-center justify-center rounded-md bg-surface-muted font-semibold tabular-nums">{person.rank}</span><span className="min-w-0 flex-1 truncate">{person.name}</span><span className="font-semibold tabular-nums">{person.totalPoints}</span></li>)}</ol>
       )}
     </section>
   )
