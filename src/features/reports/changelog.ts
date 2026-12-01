@@ -32,7 +32,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       },
       {
         before: 'Koyu temayı seçenler sayfa her açıldığında bir an beyaz ekran görüyordu.',
-        after: 'Seçtiğiniz tema sayfa açılırken hemen uygulanıyor; kaydırma çubukları ve form alanları da temaya uyuyor.',
+        after: 'Seçtiğiniz tema sayfa açılırken hemen uygulanıyor; kaydırma çubukları, form alanları ve bildirim kutuları da temaya uyuyor.',
       },
     ],
     howTo: [
