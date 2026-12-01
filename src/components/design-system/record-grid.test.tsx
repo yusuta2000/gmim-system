@@ -79,4 +79,12 @@ describe('RecordGrid', () => {
     expect(draw(<RecordGrid {...record} />).querySelector('h2')?.getAttribute('data-clamp')).toBe('3')
     expect(draw(<RecordGrid {...record} fullTitle />).querySelector('h2')?.hasAttribute('data-clamp')).toBe(false)
   })
+
+  it('titles a whole-page record with the page heading and a panel record with h2', () => {
+    // The phone record page has no other h1 (axe page-has-heading-one); the panel sits beside a page that has its own.
+    const page = draw(<RecordGrid {...record} headingLevel={1} />)
+    expect(page.querySelector('h1')?.textContent).toBe(record.title)
+    expect(page.querySelector('h2')).toBeNull()
+    expect(draw(<RecordGrid {...record} />).querySelector('h2')?.textContent).toBe(record.title)
+  })
 })

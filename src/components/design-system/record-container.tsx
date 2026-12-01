@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronLeft, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { cameFrom } from '@/components/app-shell/previous-path'
 import { pageHeading } from './decision-dialog'
@@ -22,7 +22,7 @@ export type RecordContainerProps = {
   onClose?: () => void
   // Where focus goes when the opening row is gone by the time the panel closes. Default: the page heading.
   returnFocus?: () => HTMLElement | null
-  // Panel only: a bar pinned under the scrolling record (the Triage ActionBar).
+  // A bar pinned under the record (the Triage ActionBar): at the panel's foot, or on the phone over the tab bar.
   footer?: React.ReactNode
   children: React.ReactNode
 }
@@ -160,11 +160,12 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
   )
 }
 
-function RecordPage({ backHref, backLabel, children }: RecordContainerProps) {
+function RecordPage({ backHref, backLabel, footer, children }: RecordContainerProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [instant] = useState(() => !userOpened())
   const [leaving, setLeaving] = useState(false)
+  const [barHeight, setBarHeight] = useState(0)
 
   // Back slides the page out to the right while the list loads (brief §2): navigation starts with the exit, so a slow
   // network shows the page leaving, not an empty screen. If the list has not arrived a second later the page comes back.
@@ -186,15 +187,41 @@ function RecordPage({ backHref, backLabel, children }: RecordContainerProps) {
     return () => clearTimeout(timer)
   }, [leaving])
 
+  // The record ends above the fixed bar, whatever the bar holds (an error line makes it taller).
+  const measureBar = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    setBarHeight(el.offsetHeight)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => setBarHeight(el.offsetHeight))
+    observer?.observe(el)
+    return () => { observer?.disconnect(); setBarHeight(0) }
+  }, [])
+
+  const state = leaving ? 'closed' : 'open'
   return (
-    <div
-      data-part="record-page"
-      data-state={leaving ? 'closed' : 'open'}
-      data-instant={instant || undefined}
-      className="ds-record-page flex flex-col gap-4"
-    >
-      {backHref && <BackLink href={backHref} label={backLabel} onClick={back} />}
-      {children}
-    </div>
+    <>
+      <div
+        data-part="record-page"
+        data-state={state}
+        data-instant={instant || undefined}
+        className="ds-record-page flex flex-col gap-4"
+        style={barHeight ? { paddingBottom: barHeight } : undefined}
+      >
+        {backHref && <BackLink href={backHref} label={backLabel} onClick={back} />}
+        {children}
+      </div>
+      {/* After the record in the DOM, so Tab reaches the decision last. Fixed, so it moves with the page itself: a
+          transformed parent would carry it off the bottom edge while the page slides. */}
+      {footer && (
+        <div
+          ref={measureBar}
+          data-part="record-footer"
+          data-state={state}
+          data-instant={instant || undefined}
+          className="ds-record-page fixed inset-x-0 bottom-[calc(var(--phone-tabs-h)+env(safe-area-inset-bottom))] z-30 border-t border-hairline bg-surface px-5 py-3 lg:bottom-0 lg:left-60 lg:px-8"
+        >
+          {footer}
+        </div>
+      )}
+    </>
   )
 }

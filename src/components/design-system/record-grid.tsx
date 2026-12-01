@@ -12,6 +12,8 @@ export type RecordGridProps = {
   titleId?: string
   // The title is cut at three lines; a record that is the whole page shows it in full (canvas tam-baslik).
   fullTitle?: boolean
+  // 1 when the record is the whole page (it is then the page's one h1); 2 inside a panel beside a page with its own.
+  headingLevel?: 1 | 2
   status?: StatusKey
   perspective?: Perspective
   origin?: TaskOrigin
@@ -38,20 +40,23 @@ function keepCodesWhole(text: string): ReactNode[] {
 // column of 96px (phone) or 112px (desktop), 12px between columns and rows, and 20px more between the key rows and the
 // rest. No background box. Title, badge row and labels share one left edge; every value starts on one vertical line.
 // Values are proportional figures: "B-204" and "GEM 312E" are text, not a column of numbers.
-export function RecordGrid({ title, titleId, fullTitle, status, perspective = 'self', origin, kind, keyRows, rows, description }: RecordGridProps) {
+export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status, perspective = 'self', origin, kind, keyRows, rows, description }: RecordGridProps) {
   const others: RecordRow[] = description ? [...rows, { label: 'Açıklama', value: description }] : rows
+  const Heading = headingLevel === 1 ? 'h1' : 'h2'
 
   return (
     <div data-part="record-grid" className="flex min-w-0 flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-2">
-        <h2
+        {/* Focus lands here only by script, when the record opens (for a screen reader); the heading is not a control, and in
+            the panel the scrolling body cut its ring at the top edge, so no ring is drawn. */}
+        <Heading
           id={titleId}
           tabIndex={-1}
           data-clamp={fullTitle ? undefined : '3'}
-          className={cn('text-focus-title text-balance wrap-anywhere text-ink focus-visible:outline-offset-4', !fullTitle && 'line-clamp-3')}
+          className={cn('text-focus-title text-balance wrap-anywhere text-ink focus-visible:outline-none', !fullTitle && 'line-clamp-3')}
         >
           {title}
-        </h2>
+        </Heading>
         {(status || kind) && (
           <div data-slot="record-meta" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-muted">
             {status && <Status status={status} perspective={perspective} origin={origin} />}

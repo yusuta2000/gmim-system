@@ -178,6 +178,8 @@
 
   /* Control height: 44px for a finger, 32px for a mouse. */
   --control-h: 2.75rem;
+  /* The phone tab bar (mobile-bottom-nav.tsx): one control row, 4px above and below, a 1px top line. */
+  --phone-tabs-h: calc(var(--control-h) + 0.5rem + 1px);
 
   --radius: 0.625rem;
 
