@@ -1,12 +1,13 @@
 import type { SessionUser } from '@/lib/auth/session-repository'
 
 // Short how-to text per page path: managers get the management actions, an Ar.Gör only what they can do.
+// A control named in Ar.Gör help is in double quotes, exactly as the screen labels it (page-help-labels.test.tsx checks).
 export type PageHelp = { title: string; items: string[] }
 
 const ACCOUNT_HELP: PageHelp = {
   title: 'Hesap',
   items: [
-    'Şifrenizi buradan değiştirirsiniz: önce mevcut şifrenizi, sonra en az 4 karakterlik yeni şifrenizi yazın.',
+    'Şifrenizi buradan değiştirirsiniz: mevcut şifrenizi ve en az 4 karakterlik yeni şifrenizi yazıp "Şifreyi değiştir" deyin.',
     'Görünüm açık ya da koyu olabilir; seçiminiz bu cihazda hatırlanır.',
     '"Çıkış yap" oturumunuzu bu cihazda kapatır.',
   ],
@@ -24,8 +25,8 @@ const USER_HELP: Record<string, PageHelp> = {
     title: 'Görevler',
     items: [
       'Burada yalnız kendi görevleriniz görünür.',
-      'Size atanan görevi Kabul et ya da Reddet ile yanıtlarsınız; kabul edince puanınıza eklenir.',
-      'Yaptığınız bir işi "Kayıt bildir" ile gönderirsiniz; temsilci onaylayınca puanınıza eklenir.',
+      'Size atanan görevi "Kabul" ya da "Reddet" ile yanıtlarsınız; kabul edince puanınıza eklenir.',
+      '"Görev bildir" düğmesiyle yaptığınız işi gönderirsiniz; temsilci onaylayınca puanınıza eklenir.',
     ],
   },
   '/calendar': {
@@ -47,7 +48,7 @@ const USER_HELP: Record<string, PageHelp> = {
     title: 'Duyurular',
     items: [
       'Bölüm duyuruları burada toplanır; yeni duyuru size bildirim ve e-posta olarak da gelir.',
-      'Duyurulara yorum yazabilirsiniz.',
+      'Duyurulara yorumunuzu yazıp "Yorum ekle" ile gönderirsiniz.',
     ],
   },
   '/account': ACCOUNT_HELP,
@@ -160,7 +161,7 @@ const PAGE_HELP: Record<string, PageHelp> = {
   '/account': ACCOUNT_HELP,
 }
 
-export function pageHelpFor(pathname: string, role: SessionUser['role'] = 'admin'): PageHelp | null {
+export function pageHelpFor(pathname: string, role: SessionUser['role']): PageHelp | null {
   const path = pathname.replace(/\/+$/, '') || '/'
   return (role === 'user' ? USER_HELP : PAGE_HELP)[path] ?? null
 }

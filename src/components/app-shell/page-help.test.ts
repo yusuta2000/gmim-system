@@ -7,15 +7,15 @@ describe('manager page help', () => {
     const pages = getNavigationItems({ id: 'admin-1', role: 'admin', department: 'GMIM' }).map((item) => item.href)
 
     for (const href of pages) {
-      const help = pageHelpFor(href)
+      const help = pageHelpFor(href, 'admin')
       expect(help, href).not.toBeNull()
       expect(help?.items.length, href).toBeGreaterThan(0)
     }
   })
 
   it('matches nested paths and ignores unknown pages', () => {
-    expect(pageHelpFor('/management/approvals/')?.title).toBe('Onaylar')
-    expect(pageHelpFor('/bilinmeyen')).toBeNull()
+    expect(pageHelpFor('/management/approvals/', 'admin')?.title).toBe('Onaylar')
+    expect(pageHelpFor('/bilinmeyen', 'admin')).toBeNull()
   })
 })
 
@@ -24,13 +24,6 @@ describe('user page help', () => {
     const user = { id: 'user-1', role: 'user', department: 'GMIM' } as const
     const pages = [...getNavigationItems(user).map((item) => item.href), '/account']
     for (const href of pages) expect(pageHelpFor(href, 'user')?.items.length, href).toBeGreaterThan(0)
-  })
-
-  it('never tells a user about management actions', () => {
-    for (const href of ['/dashboard', '/tasks', '/calendar', '/points', '/announcements', '/account']) {
-      const text = pageHelpFor(href, 'user')!.items.join(' ')
-      expect(text, href).not.toMatch(/Sınav ekle|Gözetmen ekle|Excel indir|Yeni duyuru|Çöp kutusu|Onaylar ekranında onaylanınca/)
-    }
   })
 
   it('gives managers the account page too', () => {

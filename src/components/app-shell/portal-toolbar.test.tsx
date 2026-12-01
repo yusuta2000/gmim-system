@@ -98,7 +98,7 @@ describe('account in the top bar', () => {
     await choose('Bu sayfada yardım')
     const dialog = document.querySelector('[role="dialog"]')!
     expect(dialog.querySelector('h2')?.textContent).toBe('Görevler ekranı nasıl kullanılır?')
-    expect(dialog.textContent).toContain('Kayıt bildir')
+    expect(dialog.textContent).toContain('Görev bildir')
     expect(dialog.textContent).not.toContain('Çöp kutusu')
   })
 })
