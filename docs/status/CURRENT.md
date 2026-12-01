@@ -52,6 +52,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 - Rol görünürlüğü (ADR-0002) canlıda; giriş güvenliği (pasif kişi girişi, oturum iptali, deneme sınırı, şifre uzunluğu) ve Next.js 16.2.11 yaması ayrı spec bekliyor.
 - Git geçmişinde staging dışı Neon parolası (güncel ağaç temiz): production rotation repo sahibinde.
+- Giriş ekranı AB2 (koyu editoryal kapak, ADR-0007) yerelde uygulandı, testler ve build geçti; commit/push Fatih onayını bekliyor. Kanıt: [`2026-12-01-giris-ekrani-ab2.md`](../logbook/2026/2026-12-01-giris-ekrani-ab2.md).
 - Arayüz yenilemesi main'de: 43 fazın E3a–E3d, E4 (silme listesi, Fatih onayı) ve D4u (karar 11) dışındakiler bitti. Spec §5 karar 18–21 ve D7 özet kutuları Fatih onaylı (2026-12-01). Kanıt ve açık işler: [`2026-12-01-tasarim-uygulama.md`](../logbook/2026/2026-12-01-tasarim-uygulama.md).
 - Staging Vercel projesine `PORTAL_URL` eklenmeli (staging e-postaları canlıya bağlantı vermesin); production'a `FIX_PLAN_EMAILS` tanımlanmalı (repo sahibi, spec §5 karar 5 ve 20).
 - Portal mailleri İTÜ filtresinde Junk'a düşüyor: kullanıcı bazında güvenilir gönderen veya İTÜ BİDB whitelist.
