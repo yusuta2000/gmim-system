@@ -59,7 +59,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 - Telafi aracı, araç öncesi elle eklenen telafileri tanımaz (Tarık 13.07–09.10.2026 için tekrar "ekle" yapılmamalı).
 - Temsilcinin kendi bildirdiği görevi onaylaması engellenmiyor; kural kararı bekliyor.
 - MAT sınavının elle açılmış gözetmenlik görevleri sınava bağlı değil (0/4); temsilci arayüzden silip "Gözetmen ekle" ile yeniden ekleyecek.
-- Sınav ve gözetmen düzenleme (ADR-0008) ve telefon/masaüstü uyumu (ADR-0009) tamamlandı, push bekliyor: [logbook](../logbook/2026/2026-12-01-sinav-duzenleme-ve-telefon.md). iPhone simülatörü doğrulaması `sudo safaridriver --enable` iznini bekliyor; Android geri hareketiyle alttan sayfayı kapatma (T08) Android emülatörüyle ayrı iş. Sınav düzenleme işinin dışında bırakılanlar:
+- Sınav ve gözetmen düzenleme (ADR-0008) ve telefon/masaüstü uyumu (ADR-0009) tamamlandı ve yayında (08ac473, Vercel canlı + staging başarılı): [logbook](../logbook/2026/2026-12-01-sinav-duzenleme-ve-telefon.md). iPhone simülatörü doğrulaması `sudo safaridriver --enable` iznini bekliyor; Android geri hareketiyle alttan sayfayı kapatma (T08) Android emülatörüyle ayrı iş. Sınav düzenleme işinin dışında bırakılanlar:
   - Kapalı dönem koruması gözetmenlik görevlerinde fiilen çalışmıyor: `periodId` sütunu yalnız taslak migration'da, gözetmenlik görevine dönem yazılmıyor. Dönem kuralı ayrı spec (şema adımı repo sahibinde).
   - Eşzamanlı tıklama yarışlarının gerçek veritabanında testi (bugün yalnız mock testleri var); staging'e karşı ayrı test düzeni gerekir.
   - Sil-yeniden-yap ile sınavla bağı kopmuş (yetim) kabul edilmiş gözetmenlik görevlerini bulan salt okuma sorgusu.

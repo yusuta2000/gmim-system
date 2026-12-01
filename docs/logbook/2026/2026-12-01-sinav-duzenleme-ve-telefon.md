@@ -72,3 +72,8 @@ Bu iki spec tamamlandı; tekrar uygulanmaz. Telefon/masaüstü ölçümü için 
 - İnceleme: `code-review` (standart ekseni 2 ihlal + yargı kokuları; spec ekseni 6 bulgu) ve Codex (13 bulgu, 1 kritik). Codex 12 bulguyu test önce kapattı: kabul/barem yarışında sınav kilidi ve puan koşulu, dolu sınava elle ekleme 409, görev bağı olan kişiye ikinci aktif görev 409 (elle, değiştirme, otomatik), PATCH yanıtında transaction içi sürüm, sınav silmede koşullu silme ve kapalı dönem 409, sunucuda saat aralığı doğrulaması, değiştirmede çıkan kişiye e-posta, aynı 404 metni, değiştirmede "zaten gözetmen" 409, yakınlaştırmada yanlış klavye algısı, Enter ile çift gönderim, barem tekrar testi.
 - Bilerek bırakılanlar: liste filtresi/sayfa korunması (mevcut davranış), tekrar eden hata eşleme ve rol listesi kokuları, Çıkar penceresinde puan sayısı, "N gözetmene haber verilecek" sayısının eski görevsiz kayıtları da sayması.
 - Son doğrulama: `bun run test` 140 dosya / 2224 test, `typecheck`, `lint`, `docs:check` (0 hata), `bun run build` geçti.
+
+### 2026-12-01 — Yayın
+
+- `git push origin main` (Fatih): `0c174b5..d767881`. Vercel bu commit için 15 dakikada durum bildirmedi, yayın başlamadı (olası neden yayın sınırı; panel görülmedi).
+- Boş commit `08ac473` ile yeniden tetiklendi: "Vercel – my-project" ve "Vercel – itudfportal-staging" success; canlı ve staging giriş sayfası yeni `viewport-fit=cover` ayarını sunuyor.
