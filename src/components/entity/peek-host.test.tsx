@@ -48,6 +48,22 @@ describe('PeekHost', () => {
     expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
   })
 
+  it("pins the Triage bar under the reader's own waiting task in the panel", async () => {
+    pointer(true)
+    const task = {
+      id: 't1', description: 'GEM 312E final sınavı gözetmenliği', status: 'assigned', points: 5, date: '2026-12-11T00:00:00.000Z',
+      hoursWorked: null, source: 'auto_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+    }
+    mockApi({ 'GET /api/tasks/t1': task })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'peek=task:t1' })
+    const panel = getByRole('complementary', { name: `Kayıt: ${task.description}` })
+    // The bar is after the record (Tab reaches the decision last), outside its scrolling body.
+    const bar = panel.querySelector('[data-part="action-bar"]')!
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Kabul et'])
+    expect(panel.querySelector('dl')!.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('says the record is not there when the server answers 404', async () => {
     pointer(true)
     mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 }) })

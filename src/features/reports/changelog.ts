@@ -15,6 +15,28 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-gorev-kaydi',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Görev sayfası: bilgiler tek hizada, yanıt düğmeleri hep altta',
+    summary: 'Bir görevin kendi sayfası sadeleşti. Başlık, durum, tarih, yer, atayan ve puan aynı sol kenardan başlar; değerler tek bir dikey çizgide durur. Kabul ve ret düğmeleri ekranın altında sabit kalır.',
+    added: [
+      'Telefonda yanıt bekleyen görevin "Reddet" ve "Kabul et" düğmeleri ekranın altında, sekmelerin hemen üstünde durur; sayfayı kaydırmadan yanıt verilir.',
+      'Bilgisayarda görev sayfası açılınca solda görev listesi, sağdaki panelde görevin ayrıntısı görünür; düğmeler panelin altındadır.',
+      'Gelen kutusunda ya da başka bir ekranda yanda açılan görev ayrıntısından da kabul ve ret yapılabilir.',
+      'Kabul ettiğiniz görevde durum "Kabul ettiniz", reddettiğinizde "Reddettiniz" diye yazılır.',
+    ],
+    fixed: [
+      { before: 'Tarih ve yer gri bir kutunun içindeydi, altındaki bilgilerle aynı hizada değildi; etiketle değer arasında büyük boşluk vardı.', after: 'Kutu kalktı; bütün bilgiler tek bir düzende, aynı hizada.' },
+      { before: '"B-204" gibi sınıf kodları tirelerinden ikiye bölünebiliyordu.', after: 'Sınıf kodu hiçbir zaman bölünmez.' },
+      { before: 'Telefonda atayan kişinin adı bazen ekranın altında kalıyor, görmek için kaydırmak gerekiyordu.', after: 'Başlık, tarih, yer, atayan, puan ve iki düğme kaydırmadan görünür.' },
+    ],
+    howTo: [
+      'E-postadaki ya da bildirimdeki bağlantıya dokunun; görev sayfası açılır. Alttaki "Kabul et" ile kabul edersiniz, "Reddet" bir gerekçe ister.',
+      'Sol üstteki geri bağlantısı sizi geldiğiniz listeye (Gelen kutusu ya da Görevler) döndürür.',
+    ],
+  },
+  {
     id: '2026-12-01-gelen-kutusu',
     date: '2026-12-01',
     type: 'major',

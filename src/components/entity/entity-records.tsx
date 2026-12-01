@@ -13,7 +13,7 @@ import type { CalendarExam } from '@/features/calendar/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { fetchTaskRecord, type TaskRecordDto } from '@/features/tasks/components/task-record'
+import { fetchTaskRecord, TaskRecordBody, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel, taskOrigin, type Status } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
@@ -63,8 +63,9 @@ function recordTitle(peek: Peek, data: unknown): string | undefined {
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
-// The record inside the Peek (panel or phone page): its title once it has arrived, and what to draw.
-export function useEntityRecord(peek: Peek | null): { title?: string; body: React.ReactNode } {
+// The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
+// under it (a task waiting for the reader's answer).
+export function useEntityRecord(peek: Peek | null): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
   const query = useRecord(peek)
   if (!peek) return { body: null }
   if (query.isPending) return { body: <RecordSkeleton /> }
@@ -76,7 +77,8 @@ export function useEntityRecord(peek: Peek | null): { title?: string; body: Reac
         : <ErrorBlock message="Kayıt yüklenemedi." onRetry={() => query.refetch()} />,
     }
   }
-  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} /> }
+  const footer = peek.kind === 'task' ? <TaskFooter task={query.data as TaskRecordDto} /> : undefined
+  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} />, footer }
 }
 
 function RecordBody({ peek, data }: { peek: Peek; data: unknown }) {
@@ -164,32 +166,20 @@ function ExamBody({ exam }: { exam: CalendarExam }) {
 
 function TaskBody({ task }: { task: TaskRecordDto }) {
   const { linkDepartment, userId } = usePortal()
-  const own = task.assistant.id === userId
   return (
     <div className="flex flex-col gap-6">
-      <RecordGrid
-        title={task.description}
-        fullTitle
-        status={task.status}
-        perspective={own ? 'self' : 'manager'}
-        kind={task.category?.name}
-        keyRows={[
-          { label: 'Ne zaman', value: formatDay(task.exam?.date ?? task.date, 'long'), detail: task.exam?.timeSlot },
-          ...(task.exam?.classroom ? [{ label: 'Nerede', value: task.exam.classroom }] : []),
-        ]}
-        rows={[
-          ...(own ? [] : [{ label: 'Kişi', value: <EntityLink kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink> }]),
-          ...(task.assignedBy ? [{ label: 'Atayan', value: <EntityLink kind="person" id={task.assignedBy.id}>{task.assignedBy.name}</EntityLink> }] : []),
-          { label: 'Puan', value: formatPoints(task.points) },
-          ...(task.rejectionReason ? [{ label: 'Ret sebebi', value: task.rejectionReason }] : []),
-        ]}
-        description={task.notes ?? undefined}
-      />
-      <Link href={recordHref('task', task.id, linkDepartment)} className="self-start text-body text-dept-ink underline-offset-3 hover:underline">
+      <TaskRecordBody task={task} viewerId={userId ?? ''} />
+      <Link href={recordHref('task', task.id, linkDepartment)} className="inline-flex min-h-11 items-center self-start text-body text-dept-ink underline-offset-3 hover:underline lg:min-h-0">
         Görev sayfasını açın
       </Link>
     </div>
   )
+}
+
+function TaskFooter({ task }: { task: TaskRecordDto }) {
+  const { userId } = usePortal()
+  if (!userId || task.assistant.id !== userId || task.status !== 'assigned') return null
+  return <TaskTriage task={task} viewerId={userId} />
 }
 
 // The preview card over a linked name: the few facts the record leads with. Supplemental only (everything is also on

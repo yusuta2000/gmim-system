@@ -1,10 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, notify } from '@/components/design-system'
 import { Textarea } from '@/components/ui/textarea'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { parsePeek } from '@/components/entity/peek-address'
 import { RecentUpdates, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { AssistantFocus, DashboardData } from '@/features/dashboard/types'
 import { apiFetch } from '@/lib/api-client'
@@ -39,6 +41,8 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
   const queryClient = useQueryClient()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  // While a Peek is open its record (and its Triage bar) owns the screen's one primary button (brief §9.9 K3).
+  const muted = parsePeek(useSearchParams().get('peek')) !== null
 
   const answer = useMutation({
     mutationFn: (input: { action: 'accept' | 'reject'; rejectionReason?: string }) =>
@@ -68,6 +72,7 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
         primary={{ label: 'Kabul et', onClick: () => send({ action: 'accept' }), pending: accepting }}
         moreCount={moreCount}
         moreHref={moreHref}
+        muted={muted}
       />
       {answer.isError && !rejecting && <p role="alert" className="mt-3 text-meta text-status-rejected-ink">{answer.error.message}</p>}
       <DecisionDialog

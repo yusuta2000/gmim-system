@@ -46,6 +46,14 @@ describe('inbox for an Ar.Gör', () => {
     expect(sent('GET', '/api/dashboard')[0].query.get('department')).toBe('GMIM')
   })
 
+  it("draws the card's Kabul et as secondary while a Peek record owns the primary button", async () => {
+    mockApi({ 'GET /api/dashboard': dashboardAssistant })
+    // The DashboardScreen alone: the Peek itself is the shell's (PeekHost), so only the address says it is open.
+    await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard', search: 'peek=task:task-lab' })
+
+    expect(emphasis('Kabul et')).toBe('secondary')
+  })
+
   it("user with none sees 'Yanıt bekleyen işiniz yok.'", async () => {
     mockApi({ 'GET /api/dashboard': { ...dashboardAssistant, focus: null, moreCount: 0 } })
     await renderScreen(<DashboardScreen />, { role: 'user' })

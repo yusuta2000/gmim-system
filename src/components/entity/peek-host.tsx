@@ -30,7 +30,7 @@ export function PeekHost({ children }: { children: React.ReactNode }) {
   if (peek && desktop === false) {
     const list = [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href))
     return (
-      <RecordContainer mode="page" backHref={closeHref} backLabel={list?.label ?? 'Geri'}>
+      <RecordContainer mode="page" backHref={closeHref} backLabel={list?.label ?? 'Geri'} footer={record.footer}>
         {/* The page keeps its name as the one h1; the record's title is the h2 under it, as in the panel. */}
         <h1 className="sr-only">{list?.label ?? 'Kayıt'}</h1>
         {record.body}
@@ -49,6 +49,7 @@ export function PeekHost({ children }: { children: React.ReactNode }) {
           // Focus moves to the record's heading when it arrives, and again when another record opens.
           recordKey={`${shown.kind}:${shown.id}:${record.title ? 'ready' : 'loading'}`}
           onClose={() => router.push(closeHref, { scroll: false })}
+          footer={record.footer}
         >
           {record.body}
         </RecordContainer>
