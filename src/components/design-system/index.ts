@@ -16,3 +16,6 @@ export { PersonRecord, type PersonRecordProps, type PersonBreakdownRow, type Per
 export { DecisionDialog, type DecisionDialogProps } from './decision-dialog'
 export { Menu, type MenuItem } from './menu'
 export { notify, NoticeHost } from './notice'
+export { RecordContainer, type RecordContainerProps } from './record-container'
+export { HoverPreview } from './hover-preview'
+export { useDesktopPointer } from './use-desktop-pointer'

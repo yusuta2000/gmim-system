@@ -445,6 +445,32 @@
 .ds-menu[data-state="closed"] {
   animation: ds-pop-out 150ms var(--ease-out) forwards;
 }
+/* Peek (brief §2): 420 px from the right edge, the list beside it never moves. Its content rides in with it. */
+.ds-peek[data-state="open"] {
+  animation: ds-slide-in 260ms var(--ease-drawer);
+}
+.ds-peek[data-state="closed"] {
+  animation: ds-slide-out 200ms var(--ease-drawer) forwards;
+}
+/* The preview card grows out of the name it describes. */
+.ds-preview {
+  transform-origin: var(--radix-hover-card-content-transform-origin);
+}
+.ds-preview[data-state="open"] {
+  animation: ds-pop-in 200ms var(--ease-out);
+}
+.ds-preview[data-state="closed"] {
+  animation: ds-pop-out 150ms var(--ease-out) forwards;
+}
+/* On the phone a record is a page pushed from the right; back sends it out the same way. */
+@media (max-width: 1023.98px) {
+  .ds-record-page[data-state="open"] {
+    animation: ds-slide-in 260ms var(--ease-drawer);
+  }
+  .ds-record-page[data-state="closed"] {
+    animation: ds-slide-out 200ms var(--ease-drawer) forwards;
+  }
+}
 /* Sonner retargets transitions, so a notice fired twice never restarts from zero. Height is left to snap. */
 .ds-notices[data-sonner-toaster] [data-sonner-toast] {
   transition:
@@ -471,6 +497,10 @@
   .ds-dialog[data-state="closed"] {
     animation: ds-pop-out 180ms var(--ease-out) forwards;
   }
+  /* An open Peek takes its width from the content area, so no row of the list hides under it. */
+  body:has([data-part="record-panel"][data-state="open"]) #main-content {
+    padding-right: calc(26.25rem + 2rem);
+  }
   /* Centred under the content area, not the window: the sidebar is 15rem wide. */
   .ds-notices[data-sonner-toaster][data-x-position="center"] {
     left: calc(50% + 7.5rem);
@@ -481,12 +511,18 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-scrim[data-state="open"],
   .ds-dialog[data-state="open"],
-  .ds-menu[data-state="open"] {
+  .ds-menu[data-state="open"],
+  .ds-peek[data-state="open"],
+  .ds-preview[data-state="open"],
+  .ds-record-page[data-state="open"] {
     animation: ds-fade-in 150ms var(--ease-out) !important;
   }
   .ds-scrim[data-state="closed"],
   .ds-dialog[data-state="closed"],
-  .ds-menu[data-state="closed"] {
+  .ds-menu[data-state="closed"],
+  .ds-peek[data-state="closed"],
+  .ds-preview[data-state="closed"],
+  .ds-record-page[data-state="closed"] {
     animation: ds-fade-out 150ms var(--ease-out) forwards !important;
   }
   .ds-notices[data-sonner-toaster] [data-sonner-toast] {
@@ -511,4 +547,10 @@
 }
 @keyframes ds-pop-out {
   to { opacity: 0; transform: scale(0.97); }
+}
+@keyframes ds-slide-in {
+  from { transform: translate3d(100%, 0, 0); }
+}
+@keyframes ds-slide-out {
+  to { transform: translate3d(100%, 0, 0); }
 }

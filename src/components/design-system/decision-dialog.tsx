@@ -18,7 +18,7 @@ export type DecisionDialogProps = {
 }
 
 // Never leave focus on body: a screen reader would restart from the top of the page.
-function pageHeading(): HTMLElement | null {
+export function pageHeading(): HTMLElement | null {
   const heading = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main')
   if (heading && !heading.hasAttribute('tabindex')) heading.tabIndex = -1
   return heading
