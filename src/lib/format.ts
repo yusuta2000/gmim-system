@@ -39,6 +39,13 @@ export function formatWeekRange(start: string | Date, end: string | Date): strin
   return `${(sameMonth ? dayOnly : dayMonth).format(from)} ile ${dayMonth.format(to)} ${to.getUTCFullYear()}`
 }
 
+const istanbulDate = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: ISTANBUL })
+
+// Today in Istanbul as 'YYYY-MM-DD', the calendar's "today" whatever the device's or server's zone.
+export function istanbulDay(now: Date = new Date()): string {
+  return istanbulDate.format(now)
+}
+
 // An exam's time slot ("17:30-19:30") as words: "17:30 ile 19:30 arası". A slot in another shape is shown as written.
 export function formatTimeSlot(slot: string): string {
   const match = slot.match(/^(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})$/)

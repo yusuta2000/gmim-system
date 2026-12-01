@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -91,5 +91,11 @@ describe('format', () => {
     expect(formatWeekdayShort('2026-12-13')).toBe('Paz')
     expect(formatWeekRange('2026-12-07', '2026-12-13')).toBe('7 ile 13 Aralık 2026')
     expect(formatWeekRange('2026-11-30', '2026-12-06')).toBe('30 Kasım ile 6 Aralık 2026')
+  })
+
+  it("gives today's day in Istanbul, not in UTC", () => {
+    // 21:30 UTC on 30 November is 00:30 on 1 December in Istanbul (UTC+3).
+    expect(istanbulDay(new Date('2026-11-30T21:30:00Z'))).toBe('2026-12-01')
+    expect(istanbulDay(new Date('2026-11-30T20:30:00Z'))).toBe('2026-11-30')
   })
 })

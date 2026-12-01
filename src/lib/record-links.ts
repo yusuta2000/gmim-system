@@ -7,6 +7,12 @@ export function asDepartment(value: string | null | undefined): RecordDepartment
   return value === 'GMIM' || value === 'DUIM' ? value : undefined
 }
 
+// Kinds with a record page: <path>/<id>.
+const recordPath: Partial<Record<RecordKind, string>> = {
+  task: '/tasks',
+  exam: '/calendar/exams',
+}
+
 const listPath: Record<Exclude<RecordKind, 'task'>, string> = {
   exam: '/calendar',
   person: '/points',
@@ -15,6 +21,7 @@ const listPath: Record<Exclude<RecordKind, 'task'>, string> = {
 
 // Pass `department` when the link must carry it: always for dekan inside the portal, and in mail (decision 16).
 export function recordHref(kind: RecordKind, id: string, department?: RecordDepartment): string {
-  const path = kind === 'task' ? `/tasks/${encodeURIComponent(id)}` : listPath[kind]
+  const record = recordPath[kind]
+  const path = record ? `${record}/${encodeURIComponent(id)}` : listPath[kind as Exclude<RecordKind, 'task'>]
   return department ? `${path}?department=${department}` : path
 }
