@@ -15,6 +15,39 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-01-sira-her-yerde-ayni',
+    date: '2026-12-01',
+    type: 'minor',
+    title: 'Ana Sayfa\'daki sıra artık Puan Tablosu ile aynı: 1 en düşük puan',
+    summary: 'Görevlendirme sırası her yerde aynı kuralla hesaplanıyor: en düşük puanlı kişi 1. sırada ve yeni görev ilk ona gidiyor; puanlar eşitse listedeki sıra korunuyor.',
+    added: [],
+    fixed: [
+      {
+        before: 'Yönetici Ana Sayfası\'ndaki sıra listesi en yüksek puandan başlıyordu, Puan Tablosu ise en düşükten.',
+        after: 'Ana Sayfa, Puan Tablosu ve Excel indirmesi aynı sırayı gösteriyor; 1 en düşük puan.',
+      },
+      {
+        before: 'Yanıt bekleyen birden fazla göreviniz olsa da Ana Sayfa "1 görev" diyordu.',
+        after: 'Yanıt bekleyen görevlerin gerçek sayısı görünüyor.',
+      },
+      {
+        before: 'Gözetmen açığı sayısı yalnızca en yakın altı sınava bakıyordu.',
+        after: 'Bütün yaklaşan sınavlardaki gözetmen açığı sayılıyor.',
+      },
+      {
+        before: 'Dönem Yönetimi\'nde "Puanları taşı", sayfa açıldığında görünen puanları yazıyordu; sayfa açıkken onaylanan bir görevin puanı kaybolabiliyordu.',
+        after: 'Puanlar taşınırken her zaman o anki güncel puanlar kullanılıyor; hiçbir puan değişmiyor.',
+      },
+      {
+        before: 'Excel indirmesindeki "Sıra" sütunu pasif kişileri de numaralıyordu.',
+        after: 'Pasif kişiler listenin sonunda, sıra numarası olmadan yer alıyor.',
+      },
+    ],
+    howTo: [
+      'Ek bir şey yapmanız gerekmez. Sıra her yerde aynı okunur: 1 en düşük puan, yeni görev ilk ona.',
+    ],
+  },
+  {
     id: '2026-12-01-listeler-hemen-guncelleniyor',
     date: '2026-12-01',
     type: 'minor',
