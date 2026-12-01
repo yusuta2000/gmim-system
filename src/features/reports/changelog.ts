@@ -23,8 +23,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     added: [],
     fixed: [
       {
-        before: 'Yönetici Ana Sayfası\'ndaki sıra listesi en yüksek puandan başlıyordu, Puan Tablosu ise en düşükten.',
-        after: 'Ana Sayfa, Puan Tablosu ve Excel indirmesi aynı sırayı gösteriyor; 1 en düşük puan.',
+        before: 'Yönetici Ana Sayfası\'ndaki sıra listesi en yüksek puanlı 5 kişiyi gösteriyordu; Puan Tablosu ise en düşük puandan başlıyordu.',
+        after: 'Yönetici Ana Sayfası, yeni görev için sıradaki 5 kişiyi (en düşük puanlılar) gerçek sıra numaralarıyla gösteriyor; Ana Sayfa, Puan Tablosu ve Excel indirmesi aynı sırayı kullanıyor, 1 en düşük puan.',
       },
       {
         before: 'Yanıt bekleyen birden fazla göreviniz olsa da Ana Sayfa "1 görev" diyordu.',
