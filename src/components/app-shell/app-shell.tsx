@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Ship } from 'lucide-react'
 import { DesktopSidebar } from '@/components/navigation/desktop-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
@@ -20,6 +20,13 @@ const departmentLabels: Record<SessionUser['department'], string> = {
 }
 
 export function AppShell({ user, department, children, utilityActions, embedded = false }: AppShellProps) {
+  // Dialogs, menus and notices render under <body>, outside this tree: the root carries the department too.
+  useEffect(() => {
+    if (embedded) return
+    document.documentElement.dataset.department = department
+    return () => { delete document.documentElement.dataset.department }
+  }, [department, embedded])
+
   if (embedded) return <>{children}</>
 
   return (

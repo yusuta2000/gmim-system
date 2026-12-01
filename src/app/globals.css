@@ -1,50 +1,76 @@
+/* Hallmark · shape: app screen · system: DESIGN.md (locked) · genre: modern-minimal · built: the project */
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Touch screens fire :hover on tap; hover styles only where a fine pointer can hover. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 
+/* Tailwind reads the tokens below; every value lives in :root. */
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --shadow-float: var(--float-shadow);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-hover: var(--surface-hover);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-control-border: var(--control-border);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-dept: var(--dept);
+  --color-dept-hover: var(--dept-hover);
+  --color-dept-soft: var(--dept-soft);
+  --color-dept-ink: var(--dept-ink);
+  --color-on-accent: var(--on-accent);
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-pending-ink: var(--status-pending-ink);
+  --color-status-assigned-bg: var(--status-assigned-bg);
+  --color-status-assigned-ink: var(--status-assigned-ink);
+  --color-status-approved-bg: var(--status-approved-bg);
+  --color-status-approved-ink: var(--status-approved-ink);
+  --color-status-rejected-bg: var(--status-rejected-bg);
+  --color-status-rejected-ink: var(--status-rejected-ink);
+  --color-danger: var(--danger);
+  --color-scrim: var(--scrim);
+
+  /* shadcn names */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-surface: var(--surface);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* geçiş: E4 (eski adlar; kullanım 0 olunca silinir) */
   --color-surface-muted: var(--surface-muted);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
-  --color-department: var(--department);
-  --color-department-foreground: var(--department-foreground);
   --color-brand-navy: var(--brand-navy);
   --color-brand-gold: var(--brand-gold);
+  --color-department: var(--department);
+  --color-department-foreground: var(--department-foreground);
   --color-success: var(--success);
   --color-success-muted: var(--success-muted);
   --color-success-foreground: var(--success-foreground);
@@ -56,140 +82,307 @@
   --color-info-foreground: var(--info-foreground);
   --color-destructive-muted: var(--destructive-muted);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+@theme static {
+  --radius-tag: 4px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* DESIGN.md front matter, one line per colour, same names. */
 :root {
+  --canvas: oklch(0.985 0.002 250);
+  --surface: oklch(0.997 0.005 250);
+  --surface-sunken: oklch(0.970 0.004 250);
+  --surface-hover: oklch(0.950 0.005 250);
+  --hairline: oklch(0.910 0.006 250);
+  --hairline-strong: oklch(0.850 0.008 250);
+  --control-border: oklch(0.650 0.010 250);
+  --ink: oklch(0.210 0.015 255);
+  --ink-muted: oklch(0.450 0.015 255);
+  --ink-subtle: oklch(0.520 0.012 255);
+  --accent-gmim: oklch(0.490 0.095 192);
+  --accent-gmim-hover: oklch(0.440 0.095 192);
+  --accent-gmim-soft: oklch(0.960 0.025 192);
+  --accent-gmim-ink: oklch(0.450 0.090 192);
+  --accent-duim: oklch(0.480 0.110 255);
+  --accent-duim-hover: oklch(0.430 0.110 255);
+  --accent-duim-soft: oklch(0.960 0.025 255);
+  --accent-duim-ink: oklch(0.440 0.105 255);
+  --on-accent: oklch(0.990 0.005 192);
+  --status-pending-bg: oklch(0.960 0.045 80);
+  --status-pending-ink: oklch(0.450 0.100 65);
+  --status-assigned-bg: oklch(0.960 0.030 250);
+  --status-assigned-ink: oklch(0.450 0.120 255);
+  --status-approved-bg: oklch(0.960 0.035 155);
+  --status-approved-ink: oklch(0.420 0.090 155);
+  --status-rejected-bg: oklch(0.960 0.030 25);
+  --status-rejected-ink: oklch(0.480 0.160 27);
+  --danger: oklch(0.550 0.190 27);
+  --scrim: oklch(0.200 0.010 255 / 40%);
+  --dark-canvas: oklch(0.170 0.008 255);
+  --dark-surface: oklch(0.205 0.009 255);
+  --dark-surface-sunken: oklch(0.185 0.008 255);
+  --dark-hairline: oklch(0.300 0.010 255);
+  --dark-control-border: oklch(0.520 0.010 255);
+  --dark-ink: oklch(0.950 0.005 255);
+  --dark-ink-muted: oklch(0.720 0.010 255);
+  --dark-accent-gmim: oklch(0.720 0.100 192);
+  --dark-accent-duim: oklch(0.720 0.110 255);
+
+  /* The one shadow, floating layers only (canvas Dil: ink tone at 6% and 16%). */
+  --float-shadow: 0 1px 2px oklch(0.200 0.010 255 / 6%), 0 8px 24px -8px oklch(0.200 0.010 255 / 16%);
+
+  /* Type roles (brief 9.1), phone first; desktop values in the media block below. */
+  --fs-page-title: 1.75rem;
+  --lh-page-title: 2.125rem;
+  --fs-focus-title: 1.25rem;
+  --lh-focus-title: 1.625rem;
+  --fs-figure: 1.375rem;
+  --lh-figure: 1.75rem;
+  --fs-key-value: 1.0625rem;
+  --lh-key-value: 1.5rem;
+  --fs-list-title: 1rem;
+  --lh-list-title: 1.375rem;
+  --fs-body: 1rem;
+  --lh-body: 1.5rem;
+  --fs-meta: 0.875rem;
+  --lh-meta: 1.25rem;
+  --fs-section-label: 0.8125rem;
+  --lh-section-label: 1.125rem;
+
+  /* Control height: 44px for a finger, 32px for a mouse. */
+  --control-h: 2.75rem;
+
   --radius: 0.625rem;
-  --background: oklch(0.975 0.006 240);
-  --foreground: oklch(0.22 0.035 245);
-  --surface: oklch(1 0 0);
-  --surface-muted: oklch(0.955 0.012 240);
-  --text-primary: oklch(0.22 0.035 245);
-  --text-secondary: oklch(0.43 0.03 245);
-  --brand-navy: oklch(0.31 0.075 245);
-  --brand-gold: oklch(0.67 0.095 83);
-  --department: oklch(0.31 0.075 245);
-  --department-foreground: oklch(0.99 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: var(--department);
-  --primary-foreground: var(--department-foreground);
-  --secondary: oklch(0.94 0.018 240);
-  --secondary-foreground: var(--text-primary);
-  --muted: var(--surface-muted);
-  --muted-foreground: var(--text-secondary);
-  --accent: oklch(0.92 0.028 240);
-  --accent-foreground: var(--text-primary);
-  --destructive: oklch(0.52 0.2 27);
-  --destructive-muted: oklch(0.95 0.035 27);
-  --destructive-foreground: oklch(0.39 0.15 27);
-  --success: oklch(0.49 0.12 158);
-  --success-muted: oklch(0.95 0.035 158);
-  --success-foreground: oklch(0.35 0.1 158);
-  --warning: oklch(0.62 0.13 75);
-  --warning-muted: oklch(0.95 0.045 75);
-  --warning-foreground: oklch(0.38 0.09 68);
-  --info: oklch(0.5 0.12 245);
-  --info-muted: oklch(0.95 0.035 245);
-  --info-foreground: oklch(0.36 0.1 245);
-  --border: oklch(0.88 0.018 240);
-  --input: oklch(0.88 0.018 240);
-  --ring: var(--department);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: var(--brand-navy);
-  --sidebar-foreground: oklch(0.96 0.01 240);
-  --sidebar-primary: var(--brand-gold);
-  --sidebar-primary-foreground: oklch(0.22 0.035 245);
-  --sidebar-accent: oklch(0.38 0.075 245);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.5 0.045 245 / 45%);
-  --sidebar-ring: oklch(0.78 0.1 83);
+
+  color-scheme: light;
 }
 
+@media (min-width: 1024px) {
+  :root {
+    --fs-page-title: 1.5rem;
+    --lh-page-title: 1.875rem;
+    --fs-key-value: 0.9375rem;
+    --lh-key-value: 1.25rem;
+    --fs-list-title: 0.875rem;
+    --lh-list-title: 1.25rem;
+    --fs-body: 0.875rem;
+    --lh-body: 1.25rem;
+    --fs-meta: 0.8125rem;
+    --lh-meta: 1.125rem;
+    --fs-section-label: 0.75rem;
+    --lh-section-label: 1rem;
+    --control-h: 2rem;
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 2.75rem;
+  }
+}
+
+/* Dark theme: raw tokens point at their dark values; everything built on them follows. */
 .dark {
-  --background: oklch(0.17 0.025 245);
-  --foreground: oklch(0.94 0.012 240);
-  --surface: oklch(0.22 0.028 245);
-  --surface-muted: oklch(0.26 0.03 245);
-  --text-primary: oklch(0.94 0.012 240);
-  --text-secondary: oklch(0.75 0.02 240);
-  --brand-navy: oklch(0.2 0.05 245);
-  --brand-gold: oklch(0.76 0.095 83);
-  --department-foreground: oklch(0.99 0 0);
-  --card: var(--surface);
-  --card-foreground: var(--text-primary);
-  --popover: var(--surface);
-  --popover-foreground: var(--text-primary);
-  --primary: var(--department);
-  --primary-foreground: var(--department-foreground);
-  --secondary: oklch(0.28 0.03 245);
-  --secondary-foreground: var(--text-primary);
-  --muted: var(--surface-muted);
-  --muted-foreground: var(--text-secondary);
-  --accent: oklch(0.31 0.04 245);
-  --accent-foreground: var(--text-primary);
-  --destructive: oklch(0.65 0.18 25);
-  --destructive-muted: oklch(0.3 0.07 25);
-  --destructive-foreground: oklch(0.88 0.07 25);
-  --success: oklch(0.68 0.13 158);
-  --success-muted: oklch(0.29 0.055 158);
-  --success-foreground: oklch(0.86 0.07 158);
-  --warning: oklch(0.75 0.13 78);
-  --warning-muted: oklch(0.31 0.055 70);
-  --warning-foreground: oklch(0.89 0.075 80);
-  --info: oklch(0.7 0.12 245);
-  --info-muted: oklch(0.29 0.055 245);
-  --info-foreground: oklch(0.87 0.055 245);
-  --border: oklch(0.42 0.025 245 / 55%);
-  --input: oklch(0.42 0.025 245 / 70%);
-  --ring: var(--department);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.14 0.035 245);
-  --sidebar-foreground: oklch(0.94 0.012 240);
-  --sidebar-primary: var(--brand-gold);
-  --sidebar-primary-foreground: oklch(0.17 0.025 245);
-  --sidebar-accent: oklch(0.27 0.055 245);
-  --sidebar-accent-foreground: oklch(0.99 0 0);
-  --sidebar-border: oklch(0.42 0.035 245 / 55%);
-  --sidebar-ring: oklch(0.78 0.1 83);
+  color-scheme: dark;
+  --canvas: var(--dark-canvas);
+  --surface: var(--dark-surface);
+  --surface-sunken: var(--dark-surface-sunken);
+  --surface-hover: var(--dark-hairline); /* koyu karşılık yok: surface-hover */
+  --hairline: var(--dark-hairline);
+  --hairline-strong: var(--dark-hairline); /* koyu karşılık yok: hairline-strong */
+  --control-border: var(--dark-control-border);
+  --ink: var(--dark-ink);
+  --ink-muted: var(--dark-ink-muted);
+  --ink-subtle: var(--dark-ink-muted); /* koyu karşılık yok: ink-subtle */
+  --accent-gmim: var(--dark-accent-gmim);
+  --accent-gmim-hover: var(--dark-accent-gmim); /* koyu karşılık yok: accent-gmim-hover */
+  --accent-gmim-soft: var(--dark-surface); /* koyu karşılık yok: accent-gmim-soft */
+  --accent-gmim-ink: var(--dark-accent-gmim); /* koyu karşılık yok: accent-gmim-ink */
+  --accent-duim: var(--dark-accent-duim);
+  --accent-duim-hover: var(--dark-accent-duim); /* koyu karşılık yok: accent-duim-hover */
+  --accent-duim-soft: var(--dark-surface); /* koyu karşılık yok: accent-duim-soft */
+  --accent-duim-ink: var(--dark-accent-duim); /* koyu karşılık yok: accent-duim-ink */
+  --on-accent: var(--dark-canvas); /* koyu karşılık yok: on-accent (DESIGN.md: koyu vurgu üstü dark-canvas) */
+  --status-pending-bg: var(--dark-surface); /* koyu karşılık yok: status-pending-bg */
+  --status-pending-ink: var(--dark-ink); /* koyu karşılık yok: status-pending-ink */
+  --status-assigned-bg: var(--dark-surface); /* koyu karşılık yok: status-assigned-bg */
+  --status-assigned-ink: var(--dark-ink); /* koyu karşılık yok: status-assigned-ink */
+  --status-approved-bg: var(--dark-surface); /* koyu karşılık yok: status-approved-bg */
+  --status-approved-ink: var(--dark-ink); /* koyu karşılık yok: status-approved-ink */
+  --status-rejected-bg: var(--dark-surface); /* koyu karşılık yok: status-rejected-bg */
+  --status-rejected-ink: var(--dark-ink); /* koyu karşılık yok: status-rejected-ink */
 }
 
+/* Department colour: resolved on the element that carries data-department, so every
+   descendant (and anything portalled under the document root) gets its own department.
+   No attribute means GMIM. */
+:root,
 [data-department='GMIM'] {
-  --department: oklch(0.48 0.105 183);
+  --dept: var(--accent-gmim);
+  --dept-hover: var(--accent-gmim-hover);
+  --dept-soft: var(--accent-gmim-soft);
+  --dept-ink: var(--accent-gmim-ink);
 }
 
 [data-department='DUIM'] {
-  --department: oklch(0.46 0.12 245);
+  --dept: var(--accent-duim);
+  --dept-hover: var(--accent-duim-hover);
+  --dept-soft: var(--accent-duim-soft);
+  --dept-ink: var(--accent-duim-ink);
 }
 
-.dark [data-department='GMIM'] {
-  --department: oklch(0.67 0.11 183);
+/* Aliases are declared again wherever a department or theme changes, so they never freeze
+   at the root value (audit K21). */
+:root,
+[data-department] {
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--dept);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--hairline);
+  --input: var(--control-border);
+  --ring: var(--dept);
+
+  --surface-muted: var(--surface-sunken); /* geçiş: E4 */
+  --text-primary: var(--ink); /* geçiş: E4 */
+  --text-secondary: var(--ink-muted); /* geçiş: E4 */
+  --brand-navy: var(--dept); /* geçiş: E4 */
+  --brand-gold: var(--dept-ink); /* geçiş: E4 */
+  --department: var(--dept); /* geçiş: E4 */
+  --department-foreground: var(--on-accent); /* geçiş: E4 */
+  --success: var(--status-approved-ink); /* geçiş: E4 */
+  --success-muted: var(--status-approved-bg); /* geçiş: E4 */
+  --success-foreground: var(--status-approved-ink); /* geçiş: E4 */
+  --warning: var(--status-pending-ink); /* geçiş: E4 */
+  --warning-muted: var(--status-pending-bg); /* geçiş: E4 */
+  --warning-foreground: var(--status-pending-ink); /* geçiş: E4 */
+  --info: var(--status-assigned-ink); /* geçiş: E4 */
+  --info-muted: var(--status-assigned-bg); /* geçiş: E4 */
+  --info-foreground: var(--status-assigned-ink); /* geçiş: E4 */
+  --destructive-muted: var(--status-rejected-bg); /* geçiş: E4 */
+  --destructive-foreground: var(--status-rejected-ink); /* geçiş: E4 */
+  --sidebar: var(--surface-sunken); /* geçiş: E4 */
+  --sidebar-foreground: var(--ink-muted); /* geçiş: E4 */
+  --sidebar-primary: var(--dept); /* geçiş: E4 */
+  --sidebar-primary-foreground: var(--on-accent); /* geçiş: E4 */
+  --sidebar-accent: var(--surface-hover); /* geçiş: E4 */
+  --sidebar-accent-foreground: var(--ink); /* geçiş: E4 */
+  --sidebar-border: var(--hairline); /* geçiş: E4 */
+  --sidebar-ring: var(--dept); /* geçiş: E4 */
+  --chart-1: var(--dept); /* geçiş: E4 */
+  --chart-2: var(--status-approved-ink); /* geçiş: E4 */
+  --chart-3: var(--status-pending-ink); /* geçiş: E4 */
+  --chart-4: var(--status-assigned-ink); /* geçiş: E4 */
+  --chart-5: var(--status-rejected-ink); /* geçiş: E4 */
 }
 
-.dark [data-department='DUIM'] {
-  --department: oklch(0.66 0.12 245);
+/* Type roles. Sizes come from the variables above, so phone and desktop share one class. */
+@utility text-page-title {
+  font-size: var(--fs-page-title);
+  line-height: var(--lh-page-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility text-focus-title {
+  font-size: var(--fs-focus-title);
+  line-height: var(--lh-focus-title);
+  font-weight: 600;
+}
+@utility text-figure {
+  font-size: var(--fs-figure);
+  line-height: var(--lh-figure);
+  font-weight: 600;
+}
+@utility text-key-value {
+  font-size: var(--fs-key-value);
+  line-height: var(--lh-key-value);
+  font-weight: 600;
+}
+@utility text-list-title {
+  font-size: var(--fs-list-title);
+  line-height: var(--lh-list-title);
+  font-weight: 500;
+}
+@utility text-body {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: 400;
+}
+@utility text-meta {
+  font-size: var(--fs-meta);
+  line-height: var(--lh-meta);
+  font-weight: 400;
+}
+@utility text-section-label {
+  font-size: var(--fs-section-label);
+  line-height: var(--lh-section-label);
+  font-weight: 600;
+}
+
+/* Press feedback for anything pressable: a short scale on press, colour changes eased. */
+@utility pressable {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    scrollbar-color: var(--control-border) var(--canvas);
+  }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    background-color: var(--dept-soft);
+    color: var(--ink);
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
@@ -204,6 +397,9 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .pressable:active {
+    transform: none;
   }
 }
 

@@ -17,7 +17,9 @@ colors:
   accent-gmim-soft: "oklch(0.960 0.025 192)"
   accent-gmim-ink: "oklch(0.450 0.090 192)"
   accent-duim: "oklch(0.480 0.110 255)"
+  accent-duim-hover: "oklch(0.430 0.110 255)"
   accent-duim-soft: "oklch(0.960 0.025 255)"
+  accent-duim-ink: "oklch(0.440 0.105 255)"
   on-accent: "oklch(0.990 0.005 192)"
   status-pending-bg: "oklch(0.960 0.045 80)"
   status-pending-ink: "oklch(0.450 0.100 65)"
@@ -37,6 +39,7 @@ colors:
   dark-ink: "oklch(0.950 0.005 255)"
   dark-ink-muted: "oklch(0.720 0.010 255)"
   dark-accent-gmim: "oklch(0.720 0.100 192)"
+  dark-accent-duim: "oklch(0.720 0.110 255)"
 typography:
   page-title:
     fontFamily: "Inter, system-ui, sans-serif"

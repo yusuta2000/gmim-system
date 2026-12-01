@@ -44,3 +44,13 @@ describe('AppShell', () => {
     expect(html).toContain('pb-[env(safe-area-inset-bottom)]')
   })
 })
+
+describe('AppShell department colour', () => {
+  it('puts the department on the document root so dialogs and notices outside the shell get its colour', async () => {
+    const { render } = await import('@/test/render')
+    const view = await render(withQueries(<AppShell user={user('dekan')} department="DUIM"><h1>Ana Sayfa</h1></AppShell>))
+    expect(document.documentElement.dataset.department).toBe('DUIM')
+    await view.unmount()
+    expect(document.documentElement.dataset.department).toBeUndefined()
+  })
+})

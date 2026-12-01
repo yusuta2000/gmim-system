@@ -29,7 +29,7 @@ export function DesktopSidebar({ user }: { user: PortalSessionUser }) {
         </span>
         <div className="min-w-0">
           <p className="font-semibold leading-tight">İTÜ Denizcilik</p>
-          <p className="mt-1 text-xs text-sidebar-foreground/70">Ar.Gör Portalı</p>
+          <p className="mt-1 text-xs text-ink-muted">Ar.Gör Portalı</p>
         </div>
       </div>
 
@@ -42,7 +42,7 @@ export function DesktopSidebar({ user }: { user: PortalSessionUser }) {
 
       <div className="border-t border-sidebar-border p-4">
         <p className="truncate text-sm font-medium">{user.name}</p>
-        <p className="mt-1 text-xs text-sidebar-foreground/70">{roleLabel(user.role)}</p>
+        <p className="mt-1 text-xs text-ink-muted">{roleLabel(user.role)}</p>
       </div>
     </aside>
   )
@@ -66,7 +66,7 @@ function NavigationSection({
   const prefetchHandlers = useRoutePrefetch(user, department ?? user.department)
   return (
     <section className={className} aria-labelledby={`nav-${label}`}>
-      <h2 id={`nav-${label}`} className="px-3 text-xs font-semibold text-sidebar-foreground/60">
+      <h2 id={`nav-${label}`} className="px-3 text-xs font-semibold text-ink-muted">
         {label}
       </h2>
       <ul className="mt-2 space-y-1">
