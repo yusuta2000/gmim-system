@@ -142,4 +142,13 @@ describe('DecisionDialog', () => {
     expect(document.activeElement).toBe(getByRole('heading', { name: 'Görevler' }))
     expect(document.activeElement?.getAttribute('tabindex')).toBe('-1')
   })
+
+  it('is not stuck after a press that started no request (a missing reason)', async () => {
+    const onConfirm = vi.fn()
+    view = await render(<Harness onConfirm={onConfirm} />)
+    await openFrom(trigger())
+    await click(getByRole('button', { name: 'Reddet' }))
+    await click(getByRole('button', { name: 'Reddet' }))
+    expect(onConfirm).toHaveBeenCalledTimes(2)
+  })
 })

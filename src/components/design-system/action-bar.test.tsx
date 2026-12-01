@@ -1,3 +1,4 @@
+import { act } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { ActionBar } from '@/components/design-system/action-bar'
@@ -53,5 +54,52 @@ describe('ActionBar', () => {
   it('floats on one shadowed surface when asked', () => {
     expect(draw(<ActionBar primary={{ label: 'Kabul et', onClick: () => undefined }} floating />).querySelector('[data-part="action-bar"]')?.getAttribute('data-floating')).toBe('true')
     expect(draw(<ActionBar primary={{ label: 'Kabul et', onClick: () => undefined }} />).querySelector('[data-part="action-bar"]')?.hasAttribute('data-floating')).toBe(false)
+  })
+
+  // Two presses in one tick happen before React draws the busy state; the button itself must refuse the second.
+  const twice = (el: Element) => act(async () => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+
+  it('takes one press while the primary action is still running, even two in the same tick', async () => {
+    let finish!: () => void
+    const onClick = vi.fn(() => new Promise<void>((resolve) => { finish = resolve }))
+    const { container, unmount } = await render(<ActionBar primary={{ label: 'Görevi sil', onClick }} />)
+    const primary = container.querySelector('[data-emphasis="primary"]')!
+    await twice(primary)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    await act(async () => { finish() })
+    await click(primary)
+    expect(onClick).toHaveBeenCalledTimes(2)
+    await unmount()
+  })
+
+  it('is pressable again after a press that started nothing (no promise) or threw', async () => {
+    let fail = true
+    const onClick = vi.fn(() => { if (fail) { fail = false; throw new Error('Gerekçe boş') } })
+    const { container, unmount } = await render(<ActionBar primary={{ label: 'Reddet', onClick }} />)
+    const primary = container.querySelector('[data-emphasis="primary"]')!
+    // React reports an error thrown in a click handler to the window; keep it out of the test run.
+    const swallow = (event: ErrorEvent) => event.preventDefault()
+    window.addEventListener('error', swallow)
+    await click(primary)
+    window.removeEventListener('error', swallow)
+    await click(primary)
+    await click(primary)
+    expect(onClick).toHaveBeenCalledTimes(3)
+    await unmount()
+  })
+
+  it('is pressable again when a failed request rejects', async () => {
+    let fail!: () => void
+    const onClick = vi.fn(() => new Promise<void>((_resolve, reject) => { fail = () => reject(new Error('İşlem tamamlanamadı')) }))
+    const { container, unmount } = await render(<ActionBar primary={{ label: 'Puanı ekle', onClick }} />)
+    const primary = container.querySelector('[data-emphasis="primary"]')!
+    await click(primary)
+    await act(async () => { fail() })
+    await click(primary)
+    expect(onClick).toHaveBeenCalledTimes(2)
+    await unmount()
   })
 })

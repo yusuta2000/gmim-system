@@ -1,11 +1,13 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 export type Action = {
   label: string
-  onClick: () => void
+  // Return the request's promise (e.g. React Query's mutateAsync): the primary button takes no other press until it settles.
+  onClick: () => void | Promise<unknown>
   // The request is running: the button reads "Gönderiliyor" and nothing in the bar can be pressed (invariant 11).
   pending?: boolean
   disabled?: boolean
@@ -25,10 +27,27 @@ export type ActionBarProps = {
 // `danger` fills the primary with the danger colour; only DecisionDialog passes it (spec §4.0: danger lives there alone).
 export function ActionButtons({ secondary, primary, muted = false, danger = false, className }: { secondary?: Action; primary: Action; muted?: boolean; danger?: boolean; className?: string }) {
   const busy = !!(primary.pending || secondary?.pending)
+  // Two presses in one tick both land before React draws the busy state; a synchronous lock refuses the second.
+  // A duplicate request can do harm (Telafi would add the points twice).
+  const lock = useRef(false)
+  useEffect(() => { if (!busy) lock.current = false }, [busy])
+  const pressPrimary = () => {
+    if (lock.current) return
+    lock.current = true
+    let result: void | Promise<unknown>
+    try {
+      result = primary.onClick()
+    } catch (error) {
+      lock.current = false
+      throw error
+    }
+    if (result instanceof Promise) result.then(() => { lock.current = false }, () => { lock.current = false })
+    else lock.current = false
+  }
   return (
     <div className={cn('flex gap-2', className)}>
       {secondary && <ActionButton action={secondary} emphasis="secondary" busy={busy} />}
-      <ActionButton action={primary} emphasis={muted ? 'secondary' : 'primary'} danger={danger && !muted} busy={busy} />
+      <ActionButton action={{ ...primary, onClick: pressPrimary }} emphasis={muted ? 'secondary' : 'primary'} danger={danger && !muted} busy={busy} />
     </div>
   )
 }
