@@ -17,6 +17,7 @@ export type PersonRecordProps = {
   total: number
   // Each section is drawn only when its data is given: what a viewer may see is decided by the API (ADR-0002),
   // never by this part. An empty array draws the section with one muted line.
+  // Hidden data is passed as undefined, never []; the props come only from fields the API returned to this viewer.
   breakdown?: PersonBreakdownRow[]
   recentTasks?: PersonTaskRow[]
   upcomingSupervisions?: PersonTaskRow[]
@@ -39,7 +40,12 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
         <span className="mt-3 text-figure text-ink">{`${formatPoints(points)}, sıra ${rank} / ${total}`}</span>
       </div>
 
-      {breakdown && (
+      {breakdown && breakdown.length === 0 && (
+        <section aria-label="Bu dönem">
+          <EmptyLine text="Bu dönem puan yok." />
+        </section>
+      )}
+      {breakdown && breakdown.length > 0 && (
         <section aria-label="Bu dönem">
           <div role="table" aria-label="Barem dökümü" className="flex flex-col">
             <div role="row" className={`${breakdownColumns} border-b border-hairline pb-2 text-section-label text-ink-muted`}>
@@ -54,10 +60,11 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
                 <span role="cell" data-numeric="true" className="text-right tabular-nums">{row.points}</span>
               </div>
             ))}
-            <div role="row" data-total="true" className={`${breakdownColumns} pt-3.5 text-body font-semibold text-ink lg:pt-2.5`}>
-              <span role="cell">Toplam</span>
-              <span role="cell" data-numeric="true" className="text-right tabular-nums">{breakdown.reduce((sum, row) => sum + row.count, 0)}</span>
-              <span role="cell" data-numeric="true" className="text-right tabular-nums">{breakdown.reduce((sum, row) => sum + row.points, 0)}</span>
+            {/* K6: the last row's hairline is the one line above Toplam; Toplam and its points 600, the count muted. */}
+            <div role="row" data-total="true" className={`${breakdownColumns} pt-3.5 text-body text-ink lg:pt-2.5`}>
+              <span role="cell" data-strong="true" className="font-semibold">Toplam</span>
+              <span role="cell" data-numeric="true" className="text-right text-ink-muted tabular-nums">{breakdown.reduce((sum, row) => sum + row.count, 0)}</span>
+              <span role="cell" data-numeric="true" data-strong="true" className="text-right font-semibold tabular-nums">{breakdown.reduce((sum, row) => sum + row.points, 0)}</span>
             </div>
           </div>
         </section>

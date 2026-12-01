@@ -43,6 +43,15 @@ describe('PersonRecord', () => {
     expect(manager.textContent).toContain('emre.aydin@ornek.test')
   })
 
+  it('says the term has no points when the breakdown is empty, and hides it when not given', () => {
+    const empty = draw(<PersonRecord {...person} points={0} breakdown={[]} />)
+    const section = empty.querySelector('section[aria-label="Bu dönem"]')!
+    expect(section.textContent).toBe('Bu dönem puan yok.')
+    expect(section.querySelector('[role="table"]')).toBeNull()
+    expect(empty.textContent).not.toContain('Toplam')
+    expect(draw(<PersonRecord {...person} />).querySelector('section[aria-label="Bu dönem"]')).toBeNull()
+  })
+
   it('totals the breakdown in a last row with tabular points', () => {
     const host = draw(<PersonRecord {...person} breakdown={breakdown} />)
     const rows = [...host.querySelectorAll('[role="row"]')]
@@ -53,7 +62,10 @@ describe('PersonRecord', () => {
       ['Tutanak', '1', '2'],
       ['Toplam', '3', '8'],
     ])
-    expect(rows.at(-1)?.getAttribute('data-total')).toBe('true')
+    const totalRow = rows.at(-1)!
+    expect(totalRow.getAttribute('data-total')).toBe('true')
+    // Canvas 12-kisi-kendi and K6: Toplam and its points are 600; the count stays muted regular like the rows above.
+    expect([...totalRow.children].map((c) => c.getAttribute('data-strong'))).toEqual(['true', null, 'true'])
     expect(rows[1].children[2].getAttribute('data-numeric')).toBe('true')
     expect(rows[1].children[0].hasAttribute('data-numeric')).toBe(false)
   })
