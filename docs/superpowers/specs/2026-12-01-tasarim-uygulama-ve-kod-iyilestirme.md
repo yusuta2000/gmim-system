@@ -1082,6 +1082,8 @@ Gece ajanlar her maddede "gece" sütunundakini yapar. Yeni karar çıkarsa bu ta
 
 ---
 
+**2026-12-01 sabahı Fatih:** bölge taşınmaz (karar 3: olduğu gibi kalır). `claude/**` dalları Vercel'de otomatik yayın üretmez (`vercel.json`, gece her küçük push iki projede build başlatıp günlük sınırı doldurdu). Faz F00–D2a main'e birleştirildi (`f1e5df2`, geri dönüş etiketi `pre-tasarim-2026-12-01`); canlı yayın Vercel sınırı yüzünden bekliyor.
+
 ## 6. Faz kaydı
 
 Her faz bir satır ekler (bölüm 3.2 f). "Testler" sütunu `bun run test` son satırından: dosya ve test sayısı.
