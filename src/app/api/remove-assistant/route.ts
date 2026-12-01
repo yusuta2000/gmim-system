@@ -21,7 +21,7 @@ export async function DELETE(request: Request) {
     // Counts only: loading every task row just to count it was K08.
     const assistant = await db.researchAssistant.findUnique({
       where: { id: assistantId },
-      select: { id: true, name: true, role: true, department: true, _count: { select: { tasks: true, permanentDuties: true } } },
+      select: { id: true, name: true, role: true, department: true, _count: { select: { tasks: true, permanentDuties: true, announcements: true } } },
     });
 
     if (!assistant) {
@@ -33,6 +33,11 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Temsilci, Dekan ve Bölüm Başkanı hesapları silinemez' }, { status: 400 });
     }
 
+    // An announcement carries everyone's comments; removing its author would take them too. Passive keeps it all.
+    if (assistant._count.announcements > 0) {
+      return NextResponse.json({ error: 'Bu kişinin yazdığı duyurular var; kaldırmak yerine pasife alın.' }, { status: 409 });
+    }
+
     // One transaction (K08): a failed step leaves the person and every record as they were, never half removed.
     await db.$transaction(async (tx) => {
       await tx.notification.deleteMany({ where: { assistantId } });
@@ -41,6 +46,8 @@ export async function DELETE(request: Request) {
       await tx.weeklySchedule.deleteMany({ where: { assistantId } });
       await tx.examSupervisor.deleteMany({ where: { assistantId } });
       await tx.task.deleteMany({ where: { assistantId } });
+      // Their comments under announcements point at them too; left in place, the last delete fails (review D9).
+      await tx.announcementComment.deleteMany({ where: { authorId: assistantId } });
       await tx.researchAssistant.delete({ where: { id: assistantId } });
     });
 

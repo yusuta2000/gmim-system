@@ -31,6 +31,9 @@ vi.mock('@/lib/db', () => ({
     task: {
       deleteMany: vi.fn(),
     },
+    announcementComment: {
+      deleteMany: vi.fn(),
+    },
   },
 }))
 
@@ -94,7 +97,7 @@ const targetAssistant = {
   department: 'GMIM',
   tasks: [{ id: 'task-1' }],
   permanentDuties: [{ id: 'duty-1' }],
-  _count: { tasks: 1, permanentDuties: 1 },
+  _count: { tasks: 1, permanentDuties: 1, announcements: 0 },
 }
 
 function addRequest(body: unknown) {

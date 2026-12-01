@@ -123,7 +123,7 @@ export function PeopleScreen() {
         open={Boolean(removing)}
         onOpenChange={(next) => { if (!next) setRemoving(null) }}
         title={`${removing?.name ?? ''} sistemden kaldırılsın mı?`}
-        description="Kişinin görevleri, daimi görevleri, programı ve bildirimleri kalıcı olarak silinir; geri alınamaz. Ayrılan biri için pasife almak çoğu zaman yeterlidir."
+        description="Kişinin görevleri, daimi görevleri, programı, duyuru yorumları ve bildirimleri kalıcı olarak silinir; geri alınamaz. Ayrılan biri için pasife almak çoğu zaman yeterlidir."
         returnFocus={() => list.current}
         actions={{ danger: true, primary: { label: 'Kaldır', pending: removePerson.isPending, onClick: () => (removing ? removePerson.mutateAsync(removing.id).catch(() => undefined) : undefined) } }}
       >

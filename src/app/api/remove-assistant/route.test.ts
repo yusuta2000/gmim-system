@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // as a database transaction does. A write made on `db` directly would land at once (and is a bug here).
 const state = vi.hoisted(() => ({ committed: [] as string[], failOn: null as string | null }))
 vi.mock('@/lib/db', () => {
-  const models = ['notification', 'pendingDutyChange', 'permanentDuty', 'weeklySchedule', 'examSupervisor', 'task'] as const
+  const models = ['notification', 'pendingDutyChange', 'permanentDuty', 'weeklySchedule', 'examSupervisor', 'task', 'announcementComment'] as const
   const writer = (sink: string[]) => {
     const client: Record<string, Record<string, (args: unknown) => Promise<unknown>>> = {}
     for (const model of models) {
@@ -49,7 +49,7 @@ const findUnique = (db.researchAssistant as unknown as { findUnique: Fn }).findU
 const transaction = db.$transaction as unknown as Fn
 const session = requireSession as unknown as Fn
 
-const can = { id: 'user-can', name: 'Can Öztürk', role: 'user', department: 'GMIM', _count: { tasks: 12, permanentDuties: 2 } }
+const can = { id: 'user-can', name: 'Can Öztürk', role: 'user', department: 'GMIM', _count: { tasks: 12, permanentDuties: 2, announcements: 0 } }
 const remove = async (id = 'user-can') => {
   const response = await DELETE(new Request(`http://localhost/api/remove-assistant?id=${id}`, { method: 'DELETE' }))
   return { status: response.status, body: await response.json() }
@@ -68,9 +68,10 @@ describe('DELETE /api/remove-assistant (D9, K08)', () => {
     const { status } = await remove()
     expect(status).toBe(200)
     expect(transaction).toHaveBeenCalledTimes(1)
+    // Every table that points at the person, so the last delete cannot fail on a foreign key (review D9).
     expect(state.committed).toEqual([
       'notification.deleteMany', 'pendingDutyChange.deleteMany', 'permanentDuty.deleteMany', 'weeklySchedule.deleteMany',
-      'examSupervisor.deleteMany', 'task.deleteMany', 'researchAssistant.delete',
+      'examSupervisor.deleteMany', 'task.deleteMany', 'announcementComment.deleteMany', 'researchAssistant.delete',
     ])
   })
 
@@ -86,9 +87,18 @@ describe('DELETE /api/remove-assistant (D9, K08)', () => {
     const { body } = await remove()
     const args = findUnique.mock.calls[0][0]
     expect(args.include).toBeUndefined()
-    expect(args.select._count).toEqual({ select: { tasks: true, permanentDuties: true } })
+    expect(args.select._count).toEqual({ select: { tasks: true, permanentDuties: true, announcements: true } })
     expect(args.select).not.toHaveProperty('tasks')
     expect(body.message).toBe('Can Öztürk sistemden kaldırıldı (12 görev, 2 daimi görev de silindi)')
+  })
+
+  it("refuses someone who wrote announcements (they would lose everyone's comments) and writes nothing", async () => {
+    findUnique.mockResolvedValue({ ...can, _count: { ...can._count, announcements: 1 } })
+    const { status, body } = await remove()
+    expect(status).toBe(409)
+    expect(body.error).toContain('pasife alın')
+    expect(transaction).not.toHaveBeenCalled()
+    expect(state.committed).toEqual([])
   })
 
   it('refuses a manager account and writes nothing', async () => {
