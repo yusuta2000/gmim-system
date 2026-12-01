@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Giriş, yön B, masaüstü</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&amp;display=swap" rel="stylesheet">
+<style>
+/* Hallmark · custom: editoryal İsviçre tipografisi · signature: maskeli şeritlerden yükselen başlık ve dikey dönen bölüm kodu · genre editorial */
+/* critique: ekranı yalnız yazı ve kıl çizgi taşır; tek vurgu bölüm rengi, yalnız kod satırında ve ana düğmede */
+/* waive 9 (meta etiketleri): brif meta istiyor; büyük harf ya da izli değil, cümle düzeninde etiket/değer çifti */
+:root{--bg:oklch(0.985 0.002 250);--surface:oklch(0.997 0.005 250);--rule:oklch(0.91 0.006 250);--control:oklch(0.65 0.01 250);--ink:oklch(0.21 0.015 255);--ink-2:oklch(0.45 0.015 255);--hover-bg:oklch(0.95 0.005 250);--on-accent:oklch(0.99 0.005 250);--err:oklch(0.48 0.16 27);--err-line:oklch(0.55 0.19 27);
+--gmim:oklch(0.49 0.095 192);--gmim-hover:oklch(0.44 0.095 192);--gmim-soft:oklch(0.90 0.05 192);--duim:oklch(0.48 0.11 255);--duim-hover:oklch(0.43 0.11 255);--duim-soft:oklch(0.90 0.05 255);
+--font:'Inter',system-ui,sans-serif;--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-io:cubic-bezier(0.77,0,0.175,1)}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+::selection{background:var(--dept-soft);color:var(--ink)}
+.rule{flex:none;height:1px;border:0;margin:0;background:var(--ink);transform-origin:left center;animation:rule-in .8s var(--ease-out) both}
+.rule.light{background:var(--rule)}
+.meta{display:flex;flex-direction:column;gap:4px;min-width:0;animation:fade .4s ease-out .5s both}
+.meta dt{font-size:13px;color:var(--ink-2)}
+.meta dd{margin:0;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.hl{margin:0;font-size:clamp(72px,12vw,176px);line-height:1;font-weight:650;letter-spacing:-0.045em;overflow-wrap:break-word;min-width:0}
+.mask{display:block;overflow:hidden;padding-top:.14em;margin-top:-.14em}
+.ln{display:block;animation:line-in .9s var(--ease-out) both}
+.code{color:var(--dept);transition:color .4s ease}
+.roll-gmim,.roll-duim{display:block;height:1em}
+.stack{display:flex;flex-direction:column;gap:.4em;transition:transform .4s var(--ease-io)}
+.roll-duim .stack{transform:translateY(-1.4em)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rise{animation:rise .3s var(--ease-out) both}
+.field{height:40px;box-sizing:border-box;border:1px solid var(--control);border-radius:4px;padding:0 12px;font:inherit;font-size:14px;color:var(--ink);background:var(--surface);outline:none;caret-color:var(--dept);transition:border-color .15s ease}
+.field:focus-visible{border-color:var(--dept);outline:2px solid var(--dept);outline-offset:0}
+.field[aria-invalid=true]{border-color:var(--err-line)}
+.primary{height:40px;border:0;border-radius:4px;background:var(--dept);color:var(--on-accent);font:inherit;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background-color .4s ease,transform .1s ease,opacity .15s ease}
+.primary:hover{background:var(--dept-hover)}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.45;cursor:default;transform:none}
+.primary:focus-visible,.ghost:focus-visible{outline:2px solid var(--dept);outline-offset:2px}
+.ghost{height:40px;border:0;border-radius:4px;background:transparent;color:var(--ink-2);font:inherit;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.ghost:hover{background:var(--hover-bg);color:var(--ink)}
+.spin{animation:spin .8s linear infinite}
+.shake-a{animation:shake-a .32s ease-in-out}
+.shake-b{animation:shake-b .32s ease-in-out}
+@keyframes rule-in{from{transform:scaleX(0)}to{transform:none}}
+@keyframes line-in{from{transform:translateY(105%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake-a{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes shake-b{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){
+.rule,.ln,.rise,.meta{animation:fade .15s linear both}
+.stack{transition:none}
+.shake-a,.shake-b,.spin{animation:none}
+}
+</style>
+</helmet>
+<main style="--dept: {{accent}}; --dept-hover: {{hover}}; --dept-soft: {{soft}}; min-height: 900px; display: flex; background: var(--bg); color: var(--ink)">
+<div style="flex: 1; max-width: 1344px; margin: 0 auto; padding: 40px 48px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 16px">
+<div class="meta" style="grid-column: span 4"><dt>Kurum</dt><dd>İTÜ Denizcilik Fakültesi</dd></div>
+<div class="meta" style="grid-column: span 5"><dt>Bölüm</dt><dd>{{full}}</dd></div>
+<div class="meta" style="grid-column: span 3"><dt>Dönem</dt><dd>2026–2027 Güz</dd></div>
+</dl>
+<hr class="rule" aria-hidden="true" style="animation-delay: 0ms">
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: 48px; row-gap: 48px; padding: 24px 0 8px">
+<section aria-label="Portal" style="flex: 8 1 560px; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 32px">
+<h1 class="hl">
+<span class="mask"><span class="ln" style="animation-delay: 120ms">Ar.Gör</span></span>
+<span class="mask"><span class="ln" style="animation-delay: 200ms">Portalı</span></span>
+<span class="mask"><span class="ln" style="animation-delay: 280ms"><span class="sr">{{short}}</span><span class="code roll-{{rollKey}}" aria-hidden="true" style="display: block"><span class="stack"><span>GMİM</span><span>DUİM</span></span></span></span></span>
+</h1>
+<p class="meta" style="margin: 0; max-width: 34ch; font-size: 18px; line-height: 1.45; color: var(--ink-2); animation-delay: 700ms">Puanı en düşük olan, bir sonraki görevlendirmede ilk sıradadır.</p>
+</section>
+
+<section aria-label="Giriş" style="flex: 4 1 340px; min-width: 0; max-width: 400px; display: flex; flex-direction: column; gap: 20px">
+<hr class="rule light" aria-hidden="true" style="animation-delay: 160ms">
+<form class="{{shakeClass}}" style="display: flex; flex-direction: column; gap: 16px" onSubmit="{{ submit }}">
+<div class="rise" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px">
+<h2 style="margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">Giriş yapın</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-2)"><strong class="code" style="font-weight: 600">{{short}}</strong> {{full}}</p>
+</div>
+<div class="rise" style="display: flex; flex-direction: column; gap: 8px; animation-delay: 50ms">
+<label for="b-email" style="font-size: 13px; font-weight: 500">E-posta</label>
+<input id="b-email" class="field" type="email" autocomplete="username" spellcheck="false" placeholder="ad@itu.edu.tr" value="{{email}}" onInput="{{ onEmail }}">
+</div>
+<div class="rise" style="display: flex; flex-direction: column; gap: 8px; animation-delay: 90ms">
+<label for="b-pass" style="font-size: 13px; font-weight: 500">Şifre</label>
+<input id="b-pass" class="field" type="password" autocomplete="current-password" value="{{pw}}" onInput="{{ onPw }}" aria-invalid="{{ariaInvalid}}" aria-describedby="b-err">
+<sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+<p id="b-err" role="alert" style="margin: 0; font-size: 13px; color: var(--err)">E-posta veya şifre hatalı.</p>
+</sc-if>
+</div>
+<div class="rise" style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px; animation-delay: 120ms">
+<button class="primary" type="submit" disabled="{{disabled}}" aria-busy="{{busy}}">
+<sc-if value="{{isIdle}}" hint-placeholder-val="{{ true }}">Giriş yap</sc-if>
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}"><svg class="spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"></circle><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Giriş yapılıyor</sc-if>
+<sc-if value="{{isOk}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ana Sayfa açılıyor</sc-if>
+</button>
+<button class="ghost" type="button" onClick="{{ toggleDept }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Bölüm değiştir</button>
+</div>
+</form>
+</section>
+</div>
+
+<hr class="rule" aria-hidden="true" style="animation-delay: 240ms">
+<div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 8px; font-size: 13px; line-height: 1.45; color: var(--ink-2)">
+<p class="meta" style="grid-column: span 7; margin: 0; animation-delay: 600ms">Gemi Makineleri ve Deniz Ulaştırma İşletme Mühendisliği araştırma görevlileri için</p>
+<p class="meta" style="grid-column: 9 / span 4; margin: 0; animation-delay: 600ms">Şifrenizi mi unuttunuz? Bölüm temsilcinize yazın.</p>
+</div>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"bolum":{"editor":"enum","options":["GMIM","DUIM"],"default":"GMIM"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dept: null, email: '', pw: '', status: 'idle', shakes: 0 };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  renderVals() {
+    var D = {
+      GMIM: { short: 'GMİM', full: 'Gemi Makineleri İşletme Mühendisliği', accent: 'var(--gmim)', hover: 'var(--gmim-hover)', soft: 'var(--gmim-soft)', roll: 'gmim' },
+      DUIM: { short: 'DUİM', full: 'Deniz Ulaştırma İşletme Mühendisliği', accent: 'var(--duim)', hover: 'var(--duim-hover)', soft: 'var(--duim-soft)', roll: 'duim' }
+    };
+    var self = this;
+    var s = this.state;
+    var code = s.dept || this.props.bolum || 'GMIM';
+    var d = D[code] || D.GMIM;
+    return {
+      short: d.short, full: d.full, accent: d.accent, hover: d.hover, soft: d.soft, rollKey: d.roll,
+      email: s.email, pw: s.pw,
+      isIdle: s.status === 'idle' || s.status === 'error',
+      isLoading: s.status === 'loading',
+      isOk: s.status === 'ok',
+      hasError: s.status === 'error',
+      ariaInvalid: s.status === 'error' ? 'true' : undefined,
+      busy: s.status === 'loading' ? 'true' : undefined,
+      disabled: !s.email || !s.pw || s.status === 'loading' || s.status === 'ok',
+      shakeClass: s.status === 'error' ? (s.shakes % 2 ? 'shake-a' : 'shake-b') : '',
+      onEmail: function (e) { self.setState({ email: e.target.value, status: s.status === 'error' ? 'idle' : s.status }); },
+      onPw: function (e) { self.setState({ pw: e.target.value, status: s.status === 'error' ? 'idle' : s.status }); },
+      toggleDept: function () { self.setState({ dept: code === 'GMIM' ? 'DUIM' : 'GMIM' }); },
+      submit: function (e) {
+        e.preventDefault();
+        if (!s.email || !s.pw || s.status === 'loading') return;
+        self.setState({ status: 'loading' });
+        var bad = s.pw.length < 4;
+        self.timer = setTimeout(function () {
+          self.setState(bad ? { status: 'error', shakes: self.state.shakes + 1 } : { status: 'ok' });
+          if (!bad) self.timer = setTimeout(function () { self.setState({ status: 'idle', pw: '' }); }, 1800);
+        }, 900);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Giriş, telefon, yön D</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+/* Hallmark · yön D teknik resim paftası · theme: custom (brif) · signature: plotter gibi kendini çizen gemi boy kesiti, sonra ölçüler */
+/* critique: tek fikir pafta; form antet kutusunun üst gözü, standart ve sakin; mono yalnız çizim/antet malzemesi */
+:root{--paper:oklch(0.985 0.002 250);--surface:oklch(0.997 0.005 250);--hair:oklch(0.91 0.006 250);--edge:oklch(0.65 0.01 250);--ink:oklch(0.21 0.015 255);--ink-soft:oklch(0.45 0.015 255);--grid:oklch(0.955 0.004 250);--grid-major:oklch(0.93 0.006 250);--err:oklch(0.48 0.16 27);--err-edge:oklch(0.55 0.19 27);--on-dept:oklch(0.99 0.005 192);--hover-bg:oklch(0.95 0.005 250);--sans:Inter,system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-io:cubic-bezier(0.77,0,0.175,1)}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--ink)}
+::selection{background:var(--dept-soft);color:var(--ink)}
+.sheet{background-color:var(--paper);background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:40px 40px,40px 40px,8px 8px,8px 8px;background-position:-1px -1px}
+.zone{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.p{fill:none;stroke:var(--ink);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:plot var(--d,600ms) var(--ease-io) var(--t,0ms) both}
+.p.thin{stroke:var(--ink-soft);stroke-width:.75}
+.p.acc{stroke:var(--dept);stroke-width:1.75;transition:stroke .4s ease}
+.cl{fill:none;stroke:var(--dept);stroke-width:.75;stroke-dasharray:14 4 2 4;transition:stroke .4s ease}
+.late{opacity:0;animation:fade .3s var(--ease-out) 1.25s both}
+.arw{fill:var(--ink-soft)}
+.lbl{font-family:var(--mono);font-size:17px;fill:var(--ink-soft);paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
+.lbl.sym{font-size:19px;fill:var(--ink)}
+.enter{animation:enter .28s var(--ease-out) both}
+.field{height:44px;box-sizing:border-box;border:1px solid var(--edge);border-radius:4px;padding:0 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);caret-color:var(--dept);outline:none;transition:border-color .15s ease}
+.field::placeholder{color:var(--ink-soft)}
+.field:focus-visible{border-color:var(--dept);outline:2px solid var(--dept);outline-offset:1px}
+.field[aria-invalid=true]{border-color:var(--err-edge)}
+.primary{height:44px;border:0;border-radius:4px;background:var(--dept);color:var(--on-dept);font:inherit;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background-color .4s ease,transform .1s ease,opacity .15s ease}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.45;cursor:default;transform:none}
+.primary:focus-visible,.ghost:focus-visible{outline:2px solid var(--dept);outline-offset:2px}
+.ghost{height:44px;border:0;border-radius:4px;background:transparent;color:var(--ink-soft);font:inherit;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.ghost:active{background:var(--hover-bg);color:var(--ink)}
+.key{display:inline-block;width:20px;height:0;border-top:2px solid var(--dept);transition:border-color .4s ease;flex:none}
+.tb{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--ink)}
+.tb div{padding:7px 12px;border-right:1px solid var(--edge);border-bottom:1px solid var(--edge);min-width:0}
+.tb div{border-bottom:0}
+.tb div:last-child{border-right:0}
+.tb dt{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.tb dd{margin:2px 0 0;font-size:13px;font-weight:500;color:var(--ink)}
+.spin{animation:spin .8s linear infinite}
+.shake-a{animation:shake-a .32s ease-in-out}
+.shake-b{animation:shake-b .32s ease-in-out}
+@keyframes plot{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shake-a{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@keyframes shake-b{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){
+.p{stroke-dashoffset:0;animation:fade .15s linear both}
+.late,.enter{animation:fade .15s linear both}
+.shake-a,.shake-b,.spin{animation:none}
+}
+</style>
+</helmet>
+<main style="--dept: {{accent}}; --dept-hover: {{hover}}; --dept-soft: {{soft}}; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; padding: 10px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink)">
+<div class="sheet" style="flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1.5px solid var(--ink)">
+
+<section aria-label="Portal" style="flex: none; padding: 18px 18px 0; display: flex; flex-direction: column; gap: 4px">
+<h1 class="enter" style="margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em">İTÜ DF Ar.Gör Portalı</h1>
+<p class="enter" style="margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft)">Görev, gözetmenlik ve puan dağılımı tek paftada.</p>
+<svg aria-hidden="true" viewBox="40 62 490 300" style="width: 100%; height: auto; display: block; margin-top: 6px">
+<path class="p thin" pathLength="1" d="M64 300 H786" style="--t: 0ms; --d: 500ms"></path>
+<path class="p" pathLength="1" d="M86 148 L96 228 L176 228 L184 300 L630 300 Q690 300 712 254 Q728 206 734 132" style="--t: 80ms; --d: 700ms"></path>
+<path class="p" pathLength="1" d="M86 148 Q410 162 734 132" style="--t: 160ms"></path>
+<path class="p acc" pathLength="1" d="M64 220 H786" style="--t: 240ms"></path>
+<path class="p thin" pathLength="1" d="M184 282 H640" style="--t: 320ms; --d: 500ms"></path>
+<path class="p thin" pathLength="1" d="M230 152 V282" style="--t: 380ms; --d: 300ms"></path>
+<path class="p thin" pathLength="1" d="M360 152 V282" style="--t: 420ms; --d: 300ms"></path>
+<path class="p thin" pathLength="1" d="M520 147 V282" style="--t: 460ms; --d: 300ms"></path>
+<path class="p thin" pathLength="1" d="M660 138 V296" style="--t: 500ms; --d: 300ms"></path>
+<path class="p" pathLength="1" d="M112 149 V96 H222 V152" style="--t: 540ms; --d: 500ms"></path>
+<path class="p thin" pathLength="1" d="M400 151 V141 H470 V149 M540 146 V136 H610 V142" style="--t: 560ms; --d: 400ms"></path>
+<path class="p" pathLength="1" d="M126 96 V68 H208 V96" style="--t: 600ms; --d: 400ms"></path>
+<path class="p thin" pathLength="1" d="M650 139 V92 M640 104 H660" style="--t: 620ms; --d: 300ms"></path>
+<path class="p" pathLength="1" d="M236 152 L242 78 H264 L260 152" style="--t: 640ms; --d: 400ms"></path>
+<path class="p" pathLength="1" d="M250 282 V212 H332 V282" style="--t: 700ms; --d: 500ms"></path>
+<path class="p" pathLength="1" d="M258 212 V198 H324 V212" style="--t: 760ms; --d: 400ms"></path>
+<path class="p thin" pathLength="1" d="M277 212 V250 M291 212 V250 M305 212 V250" style="--t: 800ms; --d: 400ms"></path>
+<path class="p acc" pathLength="1" d="M250 261 H160" style="--t: 860ms; --d: 450ms"></path>
+<path class="p acc" pathLength="1" d="M250 267 H160" style="--t: 880ms; --d: 450ms"></path>
+<path class="p" pathLength="1" d="M176 257 H192 V271 H176 Z" style="--t: 900ms; --d: 300ms"></path>
+<circle class="p acc" pathLength="1" cx="152" cy="264" r="7" style="--t: 960ms; --d: 300ms"></circle>
+<path class="p acc" pathLength="1" d="M150 257 C138 242 142 230 154 230 C164 232 162 248 155 257" style="--t: 1000ms; --d: 400ms"></path>
+<path class="p acc" pathLength="1" d="M150 271 C138 286 142 298 154 298 C164 296 162 280 155 271" style="--t: 1040ms; --d: 400ms"></path>
+<path class="p" pathLength="1" d="M116 200 V232 M104 232 H128 L126 296 H110 Q100 266 104 232" style="--t: 1060ms; --d: 400ms"></path>
+
+<path class="p thin" pathLength="1" d="M146 230 H56 M146 298 H56" style="--t: 1100ms; --d: 300ms"></path>
+<path class="p thin" pathLength="1" d="M64 238 V290" style="--t: 1150ms; --d: 300ms"></path>
+<path class="p thin" pathLength="1" d="M152 300 V336 M291 282 V336" style="--t: 1150ms; --d: 300ms"></path>
+
+<g class="late">
+<path class="cl" d="M118 264 H346"></path>
+<path class="arw" d="M64 230 l-3 9 h6 Z M64 298 l-3 -9 h6 Z"></path>
+<text class="lbl sym" x="52" y="271" text-anchor="end">D</text>
+<text class="lbl" x="466" y="212" text-anchor="middle">Su hattı</text>
+<text class="lbl" x="152" y="356" text-anchor="middle">Pervane</text>
+<text class="lbl" x="291" y="356" text-anchor="middle">Ana makine</text>
+</g>
+</svg>
+</section>
+
+<section aria-label="Giriş" style="flex: none; padding: 6px 18px 0">
+<div class="enter" style="border: 1px solid var(--ink); background: var(--surface); animation-delay: 60ms">
+<form class="{{shakeClass}}" style="display: flex; flex-direction: column; gap: 14px; padding: 18px" onSubmit="{{ submit }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em">Giriş yapın</h2>
+<p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; font-size: 14px; line-height: 1.4; color: var(--ink-soft)"><span class="key" aria-hidden="true"></span><strong style="font-weight: 600; color: var(--ink)">{{short}}</strong><span>{{full}}</span></p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="dt-email" style="font-size: 13px; font-weight: 500">E-posta</label>
+<input id="dt-email" class="field" type="email" autocomplete="username" spellcheck="false" placeholder="ad@itu.edu.tr" value="{{email}}" onInput="{{ onEmail }}">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="dt-pass" style="font-size: 13px; font-weight: 500">Şifre</label>
+<input id="dt-pass" class="field" type="password" autocomplete="current-password" enterkeyhint="go" value="{{pw}}" onInput="{{ onPw }}" aria-invalid="{{ariaInvalid}}" aria-describedby="dt-err">
+<sc-if value="{{hasError}}" hint-placeholder-val="{{ false }}">
+<p id="dt-err" role="alert" style="margin: 0; font-size: 13px; color: var(--err)">E-posta veya şifre hatalı.</p>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px">
+<button class="primary" type="submit" disabled="{{disabled}}" aria-busy="{{busy}}">
+<sc-if value="{{isIdle}}" hint-placeholder-val="{{ true }}">Giriş yap</sc-if>
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}"><svg class="spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="2"></circle><path d="M8 2a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>Giriş yapılıyor</sc-if>
+<sc-if value="{{isOk}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ana Sayfa açılıyor</sc-if>
+</button>
+<button class="ghost" type="button" onClick="{{ toggleDept }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 5h9l-2.5-2.5M13 11H4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Bölüm değiştir</button>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); text-align: center">Şifrenizi mi unuttunuz? Bölüm temsilcinize yazın.</p>
+</form>
+<dl class="tb" aria-label="Pafta bilgisi">
+<div><dt>Pafta</dt><dd>Giriş</dd></div>
+<div><dt>Bölüm</dt><dd style="display: flex; align-items: center; gap: 8px"><span class="key" aria-hidden="true" style="width: 14px"></span>{{short}}</dd></div>
+<div><dt>Ölçek</dt><dd>Şematik</dd></div>
+</dl>
+</div>
+</section>
+</div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"bolum":{"editor":"enum","options":["GMIM","DUIM"],"default":"GMIM"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dept: null, email: '', pw: '', status: 'idle', shakes: 0 };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  renderVals() {
+    var D = {
+      GMIM: { short: 'GMİM', full: 'Gemi Makineleri İşletme Müh.', accent: 'oklch(0.49 0.095 192)', hover: 'oklch(0.44 0.095 192)', soft: 'oklch(0.90 0.05 192)' },
+      DUIM: { short: 'DUİM', full: 'Deniz Ulaştırma İşletme Müh.', accent: 'oklch(0.48 0.11 255)', hover: 'oklch(0.43 0.11 255)', soft: 'oklch(0.90 0.05 255)' }
+    };
+    var self = this;
+    var s = this.state;
+    var code = s.dept || this.props.bolum || 'GMIM';
+    var d = D[code] || D.GMIM;
+    return {
+      short: d.short, full: d.full, accent: d.accent, hover: d.hover, soft: d.soft,
+      email: s.email, pw: s.pw,
+      isIdle: s.status === 'idle' || s.status === 'error',
+      isLoading: s.status === 'loading',
+      isOk: s.status === 'ok',
+      hasError: s.status === 'error',
+      ariaInvalid: s.status === 'error' ? 'true' : undefined,
+      busy: s.status === 'loading' ? 'true' : undefined,
+      disabled: !s.email || !s.pw || s.status === 'loading' || s.status === 'ok',
+      shakeClass: s.status === 'error' ? (s.shakes % 2 ? 'shake-a' : 'shake-b') : '',
+      onEmail: function (e) { self.setState({ email: e.target.value, status: s.status === 'error' ? 'idle' : s.status }); },
+      onPw: function (e) { self.setState({ pw: e.target.value, status: s.status === 'error' ? 'idle' : s.status }); },
+      toggleDept: function () { self.setState({ dept: code === 'GMIM' ? 'DUIM' : 'GMIM' }); },
+      submit: function (e) {
+        e.preventDefault();
+        if (!s.email || !s.pw || s.status === 'loading') return;
+        self.setState({ status: 'loading' });
+        var bad = s.pw.length < 4;
+        self.timer = setTimeout(function () {
+          self.setState(bad ? { status: 'error', shakes: self.state.shakes + 1 } : { status: 'ok' });
+          if (!bad) self.timer = setTimeout(function () { self.setState({ status: 'idle', pw: '' }); }, 1800);
+        }, 900);
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>
