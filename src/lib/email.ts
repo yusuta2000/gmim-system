@@ -27,7 +27,7 @@ export async function sendEmail(to: string | string[], subject: string, text: st
       subject,
       text: `${text}\n\nPortal: ${portalUrl()}${options.link ?? ''}`,
     })
-    console.info(`E-posta gönderildi: ${recipients.join(', ')} · ${subject}`)
+    console.info(`E-posta gönderildi: ${recipients.length} alıcı · ${subject}`)
   } catch (error) {
     console.error('E-posta gönderilemedi:', error)
   }
