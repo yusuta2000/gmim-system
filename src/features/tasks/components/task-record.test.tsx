@@ -223,6 +223,30 @@ describe('task record', () => {
     expect(view.container.querySelector('[data-tag]')?.textContent).toBe('Yanıt bekliyor')
   })
 
+  it('a manager deletes the task from its record after confirming, then goes back to the list', async () => {
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    fetchMock.mockResolvedValueOnce(json(record))
+    await show()
+    await click(button('Görevi sil')!)
+    const dialog = document.querySelector('[role="alertdialog"]')!
+    expect(dialog.textContent).toContain('Onaylanmış puan varsa geri alınır.')
+    fetchMock.mockResolvedValueOnce(json({ message: 'Görev silindi' }))
+    fetchMock.mockResolvedValue(json({ error: 'NOT_FOUND' }, 404))
+    const confirm = [...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Görevi sil')!
+    await act(async () => { confirm.click(); confirm.click() })
+    await flush()
+    await flush()
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/delete-task'))).toEqual([['/api/delete-task?id=task-1', expect.objectContaining({ method: 'DELETE' })]])
+    expect(toastSuccess).toHaveBeenCalledWith('Görev silindi.')
+    expect(push).toHaveBeenCalledWith('/tasks', { scroll: false })
+  })
+
+  it('offers no delete to an Ar.Gör', async () => {
+    fetchMock.mockResolvedValue(json(record))
+    await show()
+    expect(button('Görevi sil')).toBeUndefined()
+  })
+
   it('says the task cannot be found on 404', async () => {
     fetchMock.mockResolvedValue(json({ error: 'NOT_FOUND' }, 404))
     await show('baska')

@@ -1,10 +1,10 @@
-import { act } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
-import { alerts, buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+import { alerts, byLabel, fill, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, type ApiCall } from '@/test/screen'
 import { click, flush, submit } from '@/test/render'
+import type { TaskDto } from '@/features/tasks/types'
 
 const categories = [
   { id: 'cat-gozetmen', name: 'Gözetmenlik, mesai dışı', points: 5, isActive: true },
@@ -16,61 +16,95 @@ const assistants = [
   { id: 'u-eski', name: 'Hakan Eski', isActive: false, role: 'user' },
   { id: 'dekan-1', name: 'Özcan Dekan', isActive: true, role: 'dekan' },
 ]
-const own = taskPage([GEM_TASK, MINUTES_TASK])
-const everyone = taskPage([GEM_TASK, OTHER_TASK, REJECTED_TASK])
+// A fake /api/tasks that answers each section with the statuses it asks for, as the server does.
+const server = (items: TaskDto[], page: Partial<ReturnType<typeof taskPage>> = {}) => (call: ApiCall) => {
+  const statuses = call.query.get('status')?.split(',')
+  return { ...taskPage(statuses ? items.filter((task) => statuses.includes(task.status)) : items), ...page }
+}
+const own = server([GEM_TASK, MINUTES_TASK])
+const everyone = server([GEM_TASK, OTHER_TASK, REJECTED_TASK])
 const routes = (list: unknown) => ({ 'GET /api/tasks': list, 'GET /api/categories': categories, 'GET /api/people': assistants })
-const rows = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Görev kayıtları' }) })
+const results = () => getByRole('region', { name: 'Görev kayıtları' })
+const rows = () => queryAllByRole('listitem', { within: results() })
+const sectionNames = () => queryAllByRole('heading', { within: results() }).map((h) => h.textContent)
+const desktop = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
 
 describe('tasks list for an Ar.Gör', () => {
-  it('user sees their own tasks with status, points and number', async () => {
+  it('user sees only own sections: waiting first, then the rest', async () => {
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
 
     expect(headings()).toContain(PAGE.tasks)
-    expect(rows()).toHaveLength(2)
-    expect(pageText()).toContain('GEM 312E Gemi Makineleri II final sınavı gözetmenliği')
-    expect(pageText()).toContain('Yanıt bekliyor')
-    expect(pageText()).toContain('Onaylandı')
-    expect(pageText()).toContain('#41')
-    expect(pageText()).toContain('2 kayıt')
+    expect(sectionNames()).toEqual(['Yanıt bekleyen', 'Diğer görevler'])
+    expect(rows().map((row) => row.querySelector('[data-slot="title"]')?.textContent)).toEqual([GEM_TASK.description, MINUTES_TASK.description])
+    // The server is asked for the person's waiting tasks and for the rest, never by person.
+    expect(sent('GET', '/api/tasks').map((call) => call.query.get('status'))).toEqual(['assigned', 'pending,approved,rejected'])
+    expect(sent('GET', '/api/tasks').some((call) => call.query.has('assistantId'))).toBe(false)
   })
 
-  it('user can report a task but cannot create for others, delete, or filter by person', async () => {
+  it('rows show the date and points; a waiting row has no tag (the section says it), a finished one says how it ended', async () => {
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+
+    const [waiting, done] = rows()
+    expect(waiting.querySelector('[data-slot="meta"]')?.textContent).toBe('11 Aralık Cuma')
+    expect(waiting.querySelector('[data-tag]')).toBeNull()
+    expect(waiting.querySelector('[data-slot="value"]')?.textContent).toBe('5 puan')
+    // An assignment the person answered reads as their own answer.
+    expect(done.querySelector('[data-slot="meta"]')?.textContent).toBe('Kabul ettiniz, 27 Kas')
+  })
+
+  it('a row opens the task record; answering happens there, not in the list', async () => {
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+
+    expect(rows()[0].querySelector('a')?.getAttribute('href')).toBe('/tasks/task-gem')
+    expect(findButton('Kabul')).toBeUndefined()
+    expect(findButton('Reddet')).toBeUndefined()
+  })
+
+  it('clamps long descriptions in the list and keeps the full text in the title', async () => {
+    const long = { ...GEM_TASK, description: 'GEM 312E Gemi Makineleri II final sınavı gözetmenliği, kağıt toplama, tutanak hazırlığı ve sınav sonrası teslim işlemleri için ayrıntılı açıklama' }
+    mockApi(routes(server([long])))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+
+    const title = rows()[0].querySelector('[data-slot="title"]')!
+    expect(title.getAttribute('title')).toBe(long.description)
+    // Notes and reasons stay in the record: a list row has a title, one meta line and one value (brief §9.2).
+    expect(rows()[0].querySelectorAll('p')).toHaveLength(0)
+  })
+
+  it('user can report a task but cannot create for others or filter by person', async () => {
+    desktop()
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
 
     expect(findButton('Görev bildir')).toBeDefined()
     expect(findButton('Görev oluştur')).toBeUndefined()
-    expect(buttons().filter((b) => /görevini sil$/.test(labelOf(b)))).toHaveLength(0)
     expect(() => byLabel('Kişiye göre filtrele')).toThrow()
     expect(sent('GET', '/api/people')).toHaveLength(0)
-  })
-
-  it('user can answer only the task that waits for them', async () => {
-    mockApi(routes(own))
-    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
-
-    expect(buttons().filter((b) => labelOf(b) === 'Kabul')).toHaveLength(1)
-    expect(buttons().filter((b) => labelOf(b) === 'Reddet')).toHaveLength(1)
   })
 
   it('ignores a person filter typed into the address', async () => {
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks', search: 'assistantId=u-ayse' })
 
-    expect(sent('GET', '/api/tasks')[0].query.has('assistantId')).toBe(false)
+    expect(sent('GET', '/api/tasks').some((call) => call.query.has('assistantId'))).toBe(false)
   })
 })
 
 describe('tasks list for a manager', () => {
-  it.each(['admin', 'baskan', 'dekan'] as const)('%s sees every person, can create, filter by person and delete', async (role) => {
+  it.each(['admin', 'baskan', 'dekan'] as const)('%s sees the approval, waiting and finished sections, can create and filter by person', async (role) => {
+    desktop()
     mockApi(routes(everyone))
     await renderScreen(<TasksScreen />, { role, path: '/tasks' })
 
+    expect(sectionNames()).toEqual(['Onay bekleyen', 'Yanıt bekleyen', 'Son sonuçlananlar'])
+    expect(sent('GET', '/api/tasks').map((call) => call.query.get('status'))).toEqual(['pending', 'assigned', 'approved,rejected'])
     expect(findButton('Görev oluştur')).toBeDefined()
     expect(findButton('Görev bildir')).toBeUndefined()
-    expect(pageText()).toContain('Ayşe Yıldırım')
-    expect(buttons().filter((b) => /görevini sil$/.test(labelOf(b)))).toHaveLength(3)
+    // Someone else's row names the person.
+    expect(rows()[0].querySelector('[data-slot="meta"]')?.textContent).toBe('Ayşe Yıldırım, 11 Aralık Cuma')
     const person = byLabel<HTMLSelectElement>('Kişiye göre filtrele')
     // Only active Ar.Gör and Temsilci accounts are offered.
     expect([...person.options].map((o) => o.textContent)).toEqual(['Tüm kişiler', 'Ayşe Yıldırım'])
@@ -79,114 +113,56 @@ describe('tasks list for a manager', () => {
     expect(sent('GET', '/api/assistants')).toHaveLength(0)
   })
 
-  it('manager sees the reason a task was rejected', async () => {
-    mockApi(routes(everyone))
-    await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
-
-    expect(pageText()).toContain('Ret sebebi')
-    expect(pageText()).toContain('Ders programımla çakışıyor')
-  })
-
   it('manager can create a task for another person', async () => {
     mockApi({ ...routes(everyone), 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press('Görev oluştur')
 
     expect(headings()).toContain('Yeni görev oluştur')
-    expect(byLabel('Araştırma görevlisi')).toBeDefined()
     await fill(byLabel('Araştırma görevlisi'), 'u-ayse')
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
-    await submit(byLabel('Görev açıklaması').closest('form')!)
+    await press('Görevi ata')
 
     const [call] = sent('POST', '/api/tasks')
     expect(call.body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'u-ayse', kind: 'assign' })
+    await flush()
+    await flush()
+    expect(headings()).not.toContain('Yeni görev oluştur')
+    expect(toast.custom).toHaveBeenCalledTimes(1)
   })
 
-  it('deleting asks first in a dialog, and sends nothing when declined', async () => {
-    mockApi({ ...routes(everyone), 'DELETE /api/delete-task': { ok: true } })
+  it('still offers the three create modes', async () => {
+    mockApi({ ...routes(everyone), 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
-    await press(`${GEM_TASK.description} görevini sil`)
+    await press('Görev oluştur')
 
-    const dialog = getByRole('alertdialog', { name: 'Bu görev kaydı silinsin mi?' })
-    expect(dialog.textContent).toContain('Onaylanmış puan varsa geri alınır.')
-    await press('Vazgeç')
-    expect(queryAllByRole('alertdialog')).toHaveLength(0)
-    expect(sent('DELETE', '/api/delete-task')).toHaveLength(0)
-  })
+    // 1. Assign: points when the person accepts; no "reviewer sets the points" choice.
+    const mode = (value: string) => document.querySelector<HTMLInputElement>(`input[name="kind"][value="${value}"]`)!
+    expect(mode('assign').checked).toBe(true)
+    expect(pageText()).not.toContain('Puanı temsilci belirlesin')
+    // 2. Report done work for someone, with points.
+    await fill(byLabel('Araştırma görevlisi'), 'u-ayse')
+    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Laboratuvar dersi saat çizelgesi')
+    await click(mode('report'))
+    await fill(byLabel<HTMLInputElement>('Puan'), '3')
+    // 3. Report and leave the points to the reviewer.
+    await click(document.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
+    await press('Onaya gönder')
 
-  it('deleting sends the task id once confirmed, once even when pressed twice', async () => {
-    let answer!: (body: unknown) => void
-    const afterDelete = taskPage([GEM_TASK, REJECTED_TASK])
-    mockApi({ ...routes(everyone), 'GET /api/tasks': () => (sent('DELETE', '/api/delete-task').length ? afterDelete : everyone), 'DELETE /api/delete-task': () => new Promise((resolve) => { answer = resolve }) })
-    await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
-    await press(`${OTHER_TASK.description} görevini sil`)
-    const confirm = findButton('Görevi sil')!
-    // Two presses in the same tick, before React draws the busy state: still one request.
-    await act(async () => { confirm.click(); confirm.click() })
-    expect(sent('DELETE', '/api/delete-task')).toHaveLength(1)
-    // And a later press while busy is refused too.
-    await flush()
-    await click(confirm)
-
-    // While the server has not answered, the dialog says so and takes no second press.
-    expect(findButton('Gönderiliyor')?.disabled).toBe(true)
-    expect(sent('DELETE', '/api/delete-task')).toHaveLength(1)
-    expect(sent('DELETE', '/api/delete-task')[0].query.get('id')).toBe('task-mudek')
-    answer({ ok: true })
-    await flush()
-    await flush()
-    expect(queryAllByRole('alertdialog')).toHaveLength(0)
-    // The row (and its delete button) is gone after the refresh: focus moves to the list, not to the page body.
-    expect(rows()).toHaveLength(2)
-    expect(document.activeElement).toBe(getByRole('list', { within: getByRole('region', { name: 'Görev kayıtları' }) }))
-  })
-})
-
-describe('task answers from the list', () => {
-  it('accept sends the task and the action', async () => {
-    mockApi({ ...routes(own), 'PUT /api/respond-task': { message: 'ok' } })
-    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
-    await press('Kabul')
-
-    expect(sent('PUT', '/api/respond-task')[0].body).toEqual({ taskId: 'task-gem', action: 'accept' })
-  })
-
-  it('reject needs a reason and sends it', async () => {
-    mockApi({ ...routes(own), 'PUT /api/respond-task': { message: 'ok' } })
-    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
-    await press('Reddet')
-
-    expect(findButton('Hayır, görevi reddet')?.disabled).toBe(true)
-    await fill(byLabel<HTMLTextAreaElement>('Ret sebebi'), 'Ders programımla çakışıyor')
-    await press('Hayır, görevi reddet')
-    expect(sent('PUT', '/api/respond-task')[0].body).toEqual({ taskId: 'task-gem', action: 'reject', rejectionReason: 'Ders programımla çakışıyor' })
-  })
-
-  it('cancelling the reject dialog sends nothing', async () => {
-    mockApi({ ...routes(own), 'PUT /api/respond-task': { message: 'ok' } })
-    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
-    await press('Reddet')
-    await press('Vazgeç')
-
-    expect(sent('PUT', '/api/respond-task')).toHaveLength(0)
-    expect(headings()).not.toContain('Görevi reddet')
-  })
-
-  it('shows the server error next to the task when answering fails', async () => {
-    mockApi({ ...routes(own), 'PUT /api/respond-task': json({ error: 'CONFLICT', message: 'Bu görev zaten yanıtlanmış' }, 409) })
-    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
-    await press('Kabul')
-
-    expect(alerts()).toEqual(['Bu görev zaten yanıtlanmış'])
+    expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ kind: 'report', points: 0, categoryId: null, assistantId: 'u-ayse' })
   })
 })
 
 describe('task filters', () => {
-  it('keeps filters in the URL', async () => {
+  it('keeps filters in the URL and restores them on back', async () => {
+    desktop()
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks', search: 'status=approved' })
-    await fill(byLabel<HTMLSelectElement>('Duruma göre filtrele'), 'pending')
 
+    // Coming back to the address restores the control and the request.
+    expect(byLabel<HTMLSelectElement>('Duruma göre filtrele').value).toBe('approved')
+    expect(sent('GET', '/api/tasks').map((call) => call.query.get('status'))).toEqual(['approved'])
+    await fill(byLabel<HTMLSelectElement>('Duruma göre filtrele'), 'pending')
     expect(nav.replace).toHaveBeenCalledWith('/tasks?status=pending')
   })
 
@@ -199,6 +175,7 @@ describe('task filters', () => {
   })
 
   it('searching writes the text to the URL', async () => {
+    desktop()
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await fill(byLabel('Görevlerde ara'), 'tutanak')
@@ -207,7 +184,26 @@ describe('task filters', () => {
     expect(nav.replace).toHaveBeenCalledWith('/tasks?search=tutanak')
   })
 
+  it('on the phone the filters are a sheet, applied together with Göster', async () => {
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+    expect(() => byLabel('Duruma göre filtrele')).toThrow()
+
+    await press('Filtrele')
+    await fill(byLabel<HTMLSelectElement>('Duruma göre filtrele'), 'rejected')
+    expect(nav.replace).not.toHaveBeenCalled()
+    await press('Göster')
+    expect(nav.replace).toHaveBeenCalledWith('/tasks?status=rejected')
+  })
+
+  it('the phone filter button names the chosen status', async () => {
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks', search: 'status=rejected' })
+    expect(findButton('Reddedildi')).toBeDefined()
+  })
+
   it('clearing keeps the dekan department and drops the filters', async () => {
+    desktop()
     mockApi(routes(everyone))
     await renderScreen(<TasksScreen />, { role: 'dekan', department: 'DUIM', path: '/tasks', search: 'department=DUIM&status=pending' })
     await press('Filtreleri temizle')
@@ -215,8 +211,8 @@ describe('task filters', () => {
     expect(nav.replace).toHaveBeenCalledWith('/tasks?department=DUIM')
   })
 
-  it('moves between pages through the URL', async () => {
-    mockApi(routes({ ...own, totalPages: 3, total: 41 }))
+  it('moves between pages of the history through the URL', async () => {
+    mockApi(routes(server([MINUTES_TASK], { totalPages: 3, total: 41 })))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks', search: 'status=approved' })
 
     expect(pageText()).toContain('Sayfa 1 / 3')
@@ -231,27 +227,30 @@ describe('tasks states', () => {
     mockApi({ ...routes(own), 'GET /api/tasks': () => new Promise(() => {}) })
     await renderScreen(<TasksScreen />, { path: '/tasks' })
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Görevler yükleniyor')
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Yükleniyor')
   })
 
-  it('shows the empty state text, and another one when filters hide everything', async () => {
-    mockApi(routes(taskPage([])))
+  it('shows the empty state text', async () => {
+    mockApi(routes(server([])))
     await renderScreen(<TasksScreen />, { path: '/tasks' })
     expect(pageText()).toContain('Henüz görev kaydı yok')
   })
 
-  it('says filters hide everything when a filter is set', async () => {
-    mockApi(routes(taskPage([])))
+  it('says filters hide everything when a filter is set, with a way back to all', async () => {
+    mockApi(routes(server([])))
     await renderScreen(<TasksScreen />, { path: '/tasks', search: 'status=rejected' })
     expect(pageText()).toContain('Filtrelere uyan görev yok')
+    await press('Tümünü göster')
+    expect(nav.replace).toHaveBeenCalledWith('/tasks')
   })
 
   it('shows an error with a retry button', async () => {
-    let attempt = 0
-    mockApi({ ...routes(own), 'GET /api/tasks': () => (++attempt === 1 ? json({ error: 'SERVER' }, 500) : own) })
+    let failing = true
+    mockApi({ ...routes(own), 'GET /api/tasks': (call: ApiCall) => (failing ? json({ error: 'SERVER' }, 500) : own(call)) })
     await renderScreen(<TasksScreen />, { path: '/tasks' })
 
     expect(pageText()).toContain('Görevler yüklenemedi')
+    failing = false
     await press('Yeniden dene')
     expect(pageText()).toContain('Bölüm kurulu toplantı tutanağı')
   })
@@ -267,20 +266,47 @@ describe('task form', () => {
     expect(() => byLabel('Araştırma görevlisi')).toThrow()
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
     await fill(byLabel<HTMLSelectElement>('Puan kategorisi'), 'cat-tutanak')
-    await submit(byLabel('Görev açıklaması').closest('form')!)
+    await press('Onaya gönder')
 
     expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'user-1', categoryId: 'cat-tutanak', points: 2, kind: 'report' })
   })
 
-  it('a too short description is refused without a request', async () => {
+  it('form errors appear under the field', async () => {
     mockApi({ ...routes(own), 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await press('Görev bildir')
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'ab')
-    await submit(byLabel('Görev açıklaması').closest('form')!)
+    await press('Onaya gönder')
 
+    const field = byLabel<HTMLTextAreaElement>('Görev açıklaması')
     expect(alerts()).toEqual(['Görev açıklaması en az 3 karakter olmalı.'])
+    expect(field.getAttribute('aria-invalid')).toBe('true')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Görev açıklaması en az 3 karakter olmalı.')
+    expect(field.nextElementSibling?.textContent).toBe('Görev açıklaması en az 3 karakter olmalı.')
+    expect(document.activeElement).toBe(field)
     expect(sent('POST', '/api/tasks')).toHaveLength(0)
+  })
+
+  it('a manager who picks no person is told under the person field', async () => {
+    mockApi({ ...routes(everyone), 'POST /api/tasks': { ok: true } })
+    await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
+    await press('Görev oluştur')
+    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
+    await press('Görevi ata')
+
+    expect(alerts()).toEqual(['Bir kişi seçin.'])
+    expect(sent('POST', '/api/tasks')).toHaveLength(0)
+  })
+
+  it('a server error keeps the form open and says what went wrong', async () => {
+    mockApi({ ...routes(own), 'POST /api/tasks': json({ error: 'VALIDATION_ERROR', message: 'Bu dönem kapalı' }, 400) })
+    await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+    await press('Görev bildir')
+    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
+    await press('Onaya gönder')
+
+    expect(alerts()).toEqual(['Bu dönem kapalı'])
+    expect(headings()).toContain('Yeni görev bildir')
   })
 
   it('only active categories are offered', async () => {

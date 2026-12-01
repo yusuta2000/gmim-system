@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ActionBar, DecisionDialog, notify, RecordGrid, useDesktopPointer } from '@/components/design-system'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
@@ -169,5 +170,36 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
         <RejectReasonField id="task-reject-reason" value={reason} onChange={setReason} disabled={refusing} error={answer.isError ? answer.error.message : undefined} />
       </DecisionDialog>
     </>
+  )
+}
+
+// A manager deletes a task from its record, where they have read it (it left the list rows in D3). Approved points
+// are taken back by the server; the dialog says so.
+export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDelete: () => void }) {
+  const { department } = usePortalContext()
+  const queryClient = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const remove = useMutation({
+    mutationFn: () => apiFetch(`/api/delete-task?id=${encodeURIComponent(task.id)}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      notify('Görev silindi.')
+      setAsking(false)
+      afterDelete()
+      await invalidateFor(queryClient, 'taskDeleted', department)
+    },
+    onError: () => setAsking(false),
+  })
+  return (
+    <div className="mt-8 flex flex-col items-start gap-2">
+      <Button type="button" variant="ghost" className="-ml-3 text-ink-muted" onClick={() => { remove.reset(); setAsking(true) }}>Görevi sil</Button>
+      {remove.isError && <p role="alert" className="text-meta text-status-rejected-ink">{remove.error.message}</p>}
+      <DecisionDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Bu görev kaydı silinsin mi?"
+        description="Onaylanmış puan varsa geri alınır."
+        actions={{ danger: true, primary: { label: 'Görevi sil', pending: remove.isPending, onClick: () => remove.mutateAsync().catch(() => undefined) } }}
+      />
+    </div>
   )
 }
