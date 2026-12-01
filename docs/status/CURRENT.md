@@ -49,8 +49,8 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Açık kapılar
 
-- Arayüz yenilemesi sürüyor: 43 fazın 22'si main'de (`f1e5df2`, geri dönüş etiketi `pre-tasarim-2026-12-01`); canlı yayın Vercel günlük build sınırı kalkınca (Redeploy ya da bir sonraki main push'u). Devir: `docs/superpowers/plans/2026-12-01-devir-notu.md`.
-- Staging Vercel projesine `PORTAL_URL` eklenmeli (staging e-postaları canlıya bağlantı vermesin).
+- Arayüz yenilemesi: 43 fazın E3a–E3d, E4 (silme listesi, Fatih onayı) ve D4u (karar 11) dışındakiler dalda bitti (`claude/tasarim-yonu-0ddfb0`; main'de yalnız F00–D2a, `f1e5df2`). Canlı yayın Vercel "Deployment rate limited" yüzünden bekliyor (Redeploy ya da bir sonraki main push'u). Açık kararlar spec §5 (18–21, D7 özet kutuları); kanıt ve açık işler: [`2026-12-01-tasarim-uygulama.md`](../logbook/2026/2026-12-01-tasarim-uygulama.md). Devir: `docs/superpowers/plans/2026-12-01-devir-notu.md`.
+- Staging Vercel projesine `PORTAL_URL` eklenmeli (staging e-postaları canlıya bağlantı vermesin); production'a `FIX_PLAN_EMAILS` tanımlanmalı (repo sahibi, spec §5 karar 5 ve 20).
 
 - Portal mailleri İTÜ filtresinde Junk'a düşüyor: kullanıcı bazında güvenilir gönderen veya İTÜ BİDB whitelist.
 - Telafi aracı, araç öncesi elle eklenen telafileri tanımaz (Tarık 13.07–09.10.2026 için tekrar "ekle" yapılmamalı).
@@ -79,6 +79,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## İlgili kanıt ve prosedürler
 
+- Tasarım uygulaması (gün oturumu, Z ölçümü): [`2026-12-01-tasarim-uygulama.md`](../logbook/2026/2026-12-01-tasarim-uygulama.md); [spec](../superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md), [iş sözleşmesi](../superpowers/plans/2026-12-01-tasarim-uygulama-sozlesme.md), [hızlı plan](../superpowers/plans/2026-12-01-hizli-plan.md), [kod denetimi](../design/2026-12-01-kod-denetimi.md)
 - Gözetmenlik baremi seçimi, aynı gün uyarısı, sınav silme: [`2026-11-24-exam-barem-same-day-warning-and-delete.md`](../logbook/2026/2026-11-24-exam-barem-same-day-warning-and-delete.md)
 - Sınav ayrıntıları, kabul tabanlı gözetmenlik ve yönetici yardımı: [`2026-11-18-exam-supervision-and-page-help.md`](../logbook/2026/2026-11-18-exam-supervision-and-page-help.md)
 - Yurtdışı telafisi, puanı temsilcinin belirlemesi ve mail akışları: [`2026-10-28-absence-compensation-and-mail-flows.md`](../logbook/2026/2026-10-28-absence-compensation-and-mail-flows.md)

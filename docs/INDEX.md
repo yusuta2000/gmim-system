@@ -43,6 +43,10 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`portal yenileme istişaresi`](superpowers/specs/2026-11-30-portal-yenileme-istisare.md) | Repo/UX/UI yenileme planı, skill seçimi, ölçüm hedefleri | Aktif, onay bekliyor | Yenileme işine başlarken |
 | [`devir notu`](superpowers/plans/2026-12-01-devir-notu.md) | Tasarım uygulaması: durum, kalan fazlar, döngü, tuzaklar | Aktif | Yenileme işini sürdürürken ilk okunacak |
 | [`tasarım uygulama spec`](superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md) | Fazlar, kabul ölçütleri, kararlar, faz kaydı | Aktif | Her faz başında |
+| [`hızlı plan`](superpowers/plans/2026-12-01-hizli-plan.md) | D fazlarının üç paralel hatta yürütülmesi | Aktif | Paralel hat işi planlanırken |
+| [`iş sözleşmesi`](superpowers/plans/2026-12-01-tasarim-uygulama-sozlesme.md) | Tasarım uygulamasında ajan sözleşmesi ve yetkiler | Aktif | Fazlara başlarken |
+| [`tasarım uygulama logbook`](logbook/2026/2026-12-01-tasarim-uygulama.md) | Gün oturumu: üç hat, birleştirme, E1, E2, Z ölçümü ve açık işler | Append-only | Tasarım uygulamasının durumu ve kanıtı araştırılırken |
+| [`tasarım uygulama gece logbook`](logbook/2026/2026-12-01-tasarim-uygulama-gece.md) | Gece oturumu: F00–D2a ve main birleştirmesi | Append-only | F00–D2a kanıtı araştırılırken |
 | [`kod denetimi`](design/2026-12-01-kod-denetimi.md) | Ekran envanteri, K-id bulguları | Aktif | Faz bulgularına bakarken |
 | [`prototip kontrolü`](design/2026-12-01-prototip-kontrol.md) | Tuval kontrolü ve K1–K8 kararları | Aktif | Ekran tasarımı uygulanırken |
 | [`ADR-0006`](decisions/ADR-0006-tasarim-yonu-kullanici-ve-kimlik.md) | Tasarım yönü, Linear tek referans, prototip kuralları | Accepted | Tasarım işine başlarken |
