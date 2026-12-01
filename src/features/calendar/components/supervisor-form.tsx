@@ -24,7 +24,9 @@ const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${
 // suitable supervisors are assigned automatically or one is chosen; a same-day duty asks "Yine de ata"; deleting says
 // what happens to the supervision tasks. Nothing here is shown to an Ar.Gör: the record draws it only for a manager.
 export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDeleted: () => void }) {
-  const { department } = usePortalContext()
+  const portal = usePortalContext()
+  // A dekan can open the other department's exam: its people are the ones to assign.
+  const department = exam.department ?? portal.department
   const queryClient = useQueryClient()
   const people = useQuery({
     queryKey: peopleKeys.options(department),

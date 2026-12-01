@@ -173,6 +173,20 @@ describe('calendar address', () => {
     expect(headings()).toContain('11 Aralık Cuma')
   })
 
+  it('treats an impossible date in the address as no date', async () => {
+    mockApi(routes([EXAM_MAT_103]))
+    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'date=2026-13-45' })
+
+    expect(headings()).toContain('11 Aralık Cuma')
+  })
+
+  it('treats a date that does not exist in its month as no date', async () => {
+    mockApi(routes([EXAM_MAT_103]))
+    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'date=2026-02-30' })
+
+    expect(headings()).toContain('11 Aralık Cuma')
+  })
+
   it('shows the weekly programme grouped by day, with delete only for managers', async () => {
     mockApi(routes([]))
     await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'domain=schedule' })

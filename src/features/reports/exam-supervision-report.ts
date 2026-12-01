@@ -84,7 +84,7 @@ export function buildExamSupervisionReport(input: {
   for (const [key, unordered] of groups) {
     if (unordered.length < 2) continue
     const [assistantId, day] = key.split('|')
-    const items = [...unordered].sort((a, b) => Number(Boolean(examIdOf(b.notes))) - Number(Boolean(examIdOf(a.notes))) || a.number - b.number)
+    const items = unordered.toSorted((a, b) => Number(Boolean(examIdOf(b.notes))) - Number(Boolean(examIdOf(a.notes))) || a.number - b.number)
     const seen = new Set<string>()
     const extraTaskIds: string[] = []
     for (const task of items) {

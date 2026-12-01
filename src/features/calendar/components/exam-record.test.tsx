@@ -220,3 +220,20 @@ describe('exam record for a manager', () => {
     expect(nav.push).toHaveBeenLastCalledWith('/calendar', { scroll: false })
   })
 })
+
+describe('exam record for a dekan', () => {
+  it("lists the people of the exam's department, not the portal's", async () => {
+    const other = exam({ department: 'DUIM' })
+    mockApi(routes(other))
+    await renderScreen(<ExamRecordPage id={other.id} />, { role: 'dekan', department: 'GMIM', path: `/calendar/exams/${other.id}` })
+
+    expect(sent('GET', '/api/people').map((call) => call.query.get('department'))).toEqual(['DUIM'])
+  })
+
+  it("falls back to the portal's department when the exam names none", async () => {
+    mockApi(routes(EXAM_GMI_211))
+    await open(EXAM_GMI_211, 'admin')
+
+    expect(sent('GET', '/api/people').map((call) => call.query.get('department'))).toEqual(['GMIM'])
+  })
+})

@@ -12,6 +12,12 @@ import { recordHref, type RecordDepartment } from '@/lib/record-links'
 const viewOf = (value: string | null): MonthGridView => (value === 'week' ? 'week' : value === 'agenda' || value === 'list' ? 'list' : 'month')
 const viewParam = (view: MonthGridView) => (view === 'week' ? 'week' : view === 'list' ? 'agenda' : null)
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+// A real calendar day: 2026-13-45 and 2026-02-30 match the shape but are not dates.
+const isRealDay = (value: string) => {
+  if (!DAY.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
+}
 
 function toEvent(exam: CalendarExam, viewerId: string, manager: boolean): MonthGridEvent {
   const [time, endTime] = exam.timeSlot.split(/\s*[-–]\s*/)
@@ -44,7 +50,7 @@ export function CalendarMonth({ exams, viewerId, manager, linkDepartment, onRepl
   const today = istanbulDay()
   const events = exams.map((exam) => toEvent(exam, viewerId, manager))
   const asked = params.get('date')
-  const selectedDay = asked && DAY.test(asked) ? asked : nearestEvent(events.map((e) => e.date), today)?.day ?? today
+  const selectedDay = asked && isRealDay(asked) ? asked : nearestEvent(events.map((e) => e.date), today)?.day ?? today
   const month = { year: Number(selectedDay.slice(0, 4)), month: Number(selectedDay.slice(5, 7)) }
 
   return (

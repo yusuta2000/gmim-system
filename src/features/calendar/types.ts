@@ -19,6 +19,8 @@ export type CalendarExam = {
   supervisors: CalendarSupervisor[]
   declined: { id: string; name: string }[]
   categoryId: string | null
+  // Sent to managers only: the people list of the exam's own department (a dekan can open the other department's exam).
+  department?: 'GMIM' | 'DUIM'
 }
 
 export type WeeklyScheduleEntry = {
