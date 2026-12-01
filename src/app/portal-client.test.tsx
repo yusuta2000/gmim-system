@@ -175,5 +175,15 @@ describe('department choice (D14)', () => {
     expect([email.type, email.autocomplete, email.required, email.name]).toEqual(['email', 'username', true, 'email'])
     expect([password.type, password.autocomplete, password.required, password.name]).toEqual(['password', 'current-password', true, 'password'])
   })
+
+  it('while choosing again, neither next nor the old stored choice picks the department', async () => {
+    localStorage.setItem('gmim_selected_dept', 'DUIM')
+    view = await render(<PortalClient next="/tasks/x?department=GMIM" choosing />)
+    await flush()
+    expect(rows()).toHaveLength(2)
+    expect(view.container.querySelector('#login-email')).toBeNull()
+    expect(view.container.querySelector('main')?.hasAttribute('data-department')).toBe(false)
+    expect(rows()[0].querySelector('a')?.getAttribute('href')).toBe('/?department=GMIM&next=%2Ftasks%2Fx%3Fdepartment%3DGMIM')
+  })
 })
 
