@@ -273,7 +273,8 @@ export async function reviewTasks(input: {
       }))
     }
     return results
-  })
+  // About six queries per task: a full batch (25) needs more than Prisma's default five seconds on the remote database.
+  }, { maxWait: 5000, timeout: 20000 })
 
   // Mails go one after another after the commit (B3): a failed mail never undoes an approval.
   if (input.action === 'approve') {

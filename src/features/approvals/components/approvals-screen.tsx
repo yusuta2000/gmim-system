@@ -16,6 +16,9 @@ import { formatDay, formatPoints } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { cn } from '@/lib/utils'
 
+// The server decides at most this many in one request (one transaction).
+const BATCH_LIMIT = 25
+
 // A self-report with no points and no category was left for the reviewer to score.
 function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !task.category }
 
@@ -41,6 +44,7 @@ export function ApprovalsScreen() {
   const chosen = list.filter((task) => selected.includes(task.id))
   const pointValue = (task: PendingTask) => pointDrafts[task.id] ?? (reviewerSetsPoints(task) ? '' : String(task.points))
   const missingPoints = chosen.some((task) => pointValue(task) === '')
+  const tooMany = chosen.length > BATCH_LIMIT
   const total = chosen.reduce((sum, task) => sum + (Number(pointValue(task)) || 0), 0)
 
   const review = useMutation({
@@ -68,7 +72,7 @@ export function ApprovalsScreen() {
   })
 
   const toggle = (id: string, on: boolean) => setSelected((current) => (on ? [...current, id] : current.filter((value) => value !== id)))
-  const allChosen = list.length > 0 && chosen.length === list.length
+  const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
   const people = [...new Set(chosen.map((task) => task.assistant.name))]
   const count = chosen.length
 
@@ -94,13 +98,13 @@ export function ApprovalsScreen() {
                   <input
                     type="checkbox"
                     checked={allChosen}
-                    onChange={(event) => setSelected(event.currentTarget.checked ? list.map((task) => task.id) : [])}
+                    onChange={(event) => setSelected(event.currentTarget.checked ? list.slice(0, BATCH_LIMIT).map((task) => task.id) : [])}
                     className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
                   />
                   <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-tag border border-control-border bg-surface text-on-accent group-has-checked/select:border-dept group-has-checked/select:bg-dept group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept lg:size-4">
                     <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
                   </span>
-                  Tümünü seç
+                  {list.length > BATCH_LIMIT ? `Tümünü seç (ilk ${BATCH_LIMIT})` : 'Tümünü seç'}
                 </label>
                 <ul>
                   {list.map((task) => (
@@ -184,9 +188,11 @@ export function ApprovalsScreen() {
             {review.isError && !rejecting && <p role="alert" className="mb-2 rounded-control bg-surface px-3 py-2 text-meta text-status-rejected-ink">{review.error.message}</p>}
             <ActionBar
               floating
-              note={missingPoints ? 'Seçtiğiniz kayıtlardan birine puan verin.' : `${count} kayıt seçili, toplam ${formatPoints(total)}`}
-              secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending }}
-              primary={{ label: `${count} kaydı onayla`, onClick: () => review.mutateAsync('approve').catch(() => undefined), pending: review.isPending && review.variables === 'approve', disabled: missingPoints }}
+              note={tooMany
+                ? `Bir seferde en fazla ${BATCH_LIMIT} kayıt onaylanabilir.`
+                : missingPoints ? 'Seçtiğiniz kayıtlardan birine puan verin.' : `${count} kayıt seçili, toplam ${formatPoints(total)}${list.length > BATCH_LIMIT && count === BATCH_LIMIT ? `. Bir seferde en fazla ${BATCH_LIMIT} kayıt.` : ''}`}
+              secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending || tooMany }}
+              primary={{ label: `${count} kaydı onayla`, onClick: () => review.mutateAsync('approve').catch(() => undefined), pending: review.isPending && review.variables === 'approve', disabled: missingPoints || tooMany }}
             />
           </div>
         </div>

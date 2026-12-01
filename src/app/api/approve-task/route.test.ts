@@ -111,9 +111,23 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
 
   it('refuses an empty or oversized batch and bad points', async () => {
     expect((await put({ taskIds: [], action: 'approve' })).status).toBe(400)
-    expect((await put({ taskIds: Array.from({ length: 101 }, (_, i) => `t-${i}`), action: 'approve' })).status).toBe(400)
+    // 25 at most: one transaction must finish well inside its time limit on the remote database.
+    expect((await put({ taskIds: Array.from({ length: 26 }, (_, i) => `t-${i}`), action: 'approve' })).status).toBe(400)
     expect((await put({ taskIds: ['t-1'], action: 'approve', points: { 't-1': -1 } })).status).toBe(400)
     expect(writes()).toEqual([])
+  })
+
+  it('gives the transaction room to finish a full batch', async () => {
+    await put({ taskIds: ['t-1'], action: 'approve' })
+    expect(tx.mock.calls[0][1]).toEqual(expect.objectContaining({ timeout: 20000 }))
+  })
+
+  it('decides a task named twice once, and ignores points for a task not in the batch', async () => {
+    const { body } = await put({ taskIds: ['t-1', 't-1'], action: 'approve', points: { 't-1': 3, 't-duim': 9 } })
+    expect(body.count).toBe(1)
+    expect(task.updateMany).toHaveBeenCalledTimes(1)
+    expect(task.findUnique.mock.calls.map(([args]) => args.where.id)).toEqual(['t-1'])
+    expect(people.update.mock.calls.map(([args]) => args.data.totalPoints.increment)).toEqual([3])
   })
 
   it('single taskId body still works', async () => {

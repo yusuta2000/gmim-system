@@ -65,6 +65,22 @@ describe('approvals screen', () => {
     expect(bar()).toBeNull()
   })
 
+  it('decides at most 25 at a time: select-all takes the first 25 and says so', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...mudek, id: `task-${i}`, description: `Kayıt ${i + 1}` }))
+    mockApi({ ...routes(many), 'PUT /api/approve-task': { message: 'ok', count: 25 } })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await click(queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent?.startsWith('Tümünü seç'))!)
+    await flush()
+
+    expect(bar()?.textContent).toContain('25 kayıt seçili')
+    expect(pageText()).toContain('Bir seferde en fazla 25 kayıt')
+    await choose('Kayıt 30')
+    expect(findButton('26 kaydı onayla')?.disabled).toBe(true)
+    await choose('Kayıt 30')
+    await press('25 kaydı onayla')
+    expect((sent('PUT', '/api/approve-task')[0].body as { taskIds: string[] }).taskIds).toHaveLength(25)
+  })
+
   it('the notice appears only after the server confirms, then the rows leave', async () => {
     let answer!: (body: unknown) => void
     let decided = false

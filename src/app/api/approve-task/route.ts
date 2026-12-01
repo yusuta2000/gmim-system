@@ -8,7 +8,8 @@ import { requireRole } from '@/lib/authorization/roles'
 import { reviewTasks } from '@/features/tasks/server/task-service'
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors'
 
-const MAX_BATCH = 100
+// One transaction per request; 25 keeps it well inside its time limit against the remote database (review D4).
+const MAX_BATCH = 25
 const validPoints = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1000
 const badRequest = (message: string) => NextResponse.json({ error: 'VALIDATION_ERROR', message }, { status: 400 })
 
