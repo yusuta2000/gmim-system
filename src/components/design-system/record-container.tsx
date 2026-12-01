@@ -154,7 +154,7 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">{children}</div>
-      {footer && <div className="shrink-0 border-t border-hairline px-6 py-3">{footer}</div>}
+      {footer && <div data-part="record-footer" className="shrink-0 border-t border-hairline px-6 py-3">{footer}</div>}
     </aside>,
     document.body,
   )

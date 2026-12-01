@@ -13,7 +13,7 @@ import type { CalendarExam } from '@/features/calendar/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { fetchTaskRecord, TaskRecordBody, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
+import { awaitsOwnAnswer, fetchTaskRecord, TaskRecordBody, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel, taskOrigin, type Status } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
@@ -67,6 +67,7 @@ const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${
 // under it (a task waiting for the reader's answer).
 export function useEntityRecord(peek: Peek | null): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
   const query = useRecord(peek)
+  const { userId } = usePortal()
   if (!peek) return { body: null }
   if (query.isPending) return { body: <RecordSkeleton /> }
   if (query.isError) {
@@ -77,7 +78,8 @@ export function useEntityRecord(peek: Peek | null): { title?: string; body: Reac
         : <ErrorBlock message="Kayıt yüklenemedi." onRetry={() => query.refetch()} />,
     }
   }
-  const footer = peek.kind === 'task' ? <TaskFooter task={query.data as TaskRecordDto} /> : undefined
+  const task = peek.kind === 'task' ? (query.data as TaskRecordDto) : null
+  const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : undefined
   return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} />, footer }
 }
 
@@ -174,12 +176,6 @@ function TaskBody({ task }: { task: TaskRecordDto }) {
       </Link>
     </div>
   )
-}
-
-function TaskFooter({ task }: { task: TaskRecordDto }) {
-  const { userId } = usePortal()
-  if (!userId || task.assistant.id !== userId || task.status !== 'assigned') return null
-  return <TaskTriage task={task} viewerId={userId} />
 }
 
 // The preview card over a linked name: the few facts the record leads with. Supplemental only (everything is also on

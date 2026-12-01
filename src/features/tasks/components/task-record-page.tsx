@@ -7,7 +7,7 @@ import { ErrorBlock, RecordContainer, RecordSkeleton, useDesktopPointer } from '
 import { cameFrom } from '@/components/app-shell/previous-path'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
-import { fetchTaskRecord, TaskRecordBody, TaskTriage } from '@/features/tasks/components/task-record'
+import { awaitsOwnAnswer, fetchTaskRecord, TaskRecordBody, TaskTriage } from '@/features/tasks/components/task-record'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { ApiError } from '@/lib/api-client'
@@ -51,7 +51,7 @@ export function TaskRecord({ id }: { id: string }) {
     )
   } else {
     body = <TaskRecordBody task={record.data} viewerId={user.id} headingLevel={headingLevel} />
-    footer = record.data.assistant.id === user.id && record.data.status === 'assigned' ? <TaskTriage task={record.data} viewerId={user.id} /> : null
+    footer = awaitsOwnAnswer(record.data, user.id) ? <TaskTriage task={record.data} viewerId={user.id} /> : null
   }
 
   if (desktop) {

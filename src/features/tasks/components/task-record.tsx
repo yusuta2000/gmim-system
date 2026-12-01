@@ -59,7 +59,13 @@ export function TaskRecordBody({ task, viewerId, headingLevel = 2 }: { task: Tas
   )
 }
 
-// The Triage bar: drawn only for the person's own task that waits for their answer. Success is said after the server
+// The one rule for the Triage bar: the reader's own task that waits for their answer. Containers ask it before they
+// reserve a footer, so a task nobody here can answer gets no empty band.
+export function awaitsOwnAnswer(task: TaskRecordDto, viewerId: string | undefined): boolean {
+  return !!viewerId && task.assistant.id === viewerId && task.status === 'assigned'
+}
+
+// The Triage bar: drawn only when awaitsOwnAnswer holds. Success is said after the server
 // wrote it (spec invariant 11); no "Geri al" (decision 11).
 export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: string }) {
   const { department } = usePortalContext()
@@ -77,7 +83,7 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
       return invalidateFor(queryClient, 'taskResponded', department)
     },
   })
-  if (task.assistant.id !== viewerId || task.status !== 'assigned') return null
+  if (!awaitsOwnAnswer(task, viewerId)) return null
 
   const send = (input: { action: 'accept' | 'reject'; rejectionReason?: string }) => answer.mutateAsync(input).catch(() => undefined)
   const accepting = answer.isPending && answer.variables?.action === 'accept'

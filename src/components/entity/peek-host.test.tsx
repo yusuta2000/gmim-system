@@ -64,6 +64,34 @@ describe('PeekHost', () => {
     expect(panel.querySelector('dl')!.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('draws no Triage footer when the reader cannot answer the task', async () => {
+    const task = {
+      id: 't2', description: 'Laboratuvar dersi saat çizelgesi düzenleme', status: 'assigned', points: 2, date: '2026-11-25T00:00:00.000Z',
+      hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+    }
+    // A manager reading someone else's waiting task, on a desktop panel and on the phone page.
+    for (const fine of [true, false]) {
+      pointer(fine)
+      mockApi({ 'GET /api/tasks/t2': task })
+      await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'admin', path: '/dashboard', search: 'peek=task:t2' })
+      expect(document.querySelector('h2')?.textContent).toBe(task.description)
+      expect(document.querySelector('[data-part="record-footer"]')).toBeNull()
+    }
+  })
+
+  it('draws no Triage footer on an own task that is already answered', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/tasks/t3': {
+      id: 't3', description: 'Bölüm kurulu toplantı tutanağı', status: 'approved', points: 2, date: '2026-11-23T00:00:00.000Z',
+      hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+    } })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'peek=task:t3' })
+    expect(document.querySelector('[data-status="approved"]')?.textContent).toBe('Kabul ettiniz')
+    expect(document.querySelector('[data-part="record-footer"]')).toBeNull()
+  })
+
   it('says the record is not there when the server answers 404', async () => {
     pointer(true)
     mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 }) })
