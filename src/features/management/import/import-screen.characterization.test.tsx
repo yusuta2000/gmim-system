@@ -1,4 +1,5 @@
 import { act } from 'react'
+import { PAGE } from '@/test/copy'
 import { describe, expect, it } from 'vitest'
 import { ImportScreen } from '@/features/management/import/import-screen'
 import { alerts, byLabel, findButton, headings, json, mockApi, pageText, press, renderScreen, sent, toast } from '@/test/screen'
@@ -23,7 +24,7 @@ describe('workbook import', () => {
     mockApi({})
     await renderScreen(<ImportScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Veri aktarımı')
+    expect(headings()).toContain(PAGE.import)
     expect(pageText()).toContain('Ana takip dosyası ile tam senkron')
     expect(pageText()).toContain('GMIM bölümünün mevcut tüm görevlerini siler')
     expect(findButton('Önizle')?.disabled).toBe(true)

@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
-import { alerts, byLabel, click, fill, flush, findButton, headings, json, mockApi, pageText, press, renderScreen, sent, toast } from '@/test/screen'
+import { PAGE } from '@/test/copy'
+import { alerts, byLabel, click, fill, flush, findButton, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const mudek = { id: 'task-mudek', description: 'MÜDEK öz değerlendirme raporu tablo girişi', date: '2026-11-27T00:00:00.000Z', points: 4, hoursWorked: '3 saat', notes: 'Tablolar 2 ve 3', assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım' }, category: { id: 'cat-rapor', name: 'Rapor' } }
 const unscored = { id: 'task-erasmus', description: 'Erasmus+ başvurularının ön değerlendirmesi', date: '2026-11-26T00:00:00.000Z', points: 0, hoursWorked: null, notes: null, assistant: { id: 'u-elif', name: 'Elif Şahin' }, category: null }
 const duty = { id: 'duty-1', changeType: 'add', dutyName: 'Staj komisyonu', assistant: { id: 'u-emre', name: 'Emre Aydın' } }
 
 const routes = (tasks: unknown, duties: unknown = []) => ({ 'GET /api/approve-task': tasks, 'GET /api/pending-duty': duties })
-const approveButtons = () => [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Onayla')
+const approveButtons = () => queryAllByRole('button', { name: 'Onayla' })
 
 describe('approvals screen', () => {
   it('manager sees each waiting task with who, when and the extra details', async () => {
     mockApi(routes([mudek, unscored], [duty]))
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Onaylar')
+    expect(headings()).toContain(PAGE.approvals)
     expect(pageText()).toContain('MÜDEK öz değerlendirme raporu tablo girişi')
     expect(pageText()).toContain('Ayşe Yıldırım')
     expect(pageText()).toContain('27.11.2026')
@@ -71,7 +72,7 @@ describe('approvals screen', () => {
   it('rejecting sends the reject action for that task only', async () => {
     mockApi({ ...routes([mudek, unscored]), 'PUT /api/approve-task': { message: 'Görev reddedildi' } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
-    const rejectButtons = [...document.querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Reddet')
+    const rejectButtons = queryAllByRole('button', { name: 'Reddet' })
     expect(approveButtons()).toHaveLength(2)
     await click(rejectButtons[1])
     await flush()

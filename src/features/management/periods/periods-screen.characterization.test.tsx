@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { PeriodsScreen } from '@/features/management/periods/periods-screen'
 import { DEMO_TOTAL_POINTS, pointsResponse } from '@/test/fixtures'
 import { click, flush } from '@/test/render'
-import { alerts, byLabel, fill, findButton, headings, json, mockApi, pageText, press, renderScreen, sent, toast } from '@/test/screen'
+import { PAGE } from '@/test/copy'
+import { alerts, byLabel, fill, findButton, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const archiveLabel = 'Puanları taşı ve yeni dönemi aç'
 const resetLabel = 'Puanları sıfırla ve yeni dönemi aç'
@@ -13,9 +14,10 @@ describe('period management', () => {
     mockApi({ 'GET /api/points': pointsResponse('manager') })
     await renderScreen(<PeriodsScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Dönem yönetimi')
-    const summary = [...document.querySelectorAll('dl > div')].map((row) => row.textContent)
-    expect(summary).toEqual(['Aktif kişi10', `Toplam puan${DEMO_TOTAL_POINTS}`, 'İşlemPuanları taşı'])
+    expect(headings()).toContain(PAGE.periods)
+    expect(queryAllByRole('group', { name: 'Aktif kişi: 10' })).toHaveLength(1)
+    expect(queryAllByRole('group', { name: `Toplam puan: ${DEMO_TOTAL_POINTS}` })).toHaveLength(1)
+    expect(queryAllByRole('group', { name: 'İşlem: Puanları taşı' })).toHaveLength(1)
     expect(pageText()).toContain(`10 aktif kişinin toplam ${DEMO_TOTAL_POINTS} puanı 0 yapılır.`)
   })
 

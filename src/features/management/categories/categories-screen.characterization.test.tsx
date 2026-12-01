@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PAGE } from '@/test/copy'
 import { CategoriesScreen } from '@/features/management/categories/categories-screen'
 import { submit } from '@/test/render'
 import { alerts, byLabel, fill, headings, json, mockApi, pageText, press, renderScreen, sent, toast } from '@/test/screen'
@@ -13,7 +14,7 @@ describe('point categories screen', () => {
     mockApi({ 'GET /api/categories': categories })
     await renderScreen(<CategoriesScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Puan baremleri')
+    expect(headings()).toContain(PAGE.categories)
     expect(pageText()).toContain('Tuzla haftaiçi 1 sınav (havuz dersleri)')
     expect(pageText()).toContain('1 puan')
     expect(pageText()).toContain('2 puan')

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
-import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status } from '@/test/screen'
+import { PAGE } from '@/test/copy'
+import { alerts, buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 import { submit } from '@/test/render'
 
 const categories = [
@@ -17,14 +18,14 @@ const assistants = [
 const own = taskPage([GEM_TASK, MINUTES_TASK])
 const everyone = taskPage([GEM_TASK, OTHER_TASK, REJECTED_TASK])
 const routes = (list: unknown) => ({ 'GET /api/tasks': list, 'GET /api/categories': categories, 'GET /api/assistants': assistants })
-const rows = () => [...document.querySelectorAll('ul > li')].filter((li) => li.textContent?.includes(' puan'))
+const rows = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Görev kayıtları' }) })
 
 describe('tasks list for an Ar.Gör', () => {
   it('user sees their own tasks with status, points and number', async () => {
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
 
-    expect(headings()).toContain('Görevler')
+    expect(headings()).toContain(PAGE.tasks)
     expect(rows()).toHaveLength(2)
     expect(pageText()).toContain('GEM 312E Gemi Makineleri II final sınavı gözetmenliği')
     expect(pageText()).toContain('Yanıt bekliyor')

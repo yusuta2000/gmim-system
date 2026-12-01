@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
+import { PAGE } from '@/test/copy'
 import { submit } from '@/test/render'
 import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, pageText, press, renderScreen, sent, status, toast } from '@/test/screen'
 
@@ -22,7 +23,7 @@ describe('announcements for an Ar.Gör', () => {
     mockApi(read)
     await renderScreen(<AnnouncementsScreen />, { role: 'user' })
 
-    expect(headings()).toEqual(expect.arrayContaining(['Duyurular', 'Final sınavları gözetmen müsaitliği', 'Bölüm kurulu toplantısı']))
+    expect(headings()).toEqual(expect.arrayContaining([PAGE.announcements, 'Final sınavları gözetmen müsaitliği', 'Bölüm kurulu toplantısı']))
     expect(pageText()).toContain('Aralık finalleri için müsait olduğunuz saatleri')
     expect(pageText()).toContain('Zeynep Arslan')
     expect(pageText()).toContain('Temsilci')

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { PAGE } from '@/test/copy'
 import { AbsenceScreen } from '@/features/management/absence/absence-screen'
 import { pointsResponse } from '@/test/fixtures'
 import { click, flush } from '@/test/render'
@@ -24,7 +25,7 @@ describe('absence compensation', () => {
     mockApi(routes())
     await renderScreen(<AbsenceScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Yurtdışı telafisi')
+    expect(headings()).toContain(PAGE.absence)
     expect(findButton('Hesapla')?.disabled).toBe(true)
     expect([...byLabel<HTMLSelectElement>('Araştırma görevlisi').options]).toHaveLength(11)
     await fill(byLabel<HTMLSelectElement>('Araştırma görevlisi'), 'u-deniz')

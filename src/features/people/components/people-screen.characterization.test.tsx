@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { PeopleScreen } from '@/features/people/components/people-screen'
 import { person } from '@/test/fixtures'
 import { click, flush, submit } from '@/test/render'
-import { buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, pageText, press, renderScreen, sent, toast } from '@/test/screen'
+import { PAGE } from '@/test/copy'
+import { buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const duty = { id: 'duty-1', name: 'Staj komisyonu', description: null }
 const list = [
@@ -12,15 +13,15 @@ const list = [
   person('user-1', 'Can Öztürk', 'user', { permanentDuties: [duty] }),
   person('u-eski', 'Hakan Eski', 'user', { isActive: false }),
 ]
-const cardOf = (name: string) => [...document.querySelectorAll('[data-slot="card"]')].find((card) => card.querySelector('[data-slot="card-title"]')?.textContent === name)!
-const labelsIn = (name: string) => [...cardOf(name).querySelectorAll('button')].map((b) => labelOf(b))
+const cardOf = (name: string) => getByRole('group', { name })
+const labelsIn = (name: string) => queryAllByRole('button', { within: cardOf(name) }).map((b) => labelOf(b))
 
 describe('people screen', () => {
   it('manager sees names and e-mail, grouped as department management and assistants', async () => {
     mockApi({ 'GET /api/people': list })
     await renderScreen(<PeopleScreen />, { role: 'baskan' })
 
-    expect(headings()).toEqual(expect.arrayContaining(['Personel', 'Bölüm yönetimi', 'Araştırma görevlileri ve temsilciler']))
+    expect(headings()).toEqual(expect.arrayContaining([PAGE.people, 'Bölüm yönetimi', 'Araştırma görevlileri ve temsilciler']))
     expect(pageText()).toContain('user-1@example.test')
     expect(pageText()).toContain('3 kişi')
     expect(cardOf('Özcan Dekan').textContent).toContain('Dekan')
@@ -109,7 +110,7 @@ describe('people screen', () => {
   it('adds a permanent duty through the duty change request', async () => {
     mockApi({ 'GET /api/people': list, 'POST /api/pending-duty': { message: 'Görev eklendi' } })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
-    await click([...cardOf('Can Öztürk').querySelectorAll('button')].find((b) => labelOf(b) === 'Görev ekle')!)
+    await click(queryAllByRole('button', { name: 'Görev ekle', within: cardOf('Can Öztürk') })[0])
     await flush()
     await fill(byLabel('Görev adı'), 'Laboratuvar sorumlusu')
     await submit(byLabel('Görev adı').closest('form')!)

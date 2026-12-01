@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103, exam } from '@/test/fixtures'
-import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, toast } from '@/test/screen'
+import { alerts, buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast } from '@/test/screen'
 import { click, flush, submit } from '@/test/render'
 
 const people = [
@@ -210,7 +210,7 @@ describe('calendar for a manager', () => {
     mockApi(routes([EXAM_GMI_211], { 'DELETE /api/exams': { message: 'Sınav silindi' } }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: agenda })
     await press('Sınavı sil')
-    const confirm = [...document.querySelectorAll('[role="alertdialog"] button')].find((b) => b.textContent?.trim() === 'Sınavı sil')!
+    const confirm = queryAllByRole('button', { name: 'Sınavı sil', within: getByRole('alertdialog') })[0]
     await click(confirm)
     await flush()
 

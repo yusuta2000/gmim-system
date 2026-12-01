@@ -1,4 +1,5 @@
 import { act } from 'react'
+import { PAGE } from '@/test/copy'
 import { describe, expect, it } from 'vitest'
 import { ReportsScreen } from '@/features/reports/reports-screen'
 import { CHANGELOG } from '@/features/reports/changelog'
@@ -50,7 +51,7 @@ describe('reports screen tabs', () => {
     mockApi(routes())
     await renderScreen(<ReportsScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Raporlar')
+    expect(headings()).toContain(PAGE.reports)
     expect(pageText()).toContain(CHANGELOG[0].title)
     expect(pageText()).toContain('Minör')
     expect(sent('GET', '/api/reports/exam-supervision')).toHaveLength(0)

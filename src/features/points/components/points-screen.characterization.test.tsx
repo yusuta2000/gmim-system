@@ -2,22 +2,27 @@ import { describe, expect, it } from 'vitest'
 import { PointsScreen } from '@/features/points/components/points-screen'
 import { DEMO_AVERAGE_POINTS, DEMO_PEOPLE, DEMO_TOTAL_POINTS, pointsResponse } from '@/test/fixtures'
 import { click, flush } from '@/test/render'
-import { findLink, headings, json, mockApi, pageText, press, renderScreen, sent, status } from '@/test/screen'
+import { BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
+import { findLink, getByRole, headings, json, labelled, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 
-const rowOf = (name: string) => [...document.querySelectorAll('li')].find((li) => li.textContent?.includes(name))!
-const toggleOf = (name: string) => rowOf(name).querySelector('button')
-const summary = (label: string) => [...document.querySelectorAll('section[aria-label="Puan tablosu özeti"] p')].find((p) => p.textContent === label)?.nextElementSibling?.textContent
+const queue = () => getByRole('region', { name: POINTS.queueRegion })
+const queueRows = () => queryAllByRole('listitem', { within: queue() })
+// The first list item that holds the name is the row itself (details nest inside it).
+const rowOf = (name: string) => queryAllByRole('listitem').find((li) => li.textContent?.includes(name))!
+const toggleOf = (name: string) => queryAllByRole('button', { within: rowOf(name) })[0] ?? null
+const summaryHas = (label: string, value: number) => queryAllByRole('group', { name: `${label}: ${value}`, within: getByRole('region', { name: 'Puan tablosu özeti' }) }).length === 1
 
 describe('points table for an Ar.Gör', () => {
   it('user sees every active person with name, total and rank, in rank order', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    const rows = [...document.querySelectorAll('ol > li')]
-    expect(rows.map((li) => li.querySelector('[aria-label^="Görevlendirme önceliği"]')?.textContent)).toEqual(DEMO_PEOPLE.map((_, i) => `${i + 1}/10`))
+    const rows = queueRows()
+    expect(rows).toHaveLength(10)
     DEMO_PEOPLE.forEach((person, index) => {
+      expect(labelled(rows[index], POINTS.queueRankLabel(index + 1, 10)), person.name).toHaveLength(1)
       expect(rows[index].textContent).toContain(person.name)
-      expect(rows[index].textContent).toContain(String(person.points))
+      expect(queryAllByRole('group', { name: `${person.points} puan`, within: rows[index] }), person.name).toHaveLength(1)
     })
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('GMIM')
   })
@@ -26,16 +31,16 @@ describe('points table for an Ar.Gör', () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(summary('Aktif kişi')).toBe('10')
-    expect(summary('Toplam puan')).toBe(String(DEMO_TOTAL_POINTS))
-    expect(summary('Ortalama puan')).toBe(String(DEMO_AVERAGE_POINTS))
+    expect(summaryHas('Aktif kişi', 10)).toBe(true)
+    expect(summaryHas('Toplam puan', DEMO_TOTAL_POINTS)).toBe(true)
+    expect(summaryHas('Ortalama puan', DEMO_AVERAGE_POINTS)).toBe(true)
   })
 
   it('user sees who is first in line and which row is theirs', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(rowOf('Emre Aydın').textContent).toContain('Yeni görev için ilk öncelik')
+    expect(rowOf('Emre Aydın').textContent).toContain(POINTS.firstInLine)
     expect(rowOf('Can Öztürk').textContent).toContain('Siz')
     expect(rowOf('Can Öztürk').textContent).toContain('10 kişi içinde 3. görevlendirme önceliği')
     expect(rowOf('Zeynep Arslan').textContent).toContain('Temsilci')
@@ -60,7 +65,7 @@ describe('points table for an Ar.Gör', () => {
     await renderScreen(<PointsScreen />, { role: 'user' })
 
     expect(findLink('Excel indir')).toBeUndefined()
-    expect(headings()).not.toContain('Pasif kullanıcılar')
+    expect(headings()).not.toContain(POINTS.inactiveHeading)
   })
 })
 
@@ -79,12 +84,12 @@ describe('points table for a manager', () => {
     mockApi({ 'GET /api/points': pointsResponse('manager', { inactive: true }) })
     await renderScreen(<PointsScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Pasif kullanıcılar')
+    expect(headings()).toContain(POINTS.inactiveHeading)
     expect(rowOf('Hakan Eski').textContent).toContain('Pasif')
     expect(rowOf('Hakan Eski').textContent).toContain('21')
-    expect(rowOf('Hakan Eski').querySelector('[aria-label="Sıralamaya dahil değil"]')).not.toBeNull()
-    expect(document.querySelectorAll('ol > li')).toHaveLength(10)
-    expect(summary('Toplam puan')).toBe(String(DEMO_TOTAL_POINTS))
+    expect(labelled(rowOf('Hakan Eski'), POINTS.notRanked)).toHaveLength(1)
+    expect(queueRows()).toHaveLength(10)
+    expect(summaryHas('Toplam puan', DEMO_TOTAL_POINTS)).toBe(true)
   })
 
   it('dekan keeps the department in the Excel link', async () => {
@@ -97,11 +102,12 @@ describe('points table for a manager', () => {
 })
 
 describe('points table states', () => {
-  it('says the table is not a success ranking', async () => {
+  it('says the table is not a success ranking, and uses no trophy language', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />)
 
-    expect(pageText()).toContain('Bu bir başarı sıralaması değildir.')
+    expect(pageText()).toContain(POINTS.notSuccessRanking)
+    expect(pageText().replace(POINTS.notSuccessRanking, '')).not.toMatch(BANNED_RANKING_WORDS)
   })
 
   it('shows a status region while loading', async () => {
@@ -123,9 +129,9 @@ describe('points table states', () => {
     mockApi({ 'GET /api/points': () => (++attempt === 1 ? json({ error: 'X' }, 500) : pointsResponse('user')) })
     await renderScreen(<PointsScreen />)
 
-    expect(headings()).toContain('Puan tablosu yüklenemedi')
+    expect(headings()).toContain(POINTS.loadError)
     await press('Yeniden dene')
     await flush()
-    expect(headings()).toContain('Görevlendirme önceliği')
+    expect(getByRole('region', { name: POINTS.queueRegion })).toBeDefined()
   })
 })

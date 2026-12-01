@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DashboardScreen } from '@/features/dashboard/components/dashboard-screen'
 import { dashboardAssistant, dashboardManager } from '@/test/fixtures'
-import { findButton, findLink, headings, json, mockApi, pageText, press, renderScreen, sent, status } from '@/test/screen'
+import { DASHBOARD, PAGE } from '@/test/copy'
+import { findButton, findLink, getByRole, headings, json, labelled, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 
 const never = () => new Promise(() => {})
 
@@ -10,7 +11,7 @@ describe('dashboard for an Ar.Gör', () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
     await renderScreen(<DashboardScreen />, { role: 'user' })
 
-    expect(headings()).toContain('Merhaba, Can Öztürk')
+    expect(headings()).toContain(PAGE.greeting('Can Öztürk'))
     expect(headings()).toContain('1 görev yanıtınızı bekliyor')
     expect(findLink('Görevlere git')?.getAttribute('href')).toBe('/tasks')
     for (const label of ['Toplam puan', 'Sıranız', 'Bekleyen görev', 'Onaylı görev']) expect(pageText()).toContain(label)
@@ -25,7 +26,7 @@ describe('dashboard for an Ar.Gör', () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
     await renderScreen(<DashboardScreen />, { role: 'user' })
 
-    expect(headings()).not.toContain('Puan sıralaması')
+    expect(queryAllByRole('region', { name: DASHBOARD.rankingRegion })).toHaveLength(0)
     expect(pageText()).not.toContain('Emre Aydın')
   })
 })
@@ -35,14 +36,15 @@ describe('dashboard for a manager', () => {
     mockApi({ 'GET /api/dashboard': dashboardManager })
     await renderScreen(<DashboardScreen />, { role: 'admin' })
 
-    expect(headings()).toContain('Merhaba, Zeynep Arslan')
+    expect(headings()).toContain(PAGE.greeting('Zeynep Arslan'))
     expect(findLink('Onaylara git')?.getAttribute('href')).toBe('/management/approvals')
-    expect(headings()).toContain('Puan sıralaması')
-    const ranking = [...document.querySelectorAll('ol li')].map((li) => li.textContent)
-    expect(ranking[0]).toContain('1')
-    expect(ranking[0]).toContain('Emre Aydın')
-    expect(ranking[0]).toContain('8')
+    const ranking = queryAllByRole('listitem', { within: getByRole('region', { name: DASHBOARD.rankingRegion }) })
     expect(ranking).toHaveLength(5)
+    ;[['Emre Aydın', 8], ['Mehmet Kaplan', 10], ['Can Öztürk', 10], ['Burak Demir', 10], ['Selin Korkmaz', 10]].forEach(([name, points], index) => {
+      expect(ranking[index].textContent).toContain(name as string)
+      expect(labelled(ranking[index], DASHBOARD.rankLabel(index + 1))).toHaveLength(1)
+      expect(labelled(ranking[index], DASHBOARD.pointsLabel(points as number))).toHaveLength(1)
+    })
     expect(pageText()).toContain('1 eksik')
   })
 
@@ -62,7 +64,7 @@ describe('dashboard states', () => {
     await renderScreen(<DashboardScreen />)
 
     expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Özet yükleniyor')
-    expect(headings()).not.toContain('Merhaba, Can Öztürk')
+    expect(headings()).not.toContain(PAGE.greeting('Can Öztürk'))
   })
 
   it('shows an error with a retry button that asks again', async () => {
@@ -74,7 +76,7 @@ describe('dashboard states', () => {
     expect(findButton('Yeniden dene')).toBeDefined()
     await press('Yeniden dene')
     expect(sent('GET', '/api/dashboard')).toHaveLength(2)
-    expect(headings()).toContain('Merhaba, Can Öztürk')
+    expect(headings()).toContain(PAGE.greeting('Can Öztürk'))
   })
 
   it('shows the empty state text when there are no tasks and no exams', async () => {
