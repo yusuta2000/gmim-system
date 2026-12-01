@@ -29,7 +29,8 @@ const stale: Record<InvalidationEvent, (department: string) => QueryKey[]> = {
   scheduleChanged: (d) => [calendarKeys.schedule(d)],
   announcementChanged: (d) => [announcementKeys.list(d), dashboardKeys.department(d)],
   peopleChanged: (d) => [peopleKeys.list(d), approvalKeys.duties(d), pointsKeys.department(d), dashboardKeys.department(d)],
-  roleOrDutyChanged: (d) => [peopleKeys.list(d), approvalKeys.duties(d)],
+  // A role change shows in the person's Peek (Temsilci or Ar.Gör.).
+  roleOrDutyChanged: (d) => [peopleKeys.list(d), approvalKeys.duties(d), pointsKeys.people(d)],
   // Removing a person deletes their tasks, schedule, exam supervisors, pending duty changes and notifications.
   personRemoved: (d) => [...stale.peopleChanged(d), ...tasks(d), calendarKeys.department(d), approvalKeys.tasks(d), reportKeys.examSupervision(d)],
   categoryChanged: () => [categoryKeys.all],

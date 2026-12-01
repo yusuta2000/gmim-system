@@ -22,8 +22,10 @@ function usedKeys(department: string, userId = 'u1'): Record<string, QueryKey> {
     'pending tasks': approvalKeys.tasks(department),
     'pending duties': approvalKeys.duties(department),
     points: pointsKeys.department(department),
+    'person summary': pointsKeys.person(department, 'p1'),
     dashboard: dashboardKeys.department(department),
     'calendar exams': calendarKeys.exams(department),
+    'exam record': calendarKeys.exam(department, 'e1'),
     'calendar schedule': calendarKeys.schedule(department),
     announcements: announcementKeys.list(department),
     people: peopleKeys.list(department),
@@ -51,11 +53,11 @@ const sorted = (...names: string[]) => names.sort()
 
 describe('invalidation table', () => {
   it('taskResponded invalidates task lists, dashboard, points and calendar of that department', async () => {
-    expect(await staleAfter('taskResponded')).toEqual(sorted('tasks list', 'task record', 'dashboard', 'points', 'calendar exams', 'calendar schedule', 'report supervision'))
+    expect(await staleAfter('taskResponded')).toEqual(sorted('tasks list', 'task record', 'dashboard', 'points', 'person summary', 'calendar exams', 'exam record', 'calendar schedule', 'report supervision'))
   })
 
   it('taskApproved invalidates approvals, tasks, points and dashboard', async () => {
-    expect(await staleAfter('taskApproved')).toEqual(sorted('pending tasks', 'tasks list', 'task record', 'points', 'dashboard', 'report supervision'))
+    expect(await staleAfter('taskApproved')).toEqual(sorted('pending tasks', 'tasks list', 'task record', 'points', 'person summary', 'dashboard', 'report supervision'))
   })
 
   it('taskCreated and taskDeleted refresh the approval queue too', async () => {
@@ -65,7 +67,7 @@ describe('invalidation table', () => {
 
   it('examChanged and supervisorAssigned refresh the exam calendar, tasks, points and dashboard but not the weekly schedule', async () => {
     for (const event of ['examChanged', 'supervisorAssigned'] as const) {
-      expect(await staleAfter(event)).toEqual(sorted('calendar exams', 'tasks list', 'task record', 'points', 'dashboard', 'report supervision'))
+      expect(await staleAfter(event)).toEqual(sorted('calendar exams', 'exam record', 'tasks list', 'task record', 'points', 'person summary', 'dashboard', 'report supervision'))
     }
   })
 
@@ -84,15 +86,15 @@ describe('invalidation table', () => {
   })
 
   it('peopleChanged refreshes every people query, points, dashboard and pending duties', async () => {
-    expect(await staleAfter('peopleChanged')).toEqual(sorted('people', 'people options', 'assistants', 'points', 'dashboard', 'pending duties'))
+    expect(await staleAfter('peopleChanged')).toEqual(sorted('people', 'people options', 'assistants', 'points', 'person summary', 'dashboard', 'pending duties'))
   })
 
-  it('roleOrDutyChanged refreshes only the people queries and pending duties', async () => {
-    expect(await staleAfter('roleOrDutyChanged')).toEqual(sorted('people', 'people options', 'assistants', 'pending duties'))
+  it('roleOrDutyChanged refreshes only the people queries, pending duties and person summaries', async () => {
+    expect(await staleAfter('roleOrDutyChanged')).toEqual(sorted('people', 'people options', 'assistants', 'pending duties', 'person summary'))
   })
 
   it('personRemoved also refreshes tasks, calendar, pending tasks and the supervision report', async () => {
-    expect(await staleAfter('personRemoved')).toEqual(sorted('people', 'people options', 'assistants', 'points', 'dashboard', 'pending duties', 'tasks list', 'task record', 'calendar exams', 'calendar schedule', 'pending tasks', 'report supervision'))
+    expect(await staleAfter('personRemoved')).toEqual(sorted('people', 'people options', 'assistants', 'points', 'person summary', 'dashboard', 'pending duties', 'tasks list', 'task record', 'calendar exams', 'exam record', 'calendar schedule', 'pending tasks', 'report supervision'))
   })
 
   it('periodReset, absenceAdded, importCommitted and fixPlanApplied refresh tasks, points and dashboard', async () => {
