@@ -89,7 +89,7 @@ export function PeriodsScreen() {
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="period-confirm" className="text-meta text-ink-muted">Onaylamak için {expected} yazın</Label>
-                <Input id="period-confirm" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" />
+                <Input id="period-confirm" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="period-password" className="text-meta text-ink-muted">Mevcut parolanız</Label>
@@ -108,7 +108,7 @@ export function PeriodsScreen() {
 // the 20 px circle; the circle drawn beside the text only shows the state.
 function Choice({ id, value, title, description }: { id: string; value: Action; title: string; description: string }) {
   return (
-    <div className="group/choice relative flex min-h-11 items-start gap-3 border-b border-hairline py-3.5 last:border-transparent lg:py-2.5">
+    <div className="group/choice relative flex min-h-11 items-start gap-3 border-b border-hairline py-3.5 last:border-transparent lg:not-any-pointer-coarse:py-2.5">
       <RadioGroupItem value={value} id={id} className="absolute inset-0 z-10 size-full aspect-auto cursor-pointer rounded-control border-0 opacity-0 shadow-none" />
       <span
         aria-hidden="true"

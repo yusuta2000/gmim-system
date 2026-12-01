@@ -129,6 +129,25 @@ describe('people screen', () => {
     expect(sent('PUT', '/api/reset-password')[0].body).toEqual({ assistantId: 'user-1', newPassword: 'gecici-1234' })
   })
 
+  it('keeps personnel actions at touch size', async () => {
+    mockApi({ 'GET /api/people': list })
+    await renderScreen(<PeopleScreen />, { role: 'admin' })
+    const expectTouchSize = (name: string) => {
+      expect([...findButton(name)!.classList]).toEqual(expect.arrayContaining(['size-11', 'lg:not-any-pointer-coarse:size-9']))
+    }
+    expectTouchSize('Can Öztürk için işlemler')
+    await openMenu('Can Öztürk')
+    await choose('Daimi görevler')
+    expectTouchSize('Staj komisyonu görevini sil')
+  })
+
+  it('capitalizes each word of the full name', async () => {
+    mockApi({ 'GET /api/people': list })
+    await renderScreen(<PeopleScreen />, { role: 'admin' })
+    await press('Yeni araştırma görevlisi')
+    expect(byLabel('Ad soyad').getAttribute('autocapitalize')).toBe('words')
+  })
+
   it('add assistant sends the current department', async () => {
     mockApi({ 'GET /api/people': list, 'POST /api/add-assistant': { message: 'Kişi eklendi' } })
     await renderScreen(<PeopleScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })

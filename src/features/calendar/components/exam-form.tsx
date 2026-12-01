@@ -15,7 +15,7 @@ const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cu
 // The weekday an exam is stored with, from its date ('YYYY-MM-DD' is a calendar day, read in UTC so it never shifts).
 export const dayNameOf = (date: string) => DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()]
 
-export const controlClass = 'h-11 w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dept disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger lg:h-9'
+export const controlClass = 'h-11 w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-base text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dept disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9'
 
 // One form field (spec 4.0): the label above, the control, a hint, and the error under it as an alert.
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (props: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
@@ -152,7 +152,7 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
       actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: create.isPending || update.isPending } }}
     >
       <form ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
-        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" defaultValue={exam?.courseCode} className={controlClass} />}</Field>
+        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" defaultValue={exam?.courseCode} className={controlClass} />}</Field>
         <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" defaultValue={exam?.courseName} className={controlClass} />}</Field>
         <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={controlClass} />}</Field>
         <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" defaultValue={exam?.classroom ?? ''} className={controlClass} />}</Field>

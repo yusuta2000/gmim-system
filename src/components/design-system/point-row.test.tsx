@@ -9,6 +9,11 @@ function draw(ui: React.ReactElement) {
 }
 
 describe('PointRow', () => {
+  it('keeps linked point rows at touch height', () => {
+    const host = draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" />)
+    expect([...host.querySelector('a > span')!.classList]).toContain('lg:not-any-pointer-coarse:py-2.5')
+  })
+
   it('marks the current user with (siz) meta', () => {
     // Brief §9.9 K7: the own row is marked beside the name, not with a box.
     const own = draw(<PointRow rank={3} name="Emre Aydın" points={8} self href="/people/p-3" />)

@@ -16,7 +16,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbu
 
 const label = 'text-meta font-medium text-ink'
 const help = 'text-meta text-ink-muted'
-const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink'
+const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink any-pointer-coarse:text-base'
 const choice = 'flex cursor-pointer items-start gap-3 rounded-control border border-control-border px-3 py-2.5 text-body has-[:checked]:border-dept'
 
 // Creating a task, in the small-decision dialog (sheet on the phone). Three ways in, as before: a manager assigns work
@@ -123,7 +123,7 @@ export function TaskFormDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="task-hours" className={label}>Çalışma süresi (isteğe bağlı)</label>
-          <Input id="task-hours" name="hoursWorked" maxLength={100} placeholder="Örneğin: 3 saat" />
+          <Input id="task-hours" name="hoursWorked" autoComplete="off" maxLength={100} placeholder="Örneğin: 3 saat" />
         </div>
 
         {kind === 'report' && (

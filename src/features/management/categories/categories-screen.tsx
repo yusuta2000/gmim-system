@@ -75,7 +75,7 @@ function NewCategory({ open, onOpenChange, department }: { open: boolean; onOpen
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="category-name" className="text-meta text-ink-muted">Kategori adı</Label>
-          <Input id="category-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={160} />
+          <Input id="category-name" enterKeyHint="next" value={name} onChange={(event) => setName(event.target.value)} maxLength={160} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="category-points" className="text-meta text-ink-muted">Puan</Label>

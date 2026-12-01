@@ -41,6 +41,13 @@ describe('point categories screen', () => {
     expect(byLabel('Açıklama')).toBeDefined()
   })
 
+  it('offers Next on the category name keyboard', async () => {
+    mockApi({ 'GET /api/categories': categories })
+    await renderScreen(<CategoriesScreen />, { role: 'admin' })
+    await open()
+    expect(byLabel('Kategori adı').getAttribute('enterkeyhint')).toBe('next')
+  })
+
   it('new barem opens in a dialog, adds with the points as a number, and says so after the server answers', async () => {
     mockApi({ 'GET /api/categories': categories, 'POST /api/categories': { id: 'c-3' } })
     await renderScreen(<CategoriesScreen />, { role: 'admin' })

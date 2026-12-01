@@ -91,6 +91,13 @@ describe('creating an announcement', () => {
     expect(findButton('Yeni duyuru')).toBeDefined()
   })
 
+  it('offers Next on the announcement title keyboard', async () => {
+    mockApi(read)
+    await renderScreen(<AnnouncementsScreen />, { role: 'admin' })
+    await press('Yeni duyuru')
+    expect(byLabel('Başlık').getAttribute('enterkeyhint')).toBe('next')
+  })
+
   it('manager can create in a dialog that publishes to the department being shown', async () => {
     mockApi({ ...read, 'POST /api/announcements': { id: 'ann-9' } })
     await renderScreen(<AnnouncementsScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })

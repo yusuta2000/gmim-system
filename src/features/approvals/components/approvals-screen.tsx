@@ -130,7 +130,7 @@ export function ApprovalsScreen() {
             ) : (
               <>
                 {/* The whole line is the target (44 px on a phone); the box is drawn like a Row's. */}
-                <label className="group/select relative mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label text-ink-muted lg:min-h-8">
+                <label className="group/select relative mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label text-ink-muted lg:not-any-pointer-coarse:min-h-8">
                   <input
                     type="checkbox"
                     checked={allChosen}
@@ -159,7 +159,7 @@ export function ApprovalsScreen() {
                           href={peekHref(pathname, search, { kind: 'task', id: task.id })}
                           scroll={false}
                           aria-label={`${task.description} kaydını aç`}
-                          className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:size-9"
+                          className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:not-any-pointer-coarse:size-9"
                         >
                           <PanelRight aria-hidden="true" className="size-4" />
                         </Link>
@@ -172,12 +172,11 @@ export function ApprovalsScreen() {
                             step={1}
                             aria-label={`${task.description} puanı`}
                             value={pointValue(task)}
-                            placeholder="?"
                             disabled={review.isPending}
                             onChange={(event) => setPointDrafts((drafts) => ({ ...drafts, [task.id]: event.target.value }))}
-                            className="h-11 w-11 rounded-control border border-transparent lg:h-9 lg:w-14 bg-transparent px-1.5 text-right text-meta text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
+                            className="h-11 w-11 rounded-control border border-transparent bg-transparent px-1.5 text-right text-base not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9 lg:w-14 text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
                           />
-                          <span className="hidden lg:inline">puan</span>
+                          <span>puan</span>
                         </label>
                         </div>
                       )}
@@ -220,7 +219,7 @@ export function ApprovalsScreen() {
       )}
 
       {count > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-h)+env(safe-area-inset-bottom)+0.75rem)] z-30 px-4 lg:bottom-6 lg:left-60">
+        <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:bottom-6 lg:left-60">
           <div className="mx-auto w-full max-w-xl">
             {review.isError && !rejecting && <p role="alert" className="mb-2 rounded-control bg-surface px-3 py-2 text-meta text-status-rejected-ink">{review.error.message}</p>}
             <ActionBar

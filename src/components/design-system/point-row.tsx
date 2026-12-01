@@ -43,7 +43,7 @@ export function PointRow(props: PointRowProps) {
 
   const { rank, name, role, points, href, scroll, self, embedded = false } = props
   const body = (
-    <span className={cn(embedded ? embeddedColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:py-2.5')}>
+    <span className={cn(embedded ? embeddedColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-sm text-ink-muted tabular-nums">{rank}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span data-slot="name" title={name} className="truncate text-list-title text-ink">

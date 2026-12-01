@@ -152,7 +152,7 @@ function TaskBody({ task }: { task: TaskRecordDto }) {
   return (
     <div className="flex flex-col gap-6">
       <TaskRecordBody task={task} viewerId={userId ?? ''} />
-      <Link href={recordHref('task', task.id, linkDepartment)} className="inline-flex min-h-11 items-center self-start text-body text-dept-ink underline-offset-3 hover:underline lg:min-h-0">
+      <Link href={recordHref('task', task.id, linkDepartment)} className="inline-flex min-h-11 items-center self-start text-body text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-0">
         Görev sayfasını açın
       </Link>
     </div>

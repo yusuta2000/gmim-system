@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
@@ -50,8 +50,7 @@ const VIEWS: { key: MonthGridView; label: string }[] = [
   { key: 'list', label: 'Liste' },
 ]
 const MAX_BLOCKS = 3
-// Week view: 08:00 to 20:00, 44px an hour (canvas).
-const HOUR_PX = 44
+// Week view: 08:00 to 20:00. A 30-minute slot takes 44px on touch screens.
 const FIRST_HOUR = 8
 const LAST_HOUR = 20
 
@@ -210,7 +209,7 @@ export function MonthGrid(props: MonthGridProps) {
                 type="button"
                 aria-pressed={view === key}
                 onClick={() => props.onViewChange(key)}
-                className="h-6 rounded-tag border border-transparent px-3 text-meta font-medium text-ink-muted hover:text-ink aria-pressed:border-hairline aria-pressed:bg-surface aria-pressed:text-ink"
+                className="h-6 rounded-tag border border-transparent px-3 text-meta font-medium text-ink-muted hover:text-ink aria-pressed:border-hairline aria-pressed:bg-surface aria-pressed:text-ink any-pointer-coarse:h-11 any-pointer-coarse:min-w-11"
               >
                 {label}
               </button>
@@ -246,7 +245,7 @@ export function MonthGrid(props: MonthGridProps) {
                           aria-label={dayLabel(day, list.length)}
                           aria-pressed={day === selectedDay}
                           onClick={() => pick(day)}
-                          className={cn('h-6 min-w-6 self-start rounded-tag px-1 text-left text-meta font-medium text-ink hover:bg-surface-hover', day === today && 'font-semibold text-dept-ink')}
+                          className={cn('h-6 min-w-6 self-start rounded-tag px-1 text-left text-meta font-medium text-ink hover:bg-surface-hover any-pointer-coarse:h-11 any-pointer-coarse:min-w-11', day === today && 'font-semibold text-dept-ink')}
                         >
                           <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
                         </button>
@@ -265,7 +264,7 @@ export function MonthGrid(props: MonthGridProps) {
                         <button
                           type="button"
                           onClick={() => { pick(day); props.onViewChange('week') }}
-                          className="self-start rounded-tag px-1.5 text-left text-section-label font-medium text-dept-ink hover:underline"
+                          className="self-start rounded-tag px-1.5 text-left text-section-label font-medium text-dept-ink hover:underline any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11"
                         >
                           {list.length - MAX_BLOCKS} tane daha
                         </button>
@@ -322,7 +321,7 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
       {...opens}
       style={style}
       className={cn(
-        'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-tag px-2 py-0.5 text-left text-section-label font-medium',
+        'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-tag px-2 py-0.5 text-left text-section-label font-medium any-pointer-coarse:min-h-11',
         positioned && 'absolute border border-canvas px-2 py-1',
         event.tone === 'own' ? 'bg-dept-soft text-dept-ink' : 'bg-surface-hover text-ink hover:bg-hairline',
       )}
@@ -338,7 +337,7 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[] }) {
       {events.map((event) => (
         <li key={event.id} className="group/event list-none">
           <EventTarget event={event} {...opens} className="-mx-3 block rounded-control px-3 text-left text-ink transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
-            <span className="grid grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/event:border-transparent lg:py-2.5">
+            <span className="grid grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/event:border-transparent lg:not-any-pointer-coarse:py-2.5">
               <span data-numeric="true" className="text-list-title tabular-nums">{event.time}</span>
               <span className="flex min-w-0 flex-col gap-1">
                 <span title={event.title ?? event.label} className="truncate text-list-title">{event.title ?? event.label}</span>
@@ -360,9 +359,9 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[] }) {
 // Seven day columns from 08:00 to 20:00; an exam is placed by its time and overlapping exams share the column in lanes.
 function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; days: Map<string, MonthGridEvent[]>; today: string }) {
   const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i)
-  const height = (LAST_HOUR - FIRST_HOUR) * HOUR_PX
+  const height = `calc(${LAST_HOUR - FIRST_HOUR} * var(--week-hour))`
   return (
-    <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-t border-l border-hairline">
+    <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:grid-cols-[56px_repeat(7,minmax(auto,1fr))] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]">
       <span aria-hidden="true" className="border-r border-b border-hairline" />
       {week.map((day) => (
         <span key={day} className={cn('border-r border-b border-hairline p-2 text-meta text-ink-muted', day === today && 'font-semibold text-dept-ink')}>
@@ -375,7 +374,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
             key={hour}
             data-numeric="true"
             className="absolute right-2 text-section-label font-normal text-ink-muted tabular-nums"
-            style={{ top: i === 0 ? 2 : i === hours.length - 1 ? i * HOUR_PX - 17 : i * HOUR_PX - 8 }}
+            style={{ top: i === 0 ? 2 : `calc(${i} * var(--week-hour) - ${i === hours.length - 1 ? 17 : 8}px)` }}
           >
             {String(hour).padStart(2, '0')}:00
           </span>
@@ -399,8 +398,8 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
             role="group"
             aria-label={dayLabel(day, list.length)}
             data-week-day={day}
-            className="relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_44px]"
-            style={{ height }}
+            className="relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_var(--week-hour)] any-pointer-coarse:min-w-[calc(var(--week-lanes)*2.75rem+1px)]"
+            style={{ height, '--week-lanes': Math.max(1, lanes.length) } as CSSProperties}
           >
             {placed.map(({ event, start, end, lane }) => (
               <EventBlock
@@ -408,7 +407,12 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
                 event={event}
                 {...opens}
                 positioned
-                style={{ top: ((start - FIRST_HOUR * 60) / 60) * HOUR_PX, height: ((end - start) / 60) * HOUR_PX, left: `${width * lane}%`, width: `${width}%` }}
+                style={{
+                  top: `calc(${(start - FIRST_HOUR * 60) / 60} * var(--week-hour))`,
+                  height: `calc(${(end - start) / 60} * var(--week-hour))`,
+                  left: `${width * lane}%`,
+                  width: `${width}%`,
+                }}
               >
                 <span data-numeric="true" className="tabular-nums">{event.time}</span>
                 <span className="min-w-0 truncate">{event.label}</span>

@@ -210,6 +210,37 @@ describe('approvals screen', () => {
     }
   })
 
+  it('keeps approval controls at touch size', async () => {
+    mockApi(routes([mudek]))
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    const all = queryAllByRole('checkbox').find((box) => box.closest('label')?.textContent === 'Tümünü seç')!
+    expect([...all.closest('label')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-8')
+    expect([...getByRole('link', { name: `${mudek.description} kaydını aç` }).classList]).toContain('lg:not-any-pointer-coarse:size-9')
+    expect([...byLabel(`${mudek.description} puanı`).classList]).toContain('lg:not-any-pointer-coarse:h-9')
+  })
+
+  it('uses 16 px for the touch points input', async () => {
+    mockApi(routes([mudek]))
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    expect([...byLabel(`${mudek.description} puanı`).classList]).toEqual(expect.arrayContaining(['text-base', 'not-any-pointer-coarse:text-sm']))
+  })
+
+  it('shows the points unit beside the input on phones', async () => {
+    mockApi(routes([unscored]))
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    const input = byLabel(`${unscored.description} puanı`)
+    expect(input.nextElementSibling?.textContent).toBe('puan')
+    expect(input.nextElementSibling?.classList.contains('hidden')).toBe(false)
+    expect(input.getAttribute('placeholder')).toBeNull()
+  })
+
+  it('places the floating approvals bar above the keyboard without tab space', async () => {
+    mockApi(routes([mudek]))
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    await choose(mudek.description)
+    expect(bar()?.closest('[class~="fixed"]')?.className).toContain('bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)]')
+  })
+
   it('points field is editable before approval', async () => {
     mockApi({ ...routes([mudek]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })

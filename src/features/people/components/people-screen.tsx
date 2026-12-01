@@ -101,7 +101,7 @@ export function PeopleScreen() {
                     aside={(
                       <Menu
                           trigger={(
-                            <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:size-9">
+                            <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
                               <MoreHorizontal aria-hidden="true" className="size-4" />
                             </Button>
                           )}
@@ -167,7 +167,7 @@ function AddPersonDialog({ open, onOpenChange, department, onAdded }: { open: bo
       <form ref={form} className="flex min-w-0 flex-col gap-4" onSubmit={submit} noValidate>
         <div className="flex flex-col gap-2">
           <label htmlFor="person-name" className={label}>Ad soyad</label>
-          <Input id="person-name" name="name" required autoComplete="off" aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? 'person-name-error' : undefined} />
+          <Input id="person-name" name="name" required autoComplete="off" autoCapitalize="words" aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? 'person-name-error' : undefined} />
           {errors.name && <p id="person-name-error" role="alert" className={fieldError}>{errors.name}</p>}
         </div>
         <div className="flex flex-col gap-2">
@@ -251,7 +251,7 @@ function DutiesDialog({ person, onClose, onChanged }: { person: PersonDto | null
           {person.permanentDuties.map((duty) => (
             <li key={duty.id} className="flex min-w-0 items-center justify-between gap-2 border-b border-hairline py-1 last:border-transparent">
               <span className="min-w-0 text-body text-ink wrap-anywhere">{duty.name}</span>
-              <Button type="button" variant="ghost" size="icon" aria-label={`${duty.name} görevini sil`} className="size-11 shrink-0 text-ink-muted lg:size-9" disabled={change.isPending} onClick={() => change.mutate({ assistantId: person.id, changeType: 'delete', dutyName: duty.name, dutyId: duty.id })}>
+              <Button type="button" variant="ghost" size="icon" aria-label={`${duty.name} görevini sil`} className="size-11 shrink-0 text-ink-muted lg:not-any-pointer-coarse:size-9" disabled={change.isPending} onClick={() => change.mutate({ assistantId: person.id, changeType: 'delete', dutyName: duty.name, dutyId: duty.id })}>
                 <X aria-hidden="true" className="size-4" />
               </Button>
             </li>

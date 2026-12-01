@@ -20,6 +20,13 @@ function draw(ui: React.ReactElement) {
 }
 
 describe('FocusCard', () => {
+  it('gives both focus links a 44 px touch target', () => {
+    const host = draw(<FocusCard {...job} moreHref="/tasks" moreCount={2} />)
+    for (const link of host.querySelectorAll('a')) {
+      expect([...link.classList]).toContain('any-pointer-coarse:min-h-11')
+    }
+  })
+
   it('shows one line when empty', () => {
     const host = draw(<FocusCard />)
     expect(host.textContent).toBe('Yanıt bekleyen işiniz yok.')

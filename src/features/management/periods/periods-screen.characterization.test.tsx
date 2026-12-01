@@ -48,6 +48,22 @@ describe('period management', () => {
     expect(sent('POST', '/api/reset-period')).toHaveLength(0)
   })
 
+  it('uses touch padding on period choices', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('manager') })
+    await renderScreen(<PeriodsScreen />, { role: 'admin' })
+    for (const id of ['period-archive', 'period-reset']) {
+      expect([...document.getElementById(id)!.parentElement!.classList]).toContain('lg:not-any-pointer-coarse:py-2.5')
+    }
+  })
+
+  it('capitalizes the confirmation phrase with corrections off', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('manager') })
+    await renderScreen(<PeriodsScreen />, { role: 'admin' })
+    await openDialog()
+    const input = byLabel('Onaylamak için GMIM TAŞI yazın')
+    expect(['autocapitalize', 'autocorrect', 'spellcheck'].map((key) => input.getAttribute(key))).toEqual(['characters', 'off', 'false'])
+  })
+
   it('period reset needs the typed phrase and the password before the button works', async () => {
     mockApi({ 'GET /api/points': pointsResponse('manager'), 'POST /api/reset-period': { message: 'ok' } })
     await renderScreen(<PeriodsScreen />, { role: 'admin' })

@@ -82,7 +82,7 @@ export function AbsenceScreen() {
       <section aria-label="Dönen kişi ve tarihler" className="grid min-w-0 gap-4 sm:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
           <Label htmlFor="absence-person" className="text-meta text-ink-muted">Araştırma görevlisi</Label>
-          <select id="absence-person" value={assistantId} onChange={(event) => { setAssistantId(event.target.value); preview.reset() }} className="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base md:text-sm">
+          <select id="absence-person" value={assistantId} onChange={(event) => { setAssistantId(event.target.value); preview.reset() }} className="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base not-any-pointer-coarse:text-sm">
             <option value="">Kişi seçin</option>
             {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>

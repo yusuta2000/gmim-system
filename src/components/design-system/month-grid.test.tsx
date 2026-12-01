@@ -38,6 +38,18 @@ const phone = () => view!.container.querySelector('[data-layout="phone"]')!
 const desktopCell = (day: string) => desktop().querySelector(`[data-cell="${day}"]`)!
 
 describe('MonthGrid', () => {
+  it('enlarges calendar days, view buttons and exam links for touch', async () => {
+    view = await render(<MonthGrid {...props({ events: [...events, ...busyDay], eventHref: (event) => `/calendar/exams/${event.id}` })} />)
+    const cell = desktopCell('2026-12-18')
+    for (const button of [desktop().querySelector('[aria-label="Görünüm"] button')!, cell.querySelector('[data-day]')!]) {
+      expect([...button.classList]).toEqual(expect.arrayContaining(['any-pointer-coarse:h-11', 'any-pointer-coarse:min-w-11']))
+    }
+    for (const target of [...cell.querySelectorAll('a'), cell.querySelector('button:last-child')!]) {
+      expect([...target.classList]).toContain('any-pointer-coarse:min-h-11')
+    }
+    expect([...phone().querySelector('[data-part="event-block"] > span')!.classList]).toContain('lg:not-any-pointer-coarse:py-2.5')
+  })
+
   it("shows at most three blocks and 'N tane daha'", async () => {
     view = await render(<MonthGrid {...props({ events: [...events, ...busyDay] })} />)
     const cell = desktopCell('2026-12-18')
@@ -138,8 +150,28 @@ describe('MonthGrid', () => {
     const blocks = [...column.querySelectorAll<HTMLElement>('[data-part="event-block"]')]
     expect(blocks).toHaveLength(5)
     // 09:00 is one hour after 08:00 at 44px an hour; a block without an end lasts two hours.
-    expect(blocks[0].style.top).toBe('44px')
-    expect(blocks[0].style.height).toBe('88px')
+    expect([...column.parentElement!.classList]).toContain('[--week-hour:44px]')
+    expect(blocks[0].style.top).toBe('calc(1 * var(--week-hour))')
+    expect(blocks[0].style.height).toBe('calc(2 * var(--week-hour))')
+  })
+
+  it('gives short and simultaneous week exams room for 44 px targets', async () => {
+    view = await render(<MonthGrid {...props({
+      view: 'week',
+      events: [
+        { ...events[0], id: 'early', date: '2026-12-11', time: '09:00', endTime: '09:30' },
+        { ...events[0], id: 'same', date: '2026-12-11', time: '09:00', endTime: '09:30' },
+        { ...events[0], id: 'next', date: '2026-12-11', time: '09:30', endTime: '10:00' },
+      ],
+    })} />)
+    const column = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-11"]')!
+    const [early, same, next] = column.querySelectorAll<HTMLElement>('[data-part="event-block"]')
+    expect([...column.parentElement!.classList]).toContain('any-pointer-coarse:[--week-hour:88px]')
+    expect([...column.classList]).toContain('any-pointer-coarse:min-w-[calc(var(--week-lanes)*2.75rem+1px)]')
+    expect(column.style.getPropertyValue('--week-lanes')).toBe('2')
+    expect(early.style.height).toBe('calc(0.5 * var(--week-hour))')
+    expect(next.style.top).toBe('calc(1.5 * var(--week-hour))')
+    expect(same.style.left).toBe('50%')
   })
 
   it('steps a week across the month edge in the week view', async () => {

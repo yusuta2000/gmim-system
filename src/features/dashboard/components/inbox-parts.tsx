@@ -26,7 +26,7 @@ export function RecentUpdates({ updates, perspective }: { updates: InboxUpdate[]
       {updates.length === 0 ? (
         <EmptyLine text="Henüz sonuçlanan görev yok." />
       ) : (
-        <ul aria-label="Son güncellemeler">
+        <ul aria-label="Son güncellemeler" className="any-pointer-coarse:[&_a>span]:min-h-11">
           {updates.map((update) => {
             const when = formatDateTime(update.updatedAt, 'relative')
             return (

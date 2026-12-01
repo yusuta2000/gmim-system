@@ -51,6 +51,14 @@ const dialogButton = (label: string) => queryAllByRole('button', { name: label, 
 const submit = async (label = 'Değişiklikleri kaydet') => { await click(dialogButton(label)); await flush(); await flush() }
 
 describe('manager tools on the exam record', () => {
+  it('keeps the supervisor menu at touch size', async () => {
+    const record = editable()
+    mockApi(routes(record))
+    await open(record)
+    const menu = findButton('Emre Aydın için işlemler')!
+    expect([...menu.classList]).toEqual(expect.arrayContaining(['size-11', 'lg:not-any-pointer-coarse:size-9']))
+  })
+
   it('an Ar.Gör sees no edit button and no supervisor menu', async () => {
     mockApi(routes(EXAM_GMI_211_FOR_CAN))
     await open(EXAM_GMI_211_FOR_CAN, 'user')

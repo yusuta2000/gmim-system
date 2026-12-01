@@ -90,6 +90,28 @@ describe('calendar for a manager', () => {
     expect(blocks()[0].getAttribute('href')).toBe('/calendar/exams/exam-211?department=DUIM')
   })
 
+  it('keeps calendar controls at touch size', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    expect([...findButton('Haftalık program')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-9')
+  })
+
+  it('uses 16 px for native exam date and time fields on touch', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    await press('Sınav ekle')
+    for (const label of ['Tarih', 'Başlangıç', 'Bitiş']) {
+      expect([...byLabel(label).classList]).toEqual(expect.arrayContaining(['h-11', 'lg:not-any-pointer-coarse:h-9', 'text-base', 'not-any-pointer-coarse:text-sm']))
+    }
+  })
+
+  it('capitalizes all characters of the course code', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    await press('Sınav ekle')
+    expect(byLabel('Ders kodu').getAttribute('autocapitalize')).toBe('characters')
+  })
+
   it('creates an exam from the form with the department', async () => {
     mockApi(routes([], { 'POST /api/exams': { message: 'ok' } }))
     await renderScreen(<CalendarScreen />, { role: 'baskan', path: '/calendar', search: agenda })
@@ -214,8 +236,9 @@ describe('calendar address', () => {
     const column = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-11"]')!
     const [block] = column.querySelectorAll<HTMLElement>('[data-part="event-block"]')
     // MAT 103 is 09:30-11:30: an hour and a half after 08:00 at 44px an hour, two hours tall.
-    expect(block.style.top).toBe('66px')
-    expect(block.style.height).toBe('88px')
+    expect([...column.parentElement!.classList]).toContain('[--week-hour:44px]')
+    expect(block.style.top).toBe('calc(1.5 * var(--week-hour))')
+    expect(block.style.height).toBe('calc(2 * var(--week-hour))')
     // The hour column is tabular figures.
     const hours = [...desktop().querySelectorAll('[data-numeric="true"]')].map((el) => el.textContent)
     expect(hours).toEqual(expect.arrayContaining(['08:00', '20:00']))

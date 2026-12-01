@@ -49,7 +49,7 @@ export function CalendarScreen() {
             type="button"
             aria-pressed={domain === key}
             onClick={() => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
-            className="pressable min-h-9 rounded-tag border border-transparent px-3 text-meta font-medium text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-hairline aria-pressed:bg-surface aria-pressed:text-ink max-lg:min-h-11"
+            className="pressable min-h-11 rounded-tag border border-transparent px-3 text-meta font-medium text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-hairline aria-pressed:bg-surface aria-pressed:text-ink lg:not-any-pointer-coarse:min-h-9"
           >
             {label}
           </button>

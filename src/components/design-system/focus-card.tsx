@@ -35,9 +35,9 @@ export function FocusCard({ title, href, meta, figure, detail, secondary, primar
       <section aria-label={label} className="flex min-w-0 flex-col gap-4 rounded-panel bg-dept-soft p-4">
         <div className="flex min-w-0 flex-col gap-1">
           {href ? (
-            // A one-line title is 26px tall; on a phone 9px above and below (cancelled by the margin) make it a 44px target.
+            // Padding gives the title a 44px touch target; the negative margin keeps the text in place.
             // The padding sits on the link and the clamp on the text inside, so a fourth line never shows in the padding.
-            <Link href={href} title={title} className="block text-ink underline-offset-3 hover:underline max-lg:-my-[9px] max-lg:py-[9px]">
+            <Link href={href} title={title} className="block text-ink underline-offset-3 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:min-h-11 any-pointer-coarse:py-2.5">
               <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere">{title}</span>
             </Link>
           ) : (
@@ -54,8 +54,8 @@ export function FocusCard({ title, href, meta, figure, detail, secondary, primar
         {primary && <ActionButtons secondary={secondary} primary={primary} muted={muted} />}
       </section>
       {moreCount > 0 && moreHref && (
-        // On a phone the link is a 44px target; the negative margin keeps its text where the canvas puts it.
-        <Link href={moreHref} className="self-start text-body font-medium text-dept-ink underline-offset-3 hover:underline max-lg:-my-2.5 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">
+        // The negative margin keeps the text in place when the touch target grows.
+        <Link href={moreHref} className="self-start text-body font-medium text-dept-ink underline-offset-3 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:items-center">
           {moreLabel ?? `${moreCount} iş daha yanıt bekliyor`}
         </Link>
       )}

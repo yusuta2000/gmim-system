@@ -110,7 +110,7 @@ function NewAnnouncement({ open, onOpenChange, department }: { open: boolean; on
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="announcement-title" className="text-meta text-ink-muted">Başlık</Label>
-          <Input id="announcement-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} />
+          <Input id="announcement-title" enterKeyHint="next" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="announcement-content" className="text-meta text-ink-muted">İçerik</Label>

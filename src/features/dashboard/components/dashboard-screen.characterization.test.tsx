@@ -116,6 +116,13 @@ describe('inbox for an Ar.Gör', () => {
     expect(notified).toHaveBeenCalledWith('Görev reddedildi.')
   })
 
+  it('gives inbox update links a 44 px touch target', async () => {
+    mockApi({ 'GET /api/dashboard': dashboardAssistant })
+    await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard' })
+    const list = getByRole('list', { name: 'Son güncellemeler' })
+    expect([...list.classList]).toContain('any-pointer-coarse:[&_a>span]:min-h-11')
+  })
+
   it('shows finished updates as coloured status text, newest first', async () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
     await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard' })
