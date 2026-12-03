@@ -10,7 +10,7 @@ import { CalendarMonth } from '@/features/calendar/components/calendar-month'
 import { ExamForm } from '@/features/calendar/components/exam-form'
 import { ScheduleForm, WeeklySchedule } from '@/features/calendar/components/weekly-schedule'
 import { usePersonOptions } from '@/features/calendar/components/supervisor-actions'
-import { useCalendarExams, useCalendarTasks, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
+import { useCalendarExams, useExamCalendar, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
 import { apiFetch } from '@/lib/api-client'
@@ -32,6 +32,7 @@ export function CalendarScreen() {
   const personField = useId()
   const exams = useCalendarExams(department)
   const schedule = useWeeklySchedule(department)
+  const calendar = useExamCalendar(department, person, searchParams.get('date'), domain === 'exams' && !exams.isError ? exams.data : undefined)
   const [examDialog, setExamDialog] = useState(false)
   const [scheduleDialog, setScheduleDialog] = useState(false)
 
@@ -75,7 +76,6 @@ export function CalendarScreen() {
             <select
               id={personField}
               value={person ?? ''}
-              // The summary counts the month on screen, so a person calendar always names its day.
               onChange={(event) => replaceParams({ person: event.target.value || null, date: searchParams.get('date') ?? istanbulDay() })}
               className="h-11 rounded-control border border-hairline bg-surface px-3 text-body text-ink lg:not-any-pointer-coarse:h-9"
             >
@@ -85,7 +85,7 @@ export function CalendarScreen() {
               ))}
             </select>
           </div>
-          {person && <PersonMonthSummary department={department} person={person} exams={exams.data ?? []} />}
+          {person && <PersonMonthSummary department={department} person={person} supervisions={calendar?.supervisions} taskCount={calendar?.taskCount} />}
         </div>
       )}
 
@@ -98,7 +98,7 @@ export function CalendarScreen() {
           <>
             {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
             {exams.data.length === 0 && <div className="mb-4"><EmptyLine text={canManage ? 'Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.' : 'Size atanmış bir sınav gözetmenliği yok.'} /></div>}
-            <CalendarMonth department={department} exams={exams.data} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} onReplace={replaceParams} />
+            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} onReplace={replaceParams} />}
             {schedule.isError && <p role="alert" className="mt-6 text-meta text-ink-muted">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
           </>
         )
@@ -111,23 +111,18 @@ export function CalendarScreen() {
 
 // What a manager needs to decide on one person (spec 2026-12-03 §3): this month's supervisions and tasks, and the total
 // points the fair order is built on. The month is the one the calendar shows.
-function PersonMonthSummary({ department, person, exams }: { department: string; person: string; exams: { date: string; supervisors: { assistantId: string }[] }[] }) {
-  const searchParams = useSearchParams()
-  const asked = searchParams.get('date')
-  const month = asked && /^\d{4}-\d{2}/.test(asked) ? asked.slice(0, 7) : new Date().toISOString().slice(0, 7)
-  const [year, monthNumber] = month.split('-').map(Number)
-  const last = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10)
-  const tasks = useCalendarTasks(department, `${month}-01`, last, person)
+function PersonMonthSummary({ department, person, supervisions, taskCount }: { department: string; person: string; supervisions?: number; taskCount?: number }) {
   const summary = useQuery({
     queryKey: pointsKeys.person(department, person),
     queryFn: () => apiFetch<PersonSummary>(`/api/people/${encodeURIComponent(person)}/summary`),
     staleTime: FRESH.short,
   })
-  const supervisions = exams.filter((exam) => exam.date.startsWith(month) && exam.supervisors.some((row) => row.assistantId === person)).length
   const parts = [
-    supervisions ? `bu ay ${supervisions} gözetmenlik` : 'bu ay gözetmenlik yok',
-    tasks.data ? (tasks.data.length ? `${tasks.data.length} görev` : 'görev yok') : null,
+    supervisions !== undefined ? (supervisions ? `bu ay ${supervisions} gözetmenlik` : 'bu ay gözetmenlik yok') : null,
+    taskCount !== undefined ? (taskCount ? `${taskCount} görev` : 'görev yok') : null,
     summary.data?.totalPoints !== undefined ? `toplam ${summary.data.totalPoints} puan` : null,
   ].filter(Boolean)
-  return <p aria-live="polite" className="text-body text-ink">{summary.data?.name ?? 'Seçilen kişi'}: {parts.join(', ')}.</p>
+  return parts.length > 0
+    ? <p aria-live="polite" className="text-body text-ink">{summary.data?.name ?? 'Seçilen kişi'}: {parts.join(', ')}.</p>
+    : null
 }

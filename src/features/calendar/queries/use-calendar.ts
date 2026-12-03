@@ -1,10 +1,12 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { calendarKeys } from './calendar-keys'
 import { apiFetch } from '@/lib/api-client'
+import { istanbulDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
+import { calendarPeriod } from '@/features/calendar/calendar-period'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
 
 export function fetchCalendarExams(department: string): Promise<CalendarExam[]> {
@@ -23,13 +25,29 @@ export function useWeeklySchedule(department: string) {
   return useQuery({ queryKey: calendarKeys.schedule(department), queryFn: () => fetchWeeklySchedule(department) })
 }
 
-// The tasks between two days (one person's for a manager's person calendar). The key sits under the department's task
-// lists, so every task change that refreshes the Görevler lists refreshes the calendar too.
-export function useCalendarTasks(department: string, from: string, to: string, person: string | null) {
-  const query = new URLSearchParams({ department, from, to, ...(person ? { assistantId: person } : {}) })
-  return useQuery({
-    queryKey: [...taskKeys.department(department), 'calendar', from, to, person ?? ''],
-    queryFn: () => apiFetch<CalendarTask[]>(`/api/calendar/tasks?${query.toString()}`),
+export function useExamCalendar(department: string, person: string | null, askedDay: string | null, exams: CalendarExam[] | undefined) {
+  const visibleExams = person ? exams?.filter((exam) => exam.supervisors.some((row) => row.assistantId === person)) : exams
+  const period = visibleExams && calendarPeriod(askedDay, visibleExams.map((exam) => exam.date.slice(0, 10)), istanbulDay())
+  const query = period && new URLSearchParams({
+    department, from: period.from, to: period.to, ...(person ? { assistantId: person } : {}),
+  })
+  const tasks = useQuery({
+    // Task changes that refresh the Görevler lists also refresh the calendar.
+    queryKey: [...taskKeys.department(department), 'calendar', period?.from, period?.to, person ?? ''],
+    queryFn: query ? () => apiFetch<CalendarTask[]>(`/api/calendar/tasks?${query.toString()}`) : skipToken,
     staleTime: FRESH.short,
   })
+  if (!period || !visibleExams) return null
+
+  const month = period.selectedDay.slice(0, 7)
+  return {
+    period,
+    exams: visibleExams,
+    tasks: tasks.data ?? [],
+    tasksError: tasks.isError,
+    supervisions: visibleExams.filter((exam) => exam.date.startsWith(month)).length,
+    taskCount: tasks.isSuccess && !tasks.isFetching ? tasks.data.filter((task) => task.date.startsWith(month)).length : undefined,
+  }
 }
+
+export type ExamCalendar = NonNullable<ReturnType<typeof useExamCalendar>>

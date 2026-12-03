@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
-import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status } from '@/test/screen'
+import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, type ApiCall } from '@/test/screen'
 import { click, submit } from '@/test/render'
 
 // The calendar screen (D5b): exams as MonthGrid, the weekly programme, and the two add forms. What a manager does on
@@ -181,6 +181,15 @@ describe('calendar for a manager', () => {
 
 // Spec 2026-12-03 §3, ADR-0002 madde 1b: a manager can open one person's calendar; an Ar.Gör cannot.
 describe('person calendar', () => {
+  const assistant = { id: 'u-emre', name: 'Emre Aydın' }
+  const summary = { ...assistant, totalPoints: 24 }
+  const januaryExam = { ...EXAM_GMI_211, id: 'exam-january', date: '2027-01-05T00:00:00.000Z', day: 'Salı' }
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-14T22:00:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
   it('a manager picks a person and the address keeps them', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: DEC })
@@ -192,8 +201,7 @@ describe('person calendar', () => {
   })
 
   it("shows only that person's exams, tasks and weekly lessons, with this month's count and their points", async () => {
-    const summary = { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 }
-    const task = { id: 'task-2', date: '2026-12-10T00:00:00.000Z', description: 'Toplantı tutanağı', status: 'approved', points: 2, source: 'auto_assigned', assistant: { id: 'u-emre', name: 'Emre Aydın' }, category: null }
+    const task = { id: 'task-2', date: '2026-12-10T00:00:00.000Z', description: 'Toplantı tutanağı', status: 'approved', points: 2, source: 'auto_assigned', assistant, category: null }
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103], { 'GET /api/calendar/tasks': [task], 'GET /api/people/u-emre/summary': summary }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre` })
 
@@ -207,12 +215,95 @@ describe('person calendar', () => {
     expect(pageText()).toContain('Emre Aydın: bu ay 1 gözetmenlik, 1 görev, toplam 24 puan.')
   })
 
+  it.each(['', '&date=2026-02-30'])('uses the selected person’s next exam month for both the grid and summary (%j)', async (date) => {
+    const otherPersonExam = { ...EXAM_MAT_103, date: '2026-12-16T00:00:00.000Z', day: 'Çarşamba' }
+    const task = { status: 'approved', points: 2, source: 'auto_assigned', assistant, category: null }
+    const tasks = [
+      { ...task, id: 'task-december', date: '2026-12-30T00:00:00.000Z', description: 'Aralık tutanağı' },
+      { ...task, id: 'task-january', date: '2027-01-06T00:00:00.000Z', description: 'Ocak tutanağı' },
+    ]
+    mockApi(routes([januaryExam, otherPersonExam], {
+      'GET /api/people/u-emre/summary': summary,
+      'GET /api/calendar/tasks': ({ query }: ApiCall) => tasks.filter((entry) => {
+        const day = entry.date.slice(0, 10)
+        return day >= query.get('from')! && day <= query.get('to')!
+      }),
+    }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `person=u-emre${date}` })
+
+    expect(headings()).toEqual(expect.arrayContaining(['Ocak 2027', '5 Ocak Salı']))
+    expect(blocks().filter((block) => block.getAttribute('data-kind') === 'task').map((block) => block.textContent)).toEqual(['Aralık tutanağı', 'Ocak tutanağı'])
+    expect(pageText()).toContain('Emre Aydın: bu ay 1 gözetmenlik, 1 görev, toplam 24 puan.')
+    expect(sent('GET', '/api/calendar/tasks').map((call) => Object.fromEntries(call.query))).toEqual([
+      { department: 'GMIM', from: '2026-12-25', to: '2027-02-07', assistantId: 'u-emre' },
+    ])
+  })
+
+  it('honors a valid address day before considering the next exam', async () => {
+    mockApi(routes([januaryExam], { 'GET /api/people/u-emre/summary': summary }))
+    await renderScreen(<CalendarScreen />, { role: 'baskan', path: '/calendar', search: 'date=2026-12-20&person=u-emre' })
+
+    expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '20 Aralık Pazar']))
+    expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
+    await press('Liste')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-20&person=u-emre&view=agenda')
+  })
+
+  it('uses the latest past exam when the selected person has no upcoming exam', async () => {
+    const novemberExam = { ...EXAM_GMI_211, id: 'exam-november', date: '2026-11-27T00:00:00.000Z', day: 'Cuma' }
+    mockApi(routes([EXAM_GMI_211, novemberExam], { 'GET /api/people/u-emre/summary': summary }))
+    await renderScreen(<CalendarScreen />, { role: 'dekan', path: '/calendar', search: 'person=u-emre' })
+
+    expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '8 Aralık Salı']))
+    expect(pageText()).toContain('Emre Aydın: bu ay 1 gözetmenlik, görev yok, toplam 24 puan.')
+  })
+
+  it('uses Istanbul today when the selected person has no exam', async () => {
+    // It is already 1 December in Istanbul and still 30 November in UTC.
+    vi.setSystemTime(new Date('2026-11-30T22:00:00Z'))
+    mockApi(routes([EXAM_MAT_103], { 'GET /api/people/u-emre/summary': summary }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
+
+    expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '1 Aralık Salı']))
+    expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
+    expect(sent('GET', '/api/calendar/tasks').map((call) => Object.fromEntries(call.query))).toEqual([
+      { department: 'GMIM', from: '2026-11-24', to: '2027-01-07', assistantId: 'u-emre' },
+    ])
+  })
+
+  it.each([
+    ['pending', () => new Promise(() => {})],
+    ['failed', () => json({ error: 'X' }, 500)],
+  ])('omits the task count while the request is %s', async (_state, reply) => {
+    mockApi(routes([januaryExam], { 'GET /api/people/u-emre/summary': summary, 'GET /api/calendar/tasks': reply }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
+
+    expect(pageText()).toContain('Emre Aydın: bu ay 1 gözetmenlik, toplam 24 puan.')
+    expect(pageText()).not.toContain('görev yok')
+  })
+
+  it('keeps the person’s total points visible when the exams fail to load', async () => {
+    mockApi(routes([], {
+      'GET /api/exams': json({ error: 'Sınavlar alınamadı' }, 500),
+      'GET /api/people/u-emre/summary': summary,
+    }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
+
+    expect(pageText()).toContain('Sınavlar yüklenemedi.')
+    expect(pageText()).toContain('Emre Aydın: toplam 24 puan.')
+    expect(sent('GET', '/api/calendar/tasks')).toHaveLength(0)
+  })
+
   it('an Ar.Gör has no person picker and the address cannot ask for someone else', async () => {
     mockApi(routes([EXAM_GMI_211_FOR_CAN]))
-    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: `${DEC}&person=u-emre` })
+    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'person=u-emre' })
 
     expect(pageText()).not.toContain('Kimin takvimi')
-    expect(sent('GET', '/api/calendar/tasks').some((call) => call.query.has('assistantId'))).toBe(false)
+    expect(headings()).toContain('8 Aralık Salı')
+    expect(sent('GET', '/api/people/u-emre/summary')).toHaveLength(0)
+    expect(sent('GET', '/api/calendar/tasks').map((call) => Object.fromEntries(call.query))).toEqual([
+      { department: 'GMIM', from: '2026-11-24', to: '2027-01-07' },
+    ])
   })
 })
 
