@@ -47,6 +47,7 @@ import { GET as assistantsGET } from '@/app/api/assistants/route'
 import { GET as categoriesGET } from '@/app/api/categories/route'
 import { GET as dashboardGET } from '@/app/api/dashboard/route'
 import { GET as examsGET } from '@/app/api/exams/route'
+import { GET as calendarTasksGET } from '@/app/api/calendar/tasks/route'
 import { GET as examRecordGET, PATCH as examPATCH } from '@/app/api/exams/[id]/route'
 import { POST as examBaremPOST } from '@/app/api/exams/[id]/barem/route'
 import { DELETE as examSupervisorsDELETE, PUT as examSupervisorsPUT } from '@/app/api/exam-supervisors/route'
@@ -178,6 +179,34 @@ const endpoints: Endpoint[] = [
       expect(body).not.toHaveProperty('ranking')
       expect(body.focus === null || !('kind' in body.focus)).toBe(true)
       expect(body.recent.map((task: { assistantName: string }) => task.assistantName)).toEqual(body.recent.map(() => actor.user.name))
+    },
+  },
+  {
+    // Tasks on the calendar (spec 2026-12-03 §1): no rejected task and no exam duty (the exam shows it). An Ar.Gör gets
+    // only their own, even when asking for someone else's calendar.
+    name: 'calendar/tasks',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => calendarTasksGET(request('/api/calendar/tasks', d, `from=2026-11-01&to=2026-11-30&assistantId=peer-${prefix(d)}`)),
+    allowed: { ...fields('id', 'date', 'description', 'status', 'points', 'source'), assistant: NAME_REF, category: fields('id', 'name') },
+    check: (body, actor, d) => {
+      const p = prefix(d)
+      const ids = body.map((task: { id: string }) => task.id).sort()
+      if (isManager(actor)) expect(ids).toEqual([`task-peer-${p}`, `task-peer-pending-${p}`])
+      else expect(ids).toEqual([`task-user-${p}`, `task-user-pending-${p}`])
+    },
+  },
+  {
+    name: 'calendar/tasks (whole department)',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => calendarTasksGET(request('/api/calendar/tasks', d, 'from=2026-11-01&to=2026-11-30')),
+    allowed: { ...fields('id', 'date', 'description', 'status', 'points', 'source'), assistant: NAME_REF, category: fields('id', 'name') },
+    check: (body, actor, d) => {
+      const p = prefix(d)
+      const ids = body.map((task: { id: string }) => task.id).sort()
+      if (isManager(actor)) expect(ids).toEqual([`task-admin-${p}`, `task-passive-${p}`, `task-peer-${p}`, `task-peer-pending-${p}`, `task-user-${p}`, `task-user-pending-${p}`])
+      else expect(ids).toEqual([`task-user-${p}`, `task-user-pending-${p}`])
     },
   },
   {
