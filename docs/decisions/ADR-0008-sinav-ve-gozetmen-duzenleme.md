@@ -45,3 +45,9 @@ Fatih, sınav üzerinden oluşturulan ve o sınavla ilişkili görevin Takvim’
 ## Ek (2026-12-03) — Raporlar düzeltmesinin güncelliği
 
 Raporlar, uygulama sırasında hazırladığı düzeltme planındaki sınav veya görev bilgisi yazımdan önce değişirse ilgili satırı atlar. Sınavın silinmesi ve puan sabitken görev baremi veya notunun değişmesi de bu kapsamdadır. Atlama nedeni gösterilir ve plan yenilenir. Takvim, Görevler ve Raporlar sınava bağlı görevleri aynı sınav kilidi altında doğrular.
+
+## Ek (2026-12-03) — Gözetmen uygunluğu ve görev araması
+
+Fatih, Takvim’de karşılığı görünmeyen bir gözetmenlik görevinin de saati çakıştığında seçicide kişiyi meşgul göstermesini ve otomatik atamada elemesini onayladı. Temsilci elle atamada mevcut onay akışını kullanabilir.
+
+Otomatik atama, sınav kaydı ve eski bildirimler **sınava bağlı görev** aramasında tam sınav kimliğini kullanır. Raporlar’ın tarihsel eşleştirmesi kendi kuralını sürdürür. [Onaylanan kapsam ve kabul ölçütleri](../logbook/2026/2026-12-03-mimari-derinlestirme-ikinci-inceleme.md).

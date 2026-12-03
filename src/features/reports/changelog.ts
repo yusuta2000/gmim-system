@@ -15,6 +15,24 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-gorev-acilisi-ve-gozetmen-uygunlugu',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Görevler açılışı ve gözetmen seçimi',
+    summary: 'Görevler’in ilgili listeleri geçişten önce hazırlanır. Gözetmen seçimi kayıtlı çakışmaları ve görev kararları eklenen gerçek puanı gösterir.',
+    added: [],
+    fixed: [
+      { before: 'Görevler’i açarken bekleyen görevler ve geçmiş ayrı ayrı yeniden yüklenebiliyordu.', after: 'Geçişten önce hazırlanan listeler açılışta kullanılır.' },
+      { before: 'Takvim’de görünmeyen bir gözetmenlik görevi olan kişi seçicide boş görünebiliyordu.', after: 'Saatler çakışıyorsa seçicide meşgul görünür ve otomatik atamada atlanır.' },
+      { before: 'Bir görevin puanı kayıt açıldıktan sonra değişirse başarı mesajı eski puanı gösterebiliyordu.', after: 'Başarı mesajı işlemle eklenen puanı gösterir.' },
+      { before: 'Bir sınavın reddi bazı eski kayıt biçimlerinde başka sınavın aday listesini etkileyebiliyordu.', after: 'Ret, ilgili sınavın aday listesinde değerlendirilir.' },
+    ],
+    howTo: [
+      'Takvim’de sınavı açıp gözetmen seçerken kişinin yanındaki uygunluk açıklamasına bakın.',
+      'Görevi kabul veya onayladıktan sonra başarı mesajından kaç puan eklendiğini görebilirsiniz.',
+    ],
+  },
+  {
     id: '2026-12-03-sinav-kaydi-ve-takvim-gorevleri',
     date: '2026-12-03',
     type: 'minor',

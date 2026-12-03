@@ -48,6 +48,8 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`Ambition mimari istişare logbook`](logbook/2026/2026-12-03-ambition-mimari-istisare.md) | Skill kurulumu ve yeniden değerlendirmenin kanıtı | Append-only | Mimari iyileştirme adaylarının dayanağı gerektiğinde |
 | [`mimari derinleştirme kararları`](logbook/2026/2026-12-03-mimari-derinlestirme-kararlari.md) | Sonraki dört adayın onaylanan kapsamı | Append-only | Sınav yenileme, bağlı görev veya kayıt gezinmesi ele alınırken |
 | [`mimari derinleştirme spec`](superpowers/specs/2026-12-03-mimari-derinlestirme-spec.md) | Dört paket, kabul testleri ve uygulama sırası | Yerelde doğrulandı | Dört paketten biri incelenirken |
+| [`ikinci mimari derinleştirme incelemesi`](logbook/2026/2026-12-03-mimari-derinlestirme-ikinci-inceleme.md) | Görevler açılışı, gözetmen uygunluğu, görev sonucu ve tam sınav kimliği | Kapsam onaylandı | Dört yeni adaydan biri uygulanırken |
+| [`ikinci mimari derinleştirme spec`](superpowers/specs/2026-12-03-mimari-derinlestirme-ikinci-uygulama-spec.md) | Dört paket, ilk regresyon testleri ve doğrulama | Yerelde doğrulandı | Yeni kapsamın kodu veya testleri incelenirken |
 | [`tasarım uygulama spec`](superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md) | Fazlar, kabul ölçütleri, kararlar, faz kaydı | Aktif | Her faz başında |
 | [`giriş ekranı istişaresi`](superpowers/specs/2026-12-01-giris-ekrani-istisare.md) | Giriş ekranı yönleri, AB2 seçimi ve denetimi; tuval kopyası `design/tuval/giris/` | Uygulandı | Giriş ekranına dokunurken |
 | [`düzenleme açığı istişaresi`](superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md) | Düzenlenemeyen kayıtlar, eksik özellikler listesi | Aktif | Yeni düzenleme spec'i yazarken |
