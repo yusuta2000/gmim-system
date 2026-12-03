@@ -41,10 +41,10 @@ function examEvent(exam: CalendarExam, viewerId: string, manager: boolean): Mont
   }
 }
 
-// A task has a day and no time: an all-day event at the top of its day (spec 2026-12-03 §1). A manager sees whose it is.
-function taskEvent(task: CalendarTask, manager: boolean, person: string | null): MonthGridEvent {
-  const whose = manager && !person ? `${task.assistant.name}: ` : ''
-  return { id: `task:${task.id}`, kind: 'task', allDay: true, date: task.date.slice(0, 10), time: '', label: `${whose}${task.description}`, title: task.description }
+// A task has a day and no time: an all-day event at the top of its day (spec 2026-12-03 §1). The cell has room for the
+// task only; whose it is, a manager reads on the card (and in the person calendar).
+function taskEvent(task: CalendarTask): MonthGridEvent {
+  return { id: `task:${task.id}`, kind: 'task', allDay: true, date: task.date.slice(0, 10), time: '', label: task.description, title: task.description }
 }
 
 // One person's weekly lessons on each matching day of the month (the person calendar only, spec §3).
@@ -89,7 +89,7 @@ export function CalendarMonth({ department, exams, schedule, person, viewerId, m
   const tasks = useCalendarTasks(department, from, to, person)
   const monthDays = Array.from({ length: Number(last.slice(8)) }, (_, i) => addDays(first, i))
   const lessons = person ? lessonEvents(schedule.filter((entry) => entry.assistantId === person), monthDays) : []
-  const events = [...examEvents, ...(tasks.data ?? []).map((task) => taskEvent(task, manager, person)), ...lessons]
+  const events = [...examEvents, ...(tasks.data ?? []).map(taskEvent), ...lessons]
 
   // On a desktop mouse a record opens in the Peek beside the calendar; elsewhere it is its own page.
   const href = (kind: 'exam' | 'task', id: string) => (desktop ? peekHref(pathname, params.toString(), { kind, id }) : recordHref(kind, id, linkDepartment))

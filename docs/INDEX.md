@@ -47,6 +47,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`düzenleme açığı istişaresi`](superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md) | Düzenlenemeyen kayıtlar, eksik özellikler listesi | Aktif | Yeni düzenleme spec'i yazarken |
 | [`sınav ve gözetmen düzenleme spec`](superpowers/specs/2026-12-01-sinav-gozetmen-duzenleme-spec.md) | Sınav düzenleme, gözetmen çıkar/değiştir; kabul ölçütleri, alt ajan planı | Aktif | Takvim işine başlarken |
 | [`telefon-masaüstü düzeltme spec`](superpowers/specs/2026-12-01-telefon-masaustu-duzeltme-spec.md) | Dört paket (P1–P4), kabul ölçütleri, iPhone simülatörü | Aktif | Telefon/masaüstü işine başlarken |
+| [`takvim kart/görev/kişi spec`](superpowers/specs/2026-12-03-takvim-kart-gorev-kisi-spec.md) | Etkinlik kartı, takvimde görevler, kişi takvimi, boş/dolu; kabul ölçütleri | Tamamlandı | Takvim işine başlarken |
 | [`telefon-masaüstü denetimi`](design/2026-12-01-telefon-masaustu-denetimi.md) | Kod taraması T01–T25, ekran ölçümü M1–M16 | Aktif | Telefon/masaüstü bulgusuna bakarken |
 | [`hızlı plan`](superpowers/plans/2026-12-01-hizli-plan.md) | D fazlarının üç paralel hatta yürütülmesi | Aktif | Paralel hat işi planlanırken |
 | [`iş sözleşmesi`](superpowers/plans/2026-12-01-tasarim-uygulama-sozlesme.md) | Tasarım uygulamasında ajan sözleşmesi ve yetkiler | Aktif | Fazlara başlarken |

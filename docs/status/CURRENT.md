@@ -1,6 +1,6 @@
 # Güncel Proje Durumu
 
-**Son doğrulanan tarih:** 2026-12-01
+**Son doğrulanan tarih:** 2026-12-03
 
 **Son doğrulanan uygulama commit'i:** main, arayüz yenilemesi D2b–Z birleşimi (canlı yayın Vercel build sınırına bağlı)
 
@@ -30,11 +30,13 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 - Yurtdışı Telafisi (`/management/absence`): dönen kişiye, aralıkta tüm süre bulunanlardan en az puan alanın puanı temsilci onayıyla eklenir.
 - Puanı temsilci belirlesin: ar.gör puansız kayıt bildirebilir; Onaylar ekranında temsilci puanı girer/düzeltir ve onaylar.
 - Gözetmenlik: Takvim'de sınava tıklayınca ayrıntı penceresi (gözetmen durumları, reddedenler, "Gözetmen ekle"). Gözetmenlik `assigned` görevdir; puan kabulde eklenir, ret/silme kişiyi sınavdan çıkarır (bağ: görev notunda `[SINAV] <examId>`). Puan, atamada seçilen barem kategorisinden gelir (öneri: `features/calendar/barem.ts`, gün/saate göre); aynı gün ikinci sınavda onay, aynı derste çift puan uyarısı; "Sınavı sil" bekleyenleri kaldırır, kabul edilenleri korur.
+- Takvim (2026-12-03): sınav/görev tıklanınca yerinde kart (telefonda alttan), görevler takvimde "tüm gün", yönetici için "Kimin takvimi" ve Personel'de "Takvimini gör", gözetmen seçicide boş/dolu; Ar.Gör kendi sınavındaki diğer gözetmenleri adıyla görür; Temsilci başka Temsilcinin rolünü kaldırabilir (ADR-0002 9a, 1a, 1b). Kanıt: [logbook](../logbook/2026/2026-12-03-takvim-kart-ve-kisi-takvimi.md).
 - Yöneticilere her ekranda "?" kullanım yardımı (`components/app-shell/page-help-content.ts`).
 - Raporlar (`/management/reports`, yalnız yöneticiler): "Değişiklikler" (`src/features/reports/changelog.ts`; her kullanıcıya görünen değişiklikte en üste kayıt eklenir) ve "Gözetmenlik kontrol listesi" (`/api/reports/exam-supervision`). "Düzeltme planı" sekmesi yalnız Y.Tarık MUTLU ve Sinan COŞKUN hesaplarına görünür (e-posta kontrolü `features/reports/server/load-report.ts`; diğer herkese `/api/reports/fix-plan` 404): 2026-09-01'den beri çift kayıt ve yanlış barem puanları için adım adım düzeltme önerisi ve kişi bazında puan etkisi. "Seçilenleri düzelt" düğmesi seçilen satırları uygular (`/api/reports/fix-plan/apply`, aynı iki hesap): çift kayıtta görevi siler (`deleteTask`), yanlış puanda `correctTaskPoints` ile görevin puanını/baremini düzeltir, onaylıysa toplamı farkı kadar değiştirir, kişiye bildirim gider, görev notuna düzeltme yazılır; kapalı dönem ve arada değişen görevler atlanır. Henüz gerçek veride çalıştırılmadı.
 
 ## Son doğrulama kanıtı
 
+- 2026-12-03: `vitest` 141 dosya / 2272 test, `tsc`, `eslint` geçti; yerel dev + staging verisiyle Temsilci 1440 ve Ar.Gör 390/1440 tarayıcı denemesi (yazma yok).
 - 2026-11-30: `vitest` 48 dosya / 255 test, `tsc`, `eslint`, `docs:check`, `next build` geçti; Vercel production + staging success; dağıtılmış staging'de ADR-0002 kuralları Ar.Gör/Temsilci hesaplarıyla doğrulandı.
 - 2026-11-18: `vitest` 39 dosya / 193 test, `tsc`, `next build` geçti; üç commit Vercel production ve staging'de deploy edildi.
 - 2026-10-28: `vitest` 38 dosya / 184 test, `tsc`, `next build` geçti; dört commit Vercel production ve staging'de deploy edildi.

@@ -15,6 +15,32 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-takvim-kart-ve-kisi-takvimi',
+    date: '2026-12-03',
+    type: 'major',
+    title: 'Takvim: tıklayınca açılan kart, görevler ve kişi takvimi',
+    summary: 'Takvimde bir sınava ya da göreve tıklayınca Google Takvim gibi yerinde küçük bir kart açılıyor. Görevler de takvimde. Temsilci, gözetmen seçerken kimin boş olduğunu ve bir kişinin takvimini görebiliyor.',
+    added: [
+      'Takvimde bir sınava ya da göreve tıklayınca yanında küçük bir kart açılır: gün, saat, yer, gözetmenler ya da görevin durumu ve puanı. Telefonda kart alttan çıkar.',
+      'Karttaki kalem simgesi sınavı ya da görevi sağ panelde düzenlemek için açar.',
+      'Verilen ve bildirilen görevler kendi günlerinde, o günün en üstünde "tüm gün" olarak görünür. Reddedilen görevler görünmez.',
+      'Araştırma görevlisi, kendi görevli olduğu sınavda kaç gözetmen olduğunu ve diğer gözetmenlerin adlarını görür.',
+      'Yöneticiler Takvim\'de "Kimin takvimi" seçimiyle bir kişinin sınavlarını, görevlerini ve haftalık derslerini görür. Üstte o ayki gözetmenlik ve görev sayısı ile toplam puanı yazar.',
+      'Personel ekranında her kişinin menüsünde "Takvimini gör" var.',
+      'Gözetmen eklerken ve değiştirirken liste ikiye ayrılır: o saatte boş olanlar üstte, dersi ya da başka sınavı olanlar altta, nedeniyle birlikte. Her kişinin yanında o ayki gözetmenlik sayısı yazar.',
+    ],
+    fixed: [
+      { before: 'Bir temsilci, başka bir temsilcinin temsilciliğini kaldıramıyordu; bunun için Bölüm Başkanı ya da Dekan gerekiyordu.', after: 'Personel ekranında kişinin menüsünden "Temsilciliği kaldır" ile yapılır. Başka bir temsilcinin şifresini sıfırlamak ve onu pasife almak yine yalnız Bölüm Başkanı ve Dekan\'dadır.' },
+      { before: 'Gözetmen seçerken kişinin o saatte dersi ya da başka sınavı olduğu ancak seçtikten sonra anlaşılıyordu.', after: 'Liste her kişinin o saatteki durumunu baştan gösterir.' },
+      { before: 'Görevler takvimde görünmüyordu.', after: 'Görevler kendi günlerinde takvimde.' },
+    ],
+    howTo: [
+      'Takvim\'de bir sınava ya da göreve tıklayın; kart açılır. Kapatmak için çarpıya, kartın dışına ya da Esc\'ye basın.',
+      'Bir kişinin takvimi için Takvim\'de "Kimin takvimi" kutusundan kişiyi seçin ya da Personel\'de kişinin menüsünden "Takvimini gör" deyin.',
+      'Temsilciliği kaldırmak için Personel\'de kişinin satırındaki menüden "Temsilciliği kaldır" deyin.',
+    ],
+  },
+  {
     id: '2026-12-01-telefon-ve-masaustu',
     date: '2026-12-01',
     type: 'major',

@@ -463,4 +463,4 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 - Bitmiş duruma etiket kutusu, "Ne zaman / Nerede" için zemin kutusu, gövdede tabular rakam, adlarda camgöbeği, liste biçiminde takvim kullanma.
 - Sayfa yüklenirken orkestre giriş animasyonu, sık eylemde animasyon, `transition: all` kullanma.
 - `#2000` gibi kullanıcıya anlamsız kimlik numarası gösterme.
-- Ar.Gör'e başkasının görev, gözetmenlik, iletişim veya eksik gözetmen bilgisini (önizleme dahil) gösterme.
+- Ar.Gör'e başkasının görev, gözetmenlik, iletişim veya eksik gözetmen bilgisini (önizleme dahil) gösterme; tek istisna kendi sınavındaki gözetmen sayısı ve diğer gözetmenlerin adı (ADR-0002 madde 1a).
