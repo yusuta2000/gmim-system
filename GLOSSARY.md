@@ -19,3 +19,21 @@ Karşılığında bir **sınava bağlı görev** kaydı bulunmayan eski **gözet
 **Gözetmen uygunluğu**
 
 Bir kişinin belirli bir sınava göre durumu. O saatteki ders veya gözetmenlik çakışmasını ve aynı gündeki diğer gözetmenlikleri kapsar.
+
+## Arayüz
+
+**Metin rolü**
+
+Bir yazının ekrandaki görevi (sayfa başlığı, satır başlığı, gövde, meta, bölüm adı, alan etiketi). Rol yazının boyutunu, kalınlığını ve koyuluğunu birlikte belirler.
+
+**Koyuluk basamağı**
+
+Metnin üç tonundan biri: başlık en koyu, gövde bir ton açık, meta ve etiket gri. Göz önce başlığa, sonra gövdeye gider.
+
+**Alan**
+
+Formdaki tek bir giriş: etiketi, isteğe bağlı ipucu, kutusu ve hata mesajı birlikte.
+
+**Durum gösterimi**
+
+Bir işin durumunun ("bekliyor", "onaylandı", "reddedildi") ekranda gösterilişi. İşlem bekleyen durum kutulu etiketle, biten durum renkli yazıyla gösterilir; renk her zaman durum adıyla birliktedir.

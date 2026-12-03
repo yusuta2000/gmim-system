@@ -57,6 +57,9 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`telefon-masaüstü düzeltme spec`](superpowers/specs/2026-12-01-telefon-masaustu-duzeltme-spec.md) | Dört paket (P1–P4), kabul ölçütleri, iPhone simülatörü | Aktif | Telefon/masaüstü işine başlarken |
 | [`takvim kart/görev/kişi spec`](superpowers/specs/2026-12-03-takvim-kart-gorev-kisi-spec.md) | Etkinlik kartı, takvimde görevler, kişi takvimi, boş/dolu; kabul ölçütleri | Tamamlandı | Takvim işine başlarken |
 | [`ui-sdk takvim geçiş spec`](superpowers/specs/2026-12-03-ui-sdk-takvim-gecis-spec.md) | Kart Popover, telefon Drawer, gözetmen Select; Escape ve odak sözleşmesi (§11) | Tamamlandı | ui-sdk parçası eklerken |
+| [`arayüz derinleştirme spec`](superpowers/specs/2026-12-03-arayuz-derinlestirme-spec.md) | Metin rolü, alan, durum modülleri, silme listesi; dosya sahipliği ve skill sırası | Yerelde doğrulandı | Yazı, form veya durum gösterimine dokunurken |
+| [`Faz 2 Linear sayfa düzeni spec`](superpowers/specs/2026-12-03-linear-sayfa-duzeni-spec.md) | Köşe, masaüstü/telefon kabuk, görünüm satırı, liste, gelen kutusu, sağ tık; paket sırası | Kısmen uygulandı | Kabuk veya liste düzenine dokunurken |
+| [`arayüz derinleştirme logbook`](logbook/2026/2026-12-03-arayuz-derinlestirme.md) | Linear ölçümü, önce/sonra ölçüm, review ve doğrulama kanıtı | Append-only | Bu işin kanıtı araştırılırken |
 | [`ui-sdk takvim geçişi logbook`](logbook/2026/2026-12-03-ui-sdk-takvim-gecisi.md) | Kurulum, üç parça, Codex incelemesi ve düzeltmeler | Append-only | ui-sdk geçişinin kanıtı araştırılırken |
 | [`telefon-masaüstü denetimi`](design/2026-12-01-telefon-masaustu-denetimi.md) | Kod taraması T01–T25, ekran ölçümü M1–M16 | Aktif | Telefon/masaüstü bulgusuna bakarken |
 | [`hızlı plan`](superpowers/plans/2026-12-01-hizli-plan.md) | D fazlarının üç paralel hatta yürütülmesi | Aktif | Paralel hat işi planlanırken |
@@ -70,6 +73,11 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0007`](decisions/ADR-0007-giris-ekrani-imza-hareketi.md) | Giriş ekranına özel imza hareketi istisnası | Accepted | Giriş ekranına dokunurken |
 | [`ADR-0008`](decisions/ADR-0008-sinav-ve-gozetmen-duzenleme.md) | Sınav ve gözetmen yerinde düzenlenir | Accepted | Takvim/gözetmenlik işine dokunurken |
 | [`ADR-0009`](decisions/ADR-0009-telefon-masaustu-ayri-kurallar.md) | Telefon ve masaüstü kendi kurallarıyla | Accepted | Boyut, pencere, klavye kararlarında |
+| [`ADR-0010`](decisions/ADR-0010-krehel-arayuz-skilleri.md) | Arayüz incelemesinde Krehel skill seti (kanıt kuralı, ucuz düzeltme sırası) | Accepted | Arayüz incelemesi yaparken |
+| [`ADR-0012`](decisions/ADR-0012-linear-olculerine-hizalama.md) | Linear ölçülerine hizalama: metin rolü, üç koyuluk basamağı, süre token'ı, animasyonsuz Peek | Accepted | Yazı, renk veya hareket değiştirirken |
+| [`ADR-0013`](decisions/ADR-0013-linear-sayfa-duzeni-ve-kose.md) | Linear sayfa düzeni (masaüstü ve telefon), tek köşe ölçeği 8/12/tam | Accepted | Kabuk, sayfa başlığı veya köşe değiştirirken |
+| [`ADR-0016`](decisions/ADR-0016-yuzen-yuzey-ve-kenar-cubugu-basi.md) | Tek yüzen yüzey, kabuk ölçü token'ları, kenar çubuğu başı, yeni görev penceresi, bildirim listesi; kök neden | Accepted | Açılan katman, kabuk veya bildirim değiştirirken |
+| [`Linear referansı`](design/linear-referans/README.md) | Linear'dan ölçülen yazı, renk, hareket, sayfa iskeleti ve açılan katmanlar; ekran görüntüleri | Aktif | Linear'a göre tasarım kararı verirken |
 | [`görünürlük matrisi`](architecture/2026-11-30-gorunurluk-matrisi.md) | Rol × uç × ekran: kim neyi görür, ihlaller ve düzeltme yönü | Aktif | API yetki veya ekran görünürlüğü değiştirilirken |
 | [`rate-limit contract`](superpowers/specs/2026-07-12-rate-limit-release-contract.md) | Login/AI rate-limit kabul sözleşmesi | Aktif, bloke | Dayanıklı limiter tasarlanırken |
 | [`validate-project-docs.ts`](../scripts/validate-project-docs.ts) | Belge/secret/link invariant kontrolü | Aktif | Her anlamlı dokümantasyon değişikliği kapanışında |

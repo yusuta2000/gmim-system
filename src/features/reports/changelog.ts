@@ -15,6 +15,49 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-linear-duzeni-ve-yeni-gorev',
+    date: '2026-12-03',
+    type: 'major',
+    title: 'Yeni sayfa düzeni ve tek tıkla yeni görev',
+    summary: 'Masaüstünde içerik yuvarlak bir panelde duruyor, üstteki şerit kalktı. Sol üstte adınız, zil ve kalem var; kalem her ekrandan yeni görev penceresini açar.',
+    added: [
+      'Sol üstteki kalem: her ekrandan "Yeni görev" (temsilci) ya da "Görev bildir" (araştırma görevlisi) penceresini açar. "Bir tane daha" açıksa pencere kapanmadan sıradaki görevi yazabilirsiniz.',
+      'Bildirimler "Bugün", "Bu hafta" ve "Daha önce" diye gruplanır.',
+    ],
+    fixed: [
+      { before: 'Zile basınca bildirimler ekranın öbür ucunda açılıyordu.', after: 'Bildirimler zilin hemen altında açılır.' },
+      { before: 'Takvimden ya da listeden açılan kayıt paneli sağ kenara yapışık ve köşesizdi; bildirim paneliyle farklı görünüyordu.', after: 'Kayıt paneli, bildirimler, menüler ve pencereler aynı köşe, çizgi ve gölgeyle açılır.' },
+      { before: 'Bazı yerlerde köşeler sivri, bazı yerlerde farklı ölçüde yuvarlaktı.', after: 'Köşeler tek ölçüde: düğme ve satırlarda küçük, açılan pencerelerde biraz daha büyük.' },
+      { before: 'Bildirimlerde aylar öncesinin okunmuş kayıtları da görünüyordu.', after: 'Okunmamışlar ve son 30 gün görünür; eski kayıtlar silinmez, yalnız gösterilmez.' },
+      { before: 'Hesap menüsünde yalnız baş harfleriniz görünüyordu.', after: 'Sol üstte adınız görünür; menü ona basınca açılır.' },
+    ],
+    howTo: [
+      'Yeni görev için sol üstteki kalem simgesine basın.',
+      'Dekan, bölüm değiştirmek için sol üstte adına basıp menüden diğer bölümü seçer.',
+    ],
+  },
+  {
+    id: '2026-12-03-sakin-yazi-ve-tek-form-dili',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Daha sakin yazı ve her formda aynı alan',
+    summary: 'Yazılar Linear benzeri üç tonla gösterilir: başlık koyu, metin bir ton açık, tarih ve etiket gri. Formlarda etiket, kutu ve hata mesajı her ekranda aynıdır.',
+    added: [
+      'Formdaki hata mesajı ilgili kutunun hemen altında çıkar ve ekran okuyucu tarafından okunur.',
+    ],
+    fixed: [
+      { before: 'Metinlerin hepsi neredeyse siyah ve aynı ağırlıktaydı; sayfalar sert görünüyordu.', after: 'Başlık, metin ve tarih/etiket üç ayrı tonla yazılır; göz önce başlığa gider.' },
+      { before: 'Masaüstünde önizleme paneli sağdan kayarak açılıyordu.', after: 'Önizleme paneli anında açılır ve kapanır. Telefonda kayıt sayfası eskisi gibi kayar.' },
+      { before: 'Form hataları bazı ekranlarda "reddedildi" rengiyle, bazılarında farklı renkle yazılıyordu.', after: 'Bütün form hataları aynı hata renginde yazılır; "reddedildi" rengi yalnız görev durumunda kullanılır.' },
+      { before: 'Gelen kutusundaki kartta tarih, kartın başlığından büyük yazılıyordu.', after: 'Kart başlığı önde, tarih onun altında daha küçük yazılır.' },
+      { before: 'Satırların üzerine gelince vurgu yavaş beliriyordu.', after: 'Vurgu anında belirir, ayrılınca yumuşakça kaybolur.' },
+    ],
+    howTo: [
+      'Bir formu boş gönderin: hata mesajı ilgili kutunun altında görünür.',
+      'Masaüstünde bir göreve tıklayın: önizleme beklemeden açılır.',
+    ],
+  },
+  {
     id: '2026-12-03-gorev-acilisi-ve-gozetmen-uygunlugu',
     date: '2026-12-03',
     type: 'minor',
