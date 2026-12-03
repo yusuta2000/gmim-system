@@ -2,7 +2,7 @@
 
 **Son doğrulanan tarih:** 2026-12-03
 
-**Son doğrulanan uygulama commit'i:** main, arayüz yenilemesi D2b–Z birleşimi (canlı yayın Vercel build sınırına bağlı)
+**Son doğrulanan uygulama commit'i:** `6eb33e7` · Kişi takvimi, bekleyen görev kararı ve gözetmen ataması. [Canlı ve staging yayın kontrolleri](https://github.com/yusuta2000/gmim-system/commits/main/).
 
 Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları tarihsel kanıttır; aktif iş listesi değildir.
 
@@ -37,6 +37,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Son doğrulama kanıtı
 
+- 2026-12-03: Kişi takvimi aynı ayı ve tek görev isteğini kullanıyor. Baremli 0 puanlı bekleyen görevin kayıt ve önizleme kararları açıldı. Gözetmen atamasının ortak kontrolleri ile barem ve aynı gün okumaları sınav kilidinin alındığı işlemde. 141 dosyada 2313 test, tip kontrolü, lint, build, izole PostgreSQL ve Temsilci/Ar.Gör tarayıcı doğrulaması geçti. [Kanıt](../logbook/2026/2026-12-03-ambition-mimari-istisare.md#2026-12-03--uygulama-ve-doğrulama).
 - 2026-12-03: `vitest` 141 dosya / 2272 test, `tsc`, `eslint` geçti; yerel dev + staging verisiyle Temsilci 1440 ve Ar.Gör 390/1440 tarayıcı denemesi (yazma yok).
 - 2026-11-30: `vitest` 48 dosya / 255 test, `tsc`, `eslint`, `docs:check`, `next build` geçti; Vercel production + staging success; dağıtılmış staging'de ADR-0002 kuralları Ar.Gör/Temsilci hesaplarıyla doğrulandı.
 - 2026-11-18: `vitest` 39 dosya / 193 test, `tsc`, `next build` geçti; üç commit Vercel production ve staging'de deploy edildi.

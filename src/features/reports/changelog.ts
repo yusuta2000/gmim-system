@@ -15,6 +15,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-kisi-takvimi-ve-sifir-puanli-gorevler',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Kişi takvimi özeti ve 0 puanlı görevler',
+    summary: 'Kişi takviminin üstündeki sayılar ekranda açık olan ayı gösteriyor. Baremli 0 puanlı görevler görev kaydından da karara bağlanabiliyor.',
+    added: [],
+    fixed: [
+      { before: 'Bir kişinin takvimi bağlantıyla açıldığında üstteki özet bazen başka bir ayı sayıyordu.', after: 'Özet, açık aydaki gözetmenlikleri ve görevleri sayıyor.' },
+      { before: 'Baremli 0 puanlı görevde Onayla ve Reddet düğmeleri görev kaydında görünmüyordu.', after: 'Görev kaydından ve sağ önizlemeden karar verebilirsiniz. Onaylandığında kişinin toplam puanı aynı kalır.' },
+    ],
+    howTo: [
+      'Takvim’de “Kimin takvimi” kutusundan bir kişi seçip üstteki aylık özete bakın.',
+      'Onay bekleyen 0 puanlı baremli görevin kaydını açın ve “Onayla” ya da “Reddet”i seçin.',
+    ],
+  },
+  {
     id: '2026-12-03-takvim-kart-ve-gozetmen-secici-yenilendi',
     date: '2026-12-03',
     type: 'minor',

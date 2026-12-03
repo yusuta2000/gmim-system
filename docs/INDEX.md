@@ -42,6 +42,9 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`project memory plan`](archive/completed-work/2026-07-12-project-memory-and-logbook.md) | Tamamlanmış uygulama planı | Arşiv | Geçiş adımları araştırılırken |
 | [`portal yenileme istişaresi`](superpowers/specs/2026-11-30-portal-yenileme-istisare.md) | Repo/UX/UI yenileme planı, skill seçimi, ölçüm hedefleri | Aktif, onay bekliyor | Yenileme işine başlarken |
 | [`devir notu`](superpowers/plans/2026-12-01-devir-notu.md) | Tasarım uygulaması: durum, kalan fazlar, döngü, tuzaklar | Aktif | Yenileme işini sürdürürken ilk okunacak |
+| [`mimari iyileştirme istişaresi`](superpowers/plans/2026-12-03-mimari-iyilestirme-istisare.md) | Üç adayın sırası, kabul kanıtları ve karar düzeni | Öneri | Kişi takvimi, görev kararı veya gözetmen ataması derinleştirilirken |
+| [`mimari iyileştirme spec`](superpowers/specs/2026-12-03-mimari-iyilestirme-spec.md) | Üç uygulama paketi, ilk kırmızı testler, dosya sahipliği ve birleştirme | Yerelde doğrulandı | Üç paketten biri incelenirken |
+| [`Ambition mimari istişare logbook`](logbook/2026/2026-12-03-ambition-mimari-istisare.md) | Skill kurulumu ve yeniden değerlendirmenin kanıtı | Append-only | Mimari iyileştirme adaylarının dayanağı gerektiğinde |
 | [`tasarım uygulama spec`](superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md) | Fazlar, kabul ölçütleri, kararlar, faz kaydı | Aktif | Her faz başında |
 | [`giriş ekranı istişaresi`](superpowers/specs/2026-12-01-giris-ekrani-istisare.md) | Giriş ekranı yönleri, AB2 seçimi ve denetimi; tuval kopyası `design/tuval/giris/` | Uygulandı | Giriş ekranına dokunurken |
 | [`düzenleme açığı istişaresi`](superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md) | Düzenlenemeyen kayıtlar, eksik özellikler listesi | Aktif | Yeni düzenleme spec'i yazarken |
