@@ -118,3 +118,22 @@ Etkinlik bloklarının `pressable` (0.97, 120ms) ve renk geçişleri değişmez.
 4. `impeccable` (craft-floor): her arayüz düzenlemesinden hemen önce (adım 2 ve 3).
 5. `review-animations`: hareket değişikliğinden sonra (adım 4).
 6. `mattpocock-skills:code-review` ve Codex: adım 5.
+
+## 11. Dış göz sonrası (Codex gpt-6.2, 2026-12-03, karar: "implement after fixes")
+
+Bu bölüm yukarıdakilerle çelişirse bu bölüm geçerlidir. Tam metin: `local-artifacts/inceleme/2026-12-03-codex-ui-sdk-spec.md`.
+
+1. **Esc sahipliği (P0).** Radix Dialog Esc'i belgenin yakalama evresinde dinler, ui-sdk'dan önce çalışır; `SelectContent onKeyDown` geç kalır.
+   - Seçicinin açık durumu denetimli olur (`open`, `onOpenChange`). `CandidatePicker` bunu dışarı verir (`onOpenChange`).
+   - `DecisionDialog`'a geriye uyumlu, isteğe bağlı `onEscapeKeyDown` eklenir (Radix Content'e geçer). Değiştir penceresi seçici açıkken `event.preventDefault()` çağırır ve seçiciyi kendisi kapatır; odak seçici düğmesine döner. İkinci Esc pencereyi, üçüncüsü Peek'i kapatır.
+   - Peek (sınav kaydındaki "Gözetmen ekle") belgenin kabarma evresinde dinler ve `defaultPrevented` Esc'i geçer: seçici `onOpenChange` ile `details.reason === 'escape-key'` gelince `details.event?.preventDefault()` çağırır. Böylece bir Esc bir katman kapatır.
+   - Liste pencerenin DOM'u içinde kalır (`container` verilmez).
+2. **Kart → Peek geçişi (P1).** Eylemle ya da gövdedeki bir kişi bağlantısıyla (EntityLink) çıkılınca kart beklemeden kapanır (uygulamanın kendi `leaving` durumu, `data-instant` → `transition-none`) ve `finalFocus` odağı etkinliğe geri çekmez (Peek başlığı odağı alır). Kapanış geri çağrısı anahtarla korunur: `setCardKey((now) => (now === key ? null : now))`; eski kart yeniyi kapatamaz. Peek'e gerçek geçiş tarayıcıda gösterilir.
+3. **Drawer açanı ve çıkışı (P1).** Dokunulan etkinlik düğmesi bir ref'te tutulur; `finalFocus` o düğme (bağlıysa), yoksa günün düğmesi. Kapanırken başlık ve gövde kaybolmaz: gösterilen kayıt `onOpenChangeComplete(false)` gelene dek tutulur. Uzun içerik kendi alanında kayar; alt ve yan güvenli alanlar (`env(safe-area-inset-*)`). `NoticeHost` sayfayı görsün diye `DrawerContent` `data-sheet` ve `data-state={open ? 'open' : 'closed'}` taşır.
+4. **Düzen ve yönlendirme ayrı (P1).** Kart düzeni 1024 px'e göre (masaüstü/telefon), eylemin hedefi ince imleçe göre (Peek/kayıt sayfası) seçilir; ikisi bugünkü gibi ayrı kalır. Genişlik 1024'ü geçerse, görünüm ya da tarih değişirse ya da etkinlik listeden düşerse açık kart kapanır. Sunucu ve ilk istemci çizimi kapalı kartla aynıdır. `/parcalar` vitrinindeki doğrudan bağlantılı MonthGrid yolu (`eventCard` yok) değişmez ve testi geçer.
+5. **Seçicinin iki kullanıcısı (P2).** `SelectList` aramanın altında kayan grupları taşır. Değiştir'deki "Yeni gözetmen" etiketi ve aday yoksa açıklaması, Ekle'deki derse özgü ad ve canlı özet satırı korunur. Seçim yokken değer `null`; iki yerdeki sıfırlama korunur. İstekler JSON ile denetimli kimlik gönderir, `name` verilmez. Testler seçeneği liste kutusu içinde adla arar, neden satırını ayrıca doğrular; POST/PUT gövdeleri ve "Yine de ata" yeniden denemesi aynı kalır.
+6. **İş bölümü (P2, §9'u değiştirir).**
+   - Kart ajanı: `month-grid.tsx`, `month-grid.test.tsx`, `calendar-screen.characterization.test.tsx`, `globals.css` (yalnız `.ds-event-card` kuralları; `ds-pop-in/out` keyframe'leri önizleme kartında kullanıldığı için kalır).
+   - Seçici ajanı: `supervisor-actions.tsx`, `supervisor-form.tsx`, `exam-record.test.tsx`, `exam-record-edit.test.tsx`, `decision-dialog.tsx` (yalnız yeni prop) ve testi.
+   - Testler kaybolmayı ve gerçek odağı doğrular, Radix'in `data-state` özniteliğine bakmaz; yardımcı `press()` (`src/test/render.tsx`) tam imleç basışı gönderir. Rol yardımcısının gizli düğümleri de bulduğu unutulmaz: görünürlüğü ayrıca doğrula.
+7. **Ölçüm betiği (P3).** `local-artifacts/olcum-araclari/takvim-denetim.mjs` yeni seçicilere ve ui-sdk durum özniteliklerine (`data-open`) güncellenir.
