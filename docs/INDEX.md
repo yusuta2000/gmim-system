@@ -48,6 +48,8 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`sınav ve gözetmen düzenleme spec`](superpowers/specs/2026-12-01-sinav-gozetmen-duzenleme-spec.md) | Sınav düzenleme, gözetmen çıkar/değiştir; kabul ölçütleri, alt ajan planı | Aktif | Takvim işine başlarken |
 | [`telefon-masaüstü düzeltme spec`](superpowers/specs/2026-12-01-telefon-masaustu-duzeltme-spec.md) | Dört paket (P1–P4), kabul ölçütleri, iPhone simülatörü | Aktif | Telefon/masaüstü işine başlarken |
 | [`takvim kart/görev/kişi spec`](superpowers/specs/2026-12-03-takvim-kart-gorev-kisi-spec.md) | Etkinlik kartı, takvimde görevler, kişi takvimi, boş/dolu; kabul ölçütleri | Tamamlandı | Takvim işine başlarken |
+| [`ui-sdk takvim geçiş spec`](superpowers/specs/2026-12-03-ui-sdk-takvim-gecis-spec.md) | Kart Popover, telefon Drawer, gözetmen Select; Escape ve odak sözleşmesi (§11) | Tamamlandı | ui-sdk parçası eklerken |
+| [`ui-sdk takvim geçişi logbook`](logbook/2026/2026-12-03-ui-sdk-takvim-gecisi.md) | Kurulum, üç parça, Codex incelemesi ve düzeltmeler | Append-only | ui-sdk geçişinin kanıtı araştırılırken |
 | [`telefon-masaüstü denetimi`](design/2026-12-01-telefon-masaustu-denetimi.md) | Kod taraması T01–T25, ekran ölçümü M1–M16 | Aktif | Telefon/masaüstü bulgusuna bakarken |
 | [`hızlı plan`](superpowers/plans/2026-12-01-hizli-plan.md) | D fazlarının üç paralel hatta yürütülmesi | Aktif | Paralel hat işi planlanırken |
 | [`iş sözleşmesi`](superpowers/plans/2026-12-01-tasarim-uygulama-sozlesme.md) | Tasarım uygulamasında ajan sözleşmesi ve yetkiler | Aktif | Fazlara başlarken |

@@ -15,6 +15,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-takvim-kart-ve-gozetmen-secici-yenilendi',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Takvim kartı, telefon kartı ve gözetmen seçimi daha rahat',
+    summary: 'Takvimdeki kart daha çabuk açılıp kapanıyor, telefonda alttan çıkan kart parmakla aşağı itilerek kapanıyor, gözetmen listesinde arama var ve her kişinin durumu adının altında yazıyor.',
+    added: [
+      'Gözetmen eklerken ve değiştirirken listenin en üstünde arama kutusu var: adın bir kısmını yazınca liste daralır.',
+      'Telefonda alttan çıkan kart, üstündeki çubuktan parmakla aşağı itilerek kapatılabilir.',
+    ],
+    fixed: [
+      { before: 'Gözetmen listesinde kişinin adı ve durumu aynı satırda, virgülle yazıyordu.', after: 'Ad üstte, durumu ("bu ay 1 gözetmenlik", "o saatte dersi var") altında daha soluk yazıyor; seçince kutuda yalnız ad kalıyor.' },
+      { before: 'Gözetmen değiştirme penceresinde liste açıkken Esc\'ye basınca bütün pencere kapanabiliyordu.', after: 'Esc önce yalnız listeyi kapatır; ikinci Esc pencereyi kapatır.' },
+      { before: 'Kartta kaleme basınca kart kapanırken sağ panel de aynı anda kayıyordu.', after: 'Kart hemen kalkar, göz doğrudan sağ panele gider.' },
+    ],
+    howTo: [
+      'Gözetmen eklerken "Kişi seçin" kutusuna tıklayın, açılan listede adı yazarak arayın ya da listeden seçin.',
+      'Telefonda kartı kapatmak için "Kapat"a basın ya da kartı aşağı itin.',
+    ],
+  },
+  {
     id: '2026-12-03-takvim-kart-ve-kisi-takvimi',
     date: '2026-12-03',
     type: 'major',
