@@ -9,7 +9,7 @@ import { portalHref, usePortalContext } from '@/components/app-shell/portal-cont
 import { parsePeek } from '@/components/entity/peek-address'
 import { RecentUpdates, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { AssistantFocus, DashboardData } from '@/features/dashboard/types'
-import { apiFetch } from '@/lib/api-client'
+import { answerTask, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { recordHref } from '@/lib/record-links'
@@ -45,18 +45,17 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
   const muted = parsePeek(useSearchParams().get('peek')) !== null
 
   const answer = useMutation({
-    mutationFn: (input: { action: 'accept' | 'reject'; rejectionReason?: string }) =>
-      apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: focus.id, ...input } }),
-    onSuccess: (_data, input) => {
+    mutationFn: (input: TaskAnswer) => answerTask({ taskId: focus.id, ...input }),
+    onSuccess: (result, input) => {
       // Said only now, after the server wrote it (spec invariant 11); no "Geri al" (decision 11).
-      notify(input.action === 'accept' ? `Kabul edildi, ${formatPoints(focus.points)} eklendi.` : 'Görev reddedildi.')
+      notify(taskDecisionNotice(input.action, result, focus.id, 'Görev reddedildi.'))
       setRejecting(false)
       setReason('')
       // The buttons stay "Gönderiliyor" until the inbox has the next job, so the answered one never looks open again.
       return invalidateFor(queryClient, 'taskResponded', department)
     },
   })
-  const send = (input: { action: 'accept' | 'reject'; rejectionReason?: string }) => answer.mutateAsync(input).catch(() => undefined)
+  const send = (input: TaskAnswer) => answer.mutateAsync(input).catch(() => undefined)
   const accepting = answer.isPending && answer.variables?.action === 'accept'
   const refusing = answer.isPending && answer.variables?.action === 'reject'
 

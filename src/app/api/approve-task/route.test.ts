@@ -67,7 +67,12 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
   })
 
   it('uses the points the reviewer set for each task', async () => {
-    await put({ taskIds: ['t-1', 't-3'], action: 'approve', points: { 't-3': 6 } })
+    task.findUniqueOrThrow
+      .mockResolvedValueOnce({ ...rows['t-1'], status: 'approved' })
+      .mockResolvedValueOnce({ ...rows['t-3'], status: 'approved', points: 6 })
+
+    const { body } = await put({ taskIds: ['t-1', 't-3'], action: 'approve', points: { 't-3': 6 } })
+    expect(body.tasks).toMatchObject([{ id: 't-1', points: 2 }, { id: 't-3', points: 6 }])
     expect(task.updateMany.mock.calls[1][0].data).toEqual({ status: 'approved', assignedBy: 'admin-1', points: 6 })
     expect(people.update.mock.calls.map(([args]) => args.data.totalPoints.increment)).toEqual([2, 6])
   })
@@ -123,6 +128,7 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
   })
 
   it('decides a task named twice once, and ignores points for a task not in the batch', async () => {
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...rows['t-1'], status: 'approved', points: 3 })
     const { body } = await put({ taskIds: ['t-1', 't-1'], action: 'approve', points: { 't-1': 3, 't-duim': 9 } })
     expect(body.count).toBe(1)
     expect(task.updateMany).toHaveBeenCalledTimes(1)
@@ -131,6 +137,7 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
   })
 
   it('single taskId body still works', async () => {
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...rows['t-1'], status: 'approved', points: 5 })
     const { status, body } = await put({ taskId: 't-1', action: 'approve', points: 5 })
     expect(status).toBe(200)
     expect(body.message).toBe('Görev onaylandı')

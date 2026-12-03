@@ -9,6 +9,11 @@ const unscored = { id: 'task-erasmus', description: 'Erasmus+ başvurularının 
 const duty = { id: 'duty-1', changeType: 'add', dutyName: 'Staj komisyonu', assistant: { id: 'u-emre', name: 'Emre Aydın' } }
 
 const routes = (tasks: unknown, duties: unknown = []) => ({ 'GET /api/approve-task': tasks, 'GET /api/pending-duty': duties })
+const approved = (...tasks: { id: string; points: number }[]) => ({
+  message: 'Görev onaylandı',
+  count: tasks.length,
+  tasks: tasks.map((task) => ({ ...task, status: 'approved' })),
+})
 
 // Rows are picked with their checkbox (the whole row is its target); the decision is in the bar at the foot.
 const choose = async (description: string) => {
@@ -67,7 +72,7 @@ describe('approvals screen', () => {
 
   it('decides at most 25 at a time: select-all takes the first 25 and says so', async () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ ...mudek, id: `task-${i}`, description: `Kayıt ${i + 1}` }))
-    mockApi({ ...routes(many), 'PUT /api/approve-task': { message: 'ok', count: 25 } })
+    mockApi({ ...routes(many), 'PUT /api/approve-task': approved(...many.slice(0, 25)) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await click(queryAllByRole('checkbox').find((el) => el.closest('label')?.textContent?.startsWith('Tümünü seç'))!)
     await flush()
@@ -94,7 +99,7 @@ describe('approvals screen', () => {
     expect(toast.custom).not.toHaveBeenCalled()
     expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskIds: ['task-mudek', 'task-erasmus'], action: 'approve', points: { 'task-mudek': 4, 'task-erasmus': 3 } })
     decided = true
-    await act(async () => { answer({ message: 'Görev onaylandı', count: 2 }) })
+    await act(async () => { answer(approved(mudek, { ...unscored, points: 3 })) })
     await flush()
     await flush()
     expect(toast.custom).toHaveBeenCalledTimes(1)
@@ -108,12 +113,14 @@ describe('approvals screen', () => {
     expect(pageText()).toContain('Onay bekleyen kayıt yok')
   })
 
-  it('only the decided rows leave; the others stay and can be chosen', async () => {
+  it('only rows confirmed in the response leave even when more rows were selected', async () => {
     let decided = false
-    mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } } })
+    mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return approved(mudek) } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await choose(mudek.description)
-    await press('1 kaydı onayla')
+    await choose(unscored.description)
+    await fill(byLabel(`${unscored.description} puanı`), '3')
+    await press('2 kaydı onayla')
     await flush()
 
     const rows = () => queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) })
@@ -131,7 +138,7 @@ describe('approvals screen', () => {
     mockApi({
       'GET /api/approve-task': () => (decided ? new Promise((resolve) => { refreshed = resolve }) : [mudek, unscored]),
       'GET /api/pending-duty': [],
-      'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } },
+      'PUT /api/approve-task': () => { decided = true; return approved(mudek) },
     })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await choose(mudek.description)
@@ -153,7 +160,7 @@ describe('approvals screen', () => {
     mockApi({
       'GET /api/approve-task': () => [[mudek, unscored, third], [unscored, third], [unscored]][round],
       'GET /api/pending-duty': [],
-      'PUT /api/approve-task': () => { round += 1; return { message: 'ok', count: 1 } },
+      'PUT /api/approve-task': () => approved([mudek, third][round++]),
     })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await fill(byLabel(`${unscored.description} puanı`), '3')
@@ -178,7 +185,7 @@ describe('approvals screen', () => {
 
   it('after the rows leave, focus is on the page heading, not lost', async () => {
     let decided = false
-    mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } } })
+    mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return approved(mudek) } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await choose(mudek.description)
     findButton('1 kaydı onayla')!.focus()
@@ -196,7 +203,7 @@ describe('approvals screen', () => {
     window.matchMedia = vi.fn((query: string) => ({ ...original(query), matches: query.includes('prefers-reduced-motion: reduce') })) as typeof window.matchMedia
     try {
       let decided = false
-      mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return { message: 'ok', count: 1 } } })
+      mockApi({ 'GET /api/approve-task': () => (decided ? [unscored] : [mudek, unscored]), 'GET /api/pending-duty': [], 'PUT /api/approve-task': () => { decided = true; return approved(mudek) } })
       await renderScreen(<ApprovalsScreen />, { role: 'admin' })
       await choose(mudek.description)
       await press('1 kaydı onayla')
@@ -242,7 +249,7 @@ describe('approvals screen', () => {
   })
 
   it('points field is editable before approval', async () => {
-    mockApi({ ...routes([mudek]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
+    mockApi({ ...routes([mudek]), 'PUT /api/approve-task': approved({ ...mudek, points: 6 }) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await fill(byLabel(`${mudek.description} puanı`), '6')
     await choose(mudek.description)
@@ -252,7 +259,7 @@ describe('approvals screen', () => {
   })
 
   it('a categorized zero-point task can be approved at its starting value', async () => {
-    mockApi({ ...routes([{ ...mudek, points: 0 }]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
+    mockApi({ ...routes([{ ...mudek, points: 0 }]), 'PUT /api/approve-task': approved({ ...mudek, points: 0 }) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     expect(byLabel(`${mudek.description} puanı`).value).toBe('0')
     await choose(mudek.description)
@@ -263,7 +270,7 @@ describe('approvals screen', () => {
   })
 
   it('a task with no points and no category asks the reviewer for points before approving', async () => {
-    mockApi({ ...routes([unscored]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
+    mockApi({ ...routes([unscored]), 'PUT /api/approve-task': approved({ ...unscored, points: 3 }) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     expect(byLabel(`${unscored.description} puanı`).value).toBe('')
     await choose(unscored.description)
@@ -277,7 +284,7 @@ describe('approvals screen', () => {
   })
 
   it('reject asks for a reason and sends it', async () => {
-    mockApi({ ...routes([mudek, unscored]), 'PUT /api/approve-task': { message: 'Görev reddedildi', count: 1 } })
+    mockApi({ ...routes([mudek, unscored]), 'PUT /api/approve-task': { message: 'Görev reddedildi', count: 1, tasks: [{ ...unscored, status: 'rejected' }] } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     await choose(unscored.description)
     await press('Reddet')

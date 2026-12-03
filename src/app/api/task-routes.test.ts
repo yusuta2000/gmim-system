@@ -302,6 +302,19 @@ describe('task routes', () => {
     expect(task.updateMany).not.toHaveBeenCalled()
   })
 
+  it('approve-task PUT awards the points on the written row when they change before the review update', async () => {
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...baseTask, status: 'approved', points: 6 })
+
+    const response = await approveTask(jsonRequest('/api/approve-task', { taskId: 'task-1', action: 'approve' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ count: 1, task: { id: 'task-1', points: 6 } })
+    expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'target-1' }, data: { totalPoints: { increment: 6 } } })
+    expect(notification.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ message: expect.stringContaining('+6 puan') }),
+    }))
+  })
+
   it('approve-task PUT returns conflict and does not increment points after a previous review', async () => {
     task.updateMany.mockResolvedValue({ count: 0 })
 
@@ -345,14 +358,17 @@ describe('task routes', () => {
     expect(task.update).not.toHaveBeenCalled()
   })
 
-  it('respond-task PUT allows the assigned session user to accept', async () => {
+  it.each([6, 0])('respond-task PUT returns the assigned user only the task id and written points (%i)', async (points) => {
     requireSessionMock.mockResolvedValue(regularUser)
-    task.findUnique.mockResolvedValue({
+    const assigned = {
       ...baseTask,
+      points,
       status: 'assigned',
       assistantId: 'user-1',
-      assistant: { id: 'user-1', name: 'User One', department: 'GMIM' },
-    })
+      assistant: { ...storedAssistant, id: 'user-1', department: 'GMIM' },
+    }
+    task.findUnique.mockResolvedValue(assigned)
+    task.findUniqueOrThrow.mockResolvedValue({ ...assigned, status: 'approved' })
 
     const response = await respondTask(jsonRequest('/api/respond-task', {
       taskId: 'task-1',
@@ -361,10 +377,19 @@ describe('task routes', () => {
     }))
 
     expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      message: 'Görev kabul edildi, puan eklendi',
+      task: { id: 'task-1', points },
+    })
     expect(task.updateMany).toHaveBeenCalledWith({
-      where: { id: 'task-1', assistantId: 'user-1', status: 'assigned', points: 5 },
+      where: { id: 'task-1', assistantId: 'user-1', status: 'assigned', points },
       data: { status: 'approved' },
     })
+    if (points > 0) {
+      expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'user-1' }, data: { totalPoints: { increment: points } } })
+    } else {
+      expect(researchAssistant.update).not.toHaveBeenCalled()
+    }
   })
 
   it('respond-task PUT requires a rejection reason before changing the task', async () => {
@@ -599,6 +624,7 @@ describe('task routes', () => {
   })
 
   it('approve-task PUT applies the points the reviewer sets', async () => {
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...baseTask, status: 'approved', points: 12 })
     const response = await approveTask(jsonRequest('/api/approve-task', { taskId: 'task-1', action: 'approve', points: 12 }))
 
     expect(response.status).toBe(200)

@@ -114,10 +114,10 @@ describe('task record', () => {
 
   it("accept shows the notice after the server confirms and the status becomes 'Kabul ettiniz'", async () => {
     let answer!: (response: Response) => void
-    fetchMock.mockResolvedValueOnce(json(record))
+    fetchMock.mockResolvedValueOnce(json({ ...record, points: 4 }))
     await show()
     fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { answer = resolve }))
-    fetchMock.mockResolvedValueOnce(json({ ...record, status: 'approved' }))
+    fetchMock.mockResolvedValueOnce(json({ ...record, status: 'approved', points: 6 }))
     await click(button('Kabul et')!)
     await flush()
     expect(button('Gönderiliyor')).toBeDefined()
@@ -126,10 +126,10 @@ describe('task record', () => {
     const [url, init] = fetchMock.mock.calls[1]
     expect(url).toBe('/api/respond-task')
     expect(JSON.parse(init.body)).toEqual({ taskId: 'task-1', action: 'accept' })
-    answer(json({ message: 'Görev kabul edildi, puan eklendi' }))
+    answer(json({ message: 'Görev kabul edildi, puan eklendi', task: { id: 'task-1', points: 6 } }))
     await flush()
     await flush()
-    expect(toastSuccess).toHaveBeenCalledWith('Kabul edildi, 5 puan eklendi.')
+    expect(toastSuccess).toHaveBeenCalledWith('Kabul edildi, 6 puan eklendi.')
     // Finished: coloured text in the badge row, no tag and no bar (canvas T 16).
     expect(view.container.querySelector('[data-status="approved"]')?.textContent).toBe('Kabul ettiniz')
     expect(view.container.querySelector('[data-tag]')).toBeNull()
@@ -295,19 +295,20 @@ describe('task record', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Kayıt reddedildi.')
   })
 
-  it('approves a categorized zero-point task and shows the total staying the same', async () => {
+  it.each([6, 0])('announces the written approval points (%i) even when the record is stale', async (points) => {
     portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
-    const pending = { ...record, status: 'pending', source: 'external', points: 0, consequence: { kind: 'approve', points: 0, totalAfter: 10 } }
+    const pending = { ...record, status: 'pending', source: 'external', points: 4, consequence: { kind: 'approve', points: 4, totalAfter: 14 } }
     fetchMock.mockResolvedValueOnce(json(pending))
     await show()
 
     const bar = view.container.querySelector('[data-part="action-bar"]')!
-    expect(bar.querySelector('p')?.textContent).toBe('Onaylanırsa 0 puan eklenir, Ada Yılmaz toplamda 10 puanda kalır.')
+    expect(bar.querySelector('p')?.textContent).toBe('Onaylanırsa 4 puan eklenir, Ada Yılmaz 14 puana çıkar.')
     expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Onayla'])
 
     let confirm!: (response: Response) => void
     fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { confirm = resolve }))
-    fetchMock.mockResolvedValueOnce(json({ ...pending, status: 'approved', consequence: null }))
+    const approved = { ...pending, points, status: 'approved', consequence: null }
+    fetchMock.mockResolvedValueOnce(json(approved))
     await click(button('Onayla')!)
     await flush()
     const [url, init] = fetchMock.mock.calls[1]
@@ -316,10 +317,10 @@ describe('task record', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(toastSuccess).not.toHaveBeenCalled()
 
-    confirm(json({ message: 'Görev onaylandı', count: 1 }))
+    confirm(json({ message: 'Görev onaylandı', count: 1, task: approved }))
     await flush()
     await flush()
-    expect(toastSuccess).toHaveBeenCalledWith('Onaylandı, 0 puan eklendi.')
+    expect(toastSuccess).toHaveBeenCalledWith(`Onaylandı, ${points} puan eklendi.`)
     expect(fetchMock.mock.calls[2][0]).toBe('/api/tasks/task-1')
     expect(view.container.querySelector('[data-status="approved"]')?.textContent).toBe('Onaylandı')
     expect(view.container.querySelector('[data-part="action-bar"]')).toBeNull()

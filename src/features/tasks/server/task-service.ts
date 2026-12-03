@@ -255,7 +255,6 @@ export async function reviewTasks(input: {
     for (const task of tasks) {
       const newStatus = input.action === 'approve' ? 'approved' : 'rejected'
       const reviewerPoints = input.action === 'approve' ? input.points?.[task.id] : undefined
-      const points = reviewerPoints ?? task.points
       const updated = await tx.task.updateMany({
         where: { id: task.id, status: 'pending' },
         data: {
@@ -270,6 +269,12 @@ export async function reviewTasks(input: {
         throw new TaskServiceError('CONFLICT', 'Bu görev zaten işlenmiş')
       }
 
+      // A pending task correction may have committed before the update locked this row.
+      const reviewedTask = await tx.task.findUniqueOrThrow({
+        where: { id: task.id },
+        include: { assistant: { select: responseAssistantSelect }, category: true },
+      })
+      const points = reviewedTask.points
       if (input.action === 'approve' && points > 0) {
         await tx.researchAssistant.update({
           where: { id: task.assistantId },
@@ -289,10 +294,7 @@ export async function reviewTasks(input: {
         },
       })
 
-      results.push(await tx.task.findUniqueOrThrow({
-        where: { id: task.id },
-        include: { assistant: { select: responseAssistantSelect }, category: true },
-      }))
+      results.push(reviewedTask)
     }
     return results
   // About six queries per task: a full batch (25) needs more than Prisma's default five seconds on the remote database.
@@ -386,7 +388,7 @@ export async function respondToTask(input: {
     return {
       responded: await tx.task.findUniqueOrThrow({
         where: { id: input.taskId },
-        include: { assistant: true, category: true },
+        select: { id: true, points: true, assistant: { select: { department: true } } },
       }),
       mail: {
         to: managers.filter((manager) => manager.role === 'admin').map((manager) => manager.email),

@@ -19,10 +19,11 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: 'VALIDATION_ERROR', message: 'Ret sebebi en fazla 500 karakter olabilir' }, { status: 400 })
     }
 
-    await respondToTask({ taskId, action, rejectionReason, responder: user })
+    const task = await respondToTask({ taskId, action, rejectionReason, responder: user })
 
     return NextResponse.json({
       message: action === 'accept' ? 'Görev kabul edildi, puan eklendi' : 'Görev reddedildi',
+      task: { id: task.id, points: task.points },
     })
   } catch (error) {
     if (error instanceof UnauthenticatedError) {

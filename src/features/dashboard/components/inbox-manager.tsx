@@ -9,7 +9,7 @@ import { portalHref, usePortalContext } from '@/components/app-shell/portal-cont
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
-import { apiFetch } from '@/lib/api-client'
+import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
 
@@ -107,9 +107,9 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
 
   const review = useMutation({
     // A reject carries its reason (K25); the person reads it on their task.
-    mutationFn: (action: 'approve' | 'reject') => apiFetch('/api/approve-task', { method: 'PUT', json: { taskId: focus.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) } }),
-    onSuccess: (_data, action) => {
-      notify(action === 'approve' ? `Onaylandı, ${formatPoints(focus.points)} eklendi.` : 'Kayıt reddedildi.')
+    mutationFn: (action: 'approve' | 'reject') => reviewTaskDecision({ taskId: focus.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) }),
+    onSuccess: (result, action) => {
+      notify(taskDecisionNotice(action, result, focus.id, 'Kayıt reddedildi.'))
       setRejecting(false)
       setReason('')
       return invalidateFor(queryClient, 'taskApproved', department)

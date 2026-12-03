@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
+import { answerTask, reviewTaskDecision, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import type { TaskStatus } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, formatTimeSlot, numberWithCase, taskOrigin } from '@/lib/format'
@@ -90,17 +91,15 @@ export function awaitsOwnAnswer(task: TaskRecordDto, viewerId: string | undefine
   return !!viewerId && task.assistant.id === viewerId && task.status === 'assigned'
 }
 
-type Answer = { action: 'accept' | 'reject'; rejectionReason?: string }
-
 // Accept or reject the reader's own task. Success is said after the server wrote it (spec invariant 11); no "Geri al"
 // (decision 11). The mutation stays pending until the record has its new status, so an answered task never looks open.
-export function useTaskAnswer(task: TaskRecordDto, onDone?: (answer: Answer) => void) {
+export function useTaskAnswer(task: TaskRecordDto, onDone?: (answer: TaskAnswer) => void) {
   const { department } = usePortalContext()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: Answer) => apiFetch('/api/respond-task', { method: 'PUT', json: { taskId: task.id, ...input } }),
-    onSuccess: (_data, input) => {
-      notify(input.action === 'accept' ? `Kabul edildi, ${formatPoints(task.points)} eklendi.` : 'Görev reddedildi.')
+    mutationFn: (input: TaskAnswer) => answerTask({ taskId: task.id, ...input }),
+    onSuccess: (result, input) => {
+      notify(taskDecisionNotice(input.action, result, task.id, 'Görev reddedildi.'))
       onDone?.(input)
       return invalidateFor(queryClient, 'taskResponded', department)
     },
@@ -144,7 +143,7 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
   const answer = useTaskAnswer(task, () => { setRejecting(false); setReason('') })
   if (!awaitsOwnAnswer(task, viewerId)) return null
 
-  const send = (input: Answer) => answer.mutateAsync(input).catch(() => undefined)
+  const send = (input: TaskAnswer) => answer.mutateAsync(input).catch(() => undefined)
   const accepting = answer.isPending && answer.variables?.action === 'accept'
   const refusing = answer.isPending && answer.variables?.action === 'reject'
   const reject = () => {
@@ -224,9 +223,9 @@ export function TaskReview({ task }: { task: TaskRecordDto }) {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const review = useMutation({
-    mutationFn: (action: 'approve' | 'reject') => apiFetch('/api/approve-task', { method: 'PUT', json: { taskId: task.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) } }),
-    onSuccess: (_data, action) => {
-      notify(action === 'approve' ? `Onaylandı, ${formatPoints(task.points)} eklendi.` : 'Kayıt reddedildi.')
+    mutationFn: (action: 'approve' | 'reject') => reviewTaskDecision({ taskId: task.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) }),
+    onSuccess: (result, action) => {
+      notify(taskDecisionNotice(action, result, task.id, 'Kayıt reddedildi.'))
       setRejecting(false)
       setReason('')
       return invalidateFor(queryClient, 'taskApproved', department)

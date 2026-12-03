@@ -11,6 +11,7 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
+import { reviewTaskDecision } from '@/features/tasks/task-decision'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints } from '@/lib/format'
@@ -58,22 +59,21 @@ export function ApprovalsScreen() {
   const total = chosen.reduce((sum, task) => sum + (Number(pointValue(task)) || 0), 0)
 
   const review = useMutation({
-    mutationFn: async (action: 'approve' | 'reject') => {
-      const ids = chosen.map((task) => task.id)
-      const result = await apiFetch<{ count: number }>('/api/approve-task', {
-        method: 'PUT',
-        json: action === 'approve'
-          ? { taskIds: ids, action, points: Object.fromEntries(chosen.map((task) => [task.id, Number(pointValue(task))])) }
-          : { taskIds: ids, action, rejectionReason: reason.trim() },
-      })
-      return { ...result, ids }
+    mutationFn: (action: 'approve' | 'reject') => {
+      const taskIds = chosen.map((task) => task.id)
+      return reviewTaskDecision(action === 'approve'
+        ? { taskIds, action, points: Object.fromEntries(chosen.map((task) => [task.id, Number(pointValue(task))])) }
+        : { taskIds, action, rejectionReason: reason.trim() })
     },
     onSuccess: async (data, action) => {
       notify(action === 'approve' ? `${data.count} kayıt onaylandı.` : `${data.count} kayıt reddedildi.`)
       // Only now, with the server's answer, do the rows leave (invariant 11). A second decision mid-exit joins the first.
       // A decision older than the list on screen has nothing left to hide.
-      setDecided((current) => [...current.filter((decision) => tasks.dataUpdatedAt <= decision.seen), { ids: data.ids, seen: tasks.dataUpdatedAt }])
-      setExit((current) => ({ rows: current?.rows ?? shown, ids: [...(current?.ids ?? []), ...data.ids] }))
+      const ids = data.tasks.map((task) => task.id)
+      if (ids.length > 0) {
+        setDecided((current) => [...current.filter((decision) => tasks.dataUpdatedAt <= decision.seen), { ids, seen: tasks.dataUpdatedAt }])
+        setExit((current) => ({ rows: current?.rows ?? shown, ids: [...(current?.ids ?? []), ...ids] }))
+      }
       setRejecting(false)
       setReason('')
       setSelected([])

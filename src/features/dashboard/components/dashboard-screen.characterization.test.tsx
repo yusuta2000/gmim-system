@@ -78,10 +78,10 @@ describe('inbox for an Ar.Gör', () => {
     expect(findButton('Reddet')?.disabled).toBe(true)
     expect(notified).not.toHaveBeenCalled()
 
-    answer.release({ message: 'ok' })
+    answer.release({ message: 'Görev kabul edildi, puan eklendi', task: { id: 'task-gem', points: 6 } })
     for (let i = 0; i < 4; i++) await flush()
 
-    expect(notified).toHaveBeenCalledWith('Kabul edildi, 5 puan eklendi.')
+    expect(notified).toHaveBeenCalledWith('Kabul edildi, 6 puan eklendi.')
     expect(sent('GET', '/api/dashboard')).toHaveLength(2)
     expect(pageText()).toContain('Yanıt bekleyen işiniz yok.')
   })
@@ -166,13 +166,16 @@ describe('inbox for a manager', () => {
     expect(nav.push).toHaveBeenCalledWith('/calendar?domain=exams&view=agenda&date=2026-12-08')
   })
 
-  it.each([0, 2])('approves the oldest waiting report worth %i points from the card after the server confirms', async (points) => {
-    mockApi({ 'GET /api/dashboard': { ...dashboardApproval, focus: { ...dashboardApproval.focus, points } }, 'PUT /api/approve-task': { message: 'Görev onaylandı' } })
+  it.each([0, 6])('announces the oldest report’s written approval points (%i) from the card', async (points) => {
+    mockApi({
+      'GET /api/dashboard': { ...dashboardApproval, focus: { ...dashboardApproval.focus, points: 4 } },
+      'PUT /api/approve-task': { message: 'Görev onaylandı', count: 1, task: { id: 'task-yeterlik', points } },
+    })
     await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard' })
 
     const card = getByRole('region', { name: 'Onay bekleyen kayıt' })
     expect(card.textContent).toContain('Doktora yeterlik sınavı tutanağı')
-    expect(card.textContent).toContain(`Elif Şahin, Tutanak, ${points} puan`)
+    expect(card.textContent).toContain('Elif Şahin, Tutanak, 4 puan')
     expect(findLink('4 kayıt daha onay bekliyor')?.getAttribute('href')).toBe('/management/approvals')
 
     await press('Onayla')
