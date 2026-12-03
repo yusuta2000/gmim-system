@@ -64,6 +64,14 @@ const lockedExam = {
 const person = (id: string, extra: Record<string, unknown> = {}) => ({
   id, name: `Name ${id}`, email: `${id}@example.com`, role: 'user', isActive: true, department: 'GMIM', ...extra,
 })
+function respondWithCandidate(extra: Record<string, unknown>) {
+  researchAssistant.findUnique.mockImplementation(async ({ where }: { where: { id: string; department: string; isActive: boolean; role: { in: string[] } } }) => {
+    const candidate = person(where.id, extra)
+    return candidate.department === where.department && candidate.isActive === where.isActive && where.role.in.includes(candidate.role)
+      ? candidate
+      : null
+  })
+}
 const duty = (id: string, assistantId: string, status: string, extra: Record<string, unknown> = {}) => ({
   id, assistantId, status, points: 4, source: 'auto_assigned', notes: '[SINAV] exam-1', description: 'Gözetmenlik: ERS 1 - Engine Room Simulator',
   categoryId: 'cat-weekday', category: { name: 'Gözetmenlik (1 sınav)' }, assistant: person(assistantId), ...extra,
@@ -123,6 +131,28 @@ describe('POST /api/exam-supervisors', () => {
     expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
     expect(examSupervisor.create).not.toHaveBeenCalled()
     expect(task.create).not.toHaveBeenCalled()
+  })
+
+  it('warns about a same-day duty visible to the assignment transaction before writing', async () => {
+    serveTasks([])
+    const tx = {
+      ...db,
+      exam: { findUnique: vi.fn().mockResolvedValue({ ...lockedExam, requiredSupervisors: 3 }) },
+      task: { ...task, findMany: vi.fn().mockResolvedValue([duties[2]]) },
+    }
+    vi.mocked(db.$transaction).mockImplementationOnce(async (fn) => fn(tx as unknown as typeof db))
+
+    const response = await addSupervisor(new Request('http://localhost/api/exam-supervisors', {
+      method: 'POST',
+      body: JSON.stringify({ examId: 'exam-1', assistantId: 'assistant-4' }),
+    }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: 'CONFIRM_REQUIRED', sameCourse: false })
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+    expect(task.create).not.toHaveBeenCalled()
+    expect(notification.create).not.toHaveBeenCalled()
+    expect(sendEmail).not.toHaveBeenCalled()
   })
 
   it('rejects a second active duty even without a supervisor row', async () => {
@@ -280,7 +310,7 @@ describe('PUT /api/exam-supervisors', () => {
   })
 
   it('refuses a candidate of another department with 400 and writes nothing', async () => {
-    researchAssistant.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => person(where.id, { department: 'DUIM' }))
+    respondWithCandidate({ department: 'DUIM' })
 
     const response = await replace(swap)
 
@@ -294,7 +324,7 @@ describe('PUT /api/exam-supervisors', () => {
     ['inactive', { isActive: false }],
     ['without a supervising role', { role: 'baskan' }],
   ])('refuses a candidate who is %s', async (_label, extra) => {
-    researchAssistant.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => person(where.id, where.id === 'assistant-3' ? extra : {}))
+    respondWithCandidate(extra)
 
     expect((await replace(swap)).status).toBe(400)
     noWrites()

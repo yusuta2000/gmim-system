@@ -3,12 +3,10 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
-import type { SessionUser } from '@/lib/auth/session-repository';
-import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
 import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayWarning } from '@/features/calendar/server/supervision';
-import { assertNoActiveExamDuty, findActiveExamDuties, lockExam, removeSupervisor } from '@/features/calendar/server/exam-duties';
+import { assertNoActiveExamDuty, findActiveExamDuties, findNewExamSupervisor, lockExamWithDepartmentAccess, removeSupervisor } from '@/features/calendar/server/exam-duties';
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
 
 const bodySchema = z.object({
@@ -31,36 +29,28 @@ export async function POST(request: Request) {
     const { examId, assistantId, categoryId, confirm } = parsed.data;
     // Checks and writes run under the exam lock, so two managers cannot fill the same slot (spec 3.0); mail goes after the commit.
     const outcome = await db.$transaction(async (tx) => {
-      const exam = await lockExam(tx, examId);
+      const exam = await lockExamWithDepartmentAccess(tx, examId, user);
       if (!exam) {
         return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
       }
-      assertDepartmentAccess(user, exam.department as SessionUser['department']);
-
-      const assistant = await tx.researchAssistant.findUnique({ where: { id: assistantId } });
-      if (!assistant || !assistant.isActive || !['user', 'admin'].includes(assistant.role) || assistant.department !== exam.department) {
-        return NextResponse.json({ error: 'BAD_REQUEST', message: 'Bu kişi bu sınava gözetmen olarak eklenemez' }, { status: 400 });
-      }
-      if (exam.supervisors.some((supervisor) => supervisor.assistantId === assistant.id)) {
-        return NextResponse.json({ error: 'CONFLICT', message: `${assistant.name} zaten bu sınavın gözetmeni` }, { status: 409 });
-      }
+      const assistant = await findNewExamSupervisor(tx, exam, assistantId);
       if (exam.supervisors.length >= exam.requiredSupervisors) {
         return NextResponse.json({ error: 'CONFLICT', message: 'Sınavın gözetmen sayısı dolu' }, { status: 409 });
       }
       await assertNoActiveExamDuty(tx, exam.id, assistant.id);
 
-      const category = await resolveExamCategory(exam, categoryId);
+      const category = await resolveExamCategory(tx, exam, categoryId);
       if (categoryId && !category) {
         return NextResponse.json({ error: 'BAD_REQUEST', message: 'Seçilen barem bulunamadı' }, { status: 400 });
       }
 
       // Warn before giving someone a second (or third) exam on the same day.
       if (!confirm) {
-        const warning = await sameDayWarning(exam, assistant);
+        const warning = await sameDayWarning(tx, exam, assistant);
         if (warning) return NextResponse.json({ error: 'CONFIRM_REQUIRED', ...warning }, { status: 409 });
       }
 
-      const { message, taskId } = await addSupervisor({ exam, assistant, actorId: user.id, category }, tx);
+      const { message, taskId } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category });
       return { assistant, message, taskId, department: exam.department };
     });
     if (outcome instanceof NextResponse) return outcome;
@@ -96,11 +86,10 @@ export async function DELETE(request: Request) {
     }
 
     const outcome = await db.$transaction(async (tx) => {
-      const exam = await lockExam(tx, examId);
+      const exam = await lockExamWithDepartmentAccess(tx, examId, user);
       if (!exam) {
         return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
       }
-      assertDepartmentAccess(user, exam.department as SessionUser['department']);
       const assistant = await tx.researchAssistant.findUnique({ where: { id: assistantId }, select: { name: true } });
       if (!assistant) {
         return NextResponse.json({ error: 'NOT_FOUND', message: 'Bu kişi bu sınavın gözetmeni değil' }, { status: 404 });
@@ -150,19 +139,11 @@ export async function PUT(request: Request) {
 
     const { examId, fromAssistantId, toAssistantId, confirm } = parsed.data;
     const outcome = await db.$transaction(async (tx) => {
-      const exam = await lockExam(tx, examId);
+      const exam = await lockExamWithDepartmentAccess(tx, examId, user);
       if (!exam) {
         return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
       }
-      assertDepartmentAccess(user, exam.department as SessionUser['department']);
-
-      const to = await tx.researchAssistant.findUnique({ where: { id: toAssistantId } });
-      if (!to || !to.isActive || !['user', 'admin'].includes(to.role) || to.department !== exam.department) {
-        return NextResponse.json({ error: 'BAD_REQUEST', message: 'Bu kişi bu sınava gözetmen olarak eklenemez' }, { status: 400 });
-      }
-      if (exam.supervisors.some((supervisor) => supervisor.assistantId === to.id)) {
-        return NextResponse.json({ error: 'CONFLICT', message: `${to.name} zaten bu sınavın gözetmeni` }, { status: 409 });
-      }
+      const to = await findNewExamSupervisor(tx, exam, toAssistantId);
       const from = exam.supervisors.some((supervisor) => supervisor.assistantId === fromAssistantId)
         ? await tx.researchAssistant.findUnique({ where: { id: fromAssistantId }, select: { name: true, email: true } })
         : null;
@@ -172,7 +153,7 @@ export async function PUT(request: Request) {
       await assertNoActiveExamDuty(tx, exam.id, to.id);
 
       if (!confirm) {
-        const warning = await sameDayWarning(exam, to, { excludeExamId: exam.id });
+        const warning = await sameDayWarning(tx, exam, to, { excludeExamId: exam.id });
         if (warning) return NextResponse.json({ error: 'CONFIRM_REQUIRED', ...warning }, { status: 409 });
       }
 
@@ -181,10 +162,10 @@ export async function PUT(request: Request) {
       const oldCategory = oldDuty?.categoryId
         ? await tx.pointCategory.findFirst({ where: { id: oldDuty.categoryId, isActive: true }, select: { id: true, name: true, points: true } })
         : null;
-      const category = oldCategory ?? await resolveExamCategory(exam);
+      const category = oldCategory ?? await resolveExamCategory(tx, exam);
 
       const { notice } = await removeSupervisor(tx, { exam, assistantId: fromAssistantId });
-      const { message, taskId } = await addSupervisor({ exam, assistant: to, actorId: user.id, category }, tx);
+      const { message, taskId } = await addSupervisor(tx, { exam, assistant: to, actorId: user.id, category });
       return { to, from, notice, message, taskId, department: exam.department };
     });
     if (outcome instanceof NextResponse) return outcome;

@@ -486,7 +486,7 @@ describe('exam and schedule routes', () => {
     expect((await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))).status).toBe(403)
 
     requireSessionMock.mockResolvedValue(adminUser)
-    researchAssistant.findUnique.mockResolvedValue({ ...assistant, department: 'DUIM' })
+    researchAssistant.findUnique.mockImplementationOnce(async ({ where }) => where.department === 'DUIM' ? { ...assistant, department: 'DUIM' } : null)
     expect((await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))).status).toBe(400)
     expect(examSupervisor.create).not.toHaveBeenCalled()
   })
@@ -556,6 +556,28 @@ describe('exam and schedule routes', () => {
     await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
 
     expect(examSupervisor.create).not.toHaveBeenCalled()
+  })
+
+  it('auto assignment uses the transaction’s same-day duties and barem to assign the next eligible person', async () => {
+    const second = { ...assistant, id: 'assistant-2', name: 'Second', totalPoints: 1 }
+    researchAssistant.findMany.mockResolvedValue([assistant, second])
+    const tx = {
+      ...db,
+      task: {
+        ...task,
+        findMany: vi.fn(async ({ where }) => where.date
+          ? [{ assistantId: assistant.id, description: 'ABC gözetmenlik', hoursWorked: null, notes: null, category: null }]
+          : []),
+      },
+      pointCategory: { ...pointCategory, findMany: vi.fn().mockResolvedValue([{ ...baremCategories[0], points: 7 }]) },
+    }
+    vi.mocked(db.$transaction).mockImplementationOnce(async (fn) => fn(tx as unknown as typeof db))
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1', categoryId: 'cat-weekday' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ assignments: [{ assistantId: second.id, name: second.name }] })
+    expect(task.create).toHaveBeenCalledWith({ data: expect.objectContaining({ assistantId: second.id, categoryId: 'cat-weekday', points: 7 }) })
   })
 
   it('deleting an exam removes pending duties but keeps accepted ones and their points', async () => {

@@ -1,4 +1,5 @@
 import type { Exam, Prisma } from '@prisma/client'
+import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
@@ -22,12 +23,48 @@ export async function lockExam(tx: Tx, examId: string): Promise<LockedExam | nul
   return tx.exam.findUnique({ where: { id: examId }, include: { supervisors: true } })
 }
 
-async function lockExamFor(tx: Tx, examId: string, user: SessionUser, expectedUpdatedAt: Date) {
+export async function lockExamWithDepartmentAccess(tx: Tx, examId: string, user: SessionUser) {
   const exam = await lockExam(tx, examId)
+  if (exam) assertDepartmentAccess(user, exam.department as SessionUser['department'])
+  return exam
+}
+
+async function lockExamFor(tx: Tx, examId: string, user: SessionUser, expectedUpdatedAt: Date) {
+  const exam = await lockExamWithDepartmentAccess(tx, examId, user)
   if (!exam) throw new TaskServiceError('NOT_FOUND', 'Sınav bulunamadı')
-  assertDepartmentAccess(user, exam.department as SessionUser['department'])
   if (exam.updatedAt.getTime() !== expectedUpdatedAt.getTime()) throw staleExam()
   return exam
+}
+
+const supervisorCandidateWhere = (department: string) => ({ department, isActive: true, role: { in: ['user', 'admin'] } })
+const supervisorSelect = { id: true, name: true, email: true } as const
+
+export async function findNewExamSupervisor(tx: Tx, exam: LockedExam, assistantId: string) {
+  const assistant = await tx.researchAssistant.findUnique({
+    where: { ...supervisorCandidateWhere(exam.department), id: assistantId },
+    select: supervisorSelect,
+  })
+  if (!assistant) {
+    throw new TaskServiceError('BAD_REQUEST', 'Bu kişi bu sınava gözetmen olarak eklenemez')
+  }
+  if (exam.supervisors.some((supervisor) => supervisor.assistantId === assistant.id)) {
+    throw new TaskServiceError('CONFLICT', `${assistant.name} zaten bu sınavın gözetmeni`)
+  }
+  return assistant
+}
+
+export async function findAutomaticSupervisorCandidates(tx: Tx, exam: LockedExam) {
+  const assistants = await tx.researchAssistant.findMany({
+    where: supervisorCandidateWhere(exam.department),
+    orderBy: { totalPoints: 'asc' },
+    select: supervisorSelect,
+  })
+  const declined = await tx.task.findMany({
+    where: { source: 'auto_assigned', status: 'rejected', notes: { startsWith: examMarker(exam.id) } },
+    select: { assistantId: true },
+  })
+  const unavailable = new Set([...exam.supervisors, ...declined].map((row) => row.assistantId))
+  return assistants.filter((assistant) => !unavailable.has(assistant.id))
 }
 
 const staleExam = () => new TaskServiceError('CONFLICT', 'Sınav bu arada değişmiş; sayfayı yenileyin')
@@ -178,7 +215,7 @@ export type ExamEdit = Awaited<ReturnType<typeof editExam>>
 // Names of the edited exam's supervisors who have another exam duty on its new day (not blocking; shown to the manager).
 export async function sameDaySupervisors(check: ExamEdit['sameDayCheck']) {
   if (!check) return []
-  const duties = await sameDayExamDuties(check.exam, check.people.map((person) => person.id), { excludeExamId: check.exam.id })
+  const duties = await sameDayExamDuties(db, check.exam, check.people.map((person) => person.id), { excludeExamId: check.exam.id })
   return check.people.filter((person) => duties.some((duty) => duty.assistantId === person.id)).map((person) => person.name)
 }
 

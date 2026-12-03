@@ -1,11 +1,9 @@
 import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { addSupervisor, examMarker, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
-import { assertNoActiveExamDuty, lockExam } from '@/features/calendar/server/exam-duties';
+import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
+import { assertNoActiveExamDuty, findAutomaticSupervisorCandidates, lockExamWithDepartmentAccess } from '@/features/calendar/server/exam-duties';
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
-import type { SessionUser } from '@/lib/auth/session-repository';
-import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
 
@@ -24,33 +22,18 @@ export async function POST(request: Request) {
     // The exam is read, its free slots counted and the assignees written under the exam lock (spec 3.0), so two
     // managers assigning at once cannot overfill it.
     const outcome = await db.$transaction(async (tx) => {
-      const exam = await lockExam(tx, examId);
+      const exam = await lockExamWithDepartmentAccess(tx, examId, user);
 
       if (!exam) {
         return NextResponse.json({ error: 'Sınav bulunamadı' }, { status: 404 });
       }
-      assertDepartmentAccess(user, exam.department as SessionUser['department']);
 
       const needed = exam.requiredSupervisors - exam.supervisors.length;
       if (needed <= 0) {
         return NextResponse.json({ message: 'Bu sınav için yeterli gözetmen zaten atanmış', exam }, { status: 200 });
       }
 
-      // Get eligible assistants (ar.gör + temsilci) of the exam's department, lowest points first.
-      // Dekan/başkan are excluded - they are not supervised staff.
-      const assistants = await tx.researchAssistant.findMany({
-        where: { isActive: true, department: exam.department, role: { in: ['user', 'admin'] } },
-        orderBy: { totalPoints: 'asc' },
-      });
-
-      const existingSupervisorIds = exam.supervisors.map(s => s.assistantId);
-      // People who already declined this exam are not picked again automatically.
-      const declined = await tx.task.findMany({
-        where: { source: 'auto_assigned', status: 'rejected', notes: { startsWith: examMarker(exam.id) } },
-        select: { assistantId: true },
-      });
-      const declinedIds = declined.map(d => d.assistantId);
-      const availableAssistants = assistants.filter(a => !existingSupervisorIds.includes(a.id) && !declinedIds.includes(a.id));
+      const availableAssistants = await findAutomaticSupervisorCandidates(tx, exam);
 
       // Check weekly schedule conflicts
       const dayMap: Record<string, number> = {
@@ -59,7 +42,7 @@ export async function POST(request: Request) {
       const examDayNum = dayMap[exam.day] || 0;
       const [examStart, examEnd] = parseTimeSlot(exam.timeSlot);
 
-      const eligibleAssistants: typeof assistants = [];
+      const eligibleAssistants: typeof availableAssistants = [];
       for (const assistant of availableAssistants) {
         if (examStart !== null && examEnd !== null && examDayNum > 0) {
           const schedules = await tx.weeklySchedule.findMany({
@@ -84,7 +67,7 @@ export async function POST(request: Request) {
       }
 
       // Skip people who already hold this course or an overlapping exam that day; others may take a second exam.
-      const duties = await sameDayExamDuties(exam, eligibleAssistants.map((assistant) => assistant.id));
+      const duties = await sameDayExamDuties(tx, exam, eligibleAssistants.map((assistant) => assistant.id));
       const blocked = new Set(duties
         .filter((duty) => {
           const [dStart, dEnd] = parseTimeSlot(duty.hoursWorked || '');
@@ -100,7 +83,7 @@ export async function POST(request: Request) {
         }, { status: 200 });
       }
 
-      const category = await resolveExamCategory(exam, categoryId);
+      const category = await resolveExamCategory(tx, exam, categoryId);
       if (categoryId && !category) {
         return NextResponse.json({ error: 'BAD_REQUEST', message: 'Seçilen barem bulunamadı' }, { status: 400 });
       }
@@ -113,7 +96,7 @@ export async function POST(request: Request) {
       const mails: Array<() => Promise<void>> = [];
       for (const assistant of toAssign) await assertNoActiveExamDuty(tx, exam.id, assistant.id);
       for (const assistant of toAssign) {
-        const { message, taskId, notification } = await addSupervisor({ exam, assistant, actorId: user.id, category, deferNotification: true }, tx);
+        const { message, taskId, notification } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category, deferNotification: true });
         notifications.push(notification);
         mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
         assignments.push({ assistantId: assistant.id, name: assistant.name });

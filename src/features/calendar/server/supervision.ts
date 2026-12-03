@@ -1,5 +1,4 @@
 import type { Prisma } from '@prisma/client'
-import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
@@ -20,8 +19,8 @@ type SupervisionExam = { id: string; courseCode: string; courseName: string; dat
 type SupervisionAssistant = { id: string; name: string; email: string }
 
 // The barem category the manager chose; without a choice, the best fit for the exam's day/time (never just the first match).
-export async function resolveExamCategory(exam: BaremExam, categoryId?: string | null): Promise<BaremCategory | null> {
-  const categories = await db.pointCategory.findMany({ where: { isActive: true }, select: { id: true, name: true, points: true } })
+export async function resolveExamCategory(client: Pick<Prisma.TransactionClient, 'pointCategory'>, exam: BaremExam, categoryId?: string | null): Promise<BaremCategory | null> {
+  const categories = await client.pointCategory.findMany({ where: { isActive: true }, select: { id: true, name: true, points: true } })
   if (categoryId) return categories.find((category) => category.id === categoryId) ?? null
   return examBaremOptions(categories, exam).options[0] ?? null
 }
@@ -30,12 +29,12 @@ export type SameDayDuty = { assistantId: string; description: string; hoursWorke
 
 // Exam duties the given people already have on the exam's date (pending or accepted), so a manager can be warned.
 // `excludeExamId`: an edited exam's own duties are not "another exam that day".
-export async function sameDayExamDuties(exam: { date: Date; courseCode: string }, assistantIds: string[], options: { excludeExamId?: string } = {}): Promise<SameDayDuty[]> {
+export async function sameDayExamDuties(client: Pick<Prisma.TransactionClient, 'task'>, exam: { date: Date; courseCode: string }, assistantIds: string[], options: { excludeExamId?: string } = {}): Promise<SameDayDuty[]> {
   if (!assistantIds.length) return []
   const dayStart = new Date(exam.date)
   dayStart.setUTCHours(0, 0, 0, 0)
   const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000)
-  const tasks = await db.task.findMany({
+  const tasks = await client.task.findMany({
     where: { assistantId: { in: assistantIds }, status: { not: 'rejected' }, date: { gte: dayStart, lt: dayEnd } },
     select: { assistantId: true, description: true, hoursWorked: true, notes: true, category: { select: { name: true } } },
   })
@@ -53,8 +52,8 @@ export async function sameDayExamDuties(exam: { date: Date; courseCode: string }
 
 // The confirmation a manager sees before giving someone a second (or third) exam on the same day; null when there is none to give.
 // Same course twice is likely a double entry.
-export async function sameDayWarning(exam: { date: Date; courseCode: string }, assistant: { id: string; name: string }, options: { excludeExamId?: string } = {}) {
-  const duties = await sameDayExamDuties(exam, [assistant.id], options)
+export async function sameDayWarning(client: Pick<Prisma.TransactionClient, 'task'>, exam: { date: Date; courseCode: string }, assistant: { id: string; name: string }, options: { excludeExamId?: string } = {}) {
+  const duties = await sameDayExamDuties(client, exam, [assistant.id], options)
   if (!duties.length) return null
   const sameCourse = duties.find((duty) => duty.sameCourse)
   const list = duties.map((duty) => `"${duty.description}"${duty.hoursWorked ? ` (${duty.hoursWorked})` : ''}`).join(', ')
@@ -65,7 +64,7 @@ export async function sameDayWarning(exam: { date: Date; courseCode: string }, a
 }
 
 // `deferNotification`: the caller writes the returned notification itself (one createMany for a whole batch).
-export async function addSupervisor(input: { exam: SupervisionExam; assistant: SupervisionAssistant; actorId: string; category: BaremCategory | null; deferNotification?: boolean }, client: Prisma.TransactionClient = db) {
+export async function addSupervisor(client: Prisma.TransactionClient, input: { exam: SupervisionExam; assistant: SupervisionAssistant; actorId: string; category: BaremCategory | null; deferNotification?: boolean }) {
   const { exam, assistant, category } = input
   await client.examSupervisor.create({ data: { examId: exam.id, assistantId: assistant.id } })
   const maxTask = await client.task.findFirst({
