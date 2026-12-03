@@ -346,6 +346,36 @@ describe('exam record for a manager', () => {
 })
 
 describe('exam record for a dekan', () => {
+  it.each(['manual', 'automatic'] as const)('refreshes the open record and the exam department after %s assignment', async (method) => {
+    const other = exam({ department: 'DUIM' })
+    const updated = { ...other, supervisors: [...other.supervisors, {
+      id: 'new-supervisor', assistantId: 'u-mehmet', assistant: { id: 'u-mehmet', name: 'Mehmet Kaplan' }, status: 'pending' as const,
+    }] }
+    let assigned = false
+    const assignmentPath = method === 'manual' ? '/api/exam-supervisors' : '/api/supervisor-assign'
+    mockApi(routes(other, {
+      [`GET /api/exams/${other.id}`]: () => assigned ? updated : other,
+      'GET /api/exams': () => [assigned ? updated : other],
+      [`POST ${assignmentPath}`]: () => {
+        assigned = true
+        return { message: 'Gözetmen eklendi' }
+      },
+    }))
+    await open(other, 'dekan')
+    expect(pageText()).toContain('3 / 4')
+
+    if (method === 'manual') {
+      await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
+      await press('Gözetmen ekle')
+    } else {
+      await press('Uygun gözetmenleri ata')
+    }
+
+    expect(sent('GET', '/api/exams').map((call) => call.query.get('department'))).toEqual(['DUIM', 'DUIM'])
+    expect(pageText()).toContain('4 / 4')
+    expect(pageText()).toContain('Mehmet Kaplan, yanıt bekliyor')
+  })
+
   it("lists the people of the exam's department, not the portal's", async () => {
     const other = exam({ department: 'DUIM' })
     mockApi(routes(other))

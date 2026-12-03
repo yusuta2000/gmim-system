@@ -9,8 +9,9 @@ export const isConflict = (error: unknown) => error instanceof ApiError && error
 // After any change to one exam. The record is cached under the portal's department, which for a dekan can differ from
 // the exam's own department, so it is refreshed by its own key as well.
 export async function refreshExam(queryClient: QueryClient, event: 'examChanged' | 'supervisorAssigned', examDepartment: string, portalDepartment: string, examId: string) {
-  await Promise.all([
-    invalidateFor(queryClient, event, examDepartment),
-    queryClient.invalidateQueries({ queryKey: calendarKeys.exam(portalDepartment, examId) }),
-  ])
+  const affected = invalidateFor(queryClient, event, examDepartment)
+  const record = portalDepartment !== examDepartment
+    ? queryClient.invalidateQueries({ queryKey: calendarKeys.exam(portalDepartment, examId) })
+    : undefined
+  await Promise.all([affected, record])
 }

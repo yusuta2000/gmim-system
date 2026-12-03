@@ -11,6 +11,7 @@ import { availabilityLabel } from '@/features/calendar/availability'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { ExamEditAction } from '@/features/calendar/components/exam-edit'
 import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
+import { refreshExam } from '@/features/calendar/components/exam-refresh'
 import { CandidatePicker, useRankedCandidates } from '@/features/calendar/components/supervisor-actions'
 import type { CalendarExam } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
@@ -45,15 +46,16 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   const chosen = ranked.find((row) => row.person.id === candidate)
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const refreshSupervisors = () => refreshExam(queryClient, 'supervisorAssigned', department, portal.department, exam.id)
 
   const assign = useMutation({
     mutationFn: (payload: { examId: string; categoryId: string }) => post<{ message: string }>('/api/supervisor-assign', payload),
-    onSuccess: async (data) => { await invalidateFor(queryClient, 'supervisorAssigned', department); toast.success(data.message) },
+    onSuccess: async (data) => { await refreshSupervisors(); toast.success(data.message) },
     onError: (error) => toast.error(error.message),
   })
   const addSupervisor = useMutation({
     mutationFn: (payload: SupervisorPayload) => post<{ message: string }>('/api/exam-supervisors', payload),
-    onSuccess: async (data) => { setConfirmSupervisor(null); setCandidate(null); await invalidateFor(queryClient, 'supervisorAssigned', department); toast.success(data.message) },
+    onSuccess: async (data) => { setConfirmSupervisor(null); setCandidate(null); await refreshSupervisors(); toast.success(data.message) },
     onError: (error, payload) => {
       if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') { setConfirmSupervisor({ payload, message: error.message }); return }
       toast.error(error.message)
