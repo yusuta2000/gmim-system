@@ -7,6 +7,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { createPortal } from 'react-dom'
 import { cameFrom } from '@/components/app-shell/previous-path'
 import { pageHeading } from './decision-dialog'
+import { phoneBarSlot } from './phone-bar'
+import { cn } from '@/lib/utils'
 
 export type RecordContainerProps = {
   // panel: the desktop Peek beside the list. page: the record as a whole page (phone, and any record address).
@@ -49,12 +51,13 @@ export function RecordContainer(props: RecordContainerProps) {
   return props.mode === 'panel' ? <RecordPanel {...props} /> : <RecordPage {...props} />
 }
 
-function BackLink({ href, label, onClick }: { href: string; label?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void }) {
+// `inBar`: a record page on the phone shows its way back in the top bar's middle, where a list page shows its title.
+function BackLink({ href, label, onClick, inBar = false }: { href: string; label?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void; inBar?: boolean }) {
   return (
     <Link
       href={href}
       onClick={onClick}
-      className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8"
+      className={cn('-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8', inBar && cn(phoneBarSlot, 'max-lg:ml-0'))}
     >
       <ChevronLeft aria-hidden="true" className="size-5 shrink-0 lg:size-[18px]" strokeWidth={1.75} />
       <span className="truncate">{label}</span>
@@ -216,7 +219,7 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
         className="ds-record-page flex flex-col gap-4 pb-(--record-bar) lg:pb-0"
         style={barHeight ? ({ '--record-bar': `${barHeight}px` } as React.CSSProperties) : undefined}
       >
-        {backHref && <BackLink href={backHref} label={backLabel} onClick={back} />}
+        {backHref && <BackLink href={backHref} label={backLabel} onClick={back} inBar />}
         {children}
       </div>
       {/* After the record in the DOM, so Tab reaches the decision last. Fixed, so it moves with the page itself: a

@@ -66,7 +66,8 @@ export function TasksScreen() {
                 <ListFilter aria-hidden="true" />{filterButtonLabel}
               </Button>
             )}
-            <Button type="button" onClick={() => setFormOpen(true)}>{manager ? 'Görev oluştur' : 'Görev bildir'}</Button>
+            {/* On the phone the bar's pencil opens the same window, so the page does not repeat it. */}
+            <Button type="button" onClick={() => setFormOpen(true)} className="max-lg:hidden">{manager ? 'Görev oluştur' : 'Görev bildir'}</Button>
           </>
         )}
       />

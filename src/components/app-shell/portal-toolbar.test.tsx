@@ -60,27 +60,19 @@ async function renderToolbar() {
   await flush()
 }
 
-describe('department in the top bar', () => {
-  it('dekan sees a department switch that keeps the current path', async () => {
-    ctx.user = { id: 'dekan-1', name: 'Özcan Dekan', role: 'dekan', department: 'GMIM' }
-    nav.pathname = '/calendar'
-    nav.search = 'view=week&department=GMIM&page=2'
-    noNotifications()
-    await renderToolbar()
-    const choices = [...document.querySelectorAll('[aria-label="Görüntülenen bölüm"] a')]
-    expect(choices.map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
-      ['GMİM', '/calendar?view=week&department=GMIM', 'true'],
-      ['DUİM', '/calendar?view=week&department=DUIM', null],
-    ])
-  })
-
-  it.each(['user', 'admin', 'baskan'] as const)('other roles see the department name only (%s)', async (role) => {
+// Phone bar (ADR-0013 madde 4): the account on the left like the desktop head, the page title between (PageHeader),
+// the bell and the pencil on the right; no department name, the dean switches from the account sheet.
+describe('phone bar', () => {
+  it.each(['user', 'admin', 'baskan', 'dekan'] as const)('names no department and puts the account first (%s)', async (role) => {
     ctx.user = { id: `${role}-1`, name: 'Zeynep Arslan', role, department: 'DUIM' }
     ctx.department = 'DUIM'
     noNotifications()
     await renderToolbar()
+    expect(document.querySelector('[data-part="department"]')).toBeNull()
     expect(document.querySelector('[aria-label="Görüntülenen bölüm"]')).toBeNull()
-    expect(document.querySelector('[data-part="department"]')?.textContent).toBe('DUİM')
+    const account = document.querySelector('button[aria-label^="Hesabım"]')!
+    const bell = document.querySelector('button[aria-label^="Bildirimler"]')!
+    expect(account.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
 
@@ -102,7 +94,6 @@ describe('sidebar head on desktop (ADR-0016 madde 4)', () => {
     noNotifications()
     await renderToolbar()
     expect(head().textContent).not.toContain('GMİM')
-    expect(document.querySelector('[data-part="department"]')?.className).toContain('lg:hidden')
   })
 
   it('the dean switches department from the account menu and keeps the current path', async () => {

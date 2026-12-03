@@ -307,6 +307,17 @@ describe('RecordContainer', () => {
     expect(document.activeElement).toBe(document.querySelector('h1'))
   })
 
+  // Phone (ADR-0013 madde 4): a record page shows its way back in the top bar's middle, where list pages show their title.
+  it('puts a record page\'s way back in the phone bar', async () => {
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    const back = [...document.querySelectorAll('a')].find((a) => a.textContent === 'Görevler')!
+    expect(back.className).toContain('max-lg:fixed')
+  })
+
   it('skips the open animation when the page loaded with the record open, and plays it after a press', async () => {
     vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false, isActive: false } })
     view = await render(

@@ -23,7 +23,6 @@ import { setPageTheme, usePageTheme } from '@/lib/theme'
 import { invalidateFor, invalidateForNotifications, newNotifications } from '@/lib/query-invalidation'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
-import { cn } from '@/lib/utils'
 
 // -mx-3 + px-3: the hover surface bleeds 12 px, the label stays on the sheet's one left edge (title, divider).
 const sheetRowClass = '-mx-3 flex min-h-12 items-center rounded-control px-3 text-left text-body text-ink hover:bg-surface-hover'
@@ -105,7 +104,19 @@ export function PortalToolbar() {
 
   return (
     <>
-      <DepartmentPart />
+      {/* Phone bar (ADR-0013 madde 4), the desktop head's order: the account first, the page title between (PageHeader
+          places it there), the bell and the pencil last. No department name; the dean switches from the account sheet. */}
+      <button
+        ref={phoneTrigger}
+        type="button"
+        aria-label={`Hesabım: ${user.name}`}
+        aria-haspopup="dialog"
+        onClick={() => setSheetOpen(true)}
+        className="pressable flex size-11 items-center justify-center rounded-control hover:bg-surface-hover lg:hidden"
+      >
+        <Avatar name={user.name} />
+      </button>
+      <span aria-hidden="true" className="min-w-0 flex-1 lg:hidden" />
 
       {/* Desktop sidebar head, Linear's row: the account on the left, the bell and the pencil on the right. */}
       <Menu
@@ -146,16 +157,6 @@ export function PortalToolbar() {
 
       <NewTaskButton />
 
-      <button
-        ref={phoneTrigger}
-        type="button"
-        aria-label={`Hesabım: ${user.name}`}
-        aria-haspopup="dialog"
-        onClick={() => setSheetOpen(true)}
-        className="pressable flex size-11 items-center justify-center rounded-control hover:bg-surface-hover lg:hidden"
-      >
-        <Avatar name={user.name} />
-      </button>
 
 
       {/* Phone: the same list as the desktop menu, as a bottom sheet with a Kapat in the header. */}
@@ -185,34 +186,5 @@ function Avatar({ name }: { name: string }) {
     <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-control border border-hairline bg-surface-sunken text-label text-ink lg:size-7">
       {initials(name)}
     </span>
-  )
-}
-
-// Left of the phone bar: the department's short name. The dean sees both and switches without leaving the page.
-function DepartmentPart() {
-  const { user, department } = usePortalContext()
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
-  if (user.role !== 'dekan') {
-    return <span data-part="department" className="min-w-0 flex-1 truncate text-list-title lg:hidden">{departmentName(department)}</span>
-  }
-  return (
-    <div className="min-w-0 flex-1 lg:hidden">
-      <nav aria-label="Görüntülenen bölüm" className="-ml-3 flex w-fit gap-1">
-        {(['GMIM', 'DUIM'] as const).map((choice) => (
-          <Link
-            key={choice}
-            href={departmentHref(pathname, search, choice)}
-            aria-current={choice === department ? 'true' : undefined}
-            className={cn(
-              'pressable flex min-h-[var(--control-h)] items-center rounded-control px-3 text-list-title',
-              choice === department ? 'bg-surface-hover text-ink' : 'text-ink-muted hover:bg-surface-hover',
-            )}
-          >
-            {departmentName(choice)}
-          </Link>
-        ))}
-      </nav>
-    </div>
   )
 }
