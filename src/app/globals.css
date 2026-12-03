@@ -542,16 +542,6 @@
 .ds-preview[data-state="closed"] {
   animation: ds-pop-out 150ms var(--ease-out) forwards;
 }
-/* The calendar's event card grows out of the event that opened it (spec 2026-12-03 §2). */
-.ds-event-card {
-  transform-origin: var(--radix-popover-content-transform-origin);
-}
-.ds-event-card[data-state="open"] {
-  animation: ds-pop-in 200ms var(--ease-out);
-}
-.ds-event-card[data-state="closed"] {
-  animation: ds-pop-out 150ms var(--ease-out) forwards;
-}
 /* On the phone a record is a page pushed from the right; back sends it out the same way. */
 @media (max-width: 1023.98px) {
   .ds-record-page[data-state="open"] {
@@ -612,7 +602,6 @@
   .ds-menu[data-state="open"],
   .ds-peek[data-state="open"],
   .ds-preview[data-state="open"],
-  .ds-event-card[data-state="open"],
   .ds-record-page[data-state="open"] {
     animation: ds-fade-in 150ms var(--ease-out) !important;
   }
@@ -621,7 +610,6 @@
   .ds-menu[data-state="closed"],
   .ds-peek[data-state="closed"],
   .ds-preview[data-state="closed"],
-  .ds-event-card[data-state="closed"],
   .ds-record-page[data-state="closed"] {
     animation: ds-fade-out 150ms var(--ease-out) forwards !important;
   }

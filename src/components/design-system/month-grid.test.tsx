@@ -1,7 +1,8 @@
-import { act } from 'react'
+import { act, useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { renderToString } from 'react-dom/server'
 import { MonthGrid, type MonthGridEvent, type MonthGridProps } from '@/components/design-system/month-grid'
-import { click, render, type Rendered } from '@/test/render'
+import { click, flush, press, render, type Rendered } from '@/test/render'
 
 // Canvas AyIzgara demo data (docs/design/tuval/AyIzgara.dc.html): today 1 December 2026, the selected day 11 December.
 const events: MonthGridEvent[] = [
@@ -218,27 +219,202 @@ describe('MonthGrid', () => {
     expect(desktop().querySelector('[data-week-day="2026-12-11"]')!.querySelectorAll('[data-part="event-block"]')).toHaveLength(2)
   })
 
-  it('opens the card beside the event, with its action and Kapat, and closes it with Escape', async () => {
-    view = await render(<MonthGrid {...props({ eventCard: card })} />)
-    const block = desktopCell('2026-12-08').querySelector<HTMLButtonElement>('[data-part="event-block"]')!
-    expect(block.tagName).toBe('BUTTON')
-    await click(block)
-    const opened = document.querySelector('[data-part="event-card"]')!
-    expect(opened.getAttribute('role')).toBe('dialog')
-    expect(opened.querySelector('h2')!.textContent).toBe('GMI 211 Termodinamik I')
-    expect(opened.textContent).toContain('Ayrıntı e2')
-    expect(opened.querySelector('a[aria-label="Düzenle"]')!.getAttribute('href')).toBe('/calendar/exams/e2')
-    expect(opened.querySelector('button[aria-label="Kapat"]')).not.toBeNull()
-    await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
-    expect(document.querySelector('[data-part="event-card"][data-state="open"]')).toBeNull()
+  // Spec 2026-12-03 §4.1 and §11: the card is ui-sdk's Popover on a desktop layout, its Drawer on the phone layout.
+  // Tests look at what is on the page and at the real focus, not at library state attributes.
+  const settle = async () => { await flush(); await flush() }
+  const cardEl = () => document.querySelector<HTMLElement>('[data-part="event-card"]')
+  const sheetEl = () => document.querySelector<HTMLElement>('[data-sheet]')
+  const blockOf = (day: string, index = 0) => desktopCell(day).querySelectorAll<HTMLElement>('[data-part="event-block"]')[index]
+  const nameOf = (dialog: HTMLElement) => document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent
+  const escape = async () => { await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) }) }
+  const inCard = (name: string) => [...cardEl()!.querySelectorAll<HTMLElement>('button, a')].find((el) => (el.getAttribute('aria-label') ?? el.textContent) === name)!
+
+  describe('desktop card', () => {
+    it('opens beside the event as a dialog named by its title, with its action and Kapat', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      const block = blockOf('2026-12-08')
+      expect(block.tagName).toBe('BUTTON')
+      await click(block)
+      const opened = cardEl()!
+      expect(opened.getAttribute('role')).toBe('dialog')
+      expect(opened.getAttribute('aria-label')).toBeNull()
+      expect(nameOf(opened)).toBe('GMI 211 Termodinamik I')
+      expect(opened.textContent).toContain('Ayrıntı e2')
+      expect(inCard('Düzenle').getAttribute('href')).toBe('/calendar/exams/e2')
+      expect(inCard('Kapat')).toBeDefined()
+    })
+
+    it('closes with Escape and gives focus back to the event', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      const block = blockOf('2026-12-08')
+      await press(block)
+      expect(cardEl()).not.toBeNull()
+      await escape()
+      await settle()
+      expect(cardEl()).toBeNull()
+      expect(document.activeElement).toBe(block)
+    })
+
+    it('closes with Kapat and gives focus back to the event', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      const block = blockOf('2026-12-08')
+      await press(block)
+      await click(inCard('Kapat'))
+      await settle()
+      expect(cardEl()).toBeNull()
+      expect(document.activeElement).toBe(block)
+    })
+
+    it('leaves through the action at once and does not pull focus back to the event', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      const block = blockOf('2026-12-08')
+      await press(block)
+      const action = inCard('Düzenle')
+      action.addEventListener('click', (event) => event.preventDefault())
+      action.focus()
+      await click(action)
+      expect(cardEl()?.hasAttribute('data-instant') ?? true).toBe(true)
+      await settle()
+      expect(cardEl()).toBeNull()
+      expect(document.activeElement).not.toBe(block)
+    })
+
+    it('leaves at once through a link in the body too, but not on a modified click', async () => {
+      const withLink = (event: MonthGridEvent) => ({ body: <a href={`/people/${event.id}`}>Emre Aydın</a>, action: card(event).action })
+      view = await render(<MonthGrid {...props({ eventCard: withLink })} />)
+      const block = blockOf('2026-12-08')
+      await press(block)
+      const link = cardEl()!.querySelector<HTMLAnchorElement>('a[href^="/people/"]')!
+      link.addEventListener('click', (event) => event.preventDefault())
+      await act(async () => { link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })) })
+      await settle()
+      expect(cardEl()).not.toBeNull()
+      link.focus()
+      await click(link)
+      await settle()
+      expect(cardEl()).toBeNull()
+      expect(document.activeElement).not.toBe(block)
+    })
+
+    it('moves the card to another event in one press, with one card at a time', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await press(blockOf('2026-12-08'))
+      expect(cardEl()!.textContent).toContain('Ayrıntı e2')
+      await press(blockOf('2026-12-11', 1))
+      expect(document.querySelectorAll('[data-part="event-card"]')).toHaveLength(1)
+      expect(cardEl()!.textContent).toContain('Ayrıntı e4')
+      await settle()
+      expect(document.querySelectorAll('[data-part="event-card"]')).toHaveLength(1)
+      expect(cardEl()!.textContent).toContain('Ayrıntı e4')
+    })
+
+    it('closes when the viewport crosses 1024px, the date or view changes, or its event leaves', async () => {
+      const listeners = new Set<() => void>()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      }))
+      try {
+        view = await render(<MonthGrid {...props({ eventCard: card })} />)
+        await press(blockOf('2026-12-08'))
+        expect(cardEl()).not.toBeNull()
+        await act(async () => { for (const fn of listeners) fn() })
+        await settle()
+        expect(cardEl()).toBeNull()
+
+        const change: { current: (over: Partial<MonthGridProps>) => void } = { current: () => undefined }
+        const Harness = () => {
+          const [over, setOver] = useState<Partial<MonthGridProps>>({})
+          useEffect(() => { change.current = setOver }, [setOver])
+          return <MonthGrid {...props({ eventCard: card, ...over })} />
+        }
+        for (const next of [{ selectedDay: '2026-12-02' }, { view: 'week' as const }, { events: events.filter((e) => e.id !== 'e2') }]) {
+          await view.unmount()
+          view = await render(<Harness />)
+          await press(blockOf('2026-12-08'))
+          expect(cardEl(), JSON.stringify(Object.keys(next))).not.toBeNull()
+          await act(async () => { change.current(next) })
+          await settle()
+          expect(cardEl(), JSON.stringify(Object.keys(next))).toBeNull()
+        }
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
+    it('renders closed on the server', () => {
+      const html = renderToString(<MonthGrid {...props({ eventCard: card })} />)
+      expect(html).not.toContain('data-part="event-card"')
+      expect(html).not.toContain('data-sheet')
+    })
+
+    it('keeps the plain showcase path (links, no card) working', async () => {
+      view = await render(<MonthGrid {...props({ eventHref: (e) => `/calendar/exams/${e.id}` })} />)
+      expect(blockOf('2026-12-08').getAttribute('href')).toBe('/calendar/exams/e2')
+      await click(blockOf('2026-12-08'))
+      expect(cardEl()).toBeNull()
+    })
   })
 
-  it('opens the same card as a sheet from the phone list', async () => {
-    view = await render(<MonthGrid {...props({ eventCard: card })} />)
-    await click(phone().querySelector('[data-part="event-block"]')!)
-    const sheet = document.querySelector('[role="dialog"]')!
-    expect(sheet.textContent).toContain('MAT 103 Matematik I')
-    expect(sheet.textContent).toContain('Ayrıntı e3')
-    expect(sheet.querySelector('a[href="/calendar/exams/e3"]')!.textContent).toBe('Düzenle')
+  describe('phone sheet', () => {
+    const phoneBlock = () => phone().querySelector<HTMLElement>('[data-part="event-block"]')!
+    const inSheet = (name: string) => [...sheetEl()!.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent === name)!
+
+    it('opens from the phone list as a dialog named by its title, marked as a sheet for notices', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await press(phoneBlock(), 'touch')
+      const sheet = sheetEl()!
+      expect(sheet.getAttribute('role')).toBe('dialog')
+      expect(nameOf(sheet)).toBe('MAT 103 Matematik I')
+      expect(sheet.getAttribute('data-state')).toBe('open')
+      expect(sheet.textContent).toContain('Ayrıntı e3')
+      expect(inSheet('Düzenle').getAttribute('href')).toBe('/calendar/exams/e3')
+      expect(sheet.querySelector('[aria-hidden="true"]')).not.toBeNull()
+    })
+
+    it('closes with Kapat and gives focus back to the tapped event', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      const block = phoneBlock()
+      await press(block, 'touch')
+      await click(inSheet('Kapat'))
+      await settle()
+      expect(sheetEl()).toBeNull()
+      expect(document.activeElement).toBe(block)
+    })
+
+    it('closes with Escape and gives focus back to the tapped event', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      const block = phoneBlock()
+      await press(block, 'touch')
+      await escape()
+      await settle()
+      expect(sheetEl()).toBeNull()
+      expect(document.activeElement).toBe(block)
+    })
+
+    it('closes through the action', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await press(phoneBlock(), 'touch')
+      const action = inSheet('Düzenle')
+      action.addEventListener('click', (event) => event.preventDefault())
+      await click(action)
+      await settle()
+      expect(sheetEl()).toBeNull()
+    })
+
+    it('keeps its title and body while it leaves', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await press(phoneBlock(), 'touch')
+      const sheet = sheetEl()!
+      await click(inSheet('Kapat'))
+      // Whatever is still on the page during the exit has not been emptied.
+      if (sheet.isConnected) {
+        expect(sheet.textContent).toContain('MAT 103 Matematik I')
+        expect(sheet.textContent).toContain('Ayrıntı e3')
+        expect(sheet.getAttribute('data-state')).toBe('closed')
+      }
+      await settle()
+      expect(sheetEl()).toBeNull()
+    })
   })
 })

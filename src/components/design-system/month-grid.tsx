@@ -1,12 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
 import { ChevronLeft, ChevronRight, PanelRight, Pencil, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { DecisionDialog } from '@/components/design-system/decision-dialog'
+import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
+import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
-import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -128,8 +128,31 @@ export function MonthGrid(props: MonthGridProps) {
   const rovingDay = [focusDay, selectedDay, today].find((day) => inMonth(day, month)) ?? firstOf(month)
   // Which event's card is open, and on which layout ('desktop:<id>' or 'phone:<id>'): both layouts are drawn.
   const [cardKey, setCardKey] = useState<string | null>(null)
-  const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent, eventCard: props.eventCard, cardKey, setCardKey }
+  // The card belongs to the view, month and day it opened in, and to its event: when either goes, it closes (spec §11.4).
+  const place = `${view}|${month.year}-${month.month}|${selectedDay}`
+  const [cardPlace, setCardPlace] = useState(place)
+  if (cardPlace !== place) {
+    setCardPlace(place)
+    if (cardKey) setCardKey(null)
+  } else if (cardKey && !events.some((event) => cardKey === `desktop:${event.id}` || cardKey === `phone:${event.id}`)) {
+    setCardKey(null)
+  }
+  const root = useRef<HTMLDivElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent, eventCard: props.eventCard, cardKey, setCardKey, openerRef: opener }
   const phoneCard = props.eventCard && cardKey?.startsWith('phone:') ? events.find((event) => `phone:${event.id}` === cardKey) : undefined
+  // The sheet keeps its event until it has left the screen, so its title and body do not vanish during the exit.
+  const [shown, setShown] = useState<MonthGridEvent | null>(null)
+  if (phoneCard && phoneCard !== shown) setShown(phoneCard)
+  const sheetEvent = phoneCard ?? shown
+  // Crossing 1024px swaps the layout under an open card: close it.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const list = window.matchMedia('(min-width: 1024px)')
+    const close = () => setCardKey(null)
+    list.addEventListener('change', close)
+    return () => list.removeEventListener('change', close)
+  }, [])
 
   // Arrow keys move a day or a week, Home and End to the week's ends. With nothing in that direction the key is left to
   // the browser, so the page still scrolls.
@@ -166,7 +189,7 @@ export function MonthGrid(props: MonthGridProps) {
   const listDays = [...days.keys()].filter((day) => inMonth(day, month)).sort()
 
   return (
-    <div data-part="month-grid" className="min-w-0">
+    <div ref={root} data-part="month-grid" className="min-w-0">
       <div data-layout="phone" className="flex flex-col gap-3 lg:hidden">
         <div className="flex items-center gap-1">
           <h2 aria-live="polite" className="flex-1 text-figure">{formatMonth(month.year, month.month)}</h2>
@@ -320,13 +343,25 @@ export function MonthGrid(props: MonthGridProps) {
       </div>
 
       {props.eventCard && (
-        <DecisionDialog
+        <Drawer
           open={!!phoneCard}
-          onOpenChange={(open) => { if (!open) setCardKey(null) }}
-          title={phoneCard ? phoneCard.title ?? phoneCard.label : ''}
+          onOpenChange={(open) => { if (!open) setCardKey((now) => (now?.startsWith('phone:') ? null : now)) }}
+          onOpenChangeComplete={(open) => { if (!open) setShown(null) }}
         >
-          {phoneCard && <EventCardBody card={props.eventCard(phoneCard)} onLeave={() => setCardKey(null)} />}
-        </DecisionDialog>
+          <DrawerBackdrop className="bg-scrim" />
+          <DrawerContent
+            data-sheet=""
+            data-state={phoneCard ? 'open' : 'closed'}
+            finalFocus={() => {
+              const tapped = opener.current
+              if (tapped?.isConnected) return tapped
+              return root.current?.querySelector<HTMLElement>(`[data-layout="phone"] [data-day="${shown?.date}"]`)
+            }}
+            className="flex max-h-[85dvh] flex-col rounded-t-panel bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-body text-ink shadow-float outline-hidden"
+          >
+            {sheetEvent && <EventSheet event={sheetEvent} card={props.eventCard(sheetEvent)} onLeave={() => setCardKey((now) => (now?.startsWith('phone:') ? null : now))} />}
+          </DrawerContent>
+        </Drawer>
       )}
     </div>
   )
@@ -334,12 +369,14 @@ export function MonthGrid(props: MonthGridProps) {
 
 type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent' | 'eventCard'> & {
   cardKey?: string | null
-  setCardKey?: (key: string | null) => void
+  setCardKey?: Dispatch<SetStateAction<string | null>>
+  // The event button the phone sheet was opened from: the sheet gives focus back to it.
+  openerRef?: { current: HTMLElement | null }
 }
 type Layout = 'desktop' | 'phone'
 
 // The event's one target: a button that opens its card, a link to its record, or a button.
-function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCardKey, layout, className, style, children }: Opens & { event: MonthGridEvent; layout: Layout; className: string; style?: React.CSSProperties; children: ReactNode }) {
+function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCardKey, openerRef, layout, className, style, children }: Opens & { event: MonthGridEvent; layout: Layout; className: string; style?: React.CSSProperties; children: ReactNode }) {
   const common = {
     className,
     style,
@@ -351,12 +388,13 @@ function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCar
   }
   if (eventCard && setCardKey) {
     const key = `${layout}:${event.id}`
-    if (layout === 'phone') return <button type="button" aria-haspopup="dialog" {...common} onClick={() => setCardKey(key)}>{children}</button>
+    if (layout === 'phone') {
+      return <button type="button" aria-haspopup="dialog" {...common} onClick={(click) => { if (openerRef) openerRef.current = click.currentTarget; setCardKey(key) }}>{children}</button>
+    }
     return (
-      <Popover open={cardKey === key} onOpenChange={(open) => setCardKey(open ? key : null)}>
-        <PopoverTrigger asChild><button type="button" {...common}>{children}</button></PopoverTrigger>
-        <EventCardPopover event={event} card={eventCard(event)} />
-      </Popover>
+      <EventCardPopover event={event} card={eventCard(event)} open={cardKey === key} cardKey={key} setCardKey={setCardKey} trigger={<button type="button" {...common} />}>
+        {children}
+      </EventCardPopover>
     )
   }
   const onClick = (click: MouseEvent) => onOpenEvent?.(event, click)
@@ -364,55 +402,93 @@ function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCar
 }
 
 // Google Takvim's event card (spec 2026-12-03 §2): it grows out of the event, the actions sit at the top right, Escape
-// and a press outside close it and focus goes back to the event. Radix gives the placement, dismissal and focus return.
-function EventCardPopover({ event, card }: { event: MonthGridEvent; card: MonthGridEventCard }) {
+// and a press outside close it and focus goes back to the event. ui-sdk's Popover gives the placement, dismissal and focus.
+function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, children }: {
+  event: MonthGridEvent
+  card: MonthGridEventCard
+  open: boolean
+  cardKey: string
+  setCardKey: Dispatch<SetStateAction<string | null>>
+  trigger: React.ReactElement
+  children: ReactNode
+}) {
   const Icon = card.action?.icon === 'edit' ? Pencil : PanelRight
+  // Leaving the card (a link, or a press on another event) is the app's own state: the card goes at once, with no exit
+  // movement, and focus is left where the person put it (the Peek takes it; the other event has it).
+  const [leaving, setLeaving] = useState(false)
+  const close = () => setCardKey((now) => (now === cardKey ? null : now))
   return (
-    <PopoverContent
-      role="dialog"
-      aria-label={event.title ?? event.label}
-      data-part="event-card"
-      side="right"
-      align="start"
-      sideOffset={8}
-      collisionPadding={16}
-      className="ds-event-card z-50 flex w-90 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-overlay border border-hairline bg-surface p-0 pb-5 text-body text-ink shadow-float outline-hidden"
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => {
+        if (next) {
+          setLeaving(false)
+          setCardKey(cardKey)
+          return
+        }
+        if (details.reason === 'outside-press' && (details.event?.target as Element | null)?.closest?.('[data-part="event-block"]')) setLeaving(true)
+        close()
+      }}
     >
-      <div className="flex justify-end gap-1 px-2 pt-2">
-        {card.action && (
-          // Going on to the record closes the card: the record opens beside the calendar or as its own page.
-          <PopoverClose asChild>
-            <Button asChild variant="ghost" size="icon" className="text-ink-muted hover:text-ink">
-              <Link href={card.action.href} scroll={false} aria-label={card.action.label} title={card.action.label}><Icon aria-hidden="true" /></Link>
-            </Button>
-          </PopoverClose>
-        )}
-        <PopoverClose asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label="Kapat" title="Kapat" className="text-ink-muted hover:text-ink"><X aria-hidden="true" /></Button>
-        </PopoverClose>
-      </div>
-      <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 px-5">
-        <span aria-hidden="true" className={cn('mt-2 size-3 rounded-[3px]', swatch(event))} />
-        <div className="flex min-w-0 flex-col gap-3">
-          <h2 className="text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</h2>
-          {card.body}
+      <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
+      <PopoverContent
+        data-part="event-card"
+        data-instant={leaving || undefined}
+        side="right"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        finalFocus={leaving ? 'none' : 'trigger'}
+        onClick={(click) => {
+          const link = (click.target as Element).closest('a[href]')
+          if (!link || click.button !== 0 || click.metaKey || click.ctrlKey || click.shiftKey || click.altKey) return
+          setLeaving(true)
+          close()
+        }}
+        className="z-50 flex w-90 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 rounded-overlay border border-hairline bg-surface p-0 pb-5 text-body text-ink shadow-float outline-hidden transition-[opacity,scale] duration-150 ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
+      >
+        <div className="flex justify-end gap-1 px-2 pt-2">
+          {card.action && (
+            // Going on to the record closes the card: the record opens beside the calendar or as its own page.
+            <PopoverClose
+              render={<Link href={card.action.href} scroll={false} aria-label={card.action.label} title={card.action.label} className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'text-ink-muted hover:text-ink')} />}
+            >
+              <Icon aria-hidden="true" />
+            </PopoverClose>
+          )}
+          <PopoverClose aria-label="Kapat" title="Kapat" className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'text-ink-muted hover:text-ink')}><X aria-hidden="true" /></PopoverClose>
         </div>
-      </div>
-    </PopoverContent>
+        <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 px-5">
+          <span aria-hidden="true" className={cn('mt-2 size-3 rounded-[3px]', swatch(event))} />
+          <div className="flex min-w-0 flex-col gap-3">
+            <PopoverTitle className="text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</PopoverTitle>
+            {card.body}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
-// The same card on the phone, inside the bottom sheet: the sheet's header carries the title and Kapat.
-function EventCardBody({ card, onLeave }: { card: MonthGridEventCard; onLeave: () => void }) {
+// The same card on the phone, inside the bottom sheet (ui-sdk's Drawer drags, fades and returns focus itself): a handle
+// to look at, the title and Kapat, the body that scrolls, and the action last, within thumb's reach.
+// Next's Link prevents the click's default to navigate in place, and a prevented click does not close a ui-sdk part: the
+// action closes the sheet through the app's state as well.
+function EventSheet({ event, card, onLeave }: { event: MonthGridEvent; card: MonthGridEventCard; onLeave: () => void }) {
   return (
-    <div className="flex flex-col gap-5">
-      {card.body}
-      {card.action && (
-        <Button asChild variant="secondary" className="self-start">
-          <Link href={card.action.href} scroll={false} onClick={onLeave}>{card.action.label}</Link>
-        </Button>
-      )}
-    </div>
+    <>
+      <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-hairline-strong" />
+      <div className="flex shrink-0 items-start gap-2 px-5 pt-2">
+        <DrawerTitle className="min-w-0 flex-1 pt-2 text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</DrawerTitle>
+        <DrawerClose className={cn(buttonVariants({ variant: 'ghost' }), '-mr-3 min-h-[var(--control-h)] px-3 text-ink-muted hover:text-ink')}>Kapat</DrawerClose>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">{card.body}</div>
+      <div className="shrink-0 px-5 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        {card.action && (
+          <DrawerClose render={<Link href={card.action.href} scroll={false} onClick={onLeave} className={cn(buttonVariants({ variant: 'secondary' }), 'min-h-[var(--control-h)]')} />}>{card.action.label}</DrawerClose>
+        )}
+      </div>
+    </>
   )
 }
 
