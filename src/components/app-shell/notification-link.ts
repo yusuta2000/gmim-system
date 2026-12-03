@@ -20,6 +20,7 @@ export function notificationHref(item: NotificationLinkInput, role: string) {
   if (isAnnouncementNotice(item)) return item.relatedId ? recordHref('announcement', item.relatedId) : '/announcements'
   // exam_assigned carries the exam id; /tasks/<examId> resolves to the reader's own supervision task.
   if (item.type === 'exam_assigned' && item.relatedId) return recordHref('task', item.relatedId)
+  if (item.type === 'warning' && item.title === 'Sınav Bilgisi Değişti' && item.relatedId) return recordHref('exam', item.relatedId)
   if (context.includes('sınav') || context.includes('gözetmen') || context.includes('exam_')) return '/calendar?domain=exams'
   if (context.includes('daimi görev')) return manager ? '/management/approvals' : null
   if (context.includes('task_pending') || context.includes('onay bekleyen görev')) return manager ? '/management/approvals' : '/tasks'

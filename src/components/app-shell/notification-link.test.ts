@@ -30,6 +30,10 @@ describe('notificationHref', () => {
     expect(notificationHref(item('Gözetmenlik Ataması - Yanıt Bekleniyor', 'exam_assigned'), 'user')).toBe('/tasks/related-1')
   })
 
+  it('opens the changed exam for a supervision notice, even without a linked task', () => {
+    expect(notificationHref(item('Sınav Bilgisi Değişti', 'warning'), 'user')).toBe('/calendar/exams/related-1')
+  })
+
   it('falls back to the list when relatedId is missing', () => {
     const noId = (title: string, type: string) => ({ title, type, relatedId: null })
     expect(notificationHref(noId('Yeni Görev Atandı', 'task_assigned'), 'user')).toBe('/tasks')

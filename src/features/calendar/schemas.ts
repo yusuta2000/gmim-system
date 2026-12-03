@@ -40,6 +40,7 @@ export const updateExamSchema = z.object({
 export const applyExamBaremSchema = z.object({
   categoryId: z.string().min(1),
   expectedUpdatedAt: z.iso.datetime().transform((value) => new Date(value)),
+  impactToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 })
 
 export const createScheduleSchema = z.object({

@@ -30,6 +30,7 @@ export type CalendarExam = {
 // PATCH /api/exams/[id]: the exam as saved, how many people got a notification, who has another exam that day, and a
 // changed barem suggestion for the manager to decide on.
 export type ExamBaremOffer = {
+  impactToken: string
   toId: string
   toName: string
   toPoints: number

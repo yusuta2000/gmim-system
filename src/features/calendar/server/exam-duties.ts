@@ -1,11 +1,13 @@
+import { createHash } from 'node:crypto'
 import type { Exam, Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
-import { examBaremOptions } from '@/features/calendar/barem'
+import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { examDateLabel, examDayName } from '@/features/calendar/exam-date'
+import type { ApplyBaremResult, ExamBaremOffer } from '@/features/calendar/types'
 import { loadExamViews } from '@/features/calendar/server/exam-view'
 import { lockExamRow } from '@/features/calendar/server/exam-lock'
 import { linkedExamId, linkedExamTasksWhere } from '@/features/calendar/server/exam-task'
@@ -141,15 +143,8 @@ export type ExamPatch = {
   notes?: string | null
 }
 
-export type ExamBaremOffer = {
-  toId: string
-  toName: string
-  toPoints: number
-  tasks: { taskId: string; assistantId: string; assistantName: string; status: string; fromCategoryName: string | null; fromPoints: number }[]
-}
-
 // Edits an exam (spec 3.1): checks the version, the supervisor count and the duties' periods before the first write, then
-// copies the new course, time and date onto the live duties and tells their people when the day, time or room changed.
+// copies the new course, time and date onto the live duties and tells supervisors when the day, time or room changed.
 // Points and barem are not touched; `barem` offers the new suggestion when it changed. Mails run after the commit.
 export async function editExam(tx: Tx, input: { examId: string; user: SessionUser; patch: ExamPatch; expectedUpdatedAt: Date }) {
   if (!Object.values(input.patch).some((value) => value !== undefined)) throw new TaskServiceError('BAD_REQUEST', 'Değiştirilecek bir bilgi yok')
@@ -185,32 +180,50 @@ export async function editExam(tx: Tx, input: { examId: string; user: SessionUse
 
   const dayChanged = next.date.getTime() !== exam.date.getTime()
   const message = changeMessage(exam, next)
-  // One notice per person, linked to their duty.
-  const people = [...new Map(duties.map((duty) => [duty.assistantId, duty])).values()]
+  const linkedPeople = new Map(duties.map((duty) => [duty.assistantId, { person: duty.assistant, taskId: duty.id }]))
   const mails: Array<() => Promise<void>> = []
-  if (message && people.length) {
-    await tx.notification.createMany({
-      data: people.map((duty) => ({ title: 'Sınav Bilgisi Değişti', message, type: 'warning', assistantId: duty.assistantId, relatedId: exam.id })),
-    })
-    for (const duty of people) {
-      mails.push(() => sendEmail(
-        duty.assistant.email,
-        'Sınav Bilgisi Değişti',
-        `Merhaba ${duty.assistant.name},\n\n${message}\n\nGüncel bilgiyi portalda Görevler ekranında görebilirsiniz.`,
-        { link: recordHref('task', duty.id, asDepartment(exam.department)) },
-      ))
+  if (message) {
+    const unlinkedIds = exam.supervisors.filter(({ assistantId }) => !linkedPeople.has(assistantId)).map(({ assistantId }) => assistantId)
+    const legacy = await findLegacySupervisors(tx, exam, unlinkedIds)
+    const recipients = [...linkedPeople.values(), ...legacy.map((person) => ({ person, taskId: null }))]
+    if (recipients.length) {
+      const title = 'Sınav Bilgisi Değişti'
+      const department = asDepartment(exam.department)
+      await tx.notification.createMany({
+        data: recipients.map(({ person }) => ({ title, message, type: 'warning', assistantId: person.id, relatedId: exam.id })),
+      })
+      for (const { person, taskId } of recipients) {
+        mails.push(() => sendEmail(
+          person.email,
+          title,
+          `Merhaba ${person.name},\n\n${message}\n\nGüncel bilgiyi portalda ${taskId ? 'Görevler' : 'Takvim'} ekranında görebilirsiniz.`,
+          { link: taskId ? recordHref('task', taskId, department) : recordHref('exam', exam.id, department) },
+        ))
+      }
     }
   }
 
   const [savedExam] = await loadExamViews({ id: exam.id }, input.user, tx)
   return {
     exam: savedExam,
-    notified: message ? people.length : 0,
+    notified: mails.length,
     mails,
     barem: await baremOffer(tx, exam, next, duties),
     // For sameDaySupervisors, after the commit: who already has another exam on the new day.
-    sameDayCheck: dayChanged && people.length ? { exam: next, people: people.map((duty) => duty.assistant) } : null,
+    sameDayCheck: dayChanged && linkedPeople.size ? { exam: next, people: Array.from(linkedPeople.values(), ({ person }) => person) } : null,
   }
+}
+
+async function findLegacySupervisors(tx: Tx, exam: LockedExam, assistantIds: string[]) {
+  if (!assistantIds.length) return []
+  const tasks = await tx.task.findMany({
+    where: { ...linkedExamTasksWhere([exam.id]), assistantId: { in: assistantIds }, status: 'rejected' },
+    select: { assistantId: true, source: true, notes: true },
+  })
+  const declined = new Set(tasks.filter((task) => linkedExamId(task) === exam.id).map(({ assistantId }) => assistantId))
+  const legacyIds = assistantIds.filter((id) => !declined.has(id))
+  if (!legacyIds.length) return []
+  return tx.researchAssistant.findMany({ where: { id: { in: legacyIds }, department: exam.department }, select: supervisorSelect })
 }
 
 export type ExamEdit = Awaited<ReturnType<typeof editExam>>
@@ -231,34 +244,43 @@ async function baremOffer(tx: Tx, before: LockedExam, after: LockedExam, duties:
   if (!suggested || suggested.id === was) return null
   const tasks = own.filter((duty) => duty.categoryId !== suggested.id)
   if (!tasks.length) return null
+  return describeBaremImpact(before.id, suggested, tasks)
+}
+
+function describeBaremImpact(examId: string, category: BaremCategory, duties: ExamDuty[]): ExamBaremOffer {
+  const impact = duties.map((duty) => ({
+    taskId: duty.id,
+    assistantId: duty.assistantId,
+    assistantName: duty.assistant.name,
+    status: duty.status,
+    fromCategoryId: duty.categoryId,
+    fromCategoryName: duty.category?.name ?? null,
+    fromPoints: duty.points,
+  }))
+  const sortedImpact = [...impact].sort((a, b) => a.taskId.localeCompare(b.taskId))
   return {
-    toId: suggested.id,
-    toName: suggested.name,
-    toPoints: suggested.points,
-    tasks: tasks.map((duty) => ({
-      taskId: duty.id,
-      assistantId: duty.assistantId,
-      assistantName: duty.assistant.name,
-      status: duty.status,
-      fromCategoryName: duty.category?.name ?? null,
-      fromPoints: duty.points,
-    })),
+    impactToken: createHash('sha256').update(JSON.stringify([examId, category.id, category.name, category.points, sortedImpact])).digest('base64url'),
+    toId: category.id,
+    toName: category.name,
+    toPoints: category.points,
+    tasks: impact.map(({ fromCategoryId: _fromCategoryId, ...task }) => task),
   }
 }
 
 // Applies a barem to the exam's live duties of its own department that have another one (spec 3.2), with the fix plan's
 // point correction: an accepted duty moves the person's total by the difference. A closed-period duty is skipped.
 // Calling it again finds nothing to change, so it writes nothing.
-export async function applyExamBarem(tx: Tx, input: { examId: string; user: PortalSessionUser; categoryId: string; expectedUpdatedAt: Date }) {
+export async function applyExamBarem(tx: Tx, input: { examId: string; user: PortalSessionUser; categoryId: string; expectedUpdatedAt: Date; impactToken: string }) {
   const exam = await lockExamFor(tx, input.examId, input.user, input.expectedUpdatedAt)
+  await tx.$queryRaw`SELECT id FROM "PointCategory" WHERE id = ${input.categoryId} FOR SHARE`
   const categories = await tx.pointCategory.findMany({ where: { isActive: true }, select: { id: true, name: true, points: true } })
   const category = categories.find((item) => item.id === input.categoryId)
   if (!category) throw new TaskServiceError('BAD_REQUEST', 'Seçilen barem bulunamadı')
 
   const duties = (await findActiveExamDuties(tx, exam.id))
     .filter((duty) => duty.assistant.department === exam.department && duty.categoryId !== category.id)
-  const applied: string[] = []
-  const skipped: { taskId: string; assistantName: string; reason: string }[] = []
+  const applicable: ExamDuty[] = []
+  const skipped: ApplyBaremResult['skipped'] = []
   for (const duty of duties) {
     try {
       await assertTaskPeriodOpen(duty.id, tx)
@@ -267,6 +289,13 @@ export async function applyExamBarem(tx: Tx, input: { examId: string; user: Port
       skipped.push({ taskId: duty.id, assistantName: duty.assistant.name, reason: error.message })
       continue
     }
+    applicable.push(duty)
+  }
+  const barem = describeBaremImpact(exam.id, category, applicable)
+  if (applicable.length && barem.impactToken !== input.impactToken) return { barem }
+
+  const applied: string[] = []
+  for (const duty of applicable) {
     await applyPointCorrection(tx, duty, {
       expectedPoints: duty.points,
       points: category.points,
