@@ -6,7 +6,7 @@ import { NoticeHost } from "@/components/design-system/notice";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
+  // No weight list: the variable face, so the 450 text weight renders as drawn, not synthesized (ADR-0012 madde 3).
 });
 
 // Runs before first paint: applies the saved theme so a dark choice never flashes light.

@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 
 it('restores the control height for any coarse pointer', () => {
@@ -21,12 +22,119 @@ function peekStyles(selector: string, property: string) {
 
 it('reserves the open Peek width in main only from 1280 px with a fine pointer', () => {
   expect(peekStyles('body:has([data-part="record-panel"][data-state="open"]) #main-content', 'padding-right')).toEqual([
-    { media: '(min-width: 1280px) and (pointer: fine)', value: 'calc(28.25rem)' },
+    { media: '(min-width: 1280px) and (pointer: fine)', value: 'calc(var(--peek-w) + var(--shell-gap) * 4)' },
   ])
 })
 
-it('shadows the Peek above the list from 1024 px up to 1280 px with a fine pointer', () => {
-  expect(peekStyles('.ds-peek', 'box-shadow')).toEqual([
-    { media: '(1024px <= width < 1280px) and (pointer: fine)', value: 'var(--float-shadow)' },
-  ])
+// The desktop Peek floats inside the panel's area, 8 px in from its edges and under the page's head row (ADR-0016): its
+// place comes from the shell's geometry tokens, never from numbers that assume a top bar.
+it('places the desktop Peek from the shell geometry tokens', () => {
+  const desktop = '(min-width: 1024px)'
+  expect(peekStyles('.ds-peek', 'top')).toEqual([{ media: desktop, value: 'calc(var(--shell-gap) * 2 + var(--panel-head))' }])
+  expect(peekStyles('.ds-peek', 'right')).toEqual([{ media: desktop, value: 'calc(var(--shell-gap) * 2)' }])
+  expect(peekStyles('.ds-peek', 'bottom')).toEqual([{ media: desktop, value: 'auto' }])
+  expect(peekStyles('.ds-peek', 'max-height')).toEqual([{ media: desktop, value: 'calc(100dvh - var(--shell-gap) * 4 - var(--panel-head))' }])
+})
+
+// One floating surface (ADR-0016 madde 1): corner, line, ground and shadow decided once.
+it('defines the one floating surface', () => {
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  const block = css.match(/@utility surface-float \{([^}]*)\}/)?.[1] ?? ''
+  expect(block).toMatch(/border-radius: var\(--radius-panel\);/)
+  expect(block).toMatch(/border: 1px solid var\(--hairline\);/)
+  expect(block).toMatch(/background-color: var\(--surface\);/)
+  expect(block).toMatch(/box-shadow: var\(--float-shadow\);/)
+  expect(css).toMatch(/--shell-gap: 0\.5rem;/)
+  expect(css).toMatch(/--panel-head: 2\.75rem;/)
+})
+
+// A role is one decision: size, line height, weight and colour together (ADR-0012 madde 1–3). The utility blocks are
+// Tailwind at-rules the browser parser drops, so they are read from the source.
+function utility(name: string) {
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  const block = css.match(new RegExp(`@utility ${name} \\{([^}]*)\\}`))?.[1] ?? ''
+  return Object.fromEntries([...block.matchAll(/([a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
+}
+
+it('gives every text role its weight and lightness step', () => {
+  const expected: Record<string, [string, string]> = {
+    'text-page-title': ['600', 'var(--ink)'],
+    'text-focus-title': ['600', 'var(--ink)'],
+    'text-figure': ['600', 'var(--ink)'],
+    'text-key-value': ['600', 'var(--ink)'],
+    'text-list-title': ['500', 'var(--ink)'],
+    'text-body': ['450', 'var(--ink-secondary)'],
+    'text-meta': ['450', 'var(--ink-muted)'],
+    'text-section-label': ['600', 'var(--ink-muted)'],
+    'text-label': ['500', 'var(--ink-muted)'],
+  }
+  for (const [name, [weight, color]] of Object.entries(expected)) {
+    const u = utility(name)
+    expect(u['font-weight'], name).toBe(weight)
+    expect(u.color, name).toBe(color)
+  }
+})
+
+// Linear opens its Peek with no motion (measured 2026-12-03) and Emil's frequency rule agrees (ADR-0012 madde 7).
+it('opens and closes the Peek without motion on a desktop with a fine pointer', () => {
+  const desktop = '(min-width: 1024px) and (pointer: fine)'
+  expect(peekStyles('.ds-peek[data-state="open"]', 'animation')).toContainEqual({ media: desktop, value: 'none' })
+  expect(peekStyles('.ds-peek[data-state="closed"]', 'animation')).toContainEqual({ media: desktop, value: 'none' })
+})
+
+// Durations live in one place (ADR-0012 madde 6): no pop-up layer writes its own millisecond value.
+it('takes every pop-up layer duration from a --dur token', () => {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(readFileSync('src/app/globals.css', 'utf8'))
+  const literal: string[] = []
+  const walk = (rules: CSSRuleList) => {
+    for (const rule of Array.from(rules)) {
+      if (rule instanceof CSSStyleRule && rule.selectorText.includes('.ds-')) {
+        for (const prop of ['animation', 'transition']) {
+          const value = rule.style.getPropertyValue(prop)
+          if (/\d+m?s\b/.test(value)) literal.push(`${rule.selectorText} ${prop}: ${value}`)
+        }
+      } else if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules)
+    }
+  }
+  walk(sheet.cssRules)
+  expect(literal).toEqual([])
+})
+
+// One corner scale (ADR-0013 madde 1): 8 px for controls, rows and tags, 12 px for floating surfaces and the panel, full
+// for round things. Components may only name the scale; a raw or shadcn size would bring back a fourth curve.
+it('keeps every corner on the 8 / 12 / full scale', () => {
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  expect(css).not.toMatch(/--radius-tag:/)
+  expect(css).toMatch(/--radius-control: 8px;/)
+  expect(css).toMatch(/--radius-panel: 12px;/)
+  const offenders: string[] = []
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) walk(path)
+      else if (/\.tsx$/.test(name) && !/\.test\./.test(name)) {
+        for (const m of readFileSync(path, 'utf8').matchAll(/\brounded(?:-[tblrsexy]{1,2})?-(?:xs|sm|md|lg|xl|2xl|3xl|tag|overlay|\[[^\]]+\])(?![\w-])/g)) offenders.push(`${path}: ${m[0]}`)
+      }
+    }
+  }
+  walk('src')
+  expect(offenders).toEqual([])
+})
+
+// The shell's size lives in --shell-gap, --panel-head and --sidebar-w (ADR-0016): a component that writes the old
+// numbers (a 48 px top bar, a 240 px sidebar) breaks the next time the shell moves, as the Peek and the bell panel did.
+it('lets no component spell the shell geometry as numbers', () => {
+  const offenders: string[] = []
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) walk(path)
+      else if (/\.tsx$/.test(name) && !/\.test\./.test(name)) {
+        for (const m of readFileSync(path, 'utf8').matchAll(/(?<![\w-])(?:lg:)?(?:top-12|top-14|left-60|pl-60|w-60)(?![\w-])/g)) offenders.push(`${path}: ${m[0]}`)
+      }
+    }
+  }
+  walk('src')
+  expect(offenders).toEqual([])
 })

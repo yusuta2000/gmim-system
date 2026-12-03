@@ -92,11 +92,12 @@ describe('root layout', () => {
 
   it('uses the Inter variable on body', () => {
     expect(part('body')!.props.className?.split(/\s+/)).toContain('inter-variable-class')
-    // Turkish letters (ğ, ş, ı, İ) are in latin-ext; the three weights are the ones DESIGN.md uses.
+    // Turkish letters (ğ, ş, ı, İ) are in latin-ext. No weight list: the variable face carries the 450 text weight
+    // (ADR-0012 madde 3); a fixed list would make the browser synthesize it.
     expect(vi.mocked(Inter)).toHaveBeenCalledWith(expect.objectContaining({
       subsets: expect.arrayContaining(['latin', 'latin-ext']),
-      weight: ['400', '500', '600'],
       variable: '--font-inter',
     }))
+    expect(vi.mocked(Inter).mock.calls[0][0]).not.toHaveProperty('weight')
   })
 })

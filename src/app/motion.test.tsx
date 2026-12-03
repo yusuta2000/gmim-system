@@ -27,7 +27,10 @@ const keyframes = new Map<string, string[]>()
 
 beforeAll(async () => {
   const style = document.createElement('style')
-  compiled = await compiledCss()
+  // Durations are tokens (ADR-0012 madde 6); the contract is about their values, so each var(--dur-*) is read as its value.
+  const raw = await compiledCss()
+  const durations = Object.fromEntries([...raw.matchAll(/(--dur-[a-z-]+):\s*([\d.]+m?s)/g)].map((m) => [m[1], m[2]]))
+  compiled = raw.replace(/var\((--dur-[a-z-]+)\)/g, (whole, name: string) => durations[name] ?? whole)
   style.textContent = compiled
   document.head.append(style)
   const walk = (rules: CSSRuleList, inReduced: boolean) => {

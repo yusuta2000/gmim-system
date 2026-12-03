@@ -10,8 +10,8 @@ colors:
   hairline-strong: "oklch(0.850 0.008 250)"
   control-border: "oklch(0.650 0.010 250)"
   ink: "oklch(0.210 0.015 255)"
+  ink-secondary: "oklch(0.320 0.013 255)"
   ink-muted: "oklch(0.450 0.015 255)"
-  ink-subtle: "oklch(0.520 0.012 255)"
   accent-gmim: "oklch(0.490 0.095 192)"
   accent-gmim-hover: "oklch(0.440 0.095 192)"
   accent-gmim-soft: "oklch(0.960 0.025 192)"
@@ -37,6 +37,7 @@ colors:
   dark-hairline: "oklch(0.300 0.010 255)"
   dark-control-border: "oklch(0.520 0.010 255)"
   dark-ink: "oklch(0.950 0.005 255)"
+  dark-ink-secondary: "oklch(0.840 0.008 255)"
   dark-ink-muted: "oklch(0.720 0.010 255)"
   dark-accent-gmim: "oklch(0.720 0.100 192)"
   dark-accent-duim: "oklch(0.720 0.110 255)"
@@ -68,25 +69,25 @@ typography:
     letterSpacing: "0em"
   list-title:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontSize: "0.8125rem"
     fontWeight: 500
     lineHeight: 1.4
     letterSpacing: "0em"
   body:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 400
+    fontWeight: 450
     lineHeight: 1.5
     letterSpacing: "0em"
   meta:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.8125rem"
-    fontWeight: 400
+    fontWeight: 450
     lineHeight: 1.4
     letterSpacing: "0em"
   section-label:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "0.75rem"
+    fontSize: "0.8125rem"
     fontWeight: 600
     lineHeight: 1.3
     letterSpacing: "0em"
@@ -103,7 +104,6 @@ typography:
     lineHeight: 1.4
     letterSpacing: "0em"
 rounded:
-  tag: "4px"
   control: "8px"
   panel: "12px"
   overlay: "12px"
@@ -136,13 +136,13 @@ components:
     backgroundColor: "{colors.status-pending-bg}"
     textColor: "{colors.status-pending-ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.tag}"
+    rounded: "{rounded.control}"
     padding: "2px 6px"
   status-tag-assigned:
     backgroundColor: "{colors.status-assigned-bg}"
     textColor: "{colors.status-assigned-ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.tag}"
+    rounded: "{rounded.control}"
     padding: "2px 6px"
   status-text-approved:
     textColor: "{colors.status-approved-ink}"
@@ -213,9 +213,9 @@ Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıt
 ### Neutral
 
 - `canvas` sayfa zemini (listeler kutusuz, doğrudan canvas üzerinde), `surface` yüzen katmanlar (Peek paneli, alttan sayfa, pencere, bildirim), `surface-sunken` kenar çubuğu ve tablo başı, `surface-hover` satır üzeri.
-- `ink` metin (beyazda ~15:1), `ink-muted` ikincil metin (≥ 6:1), `ink-subtle` yalnız 13 px üstü yardımcı metin (≥ 4.5:1).
+- Üç metin basamağı (ADR-0012): `ink` başlık ve satır başlığı (beyazda ~17:1), `ink-secondary` gövde metni (≥ 10.9:1), `ink-muted` meta, etiket ve bölüm adı (≥ 6.4:1). `ink-subtle` kaldırıldı.
 - `hairline` ayraçlar ve panel kenarı, `hairline-strong` ikincil düğme kenarı (dekoratif), `control-border` giriş alanı/onay kutusu kenarı (zeminde ≥ 3:1, WCAG 1.4.11).
-- Kontrast (hesaplandı, 2026-11-30): `ink` 17.7:1, `ink-muted` 7.4:1, `ink-subtle` (0.52) beyaz, canvas ve sunken zeminde ≥ 4.8:1 (0.55 iken sunken'da 4.4 kalıyordu, impeccable dedektörü yakaladı), vurgu üstü beyaz yazı GMİM 5.7:1 / DUİM 6.4:1, dört durum etiketi 6.2–7.3:1, `control-border` 3.1:1. Koyu temada vurgu düğmesinin yazısı beyaz değil `dark-canvas` (8:1).
+- Kontrast (hesaplandı, 2026-11-30): `ink` 17.7:1, `ink-muted` 7.4:1, `ink-secondary` (0.32) 12.5:1 (2026-12-03), vurgu üstü beyaz yazı GMİM 5.7:1 / DUİM 6.4:1, dört durum etiketi 6.2–7.3:1, `control-border` 3.1:1. Koyu temada vurgu düğmesinin yazısı beyaz değil `dark-canvas` (8:1).
 
 ### Durum renkleri
 
@@ -237,7 +237,7 @@ Etiket kutusu yalnız işlem bekleyen durumdadır; bitmiş durum meta satırınd
 
 Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). **IBM Plex Mono** yalnız teknik etiketlerde (Veri Aktarımı'ndaki Excel sütun adları gibi). Ölçek sabit `rem`; akışkan başlık yok. Roller aşağıdaki tabloda ve iki cihazda aynıdır.
 
-Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşırı kullanılan yazı tipi" uyarısı); Linear tek referans seçilince (ADR-0006 madde 6) Linear'ın yedek yüzü Inter alındı ve dedektörün bu tek uyarısı bilerek kabul edildi. Uygulamada `next/font/google` ile `Inter` (400/500/600).
+Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşırı kullanılan yazı tipi" uyarısı); Linear tek referans seçilince (ADR-0006 madde 6) Linear'ın yedek yüzü Inter alındı ve dedektörün bu tek uyarısı bilerek kabul edildi. Uygulamada `next/font/google` ile değişken `Inter` (ağırlık listesi yok; 450 gövde ağırlığı için, ADR-0012).
 
 ### Hierarchy
 
@@ -245,14 +245,16 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 |---|---|---|---|---|
 | `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | her ekranın başı |
 | `focus-title` | 20 / 600 | 20 / 600 | ink | odak kartı, kayıt başlığı, kişi kaydında ad |
-| `figure` (büyük değer) | 22 / 600 | 22 / 600 | ink | odak kartında tarih, sıradaki kişinin puanı, takvimde ay adı |
-| `key-value` (anahtar değer) | 17 / 600 | 15 / 600 | ink | kayıtta "Ne zaman" ve "Nerede" değerleri |
-| `list-title` | 16 / 500 | 14 / 500 | ink | satır başlığı, kişi adı |
-| `body` | 16 / 400, 1.5 | 14 / 400, 1.5 | ink | açıklama, ayrıntı değerleri, duyuru metni (en fazla 68ch) |
-| `meta` | 14 / 400 | 13 / 400 | muted | tarih, kişi, açıklama satırı; ayrıntı listesinde alan etiketi |
-| `section-label` (bölüm etiketi) | 13 / 600 | 12 / 600 | muted | "Son güncellemeler", "Bu dönem" gibi bölüm adları; cümle düzeni, harf aralığı yok, altında çizgi yok |
-| `label` | 13 / 500 | 13 / 500 | duruma göre | etiket kutusu ve form etiketi |
+| `figure` (büyük değer) | 22 / 600 | 22 / 600 | ink | sıradaki kişinin puanı, takvimde ay adı |
+| `key-value` (anahtar değer) | 17 / 600 | 15 / 600 | ink | kayıtta "Ne zaman" ve "Nerede" değerleri; odak kartında tarih (kart başlığından büyük olmaz, ADR-0012) |
+| `list-title` | 16 / 500 | 13 / 500 | ink | satır başlığı, kişi adı |
+| `body` | 16 / 450, 1.5 | 14 / 450, 1.5 | ink-secondary | açıklama, ayrıntı değerleri, duyuru metni (en fazla 68ch) |
+| `meta` | 14 / 450 | 13 / 450 | ink-muted | tarih, kişi, açıklama satırı; ayrıntı listesinde alan etiketi |
+| `section-label` (bölüm etiketi) | 13 / 600 | 13 / 600 | ink-muted | "Son güncellemeler", "Bu dönem" gibi bölüm adları; cümle düzeni, harf aralığı yok, altında çizgi yok |
+| `label` | 13 / 500 | 13 / 500 | ink-muted (etiket kutusunda duruma göre) | etiket kutusu ve form etiketi (`text-label`) |
 | `mono` | 12 | 12 | muted | teknik etiket |
+
+**Koyuluk basamakları (Linear ölçümü, ADR-0012):** `ink` başlık ve satır başlığı · `ink-secondary` gövde · `ink-muted` meta ve etiket. Rol yardımcısı rengini kendisi verir; ekran rengi yalnız farklı bir anlam için ezer (ör. hata `danger`).
 
 ### Named Rules
 
@@ -264,7 +266,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 ## Layout
 
-- **Kabuk:** masaüstünde (≥ 1024 px) 240 px açık renkli kenar çubuğu (`surface-sunken`) + 48 px üst çubuk; liste sütunu en fazla 720 px, yanında 420 px Peek paneli. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
+- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste sütunu en fazla 720 px; Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
 - **Sayfa başı:** `page-title` + isteğe bağlı tek satır açıklama + sağda en fazla bir ana eylem.
 - **Liste, kutusuz satır:** kayıtlar (görev, onay, kişi) doğrudan canvas üzerinde satırdır. Zemin rengi farklı alan (kutu) yalnız iki yerde: **odak kartı** ve **yüzen katmanlar** (Peek paneli, alttan sayfa, pencere, bildirim). Kart içinde kart yok.
 - **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında.
@@ -286,7 +288,7 @@ Derinlik önce yüzey basamağı ve kıl çizgisiyle kurulur; gölge yalnız **y
 
 ## Shapes
 
-Üç değer (Linear): `tag` 4 px (durum etiketi) · `control` 8 px (düğme, giriş alanı, vurgulu satır) · `panel` 12 px (panel, kart, önizleme kartı, pencere, alttan sayfanın üst köşeleri) · `full` yalnız avatar. Pill düğme yok.
+Tek köşe ölçeği, üç değer (Linear ölçümü, ADR-0013): `control` 8 px (düğme, giriş alanı, satır, sekme, durum etiketi, kenar çubuğu öğesi) · `panel` 12 px (yüzen katmanlar: menü, kart, önizleme, pencere, bildirim, odak kartı; içerik paneli) · `full` yalnız avatar, nokta ve sayaç. Başka değer yok; shadcn `sm/md` = 8, `lg/xl` = 12. İç içe kutuda dış köşe = iç köşe + iç boşluk (ör. 3 px boşluklu sekme kabı 12, sekmesi 8). Tablo ve takvim ızgarası hücreleri köşesiz. Pill düğme yok.
 
 ## Motion
 
@@ -310,12 +312,13 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 | `--dur-press` | 120 ms | Düğmeye basma (`scale(0.97)`) |
 | `--dur-micro` | 150 ms | Hover renk/zemin, sekme göstergesi |
 | `--dur-short` | 200 ms | Önizleme kartı, açılır menü, popover (`scale(0.97)` + opaklık, tetikleyiciden) |
-| `--dur-panel` | 260 ms | Yan önizleme paneli, mobil alt çekmece |
+| `--dur-panel` | 260 ms | Telefonda kayıt sayfası ve alt çekmece (masaüstü Peek animasyonsuz) |
 | `--dur-modal` | 240 ms | Pencere (merkezden, `scale(0.96)` + opaklık) |
+| `--dur-modal-exit` | 180 ms | Pencere ve perdenin kapanışı |
 | `--dur-row` | 220 ms | Onaylanan satırın listeden çıkışı (opaklık + yükseklik) |
 | Toast | 400 ms `ease` | Sonner varsayılanı |
 
-Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.
+Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar süreyi token'dan alır. **Masaüstü Peek animasyonsuz açılır ve kapanır** (Linear ölçümü; günde onlarca açılır, ADR-0012 madde 7); telefondaki kayıt sayfası sağdan kayar. **Hover vurgusu anında gelir, `--dur-micro` ile söner** (satır ve gezinme öğesi). Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.
 
 **Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır. Bugünkü genel "0.01 ms" kesintisi (`globals.css:200`) yerine bileşen bazında yumuşak karşılık.
 
@@ -354,7 +357,7 @@ Sıradaki 3–5 kişi: sıra numarası (tabular), ad (entity link), puan, varsa 
 
 ### Gelen kutusu ve odak kartı (Ar.Gör, en üst öncelik, ADR-0006 madde 4 ve 8)
 
-Gelen kutusunun en üstünde **odak kartı** durur: yanıt bekleyen en acil iş. `accent-gmim-soft` zemin, 12 px köşe, 16 iç dolgu. İçinde sırayla: `focus-title` iş adı; meta "Gözetmenlik, 5 puan"; `figure` tarih ("11 Aralık Cuma"); meta saat ve yer; altta Reddet + Kabul et (44 px telefon, 32 px masaüstü). Başlığa dokununca kayıt açılır. Kartın üstünde etiket yok. Birden fazla bekleyen varsa kartın hemen altında "1 iş daha yanıt bekliyor" bağlantı satırı; bekleyen yoksa kart yerine tek satır: "Yanıt bekleyen işiniz yok." Kartın altında "Son güncellemeler" bölüm etiketi ve sade satırlar: başlık; meta satırında renkli durum metni ve tarih ("Onaylandı, 28 Kas"); sağda "2 puan". Satırda etiket kutusu yok.
+Gelen kutusunun en üstünde **odak kartı** durur: yanıt bekleyen en acil iş. `accent-gmim-soft` zemin, 12 px köşe, 16 iç dolgu. İçinde sırayla: `focus-title` iş adı; meta "Gözetmenlik, 5 puan"; `key-value` tarih ("11 Aralık Cuma"; kart başlığından büyük olmaz, ADR-0012); meta saat ve yer; altta Reddet + Kabul et (44 px telefon, 32 px masaüstü). Başlığa dokununca kayıt açılır. Kartın üstünde etiket yok. Birden fazla bekleyen varsa kartın hemen altında "1 iş daha yanıt bekliyor" bağlantı satırı; bekleyen yoksa kart yerine tek satır: "Yanıt bekleyen işiniz yok." Kartın altında "Son güncellemeler" bölüm etiketi ve sade satırlar: başlık; meta satırında renkli durum metni ve tarih ("Onaylandı, 28 Kas"); sağda "2 puan". Satırda etiket kutusu yok.
 
 E-posta ve bildirimdeki bağlantı genel listeye değil **kaydın kendisine** gider (`/tasks/<id>`; oturum yoksa girişten sonra aynı adrese döner). 390 px'te kaydırmadan görünenler: iş adı, tarih ve saat, yer, atayan, puan ve Kabul et / Reddet. Diğer gözetmenler, eksik sayısı gibi başkalarına ait bilgi yok (ADR-0002). Reddet gerekçe sorar (telefonda alttan sayfa, masaüstünde pencere); Kabul sonrası kayıt "Kabul ettiniz" durumuna geçer ve 5 sn "Geri al" sunar.
 
@@ -362,7 +365,7 @@ E-posta da bu akışın parçası: konu satırı işi ve zamanı söyler ("Göze
 
 ### Kayıt anatomisi (görev, sınav, kişi, duyuru)
 
-Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: geri bağlantısı ("‹ Gelen kutusu"; Peek'te kapat düğmesi), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde panelin altında: ikincil Reddet + ana Kabul et).
+Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: geri bağlantısı ("‹ Gelen kutusu"; Peek'te kapat düğmesi), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde Peek'in ya da içerik panelinin altında yapışkan: ikincil Reddet + ana Kabul et).
 
 - **Tek özellik ızgarası:** bütün özellik satırları (Ne zaman, Nerede, Atayan, Puan, Açıklama) tek `display: grid` içinde: etiket sütunu sabit 96 px (telefon) / 112 px (masaüstü), değer sütunu `minmax(0, 1fr)`; sütun ve satır aralığı 12. Etiket sütunu esnek değildir.
 - **Tek sol kenar:** geri bağlantısı, başlık, etiket satırı ve ızgaranın etiket sütunu aynı x'te başlar; bütün değerler tek dikey çizgide başlar.

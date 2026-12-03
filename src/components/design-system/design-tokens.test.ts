@@ -177,15 +177,34 @@ describe('portal design tokens', () => {
     expect(offenders).toEqual([])
   })
 
-  it('defines the eight type roles with brief 9.1 phone and desktop sizes', () => {
+  // Desktop list-title and section-label follow Linear's measured 13 px (ADR-0012 madde 4); the phone stays (ADR-0009).
+  it('defines the eight type roles with brief 9.1 phone and ADR-0012 desktop sizes', () => {
     const roles = ['page-title', 'focus-title', 'figure', 'key-value', 'list-title', 'body', 'meta', 'section-label']
     const phone = [28, 20, 22, 17, 16, 16, 14, 13]
-    const desktop = [24, 20, 22, 15, 14, 14, 13, 12]
+    const desktop = [24, 20, 22, 15, 13, 14, 13, 13]
     roles.forEach((role, i) => {
       expect(resolved(document.documentElement, `--fs-${role}`), role).toBe(`${phone[i] / 16}rem`)
       const wide = desktopValue(`--fs-${role}`) || resolved(document.documentElement, `--fs-${role}`)
       expect(wide, `${role} desktop`).toBe(`${desktop[i] / 16}rem`)
     })
+  })
+
+  // Three lightness steps like Linear (ADR-0012 madde 2): each must stay readable on every surface it sits on.
+  it('keeps the three text steps at least 4.5:1 on canvas, surface and hover in both themes', () => {
+    const steps = ['--ink', '--ink-secondary', '--ink-muted']
+    const grounds = ['--canvas', '--surface', '--surface-hover']
+    const check = () => {
+      for (const step of steps) {
+        for (const ground of grounds) {
+          const ratio = contrast(resolved(document.documentElement, step), resolved(document.documentElement, ground))
+          expect(ratio, `${step} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+    check()
+    document.documentElement.classList.add('dark')
+    expect(resolved(document.documentElement, '--ink-secondary')).toBe(designColors()['dark-ink-secondary'])
+    check()
   })
 
   it('does not set tabular-nums on body', () => {

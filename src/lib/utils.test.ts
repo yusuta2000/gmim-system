@@ -8,6 +8,10 @@ describe('cn', () => {
     expect(cn('text-section-label font-medium', 'text-status-assigned-ink').split(' ')).toEqual(expect.arrayContaining(['text-section-label', 'text-status-assigned-ink']))
   })
 
+  it('treats the label role as a font size too (ADR-0012 text-label)', () => {
+    expect(cn('text-label', 'text-status-pending-ink').split(' ')).toEqual(['text-label', 'text-status-pending-ink'])
+  })
+
   it('lets a later type role replace an earlier one', () => {
     expect(cn('text-meta', 'text-body')).toBe('text-body')
   })

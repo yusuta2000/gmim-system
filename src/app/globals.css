@@ -33,8 +33,8 @@
   --color-hairline-strong: var(--hairline-strong);
   --color-control-border: var(--control-border);
   --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
   --color-ink-muted: var(--ink-muted);
-  --color-ink-subtle: var(--ink-subtle);
   --color-dept: var(--dept);
   --color-dept-hover: var(--dept-hover);
   --color-dept-soft: var(--dept-soft);
@@ -72,50 +72,28 @@
   --color-ring: var(--ring);
 
   /* geçiş: E4 (eski adlar; kullanım 0 olunca silinir) */
-  --color-surface-muted: var(--surface-muted);
-  --color-text-primary: var(--text-primary);
-  --color-text-secondary: var(--text-secondary);
-  --color-brand-navy: var(--brand-navy);
-  --color-brand-gold: var(--brand-gold);
-  --color-department: var(--department);
-  --color-department-foreground: var(--department-foreground);
-  --color-success: var(--success);
-  --color-success-muted: var(--success-muted);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
-  --color-warning-muted: var(--warning-muted);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-info: var(--info);
-  --color-info-muted: var(--info-muted);
-  --color-info-foreground: var(--info-foreground);
-  --color-destructive-muted: var(--destructive-muted);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* shadcn sizes on the one corner scale (ADR-0013): small = control, large = panel. */
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
 }
 
 @theme static {
-  --radius-tag: 4px;
   --radius-control: 8px;
   --radius-panel: 12px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* Durations (DESIGN.md Motion, ADR-0012 madde 6). Exits run shorter than their enters. */
+  --dur-press: 120ms;
+  --dur-micro: 150ms;
+  --dur-short: 200ms;
+  --dur-row: 220ms;
+  --dur-modal: 240ms;
+  --dur-modal-exit: 180ms;
+  --dur-panel: 260ms;
 }
 
 /* DESIGN.md front matter, one line per colour, same names. */
@@ -128,8 +106,8 @@
   --hairline-strong: oklch(0.850 0.008 250);
   --control-border: oklch(0.650 0.010 250);
   --ink: oklch(0.210 0.015 255);
+  --ink-secondary: oklch(0.320 0.013 255);
   --ink-muted: oklch(0.450 0.015 255);
-  --ink-subtle: oklch(0.520 0.012 255);
   --accent-gmim: oklch(0.490 0.095 192);
   --accent-gmim-hover: oklch(0.440 0.095 192);
   --accent-gmim-soft: oklch(0.960 0.025 192);
@@ -155,6 +133,7 @@
   --dark-hairline: oklch(0.300 0.010 255);
   --dark-control-border: oklch(0.520 0.010 255);
   --dark-ink: oklch(0.950 0.005 255);
+  --dark-ink-secondary: oklch(0.840 0.008 255);
   --dark-ink-muted: oklch(0.720 0.010 255);
   --dark-accent-gmim: oklch(0.720 0.100 192);
   --dark-accent-duim: oklch(0.720 0.110 255);
@@ -191,6 +170,12 @@
 
   --radius: 0.625rem;
 
+  /* Desktop shell geometry (ADR-0013, ADR-0016): every floating layer places itself from these, never from its own numbers. */
+  --shell-gap: 0.5rem;
+  --panel-head: 2.75rem;
+  --sidebar-w: 15rem;
+  --peek-w: 26.25rem;
+
   color-scheme: light;
 }
 
@@ -200,14 +185,14 @@
     --lh-page-title: 1.875rem;
     --fs-key-value: 0.9375rem;
     --lh-key-value: 1.25rem;
-    --fs-list-title: 0.875rem;
-    --lh-list-title: 1.25rem;
+    --fs-list-title: 0.8125rem;
+    --lh-list-title: 1.125rem;
     --fs-body: 0.875rem;
     --lh-body: 1.25rem;
     --fs-meta: 0.8125rem;
     --lh-meta: 1.125rem;
-    --fs-section-label: 0.75rem;
-    --lh-section-label: 1rem;
+    --fs-section-label: 0.8125rem;
+    --lh-section-label: 1.125rem;
     --control-h: 2rem;
   }
 }
@@ -229,8 +214,8 @@
   --hairline-strong: var(--dark-hairline); /* koyu karşılık yok: hairline-strong */
   --control-border: var(--dark-control-border);
   --ink: var(--dark-ink);
+  --ink-secondary: var(--dark-ink-secondary);
   --ink-muted: var(--dark-ink-muted);
-  --ink-subtle: var(--dark-ink-muted); /* koyu karşılık yok: ink-subtle */
   --accent-gmim: var(--dark-accent-gmim);
   --accent-gmim-hover: var(--dark-accent-gmim); /* koyu karşılık yok: accent-gmim-hover */
   --accent-gmim-soft: var(--dark-surface); /* koyu karşılık yok: accent-gmim-soft */
@@ -292,37 +277,7 @@
   --input: var(--control-border);
   --ring: var(--dept);
 
-  --surface-muted: var(--surface-sunken); /* geçiş: E4 */
-  --text-primary: var(--ink); /* geçiş: E4 */
-  --text-secondary: var(--ink-muted); /* geçiş: E4 */
-  --brand-navy: var(--dept); /* geçiş: E4 */
-  --brand-gold: var(--dept-ink); /* geçiş: E4 */
-  --department: var(--dept); /* geçiş: E4 */
-  --department-foreground: var(--on-accent); /* geçiş: E4 */
-  --success: var(--status-approved-ink); /* geçiş: E4 */
-  --success-muted: var(--status-approved-bg); /* geçiş: E4 */
-  --success-foreground: var(--status-approved-ink); /* geçiş: E4 */
-  --warning: var(--status-pending-ink); /* geçiş: E4 */
-  --warning-muted: var(--status-pending-bg); /* geçiş: E4 */
-  --warning-foreground: var(--status-pending-ink); /* geçiş: E4 */
-  --info: var(--status-assigned-ink); /* geçiş: E4 */
-  --info-muted: var(--status-assigned-bg); /* geçiş: E4 */
-  --info-foreground: var(--status-assigned-ink); /* geçiş: E4 */
-  --destructive-muted: var(--status-rejected-bg); /* geçiş: E4 */
   --destructive-foreground: var(--status-rejected-ink); /* geçiş: E4 */
-  --sidebar: var(--surface-sunken); /* geçiş: E4 */
-  --sidebar-foreground: var(--ink-muted); /* geçiş: E4 */
-  --sidebar-primary: var(--dept); /* geçiş: E4 */
-  --sidebar-primary-foreground: var(--on-accent); /* geçiş: E4 */
-  --sidebar-accent: var(--surface-hover); /* geçiş: E4 */
-  --sidebar-accent-foreground: var(--ink); /* geçiş: E4 */
-  --sidebar-border: var(--hairline); /* geçiş: E4 */
-  --sidebar-ring: var(--dept); /* geçiş: E4 */
-  --chart-1: var(--dept); /* geçiş: E4 */
-  --chart-2: var(--status-approved-ink); /* geçiş: E4 */
-  --chart-3: var(--status-pending-ink); /* geçiş: E4 */
-  --chart-4: var(--status-assigned-ink); /* geçiş: E4 */
-  --chart-5: var(--status-rejected-ink); /* geçiş: E4 */
 }
 
 /* Type roles. Sizes come from the variables above, so phone and desktop share one class. */
@@ -330,53 +285,96 @@
   font-size: var(--fs-page-title);
   line-height: var(--lh-page-title);
   font-weight: 600;
+  color: var(--ink);
   letter-spacing: -0.02em;
 }
 @utility text-focus-title {
   font-size: var(--fs-focus-title);
   line-height: var(--lh-focus-title);
   font-weight: 600;
+  color: var(--ink);
 }
 @utility text-figure {
   font-size: var(--fs-figure);
   line-height: var(--lh-figure);
   font-weight: 600;
+  color: var(--ink);
 }
 @utility text-key-value {
   font-size: var(--fs-key-value);
   line-height: var(--lh-key-value);
   font-weight: 600;
+  color: var(--ink);
 }
 @utility text-list-title {
   font-size: var(--fs-list-title);
   line-height: var(--lh-list-title);
   font-weight: 500;
+  color: var(--ink);
 }
 @utility text-body {
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-  font-weight: 400;
+  font-weight: 450;
+  color: var(--ink-secondary);
 }
 @utility text-meta {
   font-size: var(--fs-meta);
   line-height: var(--lh-meta);
-  font-weight: 400;
+  font-weight: 450;
+  color: var(--ink-muted);
 }
 @utility text-section-label {
   font-size: var(--fs-section-label);
   line-height: var(--lh-section-label);
   font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Form field label and status tag text (DESIGN.md "label"). */
+@utility text-label {
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 /* Press feedback for anything pressable: a short scale on press, colour changes eased. */
 @utility pressable {
   transition:
-    transform 120ms var(--ease-out),
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-micro) ease,
+    border-color var(--dur-micro) ease,
+    color var(--dur-micro) ease;
   &:active:not(:disabled) {
     transform: scale(0.97);
+  }
+  /* Hover comes in at once and fades out in --dur-micro (Linear, ADR-0012 madde 8); the press scale keeps its timing. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transition-duration: var(--dur-press), 0s, 0s, 0s;
+    }
+  }
+}
+
+/* The one floating surface (ADR-0016): Peek, notifications, menus, preview and calendar cards, the desktop dialog. */
+@utility surface-float {
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--hairline);
+  background-color: var(--surface);
+  box-shadow: var(--float-shadow);
+  overscroll-behavior: contain;
+}
+
+/* A row or cell highlight: appears at once on hover, fades out in --dur-micro (ADR-0012 madde 8). */
+@utility hover-instant {
+  transition-property: color, background-color, border-color;
+  transition-timing-function: ease;
+  transition-duration: var(--dur-micro);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transition-duration: 0s;
+    }
   }
 }
 
@@ -434,12 +432,6 @@
   }
 }
 
-/* Pasif personel kartları okunabilir kalırken durumları yüzey rengiyle ayrışır. */
-[data-slot='card'].opacity-70 {
-  opacity: 1;
-  background-color: color-mix(in oklch, var(--surface-muted) 45%, var(--card));
-}
-
 /* Keyboard and bottom edge on the phone (ADR-0009, T03/T09/T22). keyboard-inset.ts writes --keyboard-inset and
    data-keyboard on <html>. A record's action bar stands on --phone-tabs-space: the tab bar normally, nothing when
    the tab bar is hidden; --phone-footer-safe is the home-indicator padding it then takes over. */
@@ -481,35 +473,35 @@
 }
 
 .ds-scrim[data-state="open"] {
-  animation: ds-fade-in 240ms var(--ease-out);
+  animation: ds-fade-in var(--dur-modal) var(--ease-out);
 }
 .ds-scrim[data-state="closed"] {
-  animation: ds-fade-out 180ms var(--ease-out) forwards;
+  animation: ds-fade-out var(--dur-modal-exit) var(--ease-out) forwards;
 }
 .ds-dialog {
   overscroll-behavior: contain;
 }
 .ds-dialog[data-state="open"] {
-  animation: ds-sheet-in 240ms var(--ease-drawer);
+  animation: ds-sheet-in var(--dur-modal) var(--ease-drawer);
 }
 .ds-dialog[data-state="closed"] {
-  animation: ds-sheet-out 180ms var(--ease-drawer) forwards;
+  animation: ds-sheet-out var(--dur-modal-exit) var(--ease-drawer) forwards;
 }
 .ds-menu {
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);
 }
 .ds-menu[data-state="open"] {
-  animation: ds-pop-in 150ms var(--ease-out);
+  animation: ds-pop-in var(--dur-micro) var(--ease-out);
 }
 .ds-menu[data-state="closed"] {
-  animation: ds-pop-out 150ms var(--ease-out) forwards;
+  animation: ds-pop-out var(--dur-micro) var(--ease-out) forwards;
 }
 /* Peek (brief §2): 420 px from the right edge. Its content rides in with it. */
 .ds-peek[data-state="open"] {
-  animation: ds-slide-in 260ms var(--ease-drawer);
+  animation: ds-slide-in var(--dur-panel) var(--ease-drawer);
 }
 .ds-peek[data-state="closed"] {
-  animation: ds-slide-out 200ms var(--ease-drawer) forwards;
+  animation: ds-slide-out var(--dur-short) var(--ease-drawer) forwards;
 }
 /* A record already open when the page loads is simply there (record-container.tsx, userOpened). */
 .ds-peek[data-instant][data-state="open"],
@@ -518,7 +510,7 @@
 }
 /* Inbox: the next job fades into the answered one's place (D1); the notice says what happened, so nothing travels. */
 .ds-arrive {
-  animation: ds-fade-in 200ms var(--ease-out);
+  animation: ds-fade-in var(--dur-short) var(--ease-out);
 }
 /* A decided row leaves in place (Onaylar, critique §6 #2): it fades while its height folds, so the rows below close
    the gap in the same 220 ms instead of jumping after it. One grid track lets the height animate to 0 without
@@ -529,8 +521,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
   transition:
-    grid-template-rows 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
+    grid-template-rows var(--dur-row) var(--ease-out),
+    opacity var(--dur-row) var(--ease-out);
 }
 .ds-row > * {
   min-height: 0;
@@ -547,25 +539,25 @@
   transform-origin: var(--radix-hover-card-content-transform-origin);
 }
 .ds-preview[data-state="open"] {
-  animation: ds-pop-in 200ms var(--ease-out);
+  animation: ds-pop-in var(--dur-short) var(--ease-out);
 }
 .ds-preview[data-state="closed"] {
-  animation: ds-pop-out 150ms var(--ease-out) forwards;
+  animation: ds-pop-out var(--dur-micro) var(--ease-out) forwards;
 }
 /* On the phone a record is a page pushed from the right; back sends it out the same way. */
 @media (max-width: 1023.98px) {
   .ds-record-page[data-state="open"] {
-    animation: ds-slide-in 260ms var(--ease-drawer);
+    animation: ds-slide-in var(--dur-panel) var(--ease-drawer);
   }
   .ds-record-page[data-state="closed"] {
-    animation: ds-slide-out 200ms var(--ease-drawer) forwards;
+    animation: ds-slide-out var(--dur-short) var(--ease-drawer) forwards;
   }
 }
 /* Sonner retargets transitions, so a notice fired twice never restarts from zero. Height is left to snap. */
 .ds-notices[data-sonner-toaster] [data-sonner-toast] {
   transition:
-    transform 200ms var(--ease-out),
-    opacity 200ms var(--ease-out);
+    transform var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
 }
 .ds-notices[data-sonner-toaster] {
   font-family: inherit;
@@ -582,26 +574,41 @@
     --notice-offset: 1.5rem;
   }
   .ds-dialog[data-state="open"] {
-    animation: ds-pop-in 240ms var(--ease-out);
+    animation: ds-pop-in var(--dur-modal) var(--ease-out);
   }
   .ds-dialog[data-state="closed"] {
-    animation: ds-pop-out 180ms var(--ease-out) forwards;
+    animation: ds-pop-out var(--dur-modal-exit) var(--ease-out) forwards;
   }
-  /* Centred under the content area, not the window: the sidebar is 15rem wide. */
+  /* Centred under the content area, not the window. */
   .ds-notices[data-sonner-toaster][data-x-position="center"] {
-    left: calc(50% + 7.5rem);
+    left: calc(50% + var(--sidebar-w) / 2);
   }
 }
 
-@media (1024px <= width < 1280px) and (pointer: fine) {
+/* Desktop Peek appears and leaves at once, as Linear's does (ADR-0012 madde 7); the phone record page keeps its slide. */
+@media (min-width: 1024px) and (pointer: fine) {
+  .ds-peek[data-state="open"] {
+    animation: none;
+  }
+  .ds-peek[data-state="closed"] {
+    animation: none;
+  }
+}
+
+/* Desktop Peek floats in the panel's area, 8 px in from its edges, under the page's head row (Linear, ADR-0016). */
+@media (min-width: 1024px) {
+  /* As tall as its record, up to the panel's bottom edge (Linear's Peek is content-high); the body scrolls inside. */
   .ds-peek {
-    box-shadow: var(--float-shadow);
+    top: calc(var(--shell-gap) * 2 + var(--panel-head));
+    right: calc(var(--shell-gap) * 2);
+    bottom: auto;
+    max-height: calc(100dvh - var(--shell-gap) * 4 - var(--panel-head));
   }
 }
 
 @media (min-width: 1280px) and (pointer: fine) {
   body:has([data-part="record-panel"][data-state="open"]) #main-content {
-    padding-right: calc(26.25rem + 2rem);
+    padding-right: calc(var(--peek-w) + var(--shell-gap) * 4);
   }
 }
 
@@ -613,7 +620,7 @@
   .ds-peek[data-state="open"],
   .ds-preview[data-state="open"],
   .ds-record-page[data-state="open"] {
-    animation: ds-fade-in 150ms var(--ease-out) !important;
+    animation: ds-fade-in var(--dur-micro) var(--ease-out) !important;
   }
   .ds-scrim[data-state="closed"],
   .ds-dialog[data-state="closed"],
@@ -621,14 +628,14 @@
   .ds-peek[data-state="closed"],
   .ds-preview[data-state="closed"],
   .ds-record-page[data-state="closed"] {
-    animation: ds-fade-out 150ms var(--ease-out) forwards !important;
+    animation: ds-fade-out var(--dur-micro) var(--ease-out) forwards !important;
   }
   .ds-notices[data-sonner-toaster] [data-sonner-toast] {
-    transition: opacity 150ms var(--ease-out) !important;
+    transition: opacity var(--dur-micro) var(--ease-out) !important;
   }
   /* The row only fades; the gap closes at once when the screen drops it. */
   .ds-row {
-    transition: opacity 150ms var(--ease-out) !important;
+    transition: opacity var(--dur-micro) var(--ease-out) !important;
   }
   .ds-row[data-leaving] {
     grid-template-rows: 1fr;
