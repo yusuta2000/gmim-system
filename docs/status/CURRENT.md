@@ -1,6 +1,6 @@
 # Güncel Proje Durumu
 
-**Son doğrulanan tarih:** 2026-12-03
+**Son doğrulanan tarih:** 2026-12-04
 
 **Son doğrulanan uygulama commit'i:** `b3f8569` · Güncel barem onayı, temsilci puanı, ilgili bölümün yenilenmesi ve eski gözetmene sınav bildirimi. [Canlı ve staging yayın kontrolleri](https://github.com/yusuta2000/gmim-system/commits/main/).
 
@@ -37,6 +37,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Son doğrulama kanıtı
 
+- 2026-12-04 · Yerelde doğrulandı. improve-ui tur 2 (ADR-0017): listeler masaüstünde tam genişlik ve tek satır, ana düğme her sayfada aynı yerde, kayıt paneli sayfayı itmiyor ve görünüm satırının altında açılıyor, kayıt değerleri tek stil ve eylemler panel başında, takvim kartı anında ve "Aç", sayfa boyu pencere boyunda. 148 dosyada 2445 test, tip, lint, build, docs:check; 90 satırlık önce/sonra ölçümü (axe 2 → 1, taşma 0) ve sarsma testi (7/7). [Kanıt](../logbook/2026/2026-12-04-improve-ui-tur2.md).
 - 2026-12-03 · Yerelde doğrulandı, main'e gönderildi. Arayüz Linear ölçülerine hizalandı (ADR-0012): metin rolü boyut + ağırlık + koyuluk taşır, üç koyuluk basamağı, değişken Inter, süre token'ları, masaüstü Peek animasyonsuz; tek Alan ve Durum modülü; 38 kullanılmayan `ui/` dosyası ve `framer-motion` silindi. 141 dosyada 2360 test, lint, tip kontrolü, build, docs:check ve 32 ekranlık önce/sonra ölçüm (axe 0) geçti. [Kanıt](../logbook/2026/2026-12-03-arayuz-derinlestirme.md).
 - 2026-12-03 · Yayın paketi `b3f8569`. Güncel barem teklifi yeniden onaylanıyor, temsilci puanı yazımdan önce denetleniyor, görev yanıtı doğru bölümü yeniliyor ve eski gözetmen sınav değişikliği bildirimi alıyor. 141 dosyada 2370 test, lint, tip kontrolü, build ve izole PostgreSQL ile Chromium doğrulaması geçti. [Kanıt](../logbook/2026/2026-12-03-mimari-derinlestirme-ucuncu-inceleme.md#2026-12-03--uygulama-ve-doğrulama).
 - 2026-12-03 · Yerelde doğrulandı. Görevler’in ön yüklemesi, gözetmen uygunluğu, gerçek görev kararı puanı ve tam sınav kimliğiyle arama. 141 dosyada 2350 test, lint, tip kontrolü, build ve Chromium kontrolleri geçti. [Kanıt](../logbook/2026/2026-12-03-mimari-derinlestirme-ikinci-inceleme.md#2026-12-03--uygulama-ve-doğrulama).

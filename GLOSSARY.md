@@ -41,3 +41,19 @@ Formdaki tek bir giriş: etiketi, isteğe bağlı ipucu, kutusu ve hata mesajı 
 **Durum gösterimi**
 
 Bir işin durumunun ("bekliyor", "onaylandı", "reddedildi") ekranda gösterilişi. İşlem bekleyen durum kutulu etiketle, biten durum renkli yazıyla gösterilir; renk her zaman durum adıyla birliktedir.
+
+**Okuma genişliği**
+
+Paragraf, form ve odak kartının en fazla uzanabildiği genişlik. Listeler, tablolar ve takvim bundan bağımsız olarak panelin tamamını kullanır.
+
+**Önizleme paneli**
+
+Masaüstünde bir kayda tıklanınca sağda yüzen panel. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır.
+
+**Kayıt başı eylemleri**
+
+Önizleme panelinin ya da kayıt sayfasının başında, kapatma düğmesinin yanında duran düzenle düğmesi ve "•••" menüsü. Silme her zaman bu menüdedir.
+
+**Masaüstü katmanı**
+
+Önizleme paneli, açılır menü ve önizleme kartı gibi yalnız geniş ekranda ve fareyle açılan yüzeyler. Dokunmatik geniş ekranda bunların yerine telefon biçimi (tam sayfa ya da alttan sayfa) kullanılır.
