@@ -32,7 +32,7 @@ export function NavItem({ icon: Icon, label, href, selected, count }: NavItemPro
         'pressable flex min-h-(--control-h) min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-control px-0.5 py-1 text-ink-muted',
         'lg:flex-row lg:justify-start lg:gap-2 lg:px-2 lg:py-0',
         'hover:text-ink lg:hover:bg-surface-hover',
-        selected && 'text-dept-ink hover:text-dept-ink lg:bg-hairline lg:hover:bg-hairline',
+        selected && 'text-dept-ink hover:text-dept-ink lg:bg-surface-selected lg:hover:bg-surface-selected',
       )}
     >
       <span className="flex items-center gap-0.5 lg:contents">

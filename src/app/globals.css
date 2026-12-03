@@ -30,6 +30,7 @@
   --color-surface: var(--surface);
   --color-surface-sunken: var(--surface-sunken);
   --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
   --color-hairline: var(--hairline);
   --color-hairline-strong: var(--hairline-strong);
   --color-control-border: var(--control-border);
@@ -102,51 +103,73 @@
 
 /* DESIGN.md front matter, one line per colour, same names. */
 :root {
-  --canvas: oklch(0.985 0.002 250);
-  --surface: oklch(0.997 0.005 250);
-  --surface-sunken: oklch(0.970 0.004 250);
-  --surface-hover: oklch(0.950 0.005 250);
-  --hairline: oklch(0.910 0.006 250);
-  --hairline-strong: oklch(0.850 0.008 250);
-  --control-border: oklch(0.650 0.010 250);
-  --ink: oklch(0.210 0.015 255);
-  --ink-secondary: oklch(0.320 0.013 255);
-  --ink-muted: oklch(0.450 0.015 255);
-  --accent-gmim: oklch(0.490 0.095 192);
-  --accent-gmim-hover: oklch(0.440 0.095 192);
+  --canvas: oklch(0.985 0.002 195);
+  --surface: oklch(0.997 0.004 195);
+  --surface-sunken: oklch(0.970 0.004 195);
+  --surface-hover: oklch(0.950 0.005 195);
+  --surface-selected: oklch(0.910 0.006 195);
+  --hairline: oklch(0.910 0.006 195);
+  --hairline-strong: oklch(0.850 0.008 195);
+  --control-border: oklch(0.650 0.010 195);
+  --ink: oklch(0.210 0.015 195);
+  --ink-secondary: oklch(0.320 0.013 195);
+  --ink-muted: oklch(0.450 0.015 195);
+  --accent-gmim: oklch(0.490 0.084 192);
+  --accent-gmim-hover: oklch(0.440 0.076 192);
   --accent-gmim-soft: oklch(0.960 0.025 192);
-  --accent-gmim-ink: oklch(0.450 0.090 192);
+  --accent-gmim-ink: oklch(0.450 0.077 192);
   --accent-duim: oklch(0.480 0.110 255);
   --accent-duim-hover: oklch(0.430 0.110 255);
-  --accent-duim-soft: oklch(0.960 0.025 255);
+  --accent-duim-soft: oklch(0.960 0.019 255);
   --accent-duim-ink: oklch(0.440 0.105 255);
   --on-accent: oklch(0.990 0.005 192);
-  --status-pending-bg: oklch(0.960 0.045 80);
+  --status-pending-bg: oklch(0.960 0.036 80);
   --status-pending-ink: oklch(0.450 0.100 65);
-  --status-assigned-bg: oklch(0.960 0.030 250);
+  --status-assigned-bg: oklch(0.960 0.019 250);
   --status-assigned-ink: oklch(0.450 0.120 255);
   --status-approved-bg: oklch(0.960 0.035 155);
   --status-approved-ink: oklch(0.420 0.090 155);
-  --status-rejected-bg: oklch(0.960 0.030 25);
+  --status-rejected-bg: oklch(0.960 0.019 25);
   --status-rejected-ink: oklch(0.480 0.160 27);
   --danger: oklch(0.550 0.190 27);
   --scrim: oklch(0.200 0.010 255 / 40%);
-  --dark-canvas: oklch(0.170 0.008 255);
-  --dark-surface: oklch(0.205 0.009 255);
-  --dark-surface-sunken: oklch(0.185 0.008 255);
-  --dark-hairline: oklch(0.300 0.010 255);
-  --dark-control-border: oklch(0.520 0.010 255);
-  --dark-ink: oklch(0.950 0.005 255);
-  --dark-ink-secondary: oklch(0.840 0.008 255);
-  --dark-ink-muted: oklch(0.720 0.010 255);
-  --dark-accent-gmim: oklch(0.720 0.100 192);
-  --dark-accent-duim: oklch(0.720 0.110 255);
-  --dark-danger: oklch(0.720 0.150 27);
+  --dark-scrim: oklch(0 0 0 / 60%);
+  --dark-canvas: oklch(0.175 0.006 200);
+  --dark-surface: oklch(0.205 0.007 200);
+  --dark-surface-sunken: oklch(0.150 0.005 200);
+  --dark-surface-hover: oklch(0.255 0.008 200);
+  --dark-surface-selected: oklch(0.245 0.008 200);
+  --dark-hairline: oklch(0.290 0.009 200);
+  --dark-hairline-strong: oklch(0.360 0.010 200);
+  --dark-control-border: oklch(0.520 0.010 200);
+  --dark-ink: oklch(0.950 0.004 200);
+  --dark-ink-secondary: oklch(0.840 0.006 200);
+  --dark-ink-muted: oklch(0.720 0.008 200);
+  --dark-accent-gmim: oklch(0.740 0.105 192);
+  --dark-accent-gmim-hover: oklch(0.800 0.097 192);
+  --dark-accent-gmim-soft: oklch(0.270 0.040 192);
+  --dark-accent-gmim-ink: oklch(0.800 0.100 192);
+  --dark-accent-duim: oklch(0.740 0.105 255);
+  --dark-accent-duim-hover: oklch(0.800 0.097 255);
+  --dark-accent-duim-soft: oklch(0.270 0.040 255);
+  --dark-accent-duim-ink: oklch(0.800 0.100 255);
+  --dark-status-pending-bg: oklch(0.290 0.050 75);
+  --dark-status-pending-ink: oklch(0.830 0.110 75);
+  --dark-status-assigned-bg: oklch(0.280 0.050 258);
+  --dark-status-assigned-ink: oklch(0.800 0.090 258);
+  --dark-status-approved-bg: oklch(0.280 0.045 150);
+  --dark-status-approved-ink: oklch(0.800 0.120 150);
+  --dark-status-rejected-bg: oklch(0.290 0.055 25);
+  --dark-status-rejected-ink: oklch(0.780 0.120 25);
+  --dark-danger: oklch(0.700 0.160 27);
 
   /* The one shadow, floating layers only (canvas Dil: ink tone at 6% and 16%). */
   --float-shadow: 0 1px 2px oklch(0.200 0.010 255 / 6%), 0 8px 24px -8px oklch(0.200 0.010 255 / 16%);
   /* The inset content panel's one light shadow (Linear, ADR-0013 madde 2). */
   --panel-shadow: 0 1px 1px oklch(0 0 0 / 0.04), 0 3px 6px -2px oklch(0 0 0 / 0.02);
+  /* Dark: a mürekkep-toned shadow vanishes on a dark ground; a faint light edge and a deep black shadow carry the layer (Linear dark, ADR-0018). */
+  --dark-float-shadow: 0 0 0 1px oklch(1 0 0 / 10%), 0 2px 32px oklch(0 0 0 / 35%);
+  --dark-panel-shadow: 0 1px 1px oklch(0 0 0 / 0.20), 0 3px 6px -2px oklch(0 0 0 / 0.15);
   /* Reading width: paragraphs, forms and the focus card; lists, tables and grids take the whole panel (ADR-0017). */
   --read-w: 45rem;
 
@@ -217,31 +240,35 @@
   --canvas: var(--dark-canvas);
   --surface: var(--dark-surface);
   --surface-sunken: var(--dark-surface-sunken);
-  --surface-hover: var(--dark-hairline); /* koyu karşılık yok: surface-hover */
+  --surface-hover: var(--dark-surface-hover);
+  --surface-selected: var(--dark-surface-selected);
   --hairline: var(--dark-hairline);
-  --hairline-strong: var(--dark-hairline); /* koyu karşılık yok: hairline-strong */
+  --hairline-strong: var(--dark-hairline-strong);
   --control-border: var(--dark-control-border);
   --ink: var(--dark-ink);
   --ink-secondary: var(--dark-ink-secondary);
   --ink-muted: var(--dark-ink-muted);
   --accent-gmim: var(--dark-accent-gmim);
-  --accent-gmim-hover: var(--dark-accent-gmim); /* koyu karşılık yok: accent-gmim-hover */
-  --accent-gmim-soft: var(--dark-surface); /* koyu karşılık yok: accent-gmim-soft */
-  --accent-gmim-ink: var(--dark-accent-gmim); /* koyu karşılık yok: accent-gmim-ink */
+  --accent-gmim-hover: var(--dark-accent-gmim-hover);
+  --accent-gmim-soft: var(--dark-accent-gmim-soft);
+  --accent-gmim-ink: var(--dark-accent-gmim-ink);
   --accent-duim: var(--dark-accent-duim);
-  --accent-duim-hover: var(--dark-accent-duim); /* koyu karşılık yok: accent-duim-hover */
-  --accent-duim-soft: var(--dark-surface); /* koyu karşılık yok: accent-duim-soft */
-  --accent-duim-ink: var(--dark-accent-duim); /* koyu karşılık yok: accent-duim-ink */
-  --on-accent: var(--dark-canvas); /* koyu karşılık yok: on-accent (DESIGN.md: koyu vurgu üstü dark-canvas) */
-  --status-pending-bg: var(--dark-surface); /* koyu karşılık yok: status-pending-bg */
-  --status-pending-ink: var(--dark-ink); /* koyu karşılık yok: status-pending-ink */
-  --status-assigned-bg: var(--dark-surface); /* koyu karşılık yok: status-assigned-bg */
-  --status-assigned-ink: var(--dark-ink); /* koyu karşılık yok: status-assigned-ink */
-  --status-approved-bg: var(--dark-surface); /* koyu karşılık yok: status-approved-bg */
-  --status-approved-ink: var(--dark-ink); /* koyu karşılık yok: status-approved-ink */
-  --status-rejected-bg: var(--dark-surface); /* koyu karşılık yok: status-rejected-bg */
-  --status-rejected-ink: var(--dark-ink); /* koyu karşılık yok: status-rejected-ink */
-  --danger: var(--dark-danger); /* üstündeki yazı on-accent = dark-canvas, 7.2:1 */
+  --accent-duim-hover: var(--dark-accent-duim-hover);
+  --accent-duim-soft: var(--dark-accent-duim-soft);
+  --accent-duim-ink: var(--dark-accent-duim-ink);
+  --status-pending-bg: var(--dark-status-pending-bg);
+  --status-pending-ink: var(--dark-status-pending-ink);
+  --status-assigned-bg: var(--dark-status-assigned-bg);
+  --status-assigned-ink: var(--dark-status-assigned-ink);
+  --status-approved-bg: var(--dark-status-approved-bg);
+  --status-approved-ink: var(--dark-status-approved-ink);
+  --status-rejected-bg: var(--dark-status-rejected-bg);
+  --status-rejected-ink: var(--dark-status-rejected-ink);
+  --danger: var(--dark-danger);
+  --scrim: var(--dark-scrim); /* a 40% ink veil barely dims a dark page */
+  --on-accent: var(--dark-canvas); /* DESIGN.md: koyu vurgu üstü yazı koyu panel zemini */
+  --float-shadow: var(--dark-float-shadow);
+  --panel-shadow: var(--dark-panel-shadow);
 }
 
 /* Department colour: resolved on the element that carries data-department, so every
@@ -892,9 +919,16 @@
 .login-panel-foot p {
   margin: 0;
 }
+/* Dark: the cover and the form are both near-black; one hairline keeps the seam (ADR-0018). */
+.dark .login-cover {
+  box-shadow: inset 0 -1px 0 var(--hairline);
+}
 @media (min-width: 768px) {
   .login {
     flex-direction: row;
+  }
+  .dark .login-cover {
+    box-shadow: inset -1px 0 0 var(--hairline);
   }
   .login-cover {
     flex: 11 1 0;

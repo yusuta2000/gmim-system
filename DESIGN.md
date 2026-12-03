@@ -2,46 +2,65 @@
 name: İTÜ DF Ar.Gör Portalı
 description: Görevlendirme sırasını adil ve görünür tutan, sakin bir iş aracı.
 colors:
-  canvas: "oklch(0.985 0.002 250)"
-  surface: "oklch(0.997 0.005 250)"
-  surface-sunken: "oklch(0.970 0.004 250)"
-  surface-hover: "oklch(0.950 0.005 250)"
-  hairline: "oklch(0.910 0.006 250)"
-  hairline-strong: "oklch(0.850 0.008 250)"
-  control-border: "oklch(0.650 0.010 250)"
-  ink: "oklch(0.210 0.015 255)"
-  ink-secondary: "oklch(0.320 0.013 255)"
-  ink-muted: "oklch(0.450 0.015 255)"
-  accent-gmim: "oklch(0.490 0.095 192)"
-  accent-gmim-hover: "oklch(0.440 0.095 192)"
+  canvas: "oklch(0.985 0.002 195)"
+  surface: "oklch(0.997 0.004 195)"
+  surface-sunken: "oklch(0.970 0.004 195)"
+  surface-hover: "oklch(0.950 0.005 195)"
+  surface-selected: "oklch(0.910 0.006 195)"
+  hairline: "oklch(0.910 0.006 195)"
+  hairline-strong: "oklch(0.850 0.008 195)"
+  control-border: "oklch(0.650 0.010 195)"
+  ink: "oklch(0.210 0.015 195)"
+  ink-secondary: "oklch(0.320 0.013 195)"
+  ink-muted: "oklch(0.450 0.015 195)"
+  accent-gmim: "oklch(0.490 0.084 192)"
+  accent-gmim-hover: "oklch(0.440 0.076 192)"
   accent-gmim-soft: "oklch(0.960 0.025 192)"
-  accent-gmim-ink: "oklch(0.450 0.090 192)"
+  accent-gmim-ink: "oklch(0.450 0.077 192)"
   accent-duim: "oklch(0.480 0.110 255)"
   accent-duim-hover: "oklch(0.430 0.110 255)"
-  accent-duim-soft: "oklch(0.960 0.025 255)"
+  accent-duim-soft: "oklch(0.960 0.019 255)"
   accent-duim-ink: "oklch(0.440 0.105 255)"
   on-accent: "oklch(0.990 0.005 192)"
-  status-pending-bg: "oklch(0.960 0.045 80)"
+  status-pending-bg: "oklch(0.960 0.036 80)"
   status-pending-ink: "oklch(0.450 0.100 65)"
-  status-assigned-bg: "oklch(0.960 0.030 250)"
+  status-assigned-bg: "oklch(0.960 0.019 250)"
   status-assigned-ink: "oklch(0.450 0.120 255)"
   status-approved-bg: "oklch(0.960 0.035 155)"
   status-approved-ink: "oklch(0.420 0.090 155)"
-  status-rejected-bg: "oklch(0.960 0.030 25)"
+  status-rejected-bg: "oklch(0.960 0.019 25)"
   status-rejected-ink: "oklch(0.480 0.160 27)"
   danger: "oklch(0.550 0.190 27)"
   scrim: "oklch(0.200 0.010 255 / 40%)"
-  dark-canvas: "oklch(0.170 0.008 255)"
-  dark-surface: "oklch(0.205 0.009 255)"
-  dark-surface-sunken: "oklch(0.185 0.008 255)"
-  dark-hairline: "oklch(0.300 0.010 255)"
-  dark-control-border: "oklch(0.520 0.010 255)"
-  dark-ink: "oklch(0.950 0.005 255)"
-  dark-ink-secondary: "oklch(0.840 0.008 255)"
-  dark-ink-muted: "oklch(0.720 0.010 255)"
-  dark-accent-gmim: "oklch(0.720 0.100 192)"
-  dark-accent-duim: "oklch(0.720 0.110 255)"
-  dark-danger: "oklch(0.720 0.150 27)"
+  dark-canvas: "oklch(0.175 0.006 200)"
+  dark-surface: "oklch(0.205 0.007 200)"
+  dark-surface-sunken: "oklch(0.150 0.005 200)"
+  dark-surface-hover: "oklch(0.255 0.008 200)"
+  dark-surface-selected: "oklch(0.245 0.008 200)"
+  dark-hairline: "oklch(0.290 0.009 200)"
+  dark-hairline-strong: "oklch(0.360 0.010 200)"
+  dark-control-border: "oklch(0.520 0.010 200)"
+  dark-ink: "oklch(0.950 0.004 200)"
+  dark-ink-secondary: "oklch(0.840 0.006 200)"
+  dark-ink-muted: "oklch(0.720 0.008 200)"
+  dark-accent-gmim: "oklch(0.740 0.105 192)"
+  dark-accent-gmim-hover: "oklch(0.800 0.097 192)"
+  dark-accent-gmim-soft: "oklch(0.270 0.040 192)"
+  dark-accent-gmim-ink: "oklch(0.800 0.100 192)"
+  dark-accent-duim: "oklch(0.740 0.105 255)"
+  dark-accent-duim-hover: "oklch(0.800 0.097 255)"
+  dark-accent-duim-soft: "oklch(0.270 0.040 255)"
+  dark-accent-duim-ink: "oklch(0.800 0.100 255)"
+  dark-status-pending-bg: "oklch(0.290 0.050 75)"
+  dark-status-pending-ink: "oklch(0.830 0.110 75)"
+  dark-status-assigned-bg: "oklch(0.280 0.050 258)"
+  dark-status-assigned-ink: "oklch(0.800 0.090 258)"
+  dark-status-approved-bg: "oklch(0.280 0.045 150)"
+  dark-status-approved-ink: "oklch(0.800 0.120 150)"
+  dark-status-rejected-bg: "oklch(0.290 0.055 25)"
+  dark-status-rejected-ink: "oklch(0.780 0.120 25)"
+  dark-danger: "oklch(0.700 0.160 27)"
+  dark-scrim: "oklch(0 0 0 / 60%)"
 typography:
   page-title:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -215,7 +234,7 @@ Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıt
 - `canvas` sayfa zemini (listeler kutusuz, doğrudan canvas üzerinde), `surface` yüzen katmanlar (Peek paneli, alttan sayfa, pencere, bildirim), `surface-sunken` kenar çubuğu ve tablo başı, `surface-hover` satır üzeri.
 - Üç metin basamağı (ADR-0012): `ink` başlık ve satır başlığı (beyazda ~17:1), `ink-secondary` gövde metni (≥ 10.9:1), `ink-muted` meta, etiket ve bölüm adı (≥ 6.4:1). `ink-subtle` kaldırıldı.
 - `hairline` ayraçlar ve panel kenarı, `hairline-strong` ikincil düğme kenarı (dekoratif), `control-border` giriş alanı/onay kutusu kenarı (zeminde ≥ 3:1, WCAG 1.4.11).
-- Kontrast (hesaplandı, 2026-11-30): `ink` 17.7:1, `ink-muted` 7.4:1, `ink-secondary` (0.32) 12.5:1 (2026-12-03), vurgu üstü beyaz yazı GMİM 5.7:1 / DUİM 6.4:1, dört durum etiketi 6.2–7.3:1, `control-border` 3.1:1. Koyu temada vurgu düğmesinin yazısı beyaz değil `dark-canvas` (8:1).
+- Kontrast (hesaplandı, 2026-12-04, ADR-0018): `ink` 17.3:1, `ink-secondary` 12.1:1, `ink-muted` 7.0:1, vurgu üstü yazı GMİM 5.8:1 / DUİM 6.4:1, dört durum 6.1–7.0:1, `control-border` 3.2:1. Koyu: vurgu düğmesinin yazısı beyaz değil `dark-canvas` (GMİM 8.6:1, DUİM 8.2:1), dört durum 7.8–10.0:1. Bütün renkler sRGB içinde (token testi).
 
 ### Durum renkleri
 
@@ -326,7 +345,7 @@ Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar sürey
 
 ### Tema
 
-`<meta name="color-scheme" content="light dark">` ve `:root { color-scheme: light dark }`; renk token'ları `light-dark(<açık>, <koyu>)` ile, ham değerler ayrı değişkenlerde. Varsayılan sistem tercihi; elle seçim hesap menüsünde, ilk boyamadan önce uygulanır (bugünkü flaş: `portal-toolbar.tsx:41-43,88`). `scrollbar-color`, `::selection` ve `accent-color` token'lardan.
+Tek geçiş yolu `html.dark` sınıfı; `.dark` bloğunda her rol kendi `dark-*` değerine bağlıdır, başka bir rolün değerini ödünç almaz (ADR-0018, token testi). Seçim üç: **Sistem** (varsayılan, cihazın ayarını canlı izler), Açık, Koyu; hesap menüsünde ve Hesap ekranında, `localStorage gmim_theme`, ilk boyamadan önce uygulanır. Koyu katman sırası Linear gibi: çerçeve (`surface-sunken` 0.150) < panel (`canvas` 0.175) < kart ve yüzen katman (`surface` 0.205) < üzerine gelme 0.255 < çizgi 0.290 < güçlü çizgi 0.360. Koyuda yüzen katman 1 px %10 beyaz kenar + siyah gölge taşır (`--dark-float-shadow`). Ölçüt: bir ekranın koyu temadaki yazı rengi sayısı açıktakinden az olmaz.
 
 ## Components
 

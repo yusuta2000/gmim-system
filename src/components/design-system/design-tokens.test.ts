@@ -136,9 +136,9 @@ describe('portal design tokens', () => {
 
   it('keeps the destructive button readable in both themes (text on danger at least 4.5:1)', () => {
     const colors = designColors()
-    // DESIGN.md states the accent pair at 5.7:1 (light) and 8:1 (dark); the formula must agree first.
-    expect(contrast(colors['accent-gmim'], colors['on-accent'])).toBeCloseTo(5.7, 1)
-    expect(contrast(colors['dark-accent-gmim'], colors['dark-canvas'])).toBeCloseTo(8, 0)
+    // DESIGN.md states the accent pair at 5.8:1 (light) and 8.6:1 (dark); the formula must agree first.
+    expect(contrast(colors['accent-gmim'], colors['on-accent'])).toBeCloseTo(5.8, 1)
+    expect(contrast(colors['dark-accent-gmim'], colors['dark-canvas'])).toBeCloseTo(8.6, 1)
 
     const button = document.createElement('button')
     document.body.append(button)
@@ -205,6 +205,72 @@ describe('portal design tokens', () => {
     document.documentElement.classList.add('dark')
     expect(resolved(document.documentElement, '--ink-secondary')).toBe(designColors()['dark-ink-secondary'])
     check()
+  })
+
+  // ADR-0018: every role keeps its own value in the dark theme; none borrows another role's value.
+  it('gives every colour role its own dark value under .dark', () => {
+    const colors = designColors()
+    const roles = ['canvas', 'surface', 'surface-sunken', 'surface-hover', 'surface-selected', 'hairline', 'hairline-strong', 'control-border', 'ink', 'ink-secondary', 'ink-muted',
+      'accent-gmim', 'accent-gmim-hover', 'accent-gmim-soft', 'accent-gmim-ink', 'accent-duim', 'accent-duim-hover', 'accent-duim-soft', 'accent-duim-ink',
+      'status-pending-bg', 'status-pending-ink', 'status-assigned-bg', 'status-assigned-ink', 'status-approved-bg', 'status-approved-ink',
+      'status-rejected-bg', 'status-rejected-ink', 'danger', 'scrim']
+    document.documentElement.classList.add('dark')
+    for (const role of roles) {
+      expect(colors[`dark-${role}`], `DESIGN.md dark-${role}`).toBeTruthy()
+      expect(normalize(resolved(document.documentElement, `--${role}`)), role).toBe(normalize(colors[`dark-${role}`]))
+    }
+    const values = roles.map((role) => resolved(document.documentElement, `--${role}`))
+    const shared = roles.filter((role, i) => values.indexOf(values[i]) !== i && !role.endsWith('-ink'))
+    expect(shared).toEqual([])
+  })
+
+  // Linear's dark order (README "Koyu tema"): frame darkest, panel one step up, floating one more, then hover and lines.
+  it('orders the dark surfaces frame < panel < card < hover < line < strong line', () => {
+    document.documentElement.classList.add('dark')
+    const order = ['--surface-sunken', '--canvas', '--surface', '--surface-hover', '--hairline', '--hairline-strong']
+    const lightness = order.map((name) => Number(resolved(document.documentElement, name).match(/[\d.]+/)![0]))
+    expect(lightness).toEqual([...lightness].sort((a, b) => a - b))
+    expect(new Set(lightness).size).toBe(order.length)
+  })
+
+  it('keeps status, department and link text readable on their own grounds in both themes', () => {
+    const pairs: [string, string, number][] = [
+      ['--status-pending-ink', '--status-pending-bg', 4.5], ['--status-assigned-ink', '--status-assigned-bg', 4.5],
+      ['--status-approved-ink', '--surface', 4.5], ['--status-rejected-ink', '--surface', 4.5],
+      ['--status-approved-ink', '--canvas', 4.5], ['--status-rejected-ink', '--canvas', 4.5],
+      ['--status-approved-ink', '--status-approved-bg', 4.5], ['--status-rejected-ink', '--status-rejected-bg', 4.5],
+      ['--dept-ink', '--surface-selected', 4.5], ['--ink', '--surface-selected', 4.5],
+      ['--dept-ink', '--dept-soft', 4.5], ['--dept-ink', '--canvas', 4.5], ['--ink', '--dept-soft', 4.5],
+      ['--on-accent', '--dept', 4.5], ['--on-accent', '--dept-hover', 4.5], ['--control-border', '--surface', 3],
+    ]
+    const shell = document.createElement('div')
+    document.body.append(shell)
+    for (const dept of ['GMIM', 'DUIM']) {
+      shell.dataset.department = dept
+      for (const dark of [false, true]) {
+        document.documentElement.classList.toggle('dark', dark)
+        for (const [fg, bg, min] of pairs) {
+          expect(contrast(resolved(shell, fg), resolved(shell, bg)), `${dept} ${dark ? 'dark' : 'light'} ${fg} on ${bg}`).toBeGreaterThanOrEqual(min)
+        }
+      }
+    }
+  })
+
+  // A colour outside sRGB renders differently on a wide-gamut phone than on a laptop (ADR-0018).
+  it('keeps every DESIGN.md colour inside sRGB', () => {
+    const outside = Object.entries(designColors()).filter(([, value]) => {
+      const nums = value.match(/[\d.]+/g)
+      if (!value.startsWith('oklch(') || !nums) return false
+      const [L, C, H] = nums.map(Number)
+      const a = C * Math.cos((H * Math.PI) / 180)
+      const b = C * Math.sin((H * Math.PI) / 180)
+      const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+      const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+      const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+      const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+      return rgb.some((v) => v < -0.0005 || v > 1.0005)
+    })
+    expect(outside.map(([name]) => name)).toEqual([])
   })
 
   it('does not set tabular-nums on body', () => {

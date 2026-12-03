@@ -118,7 +118,7 @@ const dayLabel = (day: string, list: MonthGridEvent[]) => [
 const blockTone = (event: MonthGridEvent) =>
   event.kind === 'task' ? 'border border-hairline bg-surface text-ink hover:bg-surface-hover'
     : event.kind === 'lesson' ? 'bg-surface-sunken text-ink-muted hover:bg-surface-hover'
-      : event.tone === 'own' ? 'bg-dept-soft text-dept-ink' : 'bg-surface-hover text-ink hover:bg-hairline'
+      : event.tone === 'own' ? 'bg-dept-soft text-dept-ink' : 'bg-surface-hover text-ink hover:bg-surface-selected'
 
 function chunk<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size))
