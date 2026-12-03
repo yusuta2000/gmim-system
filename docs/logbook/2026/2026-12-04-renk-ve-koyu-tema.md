@@ -74,3 +74,5 @@ Diğer: DUİM'de "atanmış" durum rengi (ton 258) bölüm vurgusuyla (255) ayn�
 Renk ya da temaya dokunan turda iki tema da ölçülür (`THEME=dark`), ölçüm taze build üzerinde. Yeni bir renk rolü gerekiyorsa başka rolün token'ını ödünç alma; DESIGN.md + `:root` + `.dark` üçlüsüne ekle, token testi gerisini denetler.
 
 ## Addenda
+
+- 2026-12-04 · Commit'ler: `6864006` (renk ve koyu tema), `d4ac381` (tema seçimi), `63ca955` (belgeler). Push öncesi `git pull` (güncel), 149 dosyada 2460 test, build, docs:check geçti. `git push origin main` → `3503bd4..63ca955`. Vercel: `itudfportal-staging` success, canlı proje success. Bu ek yerel commit'tir; bir sonraki push'la gider (Vercel yayın sınırı için tek docs push'u yapılmadı).
