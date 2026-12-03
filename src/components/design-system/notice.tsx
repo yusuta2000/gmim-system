@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { toast, Toaster } from 'sonner'
 import { usePageTheme } from '@/lib/theme'
+import { WIDE_LAYOUT } from './media'
 
 // Canvas part Bildirim: one line of text and, only when the server has a tested inverse, "Geri al" (invariant 11; none
 // exists today, spec §5 decision 11). Call it after the server has answered, never before.
@@ -26,7 +27,6 @@ export function notify(text: string, options: { undo?: () => void } = {}) {
 
 // A bottom sheet marks itself data-sheet (DecisionDialog, NotificationPanel); Radix sets data-state on open and close.
 const OPEN_SHEET = '[data-sheet][data-state="open"]'
-const DESKTOP = '(min-width: 1024px)'
 
 function subscribeSheets(onChange: () => void) {
   const observer = new MutationObserver(onChange)
@@ -35,7 +35,7 @@ function subscribeSheets(onChange: () => void) {
 }
 
 function subscribeWidth(onChange: () => void) {
-  const list = window.matchMedia(DESKTOP)
+  const list = window.matchMedia(WIDE_LAYOUT)
   list.addEventListener('change', onChange)
   return () => list.removeEventListener('change', onChange)
 }
@@ -43,7 +43,7 @@ function subscribeWidth(onChange: () => void) {
 // Phone with a bottom sheet open: the notice would land on the sheet's text (T25), so it shows at the top instead.
 function useNoticeOnTop() {
   const sheetOpen = useSyncExternalStore(subscribeSheets, () => !!document.querySelector(OPEN_SHEET), () => false)
-  const desktop = useSyncExternalStore(subscribeWidth, () => window.matchMedia(DESKTOP).matches, () => false)
+  const desktop = useSyncExternalStore(subscribeWidth, () => window.matchMedia(WIDE_LAYOUT).matches, () => false)
   return sheetOpen && !desktop
 }
 

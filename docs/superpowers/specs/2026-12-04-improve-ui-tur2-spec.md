@@ -24,26 +24,26 @@
 
 | # | Paket | Kim | Sıra | Dosyalar (yalnız bunlar) |
 |---|---|---|---|---|
-| P0 | Temel katman | ana oturum | 1 | `globals.css`, `app-shell.tsx`, `use-desktop-pointer.ts`, `notice.tsx`, `month-grid.tsx` (yalnız matchMedia satırı), `lib/utils.ts`, `features/calendar/supervisor-count.ts` (yeni), DESIGN.md; ayrıca 15 dosyada `lg:not-any-pointer-coarse:` → `desk:` ve 11 gereksiz rol ezmesi (mekanik değiştirme) |
+| P0 | Temel katman | ana oturum | 1 | `globals.css`, `app-shell.tsx`, `media.ts` (yeni), `use-desktop-pointer.ts`, `notice.tsx`, `month-grid.tsx` (yalnız matchMedia satırı), `features/calendar/supervisor-count.ts` (yeni), DESIGN.md; ayrıca 11 gereksiz rol ezmesi (mekanik değiştirme) |
 | W1 | Liste ve görünüm satırı (1-A, kart 2) | alt ajan, **Opus orta** | 2, paralel | `row.tsx`, `page-header.tsx`, `segmented-switch.tsx`, `point-row.tsx`, `tasks-screen.tsx` ve filtre bileşeni, `people-screen.tsx`, `approvals-screen.tsx`, `dashboard-screen.tsx`, `announcements-screen.tsx`, `points-screen.tsx`, `reports-screen.tsx`, `account-screen.tsx`, `categories-screen.tsx`, `portal-loading.tsx`, `more-list.tsx`, `app/parcalar/showcase.tsx`, `ui/tabs.tsx` (silinir) |
 | W2 | Kayıt paneli (3-B, kart 5) | alt ajan, **Opus orta** | 2, paralel | `record-grid.tsx`, `record-container.tsx`, `entity/record-navigation.tsx`, `entity/entity-records.tsx`, `person-record.tsx`, yeni `record-missing.tsx`, `design-system/index.ts` (yalnız W2), `exam-record.tsx`, `exam-edit.tsx`, `supervisor-form.tsx`, `supervisor-actions.tsx`, `task-record.tsx`, `task-record-page.tsx`, `task-reject-page.tsx`, `announcement-record.tsx`, `announcement-record-page.tsx` |
 | W3 | Takvim (4-K1, 2-X takvim kısmı, kart 2 takvim kısmı) | alt ajan, **Sonnet orta** | 2, paralel | `month-grid.tsx` (P0'daki satır dışında), `calendar-month.tsx`, `event-card.tsx`, `calendar-screen.tsx` |
 | R | İnceleme | `code-review` + bağımsız görsel inceleme (Sonnet orta) | 3 | — |
 | M | Yeniden ölçüm + sarsma | ana oturum | 4 | `local-artifacts/olcum/2026-12-04-tur2-sonra/` |
 
-Kurallar: alt ajanlar `globals.css`'e dokunmaz; token ya da kural gerekirse raporunda yazar, ana oturum ekler. W1 yeni modülü dosya yolundan içe aktarır; `design-system/index.ts`'i yalnız W2 değiştirir. Her ajan kendi testlerini koşar. Tam test, lint, tip ve build birleştirmede bir kez koşulur. Ajanlar commit atmaz; paket testleri geçince ana oturum commit'ler (push en sonda, Fatih onayıyla).
+Kurallar: masaüstü katman animasyonu için `globals.css`'teki `(min-width: 1024px) and (pointer: fine)` bloğu kullanılır; ayrı varyant yok. Alt ajanlar `globals.css`'e dokunmaz; token ya da kural gerekirse raporunda yazar, ana oturum ekler. W1 yeni modülü dosya yolundan içe aktarır; `design-system/index.ts`'i yalnız W2 değiştirir. Her ajan kendi testlerini koşar. Tam test, lint, tip ve build birleştirmede bir kez koşulur. Ajanlar commit atmaz; paket testleri geçince ana oturum commit'ler (push en sonda, Fatih onayıyla).
 
 ## P0 — Temel katman (ana oturum)
 
 1. **Kart 8, sayfa 8 px uzun.** `app-shell.tsx` dış kabı masaüstünde akış bağlamı kurar ya da boşluk dış kabın iç boşluğu olur. İçerik panelinin `my-(--shell-gap)` boşluğu dışarı taşmamalı. Test: tarayıcıda her masaüstü genişliğinde `scrollingElement.scrollHeight === innerHeight`.
 2. **Okuma genişliği token'ı:** `--read-w: 45rem`. Okuma bloğu `max-w-(--read-w)` kullanır, ekran sayı yazmaz.
 3. **`focus-title` 18/500** (masaüstü ve telefon aynı oran; telefon değeri 20 → 18). Etkilenen: kayıt başlıkları, pencere başlıkları, bildirim paneli başlığı (17 kullanım, etki alanında).
-4. **Masaüstü katmanı tek tanım (kart 4):** `@custom-variant desk (@media (min-width: 1024px) and (pointer: fine))`; JS'te `DESKTOP_LAYER_QUERY` sabiti `use-desktop-pointer.ts`'ten dışa aktarılır. `notice.tsx` ve `month-grid.tsx` matchMedia bu sabiti kullanır. `globals.css`'teki katman kuralları (`.ds-dialog` masaüstü hareketi, `.ds-peek` konumu) aynı sorguya geçer. `lg:not-any-pointer-coarse:` → `desk:` (15 dosya). Yerleşim `lg:` olarak kalır.
+4. **Kart 4, yeniden sınandı (uygulamada):** ADR-0009 üç soruyu bilerek ayırıyor: yerleşim genişliğe (`lg:`), dokunma boyutu dokunmatiğe (`any-pointer-coarse`), önizleme mi sayfa mı sorusu genişlik + ince imlece (`useDesktopPointer`) bakar. Onay penceresinin tablette ortada açılması bu kurala uygun; raporun "karışık" tablosu yanlıştı. Kalan gerçek iş: JS'te aynı sorgu üç yerde elle yazılıydı. `design-system/media.ts` (`WIDE_LAYOUT`, `DESKTOP_POINTER`) tek kaynak; `notice.tsx`, `month-grid.tsx`, `use-desktop-pointer.ts` oradan alır. `lg:not-any-pointer-coarse:` boyut kuralıdır, değişmez.
 5. **Panel üstüne biner (2-X):** `body:has([data-part="record-panel"][data-state="open"]) #main-content { padding-right … }` kuralı silinir.
 6. **Kart 3, hareket:** `.ds-menu` ve `.ds-preview` masaüstü katmanında animasyonsuz (ADR-0013 madde 5). Azaltılmış hareket bloğu masaüstü katmanında Peek, menü ve önizlemeye hareket eklemez.
 7. **Kart 6:** Tailwind'in varsayılan geçiş süresi ve eğrisi `@theme` içinde bizim token'lara bağlanır (`--default-transition-duration: var(--dur-micro)`, `--default-transition-timing-function: ease`). Panel gölgesi `--panel-shadow` token'ı olur, `app-shell.tsx` onu kullanır. 11 gereksiz `text-ink` (rol zaten koyu) kaldırılır.
 8. **Yardımcı:** `supervisorCount(assigned, required)` → `"3 atandı · 2 gerekli"`, testiyle.
-9. **DESIGN.md:** "Liste sütunu en fazla 720 px" yerine 1-A kuralı; kayıt ızgarası satırı 3-B; `focus-title` değeri; `desk` varyantı.
+9. **DESIGN.md:** "Liste sütunu en fazla 720 px" yerine 1-A kuralı; kayıt ızgarası satırı 3-B; `focus-title` değeri; masaüstü katman hareketi.
 
 ## W1 — Liste ve görünüm satırı
 
@@ -65,7 +65,7 @@ Kurallar: alt ajanlar `globals.css`'e dokunmaz; token ya da kural gerekirse rapo
 
 ## W3 — Takvim
 
-- **Kart (4-K1):** masaüstü katmanında (`desk`) açılış ve kapanış animasyonsuz (bugün `transition-[opacity,scale]`). Kalem simgesi yerine "Aç" yazılı düğme (Ar.Gör için de "Aç"). Kart içeriği panelin ilk satırlarıyla aynı biçim: "Ne zaman" (gün, saat aralığı tek satır), "Nerede", "Gözetmen" (`supervisorCount`). Gözetmen adları yalnız panelde.
+- **Kart (4-K1):** masaüstü katmanında (`(min-width: 1024px) and (pointer: fine)`) açılış ve kapanış animasyonsuz (bugün `transition-[opacity,scale]`). Kalem simgesi yerine "Aç" yazılı düğme (Ar.Gör için de "Aç"). Kart içeriği panelin ilk satırlarıyla aynı biçim: "Ne zaman" (gün, saat aralığı tek satır), "Nerede", "Gözetmen" (`supervisorCount`). Gözetmen adları yalnız panelde.
 - **Açık olay işareti (2-X):** adres çubuğunda açık kayıt varken (Peek parametresi) ilgili olay ızgarada dolu bölüm rengiyle işaretlenir.
 - **Tek araç satırı (kart 2):** "Sınavlar / Haftalık program" sekmeleri, "Kimin takvimi" seçicisi ve "Ay / Hafta / Liste" aynı satırda; ay başlığı ve oklar altındaki satırda kalır. Telefon değişmez.
 - Testler: kart masaüstünde `data-instant` ya da animasyonsuz sınıf; "Aç" bağlantısı Peek adresine gider; açık olay işaretli.
@@ -78,7 +78,7 @@ Kurallar: alt ajanlar `globals.css`'e dokunmaz; token ya da kural gerekirse rapo
 | Liste genişliği (W1) | `PageHeader` eylemleri, toplu işlem çubuğu, boş/hata satırı, iskelet, Peek açıkken liste | kopya değer → tek token | 8 sayfa × Temsilci/Ar.Gör × 1440, 1280, 1024, 390 |
 | Panel üstüne biner (P0-5) | Görevler satırının sağ ucu, takvim sağ sütunları, ana düğme | yer varsayımı | Peek açık × Görevler, Takvim, Personel × 1440, 1280 |
 | `focus-title` (P0-3) | kayıt başlığı, karar penceresi, yeni görev penceresi, bildirim paneli, odak kartı, sınav düzenleme | — | her pencere açık, 1440 ve 390 |
-| `desk` varyantı (P0-4) | 15 dosya; bildirim, Peek, karar penceresi, uyarılar, takvim kartı | kopya değer → tek tanım | 1440 fare, 1180 dokunmatik profil (yeni), 390 |
+| Sorgu sabitleri (P0-4) | bildirim konumu, takvim kartı kapanışı, Peek/sayfa seçimi | kopya değer → tek tanım | 1440, 1024, 390 |
 | Panel başı eylemleri (W2) | kapatma düğmesi, telefonda geri bağlantısı ve üst çubuk | yer varsayımı | sınav/görev/duyuru × Temsilci/Ar.Gör × 1440, 390 |
 | Takvim araç satırı (W3) | ay başlığı, oklar, Bugün, Ay/Hafta/Liste | — | Sınavlar ve Haftalık program × 1440, 1024, 390 |
 
@@ -88,7 +88,6 @@ Kurallar: alt ajanlar `globals.css`'e dokunmaz; token ya da kural gerekirse rapo
 - Görsel inceleme (Sonnet orta): yalnız önce/sonra görüntüleri, Linear görüntüleri ve `better-interface`; niyet verilmez. Birleşim yerlerine bakar: kenar hizası, çift çizgi, kayan çubuk, aynı köşe/çizgi/gölge.
 - Yeniden ölçüm: `arayuz-katman.mjs` → `local-artifacts/olcum/2026-12-04-tur2-sonra/`, aynı senaryolarla; panel ölçümü yeniden.
 - Sarsma: `PERTURB_CSS=':root{--read-w:60rem !important;--peek-w:30rem !important;--shell-gap:1.5rem !important}'`, Peek ve bildirim açık. Okuma blokları ve Peek izlemeli; liste ve ana düğme panelin kenarına göre izlemeli.
-- Dokunmatik 1180 px profili: ölçüm betiğine `WIDTHS` dışında bir kez, `hasTouch` ve `pointer: coarse` ile; katmanların hepsi alttan sayfa.
 
 ## Skill sırası
 

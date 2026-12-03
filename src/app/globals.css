@@ -24,6 +24,7 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --shadow-float: var(--float-shadow);
+  --shadow-panel: var(--panel-shadow);
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -94,6 +95,9 @@
   --dur-modal: 240ms;
   --dur-modal-exit: 180ms;
   --dur-panel: 260ms;
+  /* A bare `transition` / `transition-colors` uses the same timing as our own hover changes. */
+  --default-transition-duration: var(--dur-micro);
+  --default-transition-timing-function: ease;
 }
 
 /* DESIGN.md front matter, one line per colour, same names. */
@@ -141,12 +145,16 @@
 
   /* The one shadow, floating layers only (canvas Dil: ink tone at 6% and 16%). */
   --float-shadow: 0 1px 2px oklch(0.200 0.010 255 / 6%), 0 8px 24px -8px oklch(0.200 0.010 255 / 16%);
+  /* The inset content panel's one light shadow (Linear, ADR-0013 madde 2). */
+  --panel-shadow: 0 1px 1px oklch(0 0 0 / 0.04), 0 3px 6px -2px oklch(0 0 0 / 0.02);
+  /* Reading width: paragraphs, forms and the focus card; lists, tables and grids take the whole panel (ADR-0017). */
+  --read-w: 45rem;
 
   /* Type roles (brief 9.1), phone first; desktop values in the media block below. */
   --fs-page-title: 1.75rem;
   --lh-page-title: 2.125rem;
-  --fs-focus-title: 1.25rem;
-  --lh-focus-title: 1.625rem;
+  --fs-focus-title: 1.125rem;
+  --lh-focus-title: 1.5rem;
   --fs-figure: 1.375rem;
   --lh-figure: 1.75rem;
   --fs-key-value: 1.0625rem;
@@ -291,7 +299,7 @@
 @utility text-focus-title {
   font-size: var(--fs-focus-title);
   line-height: var(--lh-focus-title);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 @utility text-figure {
@@ -585,12 +593,15 @@
   }
 }
 
-/* Desktop Peek appears and leaves at once, as Linear's does (ADR-0012 madde 7); the phone record page keeps its slide. */
+/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7), menus and preview cards
+   (ADR-0013 madde 5). The phone record page and bottom sheets keep their motion. */
 @media (min-width: 1024px) and (pointer: fine) {
-  .ds-peek[data-state="open"] {
-    animation: none;
-  }
-  .ds-peek[data-state="closed"] {
+  .ds-peek[data-state="open"],
+  .ds-peek[data-state="closed"],
+  .ds-menu[data-state="open"],
+  .ds-menu[data-state="closed"],
+  .ds-preview[data-state="open"],
+  .ds-preview[data-state="closed"] {
     animation: none;
   }
 }
@@ -606,11 +617,6 @@
   }
 }
 
-@media (min-width: 1280px) and (pointer: fine) {
-  body:has([data-part="record-panel"][data-state="open"]) #main-content {
-    padding-right: calc(var(--peek-w) + var(--shell-gap) * 4);
-  }
-}
 
 /* Reduced motion keeps a 150 ms fade and drops all movement; these outrank the global near-zero rule above. */
 @media (prefers-reduced-motion: reduce) {
@@ -639,6 +645,17 @@
   }
   .ds-row[data-leaving] {
     grid-template-rows: 1fr;
+  }
+}
+/* Asking for less motion never adds motion: desktop layers that never animate stay still here too. */
+@media (prefers-reduced-motion: reduce) and (min-width: 1024px) and (pointer: fine) {
+  .ds-peek[data-state="open"],
+  .ds-peek[data-state="closed"],
+  .ds-menu[data-state="open"],
+  .ds-menu[data-state="closed"],
+  .ds-preview[data-state="open"],
+  .ds-preview[data-state="closed"] {
+    animation: none !important;
   }
 }
 

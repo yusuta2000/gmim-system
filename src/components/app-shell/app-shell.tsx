@@ -38,14 +38,16 @@ export function AppShell({ user, department, children, topBar, embedded = false 
         Ana içeriğe geç
       </a>
       <DesktopSidebar user={user} />
-      <div className="min-h-dvh lg:pl-(--sidebar-w)">
+      {/* flow-root keeps the panel's top margin inside this box; without it the margin escapes and the page grows by
+          --shell-gap, which shows a second scrollbar (improve-ui tur 2, kart 8). */}
+      <div className="min-h-dvh lg:flow-root lg:pl-(--sidebar-w)">
         {/* Phone: one bar on every screen, 56 px plus the notch; a landscape phone (short) lets it scroll away. Desktop
             (ADR-0013): no top bar; the same element sits at the head of the sidebar, level with the panel's head row. */}
         <header className="sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b border-hairline bg-surface pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-(--edge-left) short:static lg:fixed lg:top-(--shell-gap) lg:left-0 lg:z-40 lg:h-(--panel-head) lg:w-(--sidebar-w) lg:gap-1 lg:border-0 lg:bg-transparent lg:pt-0 lg:pr-2 lg:pl-3">
           {topBar ?? <span className="min-w-0 flex-1 truncate text-list-title">{departmentName(department)}</span>}
         </header>
         {/* Desktop: the content is an inset panel on the darker page (--shell-gap around it, 12 px corner) that scrolls on its own. */}
-        <main ref={main} id="main-content" tabIndex={-1} className="pt-6 pr-(--edge-right) pb-[calc(6rem+env(safe-area-inset-bottom))] pl-(--edge-left) lg:sticky lg:top-(--shell-gap) lg:my-(--shell-gap) lg:mr-(--shell-gap) lg:h-[calc(100dvh-2*var(--shell-gap))] lg:overflow-y-auto lg:overscroll-contain lg:rounded-panel lg:border lg:border-hairline lg:bg-canvas lg:px-8 lg:pb-8 lg:shadow-[0_1px_1px_oklch(0_0_0/0.04),0_3px_6px_-2px_oklch(0_0_0/0.02)]">
+        <main ref={main} id="main-content" tabIndex={-1} className="pt-6 pr-(--edge-right) pb-[calc(6rem+env(safe-area-inset-bottom))] pl-(--edge-left) lg:sticky lg:top-(--shell-gap) lg:my-(--shell-gap) lg:mr-(--shell-gap) lg:h-[calc(100dvh-2*var(--shell-gap))] lg:overflow-y-auto lg:overscroll-contain lg:rounded-panel lg:border lg:border-hairline lg:bg-canvas lg:px-8 lg:pb-8 lg:shadow-panel">
           {children}
         </main>
       </div>

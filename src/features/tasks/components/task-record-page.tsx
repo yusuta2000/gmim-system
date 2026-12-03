@@ -39,7 +39,7 @@ export function TaskRecord({ id }: { id: string }) {
       const missing = record.error instanceof ApiError && (record.error.status === 404 || record.error.status === 403)
       return (
         <div className="flex flex-col gap-2">
-          <Heading className="text-focus-title text-ink">{missing ? 'Görev bulunamadı' : 'Görev yüklenemedi'}</Heading>
+          <Heading className="text-focus-title">{missing ? 'Görev bulunamadı' : 'Görev yüklenemedi'}</Heading>
           {missing
             ? <p className="text-body text-ink-muted">Bu görev silinmiş ya da size ait değil.</p>
             : <ErrorBlock message="Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />}

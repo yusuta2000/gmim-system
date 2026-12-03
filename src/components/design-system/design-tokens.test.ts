@@ -178,10 +178,10 @@ describe('portal design tokens', () => {
   })
 
   // Desktop list-title and section-label follow Linear's measured 13 px (ADR-0012 madde 4); the phone stays (ADR-0009).
-  it('defines the eight type roles with brief 9.1 phone and ADR-0012 desktop sizes', () => {
+  it('defines the eight type roles with brief 9.1 phone and ADR-0012 desktop sizes (focus-title 18: ADR-0017)', () => {
     const roles = ['page-title', 'focus-title', 'figure', 'key-value', 'list-title', 'body', 'meta', 'section-label']
-    const phone = [28, 20, 22, 17, 16, 16, 14, 13]
-    const desktop = [24, 20, 22, 15, 13, 14, 13, 13]
+    const phone = [28, 18, 22, 17, 16, 16, 14, 13]
+    const desktop = [24, 18, 22, 15, 13, 14, 13, 13]
     roles.forEach((role, i) => {
       expect(resolved(document.documentElement, `--fs-${role}`), role).toBe(`${phone[i] / 16}rem`)
       const wide = desktopValue(`--fs-${role}`) || resolved(document.documentElement, `--fs-${role}`)

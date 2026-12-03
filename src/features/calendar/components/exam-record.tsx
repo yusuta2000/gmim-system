@@ -107,7 +107,7 @@ export function ExamRecordContent({ id, headingLevel, onDeleted }: { id: string;
     const missing = exam.error instanceof ApiError && (exam.error.status === 404 || exam.error.status === 403)
     return (
       <div className="flex flex-col gap-2">
-        <Heading className="text-focus-title text-ink">{missing ? 'Sınav bulunamadı' : 'Sınav yüklenemedi'}</Heading>
+        <Heading className="text-focus-title">{missing ? 'Sınav bulunamadı' : 'Sınav yüklenemedi'}</Heading>
         {missing
           ? <p className="text-body text-ink-muted">Bu sınav silinmiş ya da görme yetkiniz yok.</p>
           : <ErrorBlock message="Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => exam.refetch()} />}

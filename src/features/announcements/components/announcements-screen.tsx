@@ -69,7 +69,7 @@ export function AnnouncementsScreen() {
 function FocusAnnouncement({ announcement, href }: { announcement: AnnouncementDto; href: string }) {
   return (
     <Link href={href} data-part="focus-announcement" className="group block rounded-control outline-offset-4">
-      <h2 title={announcement.title} className="text-focus-title text-balance wrap-anywhere text-ink group-hover:underline group-hover:underline-offset-3">{announcement.title}</h2>
+      <h2 title={announcement.title} className="text-focus-title text-balance wrap-anywhere group-hover:underline group-hover:underline-offset-3">{announcement.title}</h2>
       <p className="mt-2 line-clamp-2 text-body wrap-anywhere">{announcement.content}</p>
       <p className="mt-2 text-meta">{announcement.author.name}, {formatMomentDay(announcement.createdAt, 'short')}</p>
     </Link>

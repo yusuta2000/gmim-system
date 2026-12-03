@@ -60,7 +60,7 @@ function RejectStep({ task, recordLink, onSent }: { task: TaskRecordDto; recordL
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-focus-title text-ink">Neden reddediyorsunuz?</h1>
+          <h1 className="text-focus-title">Neden reddediyorsunuz?</h1>
           <p className="text-body text-ink-muted wrap-anywhere">{task.description}</p>
           <p className="text-meta">Gerekçeniz temsilciye gider, temsilci başka birini atar.</p>
         </div>

@@ -20,10 +20,9 @@ function peekStyles(selector: string, property: string) {
   })
 }
 
-it('reserves the open Peek width in main only from 1280 px with a fine pointer', () => {
-  expect(peekStyles('body:has([data-part="record-panel"][data-state="open"]) #main-content', 'padding-right')).toEqual([
-    { media: '(min-width: 1280px) and (pointer: fine)', value: 'calc(var(--peek-w) + var(--shell-gap) * 4)' },
-  ])
+// ADR-0017 2-X: the Peek floats over the page, as Linear's does; opening it never narrows the content.
+it('never narrows the content when the Peek opens', () => {
+  expect(peekStyles('body:has([data-part="record-panel"][data-state="open"]) #main-content', 'padding-right')).toEqual([])
 })
 
 // The desktop Peek floats inside the panel's area, 8 px in from its edges and under the page's head row (ADR-0016): its
@@ -59,7 +58,7 @@ function utility(name: string) {
 it('gives every text role its weight and lightness step', () => {
   const expected: Record<string, [string, string]> = {
     'text-page-title': ['600', 'var(--ink)'],
-    'text-focus-title': ['600', 'var(--ink)'],
+    'text-focus-title': ['500', 'var(--ink)'],
     'text-figure': ['600', 'var(--ink)'],
     'text-key-value': ['600', 'var(--ink)'],
     'text-list-title': ['500', 'var(--ink)'],
@@ -78,8 +77,8 @@ it('gives every text role its weight and lightness step', () => {
 // Linear opens its Peek with no motion (measured 2026-12-03) and Emil's frequency rule agrees (ADR-0012 madde 7).
 it('opens and closes the Peek without motion on a desktop with a fine pointer', () => {
   const desktop = '(min-width: 1024px) and (pointer: fine)'
-  expect(peekStyles('.ds-peek[data-state="open"]', 'animation')).toContainEqual({ media: desktop, value: 'none' })
-  expect(peekStyles('.ds-peek[data-state="closed"]', 'animation')).toContainEqual({ media: desktop, value: 'none' })
+  expect(stylesFor('.ds-peek[data-state="open"]', 'animation')).toContainEqual({ media: desktop, value: 'none' })
+  expect(stylesFor('.ds-peek[data-state="closed"]', 'animation')).toContainEqual({ media: desktop, value: 'none' })
 })
 
 // Durations live in one place (ADR-0012 madde 6): no pop-up layer writes its own millisecond value.
@@ -137,4 +136,44 @@ it('lets no component spell the shell geometry as numbers', () => {
   }
   walk('src')
   expect(offenders).toEqual([])
+})
+
+// A desktop layer (Peek, menu, preview card) appears only on a wide screen with a fine pointer (ADR-0009).
+const DESK = '(min-width: 1024px) and (pointer: fine)'
+function stylesFor(selector: string, property: string) {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(readFileSync('src/app/globals.css', 'utf8'))
+  return Array.from(sheet.cssRules).flatMap((rule) => {
+    const rules = rule instanceof CSSMediaRule ? Array.from(rule.cssRules) : [rule]
+    return rules.flatMap((style) => {
+      if (!(style instanceof CSSStyleRule) || !style.selectorText.split(/,\s*/).includes(selector)) return []
+      const value = style.style.getPropertyValue(property)
+      return value ? [{ media: rule instanceof CSSMediaRule ? rule.conditionText : null, value }] : []
+    })
+  })
+}
+
+
+it('opens menus and preview cards at once on a desktop layer (ADR-0013 madde 5)', () => {
+  for (const selector of ['.ds-menu[data-state="open"]', '.ds-menu[data-state="closed"]', '.ds-preview[data-state="open"]', '.ds-preview[data-state="closed"]']) {
+    expect(stylesFor(selector, 'animation')).toContainEqual({ media: DESK, value: 'none' })
+  }
+})
+
+it('adds no motion to desktop layers when the user asks for less motion', () => {
+  for (const selector of ['.ds-peek[data-state="open"]', '.ds-menu[data-state="open"]', '.ds-preview[data-state="open"]']) {
+    expect(stylesFor(selector, 'animation')).toContainEqual({ media: `(prefers-reduced-motion: reduce) and ${DESK}`, value: 'none' })
+  }
+})
+
+
+it('ties Tailwind\'s default transition to the motion tokens', () => {
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  expect(css).toMatch(/--default-transition-duration: var\(--dur-micro\);/)
+  expect(css).toMatch(/--default-transition-timing-function: ease;/)
+})
+
+it('sets panel and dialog titles at 18 / 500 (ADR-0017 3-B)', () => {
+  expect(stylesFor(':root', '--fs-focus-title').map((r) => r.value)).toEqual(['1.125rem'])
+  expect(readFileSync('src/app/globals.css', 'utf8')).toMatch(/@utility text-focus-title \{[^}]*font-weight: 500;/)
 })

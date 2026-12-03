@@ -53,7 +53,7 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
           id={titleId}
           tabIndex={-1}
           data-clamp={fullTitle ? undefined : '3'}
-          className={cn('text-focus-title text-balance wrap-anywhere text-ink focus-visible:outline-none', !fullTitle && 'line-clamp-3')}
+          className={cn('text-focus-title text-balance wrap-anywhere focus-visible:outline-none', !fullTitle && 'line-clamp-3')}
         >
           {title}
         </Heading>
@@ -69,7 +69,7 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
           <Fragment key={row.label}>
             <dt data-row="key" className="text-meta">{row.label}</dt>
             <dd className="flex min-w-0 flex-col wrap-anywhere">
-              <span className="text-key-value text-ink">{keepCodesWhole(row.value)}</span>
+              <span className="text-key-value">{keepCodesWhole(row.value)}</span>
               {row.detail && <span className="text-meta">{row.detail}</span>}
             </dd>
           </Fragment>

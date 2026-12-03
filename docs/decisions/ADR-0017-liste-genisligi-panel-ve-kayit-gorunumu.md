@@ -22,7 +22,7 @@ Rapor seçenekleri çizili sundu; Fatih 2026-12-04'te dördünde de önerilen se
 3. **Kayıt değerleri tek stil (3-B).** Kayıt ızgarasında bütün değerler aynı rolde. Anahtar satırlar sıralamada önde kalır, ama büyük/koyu stil ve fazladan boşluk kalkar. Panel ve pencere başlıkları bir basamak küçülür (`focus-title` 20/600 → 18/500). Kayıt eylemleri (düzenle; sil "•••" menüsünde) panel başında, kapatma düğmesinin yanında durur. Bu, brief §9.3'teki "anahtar değer" stilinin yerini alır.
 4. **Takvim kartı kalır, "Aç" olur (4-K1).** Sınava tıklayınca kart masaüstünde anında açılır. Kartın kayda götüren düğmesi "Aç" yazar. Kart, paneldeki ilk satırları aynı biçimle gösterir. Gözetmen sayısı her yerde "3 atandı · 2 gerekli" biçiminde yazılır.
 
-Uygulama ayrıntısı (ajan kararı): "masaüstü katmanı" tek tanımdır, `(min-width: 1024px) and (pointer: fine)`. Bu tanım bir CSS varyantı ve bir JS sabitiyle yazılır (ADR-0009). Yerleşim (`lg:`) genişliğe bakmayı sürdürür.
+Uygulama ayrıntısı (ajan kararı): ADR-0009'un üç sorusu ayrı kalır: yerleşim genişliğe, dokunma boyutu dokunmatiğe, katman türü (Peek, açılır menü, önizleme kartı) genişlik + ince imlece bakar. JS'te her sorgu bir kez yazılır (`design-system/media.ts`). Rapordaki "tablette karışık katmanlar" bulgusu yeniden sınandı ve bu kurala uygun çıktı.
 
 ## Alternatives considered
 

@@ -38,7 +38,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
       const Heading = headingLevel === 2 ? 'h2' : 'h1'
       return (
         <div className="flex flex-col gap-2">
-          <Heading className="text-focus-title text-ink">Duyuru bulunamadı</Heading>
+          <Heading className="text-focus-title">Duyuru bulunamadı</Heading>
           <p className="text-body text-ink-muted">Bu duyuru silinmiş ya da bu bölümde değil.</p>
         </div>
       )

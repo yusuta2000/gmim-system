@@ -64,7 +64,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
       {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
       {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span data-slot="title" title={title} className="line-clamp-2 text-list-title text-ink lg:line-clamp-1">
+        <span data-slot="title" title={title} className="line-clamp-2 text-list-title lg:line-clamp-1">
           {unread && <span className="sr-only">Okunmamış, </span>}
           {title}
         </span>

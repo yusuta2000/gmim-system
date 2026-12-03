@@ -11,6 +11,7 @@ import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Status } from '@/components/design-system/status'
 import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { WIDE_LAYOUT } from './media'
 
 export type MonthGridMonth = { year: number; month: number }
 export type MonthGridView = 'month' | 'week' | 'list'
@@ -176,7 +177,7 @@ export function MonthGrid(props: MonthGridProps) {
   // Crossing 1024px swaps the layout under an open card: close it.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
-    const list = window.matchMedia('(min-width: 1024px)')
+    const list = window.matchMedia(WIDE_LAYOUT)
     const close = () => setCardKey(null)
     list.addEventListener('change', close)
     return () => list.removeEventListener('change', close)
@@ -489,7 +490,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
         <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 px-5">
           <span aria-hidden="true" className={cn('mt-2 size-3 rounded-control', swatch(event))} />
           <div className="flex min-w-0 flex-col gap-3">
-            <PopoverTitle className="text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</PopoverTitle>
+            <PopoverTitle className="text-focus-title [overflow-wrap:anywhere]">{event.title ?? event.label}</PopoverTitle>
             {card.body}
           </div>
         </div>
@@ -507,7 +508,7 @@ function EventSheet({ event, card, onLeave }: { event: MonthGridEvent; card: Mon
     <>
       <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-hairline-strong" />
       <div className="flex shrink-0 items-start gap-2 px-5 pt-2">
-        <DrawerTitle className="min-w-0 flex-1 pt-2 text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</DrawerTitle>
+        <DrawerTitle className="min-w-0 flex-1 pt-2 text-focus-title [overflow-wrap:anywhere]">{event.title ?? event.label}</DrawerTitle>
         <DrawerClose className={cn(buttonVariants({ variant: 'ghost' }), '-mr-3 min-h-[var(--control-h)] px-3 text-ink-muted hover:text-ink')}>Kapat</DrawerClose>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">{card.body}</div>

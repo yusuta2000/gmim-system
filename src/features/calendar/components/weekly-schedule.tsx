@@ -50,7 +50,7 @@ export function WeeklySchedule({ department, manager }: { department: string; ma
                   <span className="grid min-w-0 flex-1 grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/entry:border-transparent lg:py-2.5">
                     <span data-numeric="true" className="text-list-title tabular-nums">{entry.timeSlot.split(/\s*[-–]\s*/)[0]}</span>
                     <span className="flex min-w-0 flex-col gap-1">
-                      <span title={entry.description} className="truncate text-list-title text-ink">{entry.description}</span>
+                      <span title={entry.description} className="truncate text-list-title">{entry.description}</span>
                       <span className="text-meta [overflow-wrap:anywhere]">{manager ? `${entry.assistant.name}, ${formatTimeSlot(entry.timeSlot)}` : formatTimeSlot(entry.timeSlot)}</span>
                     </span>
                   </span>

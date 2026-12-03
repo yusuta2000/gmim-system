@@ -51,9 +51,9 @@ typography:
     letterSpacing: "-0.02em"
   focus-title:
     fontFamily: "Inter, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 600
-    lineHeight: 1.3
+    fontSize: "1.125rem"
+    fontWeight: 500
+    lineHeight: 1.33
     letterSpacing: "0em"
   figure:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -244,9 +244,9 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 | Token | Telefon | Masaüstü | Renk | Nerede |
 |---|---|---|---|---|
 | `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | her ekranın başı |
-| `focus-title` | 20 / 600 | 20 / 600 | ink | odak kartı, kayıt başlığı, kişi kaydında ad |
+| `focus-title` | 18 / 500 | 18 / 500 | ink | odak kartı, kayıt ve pencere başlığı, kişi kaydında ad (Linear önizleme başlığı, ADR-0017) |
 | `figure` (büyük değer) | 22 / 600 | 22 / 600 | ink | sıradaki kişinin puanı, takvimde ay adı |
-| `key-value` (anahtar değer) | 17 / 600 | 15 / 600 | ink | kayıtta "Ne zaman" ve "Nerede" değerleri; odak kartında tarih (kart başlığından büyük olmaz, ADR-0012) |
+| `key-value` (anahtar değer) | 17 / 600 | 15 / 600 | ink | odak kartında tarih (kart başlığından büyük olmaz, ADR-0012). Kayıt ızgarasında kullanılmaz (ADR-0017). |
 | `list-title` | 16 / 500 | 13 / 500 | ink | satır başlığı, kişi adı |
 | `body` | 16 / 450, 1.5 | 14 / 450, 1.5 | ink-secondary | açıklama, ayrıntı değerleri, duyuru metni (en fazla 68ch) |
 | `meta` | 14 / 450 | 13 / 450 | ink-muted | tarih, kişi, açıklama satırı; ayrıntı listesinde alan etiketi |
@@ -266,7 +266,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 ## Layout
 
-- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste sütunu en fazla 720 px; Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
+- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; masaüstünde liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
 - **Sayfa başı:** `page-title` + isteğe bağlı tek satır açıklama + sağda en fazla bir ana eylem.
 - **Liste, kutusuz satır:** kayıtlar (görev, onay, kişi) doğrudan canvas üzerinde satırdır. Zemin rengi farklı alan (kutu) yalnız iki yerde: **odak kartı** ve **yüzen katmanlar** (Peek paneli, alttan sayfa, pencere, bildirim). Kart içinde kart yok.
 - **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında.
@@ -311,14 +311,14 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 |---|---|---|
 | `--dur-press` | 120 ms | Düğmeye basma (`scale(0.97)`) |
 | `--dur-micro` | 150 ms | Hover renk/zemin, sekme göstergesi |
-| `--dur-short` | 200 ms | Önizleme kartı, açılır menü, popover (`scale(0.97)` + opaklık, tetikleyiciden) |
+| `--dur-short` | 200 ms | Telefonda açılır yüzeyler (`scale(0.97)` + opaklık, tetikleyiciden). Masaüstünde önizleme kartı, açılır menü ve takvim kartı animasyonsuz (ADR-0013 madde 5, ADR-0017). |
 | `--dur-panel` | 260 ms | Telefonda kayıt sayfası ve alt çekmece (masaüstü Peek animasyonsuz) |
 | `--dur-modal` | 240 ms | Pencere (merkezden, `scale(0.96)` + opaklık) |
 | `--dur-modal-exit` | 180 ms | Pencere ve perdenin kapanışı |
 | `--dur-row` | 220 ms | Onaylanan satırın listeden çıkışı (opaklık + yükseklik) |
 | Toast | 400 ms `ease` | Sonner varsayılanı |
 
-Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar süreyi token'dan alır. **Masaüstü Peek animasyonsuz açılır ve kapanır** (Linear ölçümü; günde onlarca açılır, ADR-0012 madde 7); telefondaki kayıt sayfası sağdan kayar. **Hover vurgusu anında gelir, `--dur-micro` ile söner** (satır ve gezinme öğesi). Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.
+Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar süreyi token'dan alır. **Masaüstü Peek, açılır menü, önizleme kartı ve takvim kartı animasyonsuz açılır ve kapanır** (Linear ölçümü; günde onlarca açılır, ADR-0012 madde 7, ADR-0013 madde 5); "hareketi azalt" ayarı bunlara hareket eklemez; telefondaki kayıt sayfası sağdan kayar. **Hover vurgusu anında gelir, `--dur-micro` ile söner** (satır ve gezinme öğesi). Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.
 
 **Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır. Bugünkü genel "0.01 ms" kesintisi (`globals.css:200`) yerine bileşen bazında yumuşak karşılık.
 
@@ -365,11 +365,11 @@ E-posta da bu akışın parçası: konu satırı işi ve zamanı söyler ("Göze
 
 ### Kayıt anatomisi (görev, sınav, kişi, duyuru)
 
-Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: geri bağlantısı ("‹ Gelen kutusu"; Peek'te kapat düğmesi), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde Peek'in ya da içerik panelinin altında yapışkan: ikincil Reddet + ana Kabul et).
+Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş satırı (geri bağlantısı "‹ Gelen kutusu" ya da Peek'te kapat düğmesi; yanında kaydın eylemleri: düzenle kalemi ve "•••" menüsü, silme menüde), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde Peek'in ya da içerik panelinin altında yapışkan: ikincil Reddet + ana Kabul et).
 
 - **Tek özellik ızgarası:** bütün özellik satırları (Ne zaman, Nerede, Atayan, Puan, Açıklama) tek `display: grid` içinde: etiket sütunu sabit 96 px (telefon) / 112 px (masaüstü), değer sütunu `minmax(0, 1fr)`; sütun ve satır aralığı 12. Etiket sütunu esnek değildir.
 - **Tek sol kenar:** geri bağlantısı, başlık, etiket satırı ve ızgaranın etiket sütunu aynı x'te başlar; bütün değerler tek dikey çizgide başlar.
-- **Kutu yok:** "Ne zaman" ve "Nerede" zemin rengiyle ayrılmaz; vurguyu `key-value` boyutu ve ağırlığı taşır, altına meta (saat aralığı) gelir. Anahtar satırlarla diğerleri arasında ek 20 boşluk, çizgi yok.
+- **Tek değer stili (ADR-0017):** bütün değerler aynı rolde (`body`); "Ne zaman" ve "Nerede" yalnız sırada öndedir. Saat aralığı değerle aynı satırda ("10 Aralık Perşembe, 18:00–20:00"). Ek boşluk, kutu ve çizgi yok. Gözetmen sayısı "3 atandı · 2 gerekli".
 - Atayan adı ink; dokununca kişi kaydı.
 
 ### Her ekranda tek odak
