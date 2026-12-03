@@ -271,6 +271,36 @@ describe('task record', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Kayıt reddedildi.')
   })
 
+  it('approves a categorized zero-point task and shows the total staying the same', async () => {
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    const pending = { ...record, status: 'pending', source: 'external', points: 0, consequence: { kind: 'approve', points: 0, totalAfter: 10 } }
+    fetchMock.mockResolvedValueOnce(json(pending))
+    await show()
+
+    const bar = view.container.querySelector('[data-part="action-bar"]')!
+    expect(bar.querySelector('p')?.textContent).toBe('Onaylanırsa 0 puan eklenir, Ada Yılmaz toplamda 10 puanda kalır.')
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Onayla'])
+
+    let confirm!: (response: Response) => void
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((resolve) => { confirm = resolve }))
+    fetchMock.mockResolvedValueOnce(json({ ...pending, status: 'approved', consequence: null }))
+    await click(button('Onayla')!)
+    await flush()
+    const [url, init] = fetchMock.mock.calls[1]
+    expect(url).toBe('/api/approve-task')
+    expect(JSON.parse(init.body)).toEqual({ taskId: 'task-1', action: 'approve' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(toastSuccess).not.toHaveBeenCalled()
+
+    confirm(json({ message: 'Görev onaylandı', count: 1 }))
+    await flush()
+    await flush()
+    expect(toastSuccess).toHaveBeenCalledWith('Onaylandı, 0 puan eklendi.')
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/tasks/task-1')
+    expect(view.container.querySelector('[data-status="approved"]')?.textContent).toBe('Onaylandı')
+    expect(view.container.querySelector('[data-part="action-bar"]')).toBeNull()
+  })
+
   it('draws no manager bar on a pending record whose points the reviewer sets', async () => {
     portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
     fetchMock.mockResolvedValueOnce(json({ ...record, status: 'pending', points: 0, category: null, consequence: null }))

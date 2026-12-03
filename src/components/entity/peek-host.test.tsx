@@ -66,6 +66,22 @@ describe('PeekHost', () => {
     expect(panel.querySelector('dl')!.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('shows the same zero-point decision in the task preview', async () => {
+    pointer(true)
+    const task = {
+      id: 't1', description: 'Bölüm kurulu toplantı tutanağı', status: 'pending', points: 0, date: '2026-12-11T00:00:00.000Z',
+      source: 'external', category: { name: 'Tutanak' }, assistant: { id: 'user-1', name: 'Can Öztürk' },
+      consequence: { kind: 'approve', points: 0, totalAfter: 10 },
+    }
+    mockApi({ 'GET /api/tasks/t1': task })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'admin', path: '/dashboard', search: 'peek=task:t1' })
+
+    const panel = getByRole('complementary', { name: `Kayıt: ${task.description}` })
+    const bar = panel.querySelector('[data-part="action-bar"]')!
+    expect(bar.querySelector('p')?.textContent).toBe('Onaylanırsa 0 puan eklenir, Can Öztürk toplamda 10 puanda kalır.')
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Onayla'])
+  })
+
   it('keeps the task page link at touch height in the record', async () => {
     pointer(true)
     mockApi({ 'GET /api/tasks/t1': {

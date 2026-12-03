@@ -8,6 +8,7 @@ import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
 import { examMarker, linkedExamId } from '@/features/calendar/server/supervision'
 import { splitTaskNotes } from '@/features/tasks/task-notes'
+import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { rankPeople } from '@/features/points/rank'
 
 // One task record. An Ar.Gör sees only their own task; any other id is 404 so existence does not leak (ADR-0002).
@@ -49,7 +50,7 @@ async function consequenceOf(task: TaskRecordRow, user: SessionUser): Promise<Ta
     const after = people.map((person) => (person.id === task.assistantId ? { ...person, totalPoints: person.totalPoints + task.points } : person))
     return { kind: 'accept', points: task.points, rankNow: rankOf(people), rankAfter: rankOf(after), total: rankPeople(people).length }
   }
-  if (task.status === 'pending' && isManager(user) && task.points > 0) {
+  if (task.status === 'pending' && isManager(user) && task.points >= 0 && !reviewerSetsPoints(task)) {
     return { kind: 'approve', points: task.points, totalAfter: task.assistant.totalPoints + task.points }
   }
   return null

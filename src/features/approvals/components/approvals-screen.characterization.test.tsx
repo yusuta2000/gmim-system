@@ -251,6 +251,17 @@ describe('approvals screen', () => {
     expect(sent('PUT', '/api/approve-task')[0].body).toMatchObject({ action: 'approve', points: { 'task-mudek': 6 } })
   })
 
+  it('a categorized zero-point task can be approved at its starting value', async () => {
+    mockApi({ ...routes([{ ...mudek, points: 0 }]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
+    await renderScreen(<ApprovalsScreen />, { role: 'admin' })
+    expect(byLabel(`${mudek.description} puanı`).value).toBe('0')
+    await choose(mudek.description)
+
+    expect(findButton('1 kaydı onayla')?.disabled).toBe(false)
+    await press('1 kaydı onayla')
+    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskIds: ['task-mudek'], action: 'approve', points: { 'task-mudek': 0 } })
+  })
+
   it('a task with no points and no category asks the reviewer for points before approving', async () => {
     mockApi({ ...routes([unscored]), 'PUT /api/approve-task': { message: 'ok', count: 1 } })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })

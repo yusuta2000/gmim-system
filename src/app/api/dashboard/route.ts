@@ -10,6 +10,7 @@ import { isManager } from '@/lib/authorization/roles'
 import type { AssistantFocus, DashboardData, InboxUpdate, ManagerFocus } from '@/features/dashboard/types'
 import { linkedExamId } from '@/features/calendar/server/supervision'
 import { rankPeople } from '@/features/points/rank'
+import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { taskOrigin, type Status } from '@/lib/format'
 
 // The inbox (spec D1): what waits for the reader first, then the latest finished updates. An Ar.Gör reads only their
@@ -157,7 +158,7 @@ async function managerInbox(department: SessionUser['department']): Promise<Dash
       category: oldestPending.category?.name ?? null,
       date: oldestPending.date.toISOString(),
       assistant: { id: oldestPending.assistant.id, name: oldestPending.assistant.name },
-      reviewerSetsPoints: oldestPending.points === 0 && !oldestPending.category,
+      reviewerSetsPoints: reviewerSetsPoints(oldestPending),
     }
     moreCount = pendingCount - 1
   }

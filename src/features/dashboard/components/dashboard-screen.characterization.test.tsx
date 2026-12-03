@@ -166,19 +166,19 @@ describe('inbox for a manager', () => {
     expect(nav.push).toHaveBeenCalledWith('/calendar?domain=exams&view=agenda&date=2026-12-08')
   })
 
-  it('approves the oldest waiting report from the card after the server confirms', async () => {
-    mockApi({ 'GET /api/dashboard': dashboardApproval, 'PUT /api/approve-task': { message: 'Görev onaylandı' } })
+  it.each([0, 2])('approves the oldest waiting report worth %i points from the card after the server confirms', async (points) => {
+    mockApi({ 'GET /api/dashboard': { ...dashboardApproval, focus: { ...dashboardApproval.focus, points } }, 'PUT /api/approve-task': { message: 'Görev onaylandı' } })
     await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard' })
 
     const card = getByRole('region', { name: 'Onay bekleyen kayıt' })
     expect(card.textContent).toContain('Doktora yeterlik sınavı tutanağı')
-    expect(card.textContent).toContain('Elif Şahin, Tutanak, 2 puan')
+    expect(card.textContent).toContain(`Elif Şahin, Tutanak, ${points} puan`)
     expect(findLink('4 kayıt daha onay bekliyor')?.getAttribute('href')).toBe('/management/approvals')
 
     await press('Onayla')
 
     expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: 'task-yeterlik', action: 'approve' })
-    expect(notified).toHaveBeenCalledWith('Onaylandı, 2 puan eklendi.')
+    expect(notified).toHaveBeenCalledWith(`Onaylandı, ${points} puan eklendi.`)
   })
 
   it('asks before rejecting a report', async () => {

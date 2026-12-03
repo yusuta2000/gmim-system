@@ -241,6 +241,15 @@ describe('inbox for a manager', () => {
     expect(data.focus).toEqual(expect.objectContaining({ id: 'free', reviewerSetsPoints: true }))
   })
 
+  it('offers a pending report with a category and zero points for a decision', async () => {
+    session.mockResolvedValue(admin)
+    tables.task.push(task('zero', 'emre', { status: 'pending', points: 0, categoryId: 'cat-tutanak' }))
+
+    const { data } = await get()
+
+    expect(data.focus).toMatchObject({ kind: 'approval', id: 'zero', points: 0, category: 'Tutanak', reviewerSetsPoints: false })
+  })
+
   it('lists ranks ascending, five people', async () => {
     session.mockResolvedValue(admin)
 

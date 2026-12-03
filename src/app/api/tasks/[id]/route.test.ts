@@ -243,6 +243,20 @@ describe('GET /api/tasks/[id]', () => {
       expect((await get('task-1')).body.consequence).toEqual({ kind: 'approve', points: 4, totalAfter: 14 })
     })
 
+    it('lets a manager decide a pending zero-point task with a category', async () => {
+      rows.set('task-1', taskRow({ status: 'pending', points: 0, source: 'external' }))
+      session.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })
+
+      expect((await get('task-1')).body.consequence).toEqual({ kind: 'approve', points: 0, totalAfter: 10 })
+    })
+
+    it('does not offer a manager decision to the owner of a pending task', async () => {
+      rows.set('task-1', taskRow({ status: 'pending', points: 0, source: 'external' }))
+      session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+
+      expect((await get('task-1')).body.consequence).toBeNull()
+    })
+
     it('returns no consequence when the reviewer sets the points', async () => {
       rows.set('task-1', taskRow({ status: 'pending', points: 0, category: null, source: 'external' }))
       session.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })

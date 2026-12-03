@@ -11,6 +11,7 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
+import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
@@ -22,9 +23,6 @@ const BATCH_LIMIT = 25
 // it only fades, for 150 ms.
 const ROW_EXIT_MS = 220
 const ROW_FADE_MS = 150
-
-// A self-report with no points and no category was left for the reviewer to score.
-function reviewerSetsPoints(task: PendingTask) { return task.points === 0 && !task.category }
 
 const changeLabel: Record<string, string> = { add: 'Ekleme', delete: 'Silme' }
 

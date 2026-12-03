@@ -136,4 +136,18 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
     expect(body.message).toBe('Görev onaylandı')
     expect(task.updateMany).toHaveBeenCalledWith({ where: { id: 't-1', status: 'pending' }, data: { status: 'approved', assignedBy: 'admin-1', points: 5 } })
   })
+
+  it('approves a categorized zero-point task without increasing the total', async () => {
+    const pending = { ...rows['t-3'], categoryId: 'cat-1', category: { id: 'cat-1', name: 'Rapor' } }
+    task.findUnique.mockResolvedValueOnce(pending)
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...pending, status: 'approved' })
+
+    const { status, body } = await put({ taskId: 't-3', action: 'approve' })
+
+    expect(status).toBe(200)
+    expect(body.task).toMatchObject({ points: 0, status: 'approved' })
+    expect(task.updateMany).toHaveBeenCalledWith({ where: { id: 't-3', status: 'pending' }, data: { status: 'approved', assignedBy: 'admin-1' } })
+    expect(people.update).not.toHaveBeenCalled()
+    expect(notification.create.mock.calls[0][0].data.message).toContain('+0 puan eklendi.')
+  })
 })

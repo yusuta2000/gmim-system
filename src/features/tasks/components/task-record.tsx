@@ -207,7 +207,9 @@ export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDe
 // The manager's note under a pending record (canvas M 02): the person's new total, from the server.
 export function approveNote(consequence: TaskConsequence | null | undefined, personName: string): string | undefined {
   if (consequence?.kind !== 'approve') return undefined
-  return `Onaylanırsa ${formatPoints(consequence.points)} eklenir, ${personName} ${consequence.totalAfter} puana çıkar.`
+  const added = `Onaylanırsa ${formatPoints(consequence.points)} eklenir`
+  if (consequence.points === 0) return `${added}, ${personName} toplamda ${consequence.totalAfter} puanda kalır.`
+  return `${added}, ${personName} ${consequence.totalAfter} puana çıkar.`
 }
 
 // A manager's decision on a pending record (D4): only when the server could say what approving does, so a report whose
