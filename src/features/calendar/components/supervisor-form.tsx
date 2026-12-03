@@ -7,10 +7,11 @@ import { DecisionDialog, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { categoryKeys } from '@/features/management/categories/category-keys'
+import { availabilityLabel } from '@/features/calendar/availability'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { ExamEditAction } from '@/features/calendar/components/exam-edit'
 import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
-import { supervisorCandidates, usePersonOptions } from '@/features/calendar/components/supervisor-actions'
+import { CandidateOptions, useRankedCandidates } from '@/features/calendar/components/supervisor-actions'
 import type { CalendarExam } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
@@ -28,7 +29,8 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   // A dekan can open the other department's exam: its people are the ones to assign.
   const department = exam.department ?? portal.department
   const queryClient = useQueryClient()
-  const people = usePersonOptions(department)
+  // Free or busy at this exam's time, free people first (spec 2026-12-03 §4).
+  const { ranked } = useRankedCandidates(exam, department)
   const categories = useQuery({
     queryKey: categoryKeys.all,
     queryFn: () => apiFetch<(BaremCategory & { isActive: boolean })[]>('/api/categories'),
@@ -40,7 +42,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
   const [chosenCategory, setChosenCategory] = useState('')
   const categoryId = chosenCategory || (exam.categoryId && barem.options.some((option) => option.id === exam.categoryId) ? exam.categoryId : barem.suggestedId) || ''
-  const candidates = supervisorCandidates(people.data, exam)
+  const chosen = ranked.find((row) => row.person.id === candidate)
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -94,7 +96,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
               <div className="flex min-w-0 flex-col gap-2 lg:flex-row">
                 <select {...p} aria-label={`${exam.courseCode} için gözetmen seç`} value={candidate} onChange={(event) => setCandidate(event.target.value)} className={controlClass}>
                   <option value="">Kişi seçin</option>
-                  {candidates.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+                  <CandidateOptions ranked={ranked} />
                 </select>
                 <Button type="button" variant="secondary" className="self-start" disabled={!candidate || !categoryId || addSupervisor.isPending} onClick={() => addSupervisor.mutate({ examId: exam.id, assistantId: candidate, categoryId })}>
                   {addSupervisor.isPending && !confirmSupervisor ? 'Gönderiliyor' : 'Gözetmen ekle'}
@@ -102,6 +104,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
               </div>
             )}
           </Field>
+          {chosen && <p aria-live="polite" className="-mt-2 text-meta text-ink-muted">{chosen.person.name}: {availabilityLabel(chosen.availability)}.</p>}
           <div className="flex flex-col items-start gap-1.5">
             <Button type="button" variant="secondary" disabled={assign.isPending || !categoryId} onClick={() => assign.mutate({ examId: exam.id, categoryId })}>
               {assign.isPending ? 'Gönderiliyor' : 'Uygun gözetmenleri ata'}

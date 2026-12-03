@@ -23,7 +23,7 @@ const schedule = [
   { id: 'w-1', assistantId: 'u-emre', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'GMI 105 laboratuvar', assistant: { id: 'u-emre', name: 'Emre Aydın' } },
 ]
 const routes = (record: CalendarExam, extra: Record<string, unknown> = {}) => ({
-  [`GET /api/exams/${record.id}`]: record, 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, ...extra,
+  [`GET /api/exams/${record.id}`]: record, 'GET /api/exams': [record], 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, ...extra,
 })
 const open = (record: CalendarExam, role: 'user' | 'admin' | 'baskan' | 'dekan') =>
   renderScreen(<ExamRecordPage id={record.id} />, { role, path: `/calendar/exams/${record.id}` })
@@ -113,7 +113,18 @@ describe('exam record for a manager', () => {
     await open(EXAM_GMI_211, 'admin')
 
     const picker = byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç')
-    expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan'])
+    expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan, bu ay gözetmenlik yok'])
+  })
+
+  // Spec 2026-12-03 §4: whether each person is free at the exam's time, from the weekly programme and the other exams.
+  it('puts someone with a lesson at that time in the busy group and says why', async () => {
+    const lessonAtTen = [{ id: 'w-m', assistantId: 'u-mehmet', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'Ders', assistant: { id: 'u-mehmet', name: 'Mehmet Kaplan' } }]
+    mockApi({ ...routes(EXAM_GMI_211), 'GET /api/weekly-schedule': lessonAtTen })
+    await open(EXAM_GMI_211, 'admin')
+
+    const picker = byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç')
+    expect([...picker.querySelectorAll('optgroup')].map((group) => group.label)).toEqual(['Meşgul ya da aynı gün sınavı var'])
+    expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan, o saatte dersi var, bu ay gözetmenlik yok'])
   })
 
   it('preselects the barem suggestion and lets it change', async () => {

@@ -11,31 +11,18 @@ import { useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { SupervisorRowMenu } from '@/features/calendar/components/supervisor-actions'
 import { SupervisorForm } from '@/features/calendar/components/supervisor-form'
+import { DAY_NUMBERS, slotsOverlap } from '@/features/calendar/availability'
 import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatTimeSlot } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
-
-const DAY_NUMBERS: Record<string, number> = { Pazartesi: 1, Salı: 2, Çarşamba: 3, Perşembe: 4, Cuma: 5, Cumartesi: 6, Pazar: 7 }
-
-function parseSlot(value: string): [number, number] | null {
-  const match = value.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/)
-  if (!match) return null
-  return [Number(match[1]) * 60 + Number(match[2]), Number(match[3]) * 60 + Number(match[4])]
-}
-
-function overlaps(first: string, second: string) {
-  const a = parseSlot(first)
-  const b = parseSlot(second)
-  return Boolean(a && b && a[0] < b[1] && a[1] > b[0])
-}
 
 // A supervisor of the exam teaches at the same weekday and time (their weekly programme).
 export function examConflict(exam: CalendarExam, schedules: WeeklyScheduleEntry[]) {
   const day = DAY_NUMBERS[exam.day]
   if (!day) return false
   const supervisorIds = new Set(exam.supervisors.map((item) => item.assistantId))
-  return schedules.some((entry) => supervisorIds.has(entry.assistantId) && entry.dayOfWeek === day && overlaps(exam.timeSlot, entry.timeSlot))
+  return schedules.some((entry) => supervisorIds.has(entry.assistantId) && entry.dayOfWeek === day && slotsOverlap(exam.timeSlot, entry.timeSlot))
 }
 
 export const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
