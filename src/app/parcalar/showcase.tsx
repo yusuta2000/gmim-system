@@ -93,9 +93,9 @@ function CalendarDemo() {
 // the content area the way it does on a real screen. `beside` sits next to <main>, as the shell's layers do.
 function Frame({ children, beside }: { children: React.ReactNode; beside?: React.ReactNode }) {
   return (
-    <div className="min-h-dvh lg:pl-60">
-      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-hairline bg-surface pl-5 lg:h-12 lg:pl-8">
-        <span className="text-list-title font-semibold">GMİM</span>
+    <div className="min-h-dvh lg:pl-(--sidebar-w)">
+      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-hairline bg-surface pl-5 lg:h-(--panel-head) lg:pl-8">
+        <span className="text-list-title">GMİM</span>
       </header>
       <main id="main-content" tabIndex={-1} className="px-5 py-6 pb-24 lg:px-8 lg:pb-8">
         <div className="max-w-180">{children}</div>
@@ -108,10 +108,10 @@ function Frame({ children, beside }: { children: React.ReactNode; beside?: React
 function PersonPreview({ name }: { name: string }) {
   return (
     <HoverPreview trigger={<a href="#kisi" className="text-ink underline-offset-3 hover:underline max-lg:-my-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center">{name}</a>}>
-      <p className="font-semibold">{name}</p>
-      <p className="text-meta text-ink-muted">Araştırma görevlisi</p>
+      <p className="text-list-title">{name}</p>
+      <p className="text-meta">Araştırma görevlisi</p>
       <p className="mt-2">10 puan, sıra 3 / 10</p>
-      <p className="mt-2 text-meta text-ink-muted">Sıradaki gözetmenlik GEM 312E, 11 Ara</p>
+      <p className="mt-2 text-meta">Sıradaki gözetmenlik GEM 312E, 11 Ara</p>
     </HoverPreview>
   )
 }
@@ -368,7 +368,7 @@ export function PartsShowcase() {
           description="Gerekçeniz temsilciye gider, temsilci başka birini atar."
           actions={{ primary: { label: 'Reddet', onClick: sendReject, pending: sending } }}
         >
-          <label className="flex flex-col gap-2 text-meta font-medium">
+          <label className="flex flex-col gap-2 text-label">
             Gerekçe
             <Textarea rows={3} disabled={sending} placeholder="Örneğin: aynı saatte dersim var." className="disabled:cursor-not-allowed" />
           </label>

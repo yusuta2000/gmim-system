@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { PageHeader } from '@/components/design-system/page-header'
+import { SectionLabel } from '@/components/design-system/section-label'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { getMoreItems, getSidebarSections, roleLabel } from '@/components/navigation/nav-config'
 import { navigationIcons } from '@/components/navigation/navigation-icons'
@@ -19,10 +21,10 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-page-title">Diğer</h1>
+      <PageHeader title="Diğer" />
       {sections.map((section) => (
-        <section key={section.label ?? 'work'} aria-label={section.label ?? undefined} className="mt-6">
-          {section.label && <h2 className="pb-1 text-section-label text-ink-muted">{section.label}</h2>}
+        <section key={section.label ?? 'work'} aria-label={section.label ?? undefined} className="mt-6 first-of-type:mt-0">
+          {section.label && <SectionLabel className="mb-1">{section.label}</SectionLabel>}
           <ul>
             {section.items.map((item) => {
               const Icon = navigationIcons[item.icon]
@@ -35,7 +37,7 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
                   >
                     <Icon aria-hidden="true" strokeWidth={1.75} className="size-5 shrink-0 text-ink-muted" />
                     <span className="min-w-0 flex-1 truncate text-list-title">{item.label}</span>
-                    <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-subtle" />
+                    <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-muted" />
                   </Link>
                 </li>
               )
@@ -44,7 +46,7 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
         </section>
       ))}
       <section aria-label="Hesap" className="mt-8">
-        <h2 className="pb-1 text-section-label text-ink-muted">Hesap</h2>
+        <SectionLabel className="mb-1">Hesap</SectionLabel>
         <Link
           href={portalHref('/account', user, department)}
           {...prefetch('/account')}
@@ -52,9 +54,9 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-list-title">{user.name}</span>
-            <span className="block text-meta text-ink-muted">{roleLabel(user.role)}</span>
+            <span className="block text-meta">{roleLabel(user.role)}</span>
           </span>
-          <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-subtle" />
+          <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-muted" />
         </Link>
       </section>
     </div>

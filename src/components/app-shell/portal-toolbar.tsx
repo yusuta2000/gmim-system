@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell } from 'lucide-react'
+import { Bell, ChevronDown } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
@@ -17,6 +17,7 @@ import { Menu, type MenuItem } from '@/components/design-system/menu'
 import { Button } from '@/components/ui/button'
 import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
+import { NewTaskButton } from '@/features/tasks/components/task-compose'
 import { apiFetch } from '@/lib/api-client'
 import { setPageTheme, usePageTheme } from '@/lib/theme'
 import { invalidateFor, invalidateForNotificationTypes, newNotificationTypes } from '@/lib/query-invalidation'
@@ -40,6 +41,7 @@ export function initials(name: string): string {
 export function PortalToolbar() {
   const { user, department } = usePortalContext()
   const pathname = usePathname()
+  const search = useSearchParams().toString()
   const queryClient = useQueryClient()
   const theme = usePageTheme()
   const logout = useLogout()
@@ -86,7 +88,10 @@ export function PortalToolbar() {
 
   const accountHref = portalHref('/account', user, department)
   // The one list: the desktop menu and the phone sheet both draw it (spec P1).
+  // The dean's department switch lives here on desktop (ADR-0016 madde 4); the phone bar keeps its two links too.
+  const otherDepartment = department === 'GMIM' ? 'DUIM' : 'GMIM'
   const accountItems: MenuItem[] = [
+    ...(user.role === 'dekan' ? [{ label: `${departmentName(otherDepartment)} bölümüne geç`, href: departmentHref(pathname, search, otherDepartment) }, 'separator' as const] : []),
     { label: 'Hesap', href: accountHref },
     'separator',
     { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
@@ -101,6 +106,26 @@ export function PortalToolbar() {
   return (
     <>
       <DepartmentPart />
+
+      {/* Desktop sidebar head, Linear's row: the account on the left, the bell and the pencil on the right. */}
+      <Menu
+        align="start"
+        trigger={
+          <button
+            ref={desktopTrigger}
+            type="button"
+            aria-label={`Hesap menüsü: ${user.name}`}
+            className="pressable mr-auto hidden min-h-11 min-w-0 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex lg:not-any-pointer-coarse:min-h-8"
+          >
+            <Avatar name={user.name} />
+            <span data-part="account-name" className="min-w-0 truncate">{user.name}</span>
+            {/* Only the dean views more than one department, so only his head says which one is on screen. */}
+            {user.role === 'dekan' && <span className="shrink-0 text-meta">{departmentName(department)}</span>}
+            <ChevronDown aria-hidden="true" strokeWidth={1.75} className="size-3.5 shrink-0 text-ink-muted" />
+          </button>
+        }
+        items={accountItems}
+      />
 
       <NotificationPanel
         open={notificationsOpen}
@@ -119,6 +144,8 @@ export function PortalToolbar() {
         markingAll={markRead.isPending}
       />
 
+      <NewTaskButton />
+
       <button
         ref={phoneTrigger}
         type="button"
@@ -130,20 +157,6 @@ export function PortalToolbar() {
         <Avatar name={user.name} />
       </button>
 
-      <Menu
-        trigger={
-          <button
-            ref={desktopTrigger}
-            type="button"
-            aria-label={`Hesap menüsü: ${user.name}`}
-            className="pressable hidden min-h-11 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex lg:not-any-pointer-coarse:min-h-8"
-          >
-            <Avatar name={user.name} />
-            <span className="whitespace-nowrap">{user.name} <span className="text-meta text-ink-muted">{roleLabel(user.role)}</span></span>
-          </button>
-        }
-        items={accountItems}
-      />
 
       {/* Phone: the same list as the desktop menu, as a bottom sheet with a Kapat in the header. */}
       <DecisionDialog open={sheetOpen} onOpenChange={setSheetOpen} title={user.name} description={roleLabel(user.role)} returnFocus={visibleTrigger}>
@@ -169,22 +182,22 @@ export function PortalToolbar() {
 
 function Avatar({ name }: { name: string }) {
   return (
-    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-control border border-hairline bg-surface-sunken text-meta font-semibold text-ink lg:size-7">
+    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-control border border-hairline bg-surface-sunken text-label text-ink lg:size-7">
       {initials(name)}
     </span>
   )
 }
 
-// Left of the top bar: the department's short name. The dean sees both and switches without leaving the page.
+// Left of the phone bar: the department's short name. The dean sees both and switches without leaving the page.
 function DepartmentPart() {
   const { user, department } = usePortalContext()
   const pathname = usePathname()
   const search = useSearchParams().toString()
   if (user.role !== 'dekan') {
-    return <span data-part="department" className="min-w-0 flex-1 truncate text-list-title font-semibold">{departmentName(department)}</span>
+    return <span data-part="department" className="min-w-0 flex-1 truncate text-list-title lg:hidden">{departmentName(department)}</span>
   }
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 lg:hidden">
       <nav aria-label="Görüntülenen bölüm" className="-ml-3 flex w-fit gap-1">
         {(['GMIM', 'DUIM'] as const).map((choice) => (
           <Link
@@ -192,7 +205,7 @@ function DepartmentPart() {
             href={departmentHref(pathname, search, choice)}
             aria-current={choice === department ? 'true' : undefined}
             className={cn(
-              'pressable flex min-h-[var(--control-h)] items-center rounded-control px-3 text-list-title font-semibold',
+              'pressable flex min-h-[var(--control-h)] items-center rounded-control px-3 text-list-title',
               choice === department ? 'bg-surface-hover text-ink' : 'text-ink-muted hover:bg-surface-hover',
             )}
           >

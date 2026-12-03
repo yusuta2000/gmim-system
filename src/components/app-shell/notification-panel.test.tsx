@@ -1,21 +1,23 @@
 import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NotificationPanel } from '@/components/app-shell/notification-panel'
 import { click, flush, render, type Rendered } from '@/test/render'
 import { getByRole, queryAllByRole } from '@/test/screen'
+import type { NotificationItem } from '@/features/notifications/types'
 
 let view: Rendered
 afterEach(async () => { await view?.unmount() })
 
-function Harness() {
+function Harness({ items = [] }: { items?: NotificationItem[] }) {
   const [open, setOpen] = useState(false)
   return (
     <NotificationPanel
       trigger={<button type="button">Bildirimler (1)</button>}
       open={open}
       onOpenChange={setOpen}
-      state={{ kind: 'ready', items: [] }}
-      hrefFor={() => null}
+      state={{ kind: 'ready', items }}
+      hrefFor={(item) => (item.relatedId ? `/tasks/${item.relatedId}` : null)}
       onPress={() => undefined}
       unreadCount={0}
       onMarkAllRead={() => undefined}
@@ -50,5 +52,63 @@ describe('NotificationPanel (T07)', () => {
     const panel = getByRole('dialog', { name: 'Bildirimler' })
     expect(panel.querySelector('[aria-hidden="true"].rounded-tag')).toBeNull()
     expect(panel.hasAttribute('data-sheet')).toBe(true)
+  })
+})
+
+describe('NotificationPanel on desktop (ADR-0016 madde 3, 6)', () => {
+  const desktop = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(min-width: 1024px) and (pointer: fine)', media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+  const note = (id: string, title: string, createdAt: string, relatedId: string | null = null, isRead = false): NotificationItem =>
+    ({ id, title, message: `${id} mesajı`, type: 'info', isRead, relatedId, createdAt })
+
+  it('opens beside the bell as one floating surface, not at fixed screen coordinates', async () => {
+    desktop()
+    view = await render(<Harness />)
+    const bell = getByRole('button', { name: 'Bildirimler (1)' })
+    bell.focus()
+    await click(bell)
+    await flush()
+    const panel = getByRole('dialog', { name: 'Bildirimler' })
+    expect(panel.getAttribute('data-side')).toBe('bottom')
+    expect(panel.className).toContain('surface-float')
+    expect(panel.className).not.toMatch(/(^|\s)(lg:)?(fixed|top-14|right-3)(\s|$)/)
+    expect(panel.hasAttribute('data-sheet')).toBe(false)
+
+    await act(async () => { panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+    await flush()
+    expect(queryAllByRole('dialog')).toHaveLength(0)
+    expect(document.activeElement).toBe(bell)
+  })
+
+  it('groups into Bugün, Bu hafta and Daha önce, in sentence case, and hides old read ones', async () => {
+    desktop()
+    vi.useFakeTimers({ now: new Date('2026-12-03T12:00:00.000Z'), shouldAdvanceTime: true })
+    view = await render(<Harness items={[
+      note('a', 'Görev Kabul Edildi', '2026-12-03T09:00:00.000Z', 'task-1'),
+      note('b', 'Yeni Görev Atandı', '2026-12-01T09:00:00.000Z'),
+      note('c', 'GMİM Duyurusu', '2026-11-15T09:00:00.000Z', null, true),
+      note('d', 'Eski Bildirim', '2026-07-10T09:00:00.000Z', null, true),
+    ]} />)
+    await click(getByRole('button', { name: 'Bildirimler (1)' }))
+    await flush()
+    const panel = getByRole('dialog', { name: 'Bildirimler' })
+    const sections = [...panel.querySelectorAll('section')].map((s) => [s.querySelector('h3')?.textContent, [...s.querySelectorAll('[data-slot="title"]')].map((t) => t.textContent?.replace('Okunmamış, ', ''))])
+    expect(sections).toEqual([
+      ['Bugün', ['Görev kabul edildi']],
+      ['Bu hafta', ['Yeni görev atandı']],
+      ['Daha önce', ['GMİM duyurusu']],
+    ])
+    expect(panel.textContent).not.toContain('Eski')
+    // A row that leads nowhere shows its whole message; a linked row cuts it and the record holds the rest.
+    expect(panel.querySelector('a[href="/tasks/task-1"] [data-slot="meta"]')?.textContent).toBe('a mesajı')
+    expect([...panel.querySelectorAll('[data-slot="detail"]')].map((d) => d.textContent)).toEqual(['b mesajı', 'c mesajı'])
+  })
+
+  it('shows the empty line when every notification is old and read', async () => {
+    desktop()
+    view = await render(<Harness items={[note('d', 'Eski Bildirim', '2020-07-10T09:00:00.000Z', null, true)]} />)
+    await click(getByRole('button', { name: 'Bildirimler (1)' }))
+    await flush()
+    expect(getByRole('dialog', { name: 'Bildirimler' }).textContent).toContain('Yeni bildiriminiz yok.')
   })
 })

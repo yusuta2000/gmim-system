@@ -8,6 +8,8 @@ vi.mock('@/components/app-shell/portal-context', async (original) => ({
   ...(await original<typeof import('@/components/app-shell/portal-context')>()),
   usePortalContext: () => ({ user: ctx.user, department: ctx.department, setDepartment: vi.fn() }),
 }))
+// The pencil's window belongs to the task feature; the head only needs its contract (an icon button named "Yeni görev").
+vi.mock('@/features/tasks/components/task-compose', () => ({ NewTaskButton: () => <button type="button" aria-label="Yeni görev" /> }))
 const toastError = vi.fn()
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args) } }))
 
@@ -73,6 +75,40 @@ describe('department in the top bar', () => {
     await renderToolbar()
     expect(document.querySelector('[aria-label="Görüntülenen bölüm"]')).toBeNull()
     expect(document.querySelector('[data-part="department"]')?.textContent).toBe('DUİM')
+  })
+})
+
+describe('sidebar head on desktop (ADR-0016 madde 4)', () => {
+  const head = () => document.querySelector<HTMLButtonElement>('button[aria-label^="Hesap menüsü"]')!
+
+  it('the account trigger shows the person\'s name, and the bell sits beside the new-task pencil', async () => {
+    noNotifications()
+    await renderToolbar()
+    const name = head().querySelector('[data-part="account-name"]')!
+    expect(name.textContent).toBe('Ada Yılmaz')
+    expect(name.className).not.toContain('sr-only')
+    const bell = document.querySelector('button[aria-label^="Bildirimler"]')!
+    const pencil = document.querySelector('button[aria-label="Yeni görev"]')!
+    expect(bell.compareDocumentPosition(pencil) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a non-dean head does not name the department on desktop', async () => {
+    noNotifications()
+    await renderToolbar()
+    expect(head().textContent).not.toContain('GMİM')
+    expect(document.querySelector('[data-part="department"]')?.className).toContain('lg:hidden')
+  })
+
+  it('the dean switches department from the account menu and keeps the current path', async () => {
+    ctx.user = { id: 'dekan-1', name: 'Özcan Dekan', role: 'dekan', department: 'GMIM' }
+    nav.pathname = '/calendar'
+    nav.search = 'view=week&department=GMIM'
+    noNotifications()
+    await renderToolbar()
+    expect(head().textContent).toContain('GMİM')
+    await openAccountMenu()
+    const item = [...document.querySelectorAll<HTMLAnchorElement>('a[role="menuitem"]')].find((el) => el.textContent === 'DUİM bölümüne geç')!
+    expect(item.getAttribute('href')).toBe('/calendar?view=week&department=DUIM')
   })
 })
 
