@@ -37,3 +37,11 @@ Sil-yeniden-yap ihtiyacı kalkar; gözetmenlik görevleri sınavla tutarlı kal�
 
 - Spec: [`docs/superpowers/specs/2026-12-01-sinav-gozetmen-duzenleme-spec.md`](../superpowers/specs/2026-12-01-sinav-gozetmen-duzenleme-spec.md)
 - İstişare: [`docs/superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md`](../superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md)
+
+## Ek (2026-12-03) — Sınava bağlı görev ve eski atama
+
+Fatih, sınav üzerinden oluşturulan ve o sınavla ilişkili görevin Takvim’de sınav altında görünmesini onayladı. Sıradan görev, notunda sınav işareti bulunsa da Takvim’de görev olarak kalır. Görev kaydı bulunmayan eski gözetmen atamaları sınav kaydında ve kişi özetinde kabul edilmiş görünür. Terimler [proje sözlüğünde](../../GLOSSARY.md) tanımlıdır.
+
+## Ek (2026-12-03) — Raporlar düzeltmesinin güncelliği
+
+Raporlar, uygulama sırasında hazırladığı düzeltme planındaki sınav veya görev bilgisi yazımdan önce değişirse ilgili satırı atlar. Sınavın silinmesi ve puan sabitken görev baremi veya notunun değişmesi de bu kapsamdadır. Atlama nedeni gösterilir ve plan yenilenir. Takvim, Görevler ve Raporlar sınava bağlı görevleri aynı sınav kilidi altında doğrular.

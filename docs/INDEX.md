@@ -17,6 +17,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 |---|---|---|---|
 | [`README.md`](../README.md) | Projeye hızlı giriş | Aktif | Her yeni insan veya AI oturumu |
 | [`AGENTS.md`](../AGENTS.md) | Tek ajan rehberi (Claude Code ve diğer araçlar) | Aktif | Her AI oturumu başında |
+| [`GLOSSARY.md`](../GLOSSARY.md) | Portalda kullanılan alan terimleri | Aktif | Gözetmen ataması ve sınava bağlı görev üzerinde çalışırken |
 | [`CURRENT.md`](status/CURRENT.md) | Tek güncel durum panosu | Aktif | Her çalışma başlangıcı ve kapanışı |
 | [`SISTEM_DOKUMANTASYONU.md`](../SISTEM_DOKUMANTASYONU.md) | Ayrıntılı teknik/işletim açıklaması | Aktif, ayrıştırılacak legacy belge | Sistem davranışı veya kurulum ayrıntısı gerektiğinde |
 | [`architecture/README.md`](architecture/README.md) | Mimari belgelerin yönlendiricisi | Aktif | Kod alanı veya veri akışı incelenirken |
@@ -45,6 +46,8 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`mimari iyileştirme istişaresi`](superpowers/plans/2026-12-03-mimari-iyilestirme-istisare.md) | Üç adayın sırası, kabul kanıtları ve karar düzeni | Öneri | Kişi takvimi, görev kararı veya gözetmen ataması derinleştirilirken |
 | [`mimari iyileştirme spec`](superpowers/specs/2026-12-03-mimari-iyilestirme-spec.md) | Üç uygulama paketi, ilk kırmızı testler, dosya sahipliği ve birleştirme | Yerelde doğrulandı | Üç paketten biri incelenirken |
 | [`Ambition mimari istişare logbook`](logbook/2026/2026-12-03-ambition-mimari-istisare.md) | Skill kurulumu ve yeniden değerlendirmenin kanıtı | Append-only | Mimari iyileştirme adaylarının dayanağı gerektiğinde |
+| [`mimari derinleştirme kararları`](logbook/2026/2026-12-03-mimari-derinlestirme-kararlari.md) | Sonraki dört adayın onaylanan kapsamı | Append-only | Sınav yenileme, bağlı görev veya kayıt gezinmesi ele alınırken |
+| [`mimari derinleştirme spec`](superpowers/specs/2026-12-03-mimari-derinlestirme-spec.md) | Dört paket, kabul testleri ve uygulama sırası | Yerelde doğrulandı | Dört paketten biri incelenirken |
 | [`tasarım uygulama spec`](superpowers/specs/2026-12-01-tasarim-uygulama-ve-kod-iyilestirme.md) | Fazlar, kabul ölçütleri, kararlar, faz kaydı | Aktif | Her faz başında |
 | [`giriş ekranı istişaresi`](superpowers/specs/2026-12-01-giris-ekrani-istisare.md) | Giriş ekranı yönleri, AB2 seçimi ve denetimi; tuval kopyası `design/tuval/giris/` | Uygulandı | Giriş ekranına dokunurken |
 | [`düzenleme açığı istişaresi`](superpowers/specs/2026-12-01-duzenleme-acigi-istisare.md) | Düzenlenemeyen kayıtlar, eksik özellikler listesi | Aktif | Yeni düzenleme spec'i yazarken |

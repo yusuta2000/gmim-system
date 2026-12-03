@@ -15,6 +15,24 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-sinav-kaydi-ve-takvim-gorevleri',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Açık sınav kaydı ve Takvim görevleri güncelleniyor',
+    summary: 'Gözetmen işlemlerinin sonucu açık sınav kaydında hemen görülür. Görevler Takvim’de doğru yerde kalır.',
+    added: [],
+    fixed: [
+      { before: 'Dekan diğer bölümün sınavına gözetmen atadığında açık kayıtta eski sayı kalabiliyordu.', after: 'Sayı ve gözetmen listesi açık kayıtta güncellenir.' },
+      { before: 'Bazı sıradan görevler notlarındaki sınav işareti yüzünden Takvim’de görünmüyordu.', after: 'Sıradan görevler Takvim’de görev olarak görünür.' },
+      { before: 'Bir görevin baremi bu arada değişirse Raporlar eski kayda göre düzeltme yapabiliyordu.', after: 'Değişen satır atlanır ve düzeltme planı yenilenir.' },
+      { before: 'Masaüstünde Duyuru kaydı kapanınca odak açan satırdan kopabiliyordu.', after: 'Kapanışta odak duyuru satırına döner.' },
+    ],
+    howTo: [
+      'Takvim’de sınavı açın ve gözetmen işlemi yapın. Yeni sayı ve liste aynı kayıtta görünür.',
+      'Raporlar’da bir düzeltme satırı atlanırsa yenilenen plana bakın ve gerekiyorsa yeniden seçin.',
+    ],
+  },
+  {
     id: '2026-12-03-kisi-takvimi-ve-sifir-puanli-gorevler',
     date: '2026-12-03',
     type: 'minor',
