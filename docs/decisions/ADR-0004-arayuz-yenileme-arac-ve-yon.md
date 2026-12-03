@@ -33,3 +33,7 @@ Kod kademeli değişir; veritabanı değişmez.
 ## Evidence
 
 [`2026-11-30-portal-yenileme-istisare.md`](../superpowers/specs/2026-11-30-portal-yenileme-istisare.md)
+
+## Addenda
+
+- **2026-12-03, madde 3a (Fatih kararı):** `@ui-sdk/core` ve `@ui-sdk/react` bugün kuruldu, ikisi de tam sürümle `0.1.0-beta.23` (`^` yok). 1 Aralık spec'inin karar 8'indeki "iki hafta bekle" önerisi bu kararla kalktı; beta riski kabul edildi. Paketin şartı için `@types/react` 19.3.3'e çıktı. İlk geçen parçalar takvimin kartı (Popover), telefon kartı (Drawer) ve gözetmen seçicisidir: [`2026-12-03-ui-sdk-takvim-gecis-spec.md`](../superpowers/specs/2026-12-03-ui-sdk-takvim-gecis-spec.md). Sürüm yükseltmesi ayrı ve bilinçli bir adımdır.
