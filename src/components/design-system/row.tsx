@@ -47,7 +47,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
   const finished = status && !waiting
 
   const body = (
-    <span data-slot="body" className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:min-h-11 lg:py-0', detail && 'lg:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
+    <span data-slot="body" className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5 @2xl/row:min-h-11 @2xl/row:py-0', detail && '@2xl/row:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
       {selectable && (
         // The drawn box; the real checkbox lies over the whole row (below), so the target is the row, never 20px.
         <span
@@ -64,14 +64,15 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
       {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
       {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        {/* Desktop (ADR-0017 1-A): title and meta on one line, the meta at its right end. Phone: `contents` leaves the two lines as they were. */}
-        <span data-slot="line" className="contents lg:flex lg:min-w-0 lg:items-center lg:gap-4">
-          <span data-slot="title" title={title} className="line-clamp-2 text-list-title lg:line-clamp-1 lg:min-w-0 lg:flex-1">
+        {/* A wide list (ADR-0017 1-A): title and meta on one line, the meta at its right end. The switch follows the row's own width
+            (container query), not the window's: in a 420 px Peek or the notification panel the row keeps two lines, as on the phone. */}
+        <span data-slot="line" className="contents @2xl/row:flex @2xl/row:min-w-0 @2xl/row:items-center @2xl/row:gap-4">
+          <span data-slot="title" title={title} className="line-clamp-2 text-list-title @2xl/row:line-clamp-1 @2xl/row:min-w-0 @2xl/row:flex-1">
             {unread && <span className="sr-only">Okunmamış, </span>}
             {title}
           </span>
           {(meta || status) && (
-            <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta lg:max-w-1/2 lg:justify-end">
+            <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta @2xl/row:max-w-1/2 @2xl/row:justify-end">
               {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
               <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
                 {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
@@ -116,7 +117,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
 
   // With an aside the hairline runs under both, so the row still reads as one line.
   return (
-    <li data-part="row" data-leaving={leaving ? '' : undefined} inert={leaving} className="ds-row group/row list-none">
+    <li data-part="row" data-leaving={leaving ? '' : undefined} inert={leaving} className="ds-row group/row @container/row list-none">
       {aside ? (
         <div className="flex min-w-0 items-center gap-3 border-b border-hairline group-last/row:border-transparent">
           <div className="min-w-0 flex-1">{row}</div>

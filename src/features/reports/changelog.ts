@@ -15,6 +15,32 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-liste-genisligi-ve-kayit-paneli',
+    date: '2026-12-04',
+    type: 'major',
+    title: 'Geniş listeler, sabit düğmeler ve sade kayıt paneli',
+    summary: 'Listeler masaüstünde ekranın tamamını kullanıyor; her satır tek satır. Sayfa değişince düğmeler yerinden oynamıyor. Sağdaki kayıt paneli açılınca sayfa artık daralmıyor.',
+    added: [
+      'Görevler\'de üstte durum sekmeleri (Tümü, Onay bekliyor, Yanıt bekliyor, Onaylandı, Reddedildi), arama ve "Filtrele" düğmesi. Kişi, kategori ve tarih "Filtrele" penceresinde.',
+      'Kayıt panelinin başında kalem (düzenle) ve "•••" menüsü. Silme bu menüde.',
+      'Takvimde açtığınız sınav renkli işaretlenir.',
+    ],
+    fixed: [
+      { before: 'Her sayfada liste başka genişlikteydi; "Görev oluştur", "Sınav ekle" gibi düğmeler sayfadan sayfaya kayıyordu.', after: 'Düğme her sayfada sağ üstte aynı yerde.' },
+      { before: 'Sağdaki panel açılınca takvim daralıyor, sınav adları kesiliyordu.', after: 'Panel takvimin ve listenin üstünde açılır; sayfa yerinden oynamaz.' },
+      { before: 'Sayfanın sağında iki kaydırma çubuğu görünüyordu.', after: 'Tek kaydırma çubuğu var.' },
+      { before: 'Kayıt panelinde "Ne zaman" ve "Nerede" büyük ve koyu, diğer bilgiler küçük ve griydi.', after: 'Bütün bilgiler aynı yazıyla; saat tarihle aynı satırda.' },
+      { before: 'Gözetmen sayısı "3 / 2" yazıyordu.', after: '"3 atandı · 2 gerekli" yazar.' },
+      { before: 'Takvimde sınav kartının kalemi "Düzenle" diyordu ama paneli açıyordu.', after: 'Kartta "Aç" düğmesi var; kart beklemeden açılır.' },
+      { before: 'Silinmiş ya da görme yetkiniz olmayan kayıtta her ekran başka bir cümle yazıyordu.', after: 'Hepsi "… bulunamadı" der ve geri dönme bağlantısı verir.' },
+      { before: 'Gözetmen adlarının yanındaki üç noktaya basınca bazen komşu kişinin menüsü açılıyordu.', after: 'Her üç nokta yalnız kendi satırını açar.' },
+    ],
+    howTo: [
+      'Görevler\'de durum için üstteki sekmelere, kişi ya da kategori için "Filtrele"ye basın; seçtiğiniz filtre sayısı düğmede yazar.',
+      'Bir sınavı, görevi ya da duyuruyu silmek için kaydı açın, başındaki "•••"ye basıp silmeyi seçin.',
+    ],
+  },
+  {
     id: '2026-12-03-telefon-ust-cubugu',
     date: '2026-12-03',
     type: 'minor',

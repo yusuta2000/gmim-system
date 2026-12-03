@@ -177,3 +177,7 @@ it('sets panel and dialog titles at 18 / 500 (ADR-0017 3-B)', () => {
   expect(stylesFor(':root', '--fs-focus-title').map((r) => r.value)).toEqual(['1.125rem'])
   expect(readFileSync('src/app/globals.css', 'utf8')).toMatch(/@utility text-focus-title \{[^}]*font-weight: 500;/)
 })
+
+it('opens the Peek under the view row on pages that have one', () => {
+  expect(stylesFor('body:has([data-part="view-row"]) .ds-peek', 'top')).toEqual([{ media: '(min-width: 1024px)', value: 'calc(var(--shell-gap) * 2 + var(--panel-head) * 2)' }])
+})

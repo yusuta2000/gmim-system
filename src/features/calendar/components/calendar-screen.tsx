@@ -3,7 +3,7 @@
 import { useId, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader, SegmentedSwitch } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { CalendarMonth } from '@/features/calendar/components/calendar-month'
@@ -38,6 +38,7 @@ export function CalendarScreen() {
   const [examDialog, setExamDialog] = useState(false)
   const [scheduleDialog, setScheduleDialog] = useState(false)
   const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null)
+  const desktop = useDesktopPointer() === true
 
   function replaceParams(changes: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString())
@@ -54,40 +55,46 @@ export function CalendarScreen() {
     </>
   )
 
+  // A desktop mouse (as on Görevler): the tabs, the person and the view switch are the header's view row, so the Peek opens
+  // under them; elsewhere they stay at the top of the page.
+  const toolbar = (
+    <div data-part="calendar-toolbar" className={desktop ? 'flex min-w-0 flex-1 items-center gap-4' : 'mb-6 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-4'}>
+      <SegmentedSwitch
+        label="Takvim veri alanı"
+        options={DOMAINS}
+        value={domain}
+        onChange={(key) => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
+        className="inline-flex"
+      />
+      {domain === 'exams' && canManage && (
+        <div className="flex max-w-90 flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-2">
+          <label htmlFor={personField} className="text-label whitespace-nowrap">Kimin takvimi</label>
+          <select
+            id={personField}
+            value={person ?? ''}
+            onChange={(event) => replaceParams({ person: event.target.value || null, date: searchParams.get('date') ?? istanbulDay() })}
+            className="h-11 rounded-control border border-hairline bg-surface px-3 text-body text-ink lg:not-any-pointer-coarse:h-9"
+          >
+            <option value="">Herkes</option>
+            {(people.data ?? []).filter((option) => option.isActive && ['user', 'admin'].includes(option.role)).map((option) => (
+              <option key={option.id} value={option.id}>{option.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {/* The month grid draws its view switch here on a desktop, so the tabs, the person and the view are one row. */}
+      {domain === 'exams' && <div ref={setViewSlot} className="hidden lg:ml-auto lg:block" />}
+    </div>
+  )
+
   return (
     <div>
-      <PageHeader title="Takvim" actions={actions} />
+      <PageHeader title="Takvim" actions={actions} view={desktop ? toolbar : undefined} />
 
-      <div data-part="calendar-toolbar" className="mb-6 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-4">
-        <SegmentedSwitch
-          label="Takvim veri alanı"
-          options={DOMAINS}
-          value={domain}
-          onChange={(key) => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
-          className="inline-flex"
-        />
-        {domain === 'exams' && canManage && (
-          <div className="flex max-w-90 flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-2">
-            <label htmlFor={personField} className="text-label whitespace-nowrap">Kimin takvimi</label>
-            <select
-              id={personField}
-              value={person ?? ''}
-              onChange={(event) => replaceParams({ person: event.target.value || null, date: searchParams.get('date') ?? istanbulDay() })}
-              className="h-11 rounded-control border border-hairline bg-surface px-3 text-body text-ink lg:not-any-pointer-coarse:h-9"
-            >
-              <option value="">Herkes</option>
-              {(people.data ?? []).filter((option) => option.isActive && ['user', 'admin'].includes(option.role)).map((option) => (
-                <option key={option.id} value={option.id}>{option.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
-        {/* The month grid draws its view switch here on a desktop, so the tabs, the person and the view are one row. */}
-        {domain === 'exams' && <div ref={setViewSlot} className="hidden lg:ml-auto lg:block" />}
-      </div>
+      {!desktop && toolbar}
 
       {domain === 'exams' && canManage && person && (
-        <div className="-mt-4 mb-6"><PersonMonthSummary department={department} person={person} supervisions={calendar?.supervisions} taskCount={calendar?.taskCount} /></div>
+        <div className={desktop ? 'mb-6' : '-mt-4 mb-6'}><PersonMonthSummary department={department} person={person} supervisions={calendar?.supervisions} taskCount={calendar?.taskCount} /></div>
       )}
 
       {domain === 'exams' ? (

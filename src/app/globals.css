@@ -615,6 +615,11 @@
     bottom: auto;
     max-height: calc(100dvh - var(--shell-gap) * 4 - var(--panel-head));
   }
+  /* A page with a view row (tabs, search, filter) keeps it usable: the Peek starts under both head rows, as Linear's does. */
+  body:has([data-part="view-row"]) .ds-peek {
+    top: calc(var(--shell-gap) * 2 + var(--panel-head) * 2);
+    max-height: calc(100dvh - var(--shell-gap) * 4 - var(--panel-head) * 2);
+  }
 }
 
 /* Reduced motion keeps a 150 ms fade and drops all movement; these outrank the global near-zero rule above. */

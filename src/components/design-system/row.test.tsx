@@ -97,7 +97,7 @@ describe('Row', () => {
     ['a link row', <Row key="link" title={longTitle} href="/tasks/t-1" meta="Zeynep Arslan, 27 Kas" status="approved" value="3 puan" />],
     ['a selectable row', <Row key="select" title={longTitle} meta="Zeynep Arslan, 27 Kas" status="pending" perspective="manager" value="3 puan" selectable />],
     ['a row with an aside', <Row key="aside" title={longTitle} meta="Zeynep Arslan, 27 Kas" aside={<button type="button">2</button>} />],
-  ])('%s is one line on desktop: title and meta share one horizontal line, meta and value trail it, detail stays below', (_, ui) => {
+  ])('%s is one line in a wide list (its own width, not the window): title and meta share one horizontal line, meta and value trail it, detail stays below', (_, ui) => {
     // ADR-0017 1-A: on desktop the title leads and the meta (status included) and value sit at the right end of the same
     // 44 px line. On the phone the line dissolves (display: contents) and the two lines read as before.
     const host = draw(ui)
@@ -105,12 +105,13 @@ describe('Row', () => {
     const title = host.querySelector('[data-slot="title"]')!
     const meta = host.querySelector('[data-slot="meta"]')!
     expect([...line.children]).toEqual([title, meta])
-    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['contents', 'lg:flex', 'lg:items-center']))
-    expect(meta.className.split(' ')).toContain('lg:justify-end')
+    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['contents', '@2xl/row:flex', '@2xl/row:items-center']))
+    expect(meta.className.split(' ')).toContain('@2xl/row:justify-end')
+    expect(line.closest('li')!.className.split(' ')).toContain('@container/row')
     const value = host.querySelector('[data-slot="value"]')
     if (value) expect(line.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The line itself is 44 px tall on desktop: the body that holds it carries the height, not padding.
-    expect(line.closest('[data-slot="body"]')!.className.split(' ')).toEqual(expect.arrayContaining(['lg:min-h-11', 'lg:py-0']))
+    expect(line.closest('[data-slot="body"]')!.className.split(' ')).toEqual(expect.arrayContaining(['@2xl/row:min-h-11', '@2xl/row:py-0']))
   })
 
   it('keeps a detail under the desktop line, not beside it', () => {
