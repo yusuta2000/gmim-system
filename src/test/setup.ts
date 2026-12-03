@@ -44,6 +44,7 @@ if (typeof window !== 'undefined') {
   document.elementFromPoint = () => null
   document.elementsFromPoint = () => []
   globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+  globalThis.IntersectionObserver = class { root = null; rootMargin = ''; thresholds = []; observe() {} unobserve() {} disconnect() {} takeRecords() { return [] } } as unknown as typeof IntersectionObserver
   const style = document.createElement('style')
   style.textContent = '[popover] { display: block !important }'
   document.head.append(style)

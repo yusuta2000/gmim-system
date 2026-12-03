@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
 import { ChevronLeft, ChevronRight, PanelRight, Pencil, X } from 'lucide-react'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
@@ -170,6 +170,7 @@ export function MonthGrid(props: MonthGridProps) {
   const [shown, setShown] = useState<{ event: MonthGridEvent; card: MonthGridEventCard } | null>(null)
   if (phoneCard && phoneCard.event !== shown?.event) setShown(phoneCard)
   const sheet = phoneCard ?? shown
+  const reduced = useReducedMotion()
   // Crossing 1024px swaps the layout under an open card: close it.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
@@ -364,6 +365,9 @@ export function MonthGrid(props: MonthGridProps) {
 
       {props.eventCard && (
         <Drawer
+          // ui-sdk 0.1.0-beta.23: the scroll-snap driver (the touch default) slides even with reduced motion; the pointer
+          // driver fades as its docs say.
+          driver={reduced ? 'pointer' : 'auto'}
           open={!!phoneCard}
           onOpenChange={(open) => { if (!open) closeSheet() }}
           onOpenChangeComplete={(open) => { if (!open) setShown(null) }}
@@ -382,6 +386,14 @@ export function MonthGrid(props: MonthGridProps) {
     </div>
   )
 }
+
+const REDUCED = '(prefers-reduced-motion: reduce)'
+function subscribeReduced(onChange: () => void) {
+  const list = window.matchMedia?.(REDUCED)
+  list?.addEventListener('change', onChange)
+  return () => list?.removeEventListener('change', onChange)
+}
+const useReducedMotion = () => useSyncExternalStore(subscribeReduced, () => window.matchMedia?.(REDUCED).matches ?? false, () => false)
 
 // Hidden layouts are display: none (lg:hidden, hidden lg:flex), which checkVisibility sees.
 const onScreen = (el: HTMLElement) => el.isConnected && el.checkVisibility?.() !== false

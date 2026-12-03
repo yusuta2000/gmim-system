@@ -478,6 +478,32 @@ describe('MonthGrid', () => {
       }
     })
 
+    // ui-sdk's own reduced-motion fade is in its pointer driver; its scroll-snap driver (the touch default) still slides.
+    it('moves by touch scrolling on a touch screen, and does not slide when motion is reduced', async () => {
+      const media = (matching: string[]) => vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: matching.some((part) => query.includes(part)), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+        addEventListener: () => {}, removeEventListener: () => {},
+      }))
+      const touch = ['pointer: coarse', 'hover: none']
+      // The scroll-snap driver moves the sheet with element.animate, which jsdom lacks.
+      const animate = Element.prototype.animate
+      Element.prototype.animate = () => ({ finished: Promise.resolve(), playState: 'finished', cancel() {}, finish() {}, commitStyles() {}, persist() {}, addEventListener() {}, removeEventListener() {} }) as unknown as Animation
+      try {
+        for (const [matching, driver] of [[touch, 'scroll-snap'], [[...touch, 'prefers-reduced-motion: reduce'], 'pointer']] as const) {
+          media([...matching])
+          view = await render(<MonthGrid {...props({ eventCard: card })} />)
+          await press(phoneBlock(), 'touch')
+          await settle()
+          expect(sheetEl()!.closest('[data-driver]')?.getAttribute('data-driver'), driver).toBe(driver)
+          await view.unmount()
+          view = undefined
+        }
+      } finally {
+        Element.prototype.animate = animate
+        vi.unstubAllGlobals()
+      }
+    })
+
     it('gives focus to the day on the desktop layout when the screen widens past 1024px', async () => {
       const listeners = new Set<() => void>()
       vi.stubGlobal('matchMedia', (query: string) => ({
