@@ -58,6 +58,7 @@ import { PUT as respondTask } from '@/app/api/respond-task/route'
 import { DELETE as deleteTask } from '@/app/api/delete-task/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
+import { applyWhere } from '@/test/apply-where'
 
 const task = db.task as unknown as {
   count: ReturnType<typeof vi.fn>
@@ -98,6 +99,7 @@ const baseTask = {
   status: 'pending',
   updatedAt: new Date('2026-12-03T12:00:00Z'),
   assistant: targetAssistant,
+  categoryId: null,
   category: null,
 }
 const createBody = {
@@ -280,7 +282,7 @@ describe('task routes', () => {
 
     expect(response.status).toBe(200)
     expect(task.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: 'task-1', status: 'pending' },
+      where: expect.objectContaining({ id: 'task-1', status: 'pending' }),
       data: { status: 'approved', assignedBy: 'admin-1' },
     }))
     expect(researchAssistant.update).toHaveBeenCalledWith({
@@ -303,7 +305,9 @@ describe('task routes', () => {
   })
 
   it('approve-task PUT awards the points on the written row when they change before the review update', async () => {
-    task.findUniqueOrThrow.mockResolvedValueOnce({ ...baseTask, status: 'approved', points: 6 })
+    const current = { ...baseTask, points: 6 }
+    task.updateMany.mockImplementationOnce(async ({ where }) => ({ count: applyWhere({}, 'task', current, where) ? 1 : 0 }))
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...current, status: 'approved' })
 
     const response = await approveTask(jsonRequest('/api/approve-task', { taskId: 'task-1', action: 'approve' }))
 
@@ -629,7 +633,7 @@ describe('task routes', () => {
 
     expect(response.status).toBe(200)
     expect(task.updateMany).toHaveBeenCalledWith({
-      where: { id: 'task-1', status: 'pending' },
+      where: expect.objectContaining({ id: 'task-1', status: 'pending' }),
       data: { status: 'approved', assignedBy: 'admin-1', points: 12 },
     })
     expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'target-1' }, data: { totalPoints: { increment: 12 } } })

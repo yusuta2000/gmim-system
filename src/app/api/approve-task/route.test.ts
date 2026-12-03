@@ -20,6 +20,7 @@ vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }))
 import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth/session'
 import { PUT } from '@/app/api/approve-task/route'
+import { applyWhere } from '@/test/apply-where'
 
 type Fn = ReturnType<typeof vi.fn>
 const tx = db.$transaction as unknown as Fn
@@ -31,11 +32,11 @@ const session = requireSession as unknown as Fn
 
 const gmim = { id: 'p-can', name: 'Can Öztürk', department: 'GMIM', role: 'user', email: 'can@example.test' }
 const duim = { id: 'p-deniz', name: 'Deniz Kaya', department: 'DUIM', role: 'user', email: 'deniz@example.test' }
-const rows: Record<string, { id: string; description: string; points: number; status: string; notes: string | null; assistantId: string; assistant: typeof gmim }> = {
-  't-1': { id: 't-1', description: 'Laboratuvar dersi saat çizelgesi', points: 2, status: 'pending', notes: null, assistantId: 'p-can', assistant: gmim },
-  't-2': { id: 't-2', description: 'Bölüm kurulu tutanağı', points: 3, status: 'pending', notes: 'ek not', assistantId: 'p-can', assistant: gmim },
-  't-3': { id: 't-3', description: 'MÜDEK tablo girişi', points: 0, status: 'pending', notes: null, assistantId: 'p-can', assistant: gmim },
-  't-duim': { id: 't-duim', description: 'DUİM işi', points: 4, status: 'pending', notes: null, assistantId: 'p-deniz', assistant: duim },
+const rows: Record<string, { id: string; description: string; points: number; status: string; notes: string | null; assistantId: string; assistant: typeof gmim; categoryId: null; category: null }> = {
+  't-1': { id: 't-1', description: 'Laboratuvar dersi saat çizelgesi', points: 2, status: 'pending', notes: null, assistantId: 'p-can', assistant: gmim, categoryId: null, category: null },
+  't-2': { id: 't-2', description: 'Bölüm kurulu tutanağı', points: 3, status: 'pending', notes: 'ek not', assistantId: 'p-can', assistant: gmim, categoryId: null, category: null },
+  't-3': { id: 't-3', description: 'MÜDEK tablo girişi', points: 0, status: 'pending', notes: null, assistantId: 'p-can', assistant: gmim, categoryId: null, category: null },
+  't-duim': { id: 't-duim', description: 'DUİM işi', points: 4, status: 'pending', notes: null, assistantId: 'p-deniz', assistant: duim, categoryId: null, category: null },
 }
 const put = async (body: unknown) => {
   const response = await PUT(new Request('http://localhost/api/approve-task', { method: 'PUT', body: JSON.stringify(body) }))
@@ -59,9 +60,9 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
     expect(status).toBe(200)
     expect(body.count).toBe(2)
     expect(tx).toHaveBeenCalledTimes(1)
-    expect(task.updateMany.mock.calls.map(([args]) => args)).toEqual([
-      { where: { id: 't-1', status: 'pending' }, data: { status: 'approved', assignedBy: 'admin-1' } },
-      { where: { id: 't-2', status: 'pending' }, data: { status: 'approved', assignedBy: 'admin-1' } },
+    expect(task.updateMany.mock.calls.map(([args]) => [args.where.id, args.data])).toEqual([
+      ['t-1', { status: 'approved', assignedBy: 'admin-1' }],
+      ['t-2', { status: 'approved', assignedBy: 'admin-1' }],
     ])
     expect(people.update.mock.calls.map(([args]) => args.data.totalPoints.increment)).toEqual([2, 3])
   })
@@ -104,7 +105,7 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
     expect((await put({ taskIds: ['t-1'], action: 'reject', rejectionReason: 'x'.repeat(501) })).status).toBe(400)
     expect(writes()).toEqual([])
 
-    const { status } = await put({ taskIds: ['t-1', 't-2'], action: 'reject', rejectionReason: 'Barem dışı iş' })
+    const { status } = await put({ taskIds: ['t-3', 't-2'], action: 'reject', rejectionReason: 'Barem dışı iş' })
     expect(status).toBe(200)
     expect(task.updateMany.mock.calls.map(([args]) => args.data)).toEqual([
       { status: 'rejected', assignedBy: 'admin-1', notes: '[RET_SEBEBI]\nBarem dışı iş' },
@@ -141,7 +142,62 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
     const { status, body } = await put({ taskId: 't-1', action: 'approve', points: 5 })
     expect(status).toBe(200)
     expect(body.message).toBe('Görev onaylandı')
-    expect(task.updateMany).toHaveBeenCalledWith({ where: { id: 't-1', status: 'pending' }, data: { status: 'approved', assignedBy: 'admin-1', points: 5 } })
+    expect(body.task).toMatchObject({ id: 't-1', points: 5, status: 'approved' })
+  })
+
+  it('requires the reviewer to enter points before approving a categoryless zero-point task', async () => {
+    const { status, body } = await put({ taskId: 't-3', action: 'approve' })
+
+    expect(status).toBe(400)
+    expect(body).toMatchObject({ error: 'BAD_REQUEST', message: expect.stringContaining('puan') })
+    expect(writes()).toEqual([])
+  })
+
+  it('validates every approval in a batch before writing any of them', async () => {
+    const { status } = await put({ taskIds: ['t-1', 't-3'], action: 'approve', points: { 't-1': 5 } })
+
+    expect(status).toBe(400)
+    expect(writes()).toEqual([])
+  })
+
+  it.each([
+    { taskId: 't-3', action: 'approve', points: 0 },
+    { taskIds: ['t-3'], action: 'approve', points: { 't-3': 0 } },
+  ])('accepts explicit zero for a task requiring reviewer points with request %j', async (request) => {
+    task.findUniqueOrThrow.mockResolvedValueOnce({ ...rows['t-3'], status: 'approved' })
+
+    const { status, body } = await put(request)
+
+    expect(status).toBe(200)
+    expect(body.task ?? body.tasks[0]).toMatchObject({ points: 0, status: 'approved' })
+    expect(task.updateMany.mock.calls[0][0].data).toMatchObject({ points: 0 })
+    expect(people.update).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      scenario: 'a task starts requiring reviewer points',
+      request: { taskId: 't-1', action: 'approve' },
+      current: { ...rows['t-1'], points: 0 },
+    },
+    {
+      scenario: 'a task gains a category while the reviewer sets points',
+      request: { taskId: 't-3', action: 'approve', points: 4 },
+      current: { ...rows['t-3'], categoryId: 'cat-1' },
+    },
+    {
+      scenario: 'a task gets new points while the reviewer sets points',
+      request: { taskId: 't-1', action: 'approve', points: 4 },
+      current: { ...rows['t-1'], points: 6 },
+    },
+  ])('returns a conflict if $scenario between reading and approving it', async ({ request, current }) => {
+    task.updateMany.mockImplementationOnce(async ({ where }) => ({ count: applyWhere({}, 'task', current, where) ? 1 : 0 }))
+
+    const { status } = await put(request)
+
+    expect(status).toBe(409)
+    expect(people.update).not.toHaveBeenCalled()
+    expect(notification.create).not.toHaveBeenCalled()
   })
 
   it('approves a categorized zero-point task without increasing the total', async () => {
@@ -153,7 +209,7 @@ describe('PUT /api/approve-task, several tasks (D4)', () => {
 
     expect(status).toBe(200)
     expect(body.task).toMatchObject({ points: 0, status: 'approved' })
-    expect(task.updateMany).toHaveBeenCalledWith({ where: { id: 't-3', status: 'pending' }, data: { status: 'approved', assignedBy: 'admin-1' } })
+    expect(task.updateMany.mock.calls[0][0].data).toEqual({ status: 'approved', assignedBy: 'admin-1' })
     expect(people.update).not.toHaveBeenCalled()
     expect(notification.create.mock.calls[0][0].data.message).toContain('+0 puan eklendi.')
   })
