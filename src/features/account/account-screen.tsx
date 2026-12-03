@@ -15,12 +15,13 @@ import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
 import { usePoints } from '@/features/points/queries/use-points'
 import type { PointPerson } from '@/features/points/types'
-import { setPageTheme, usePageTheme } from '@/lib/theme'
+import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
+import { setThemeChoice, THEME_CHOICES, useThemeChoice } from '@/lib/theme'
 
 // The person's own page, for every role: who they are, their points (when they are in the points list), password, look, help, logout.
 export function AccountScreen() {
   const { user, department } = usePortalContext()
-  const theme = usePageTheme()
+  const themeChoice = useThemeChoice()
   const logout = useLogout()
   const helpPages = [...getNavigationItems(user).map((item) => item.href), '/account']
     .flatMap((href) => { const help = pageHelpFor(href, user.role); return help ? [{ href, help }] : [] })
@@ -44,10 +45,7 @@ export function AccountScreen() {
 
         <section aria-labelledby="account-look" className="mt-8 lg:mt-10">
           <SectionLabel id="account-look">Görünüm</SectionLabel>
-          <p className="text-body">{theme === 'dark' ? 'Koyu tema açık.' : 'Açık tema açık.'}</p>
-          <Button variant="outline" className="mt-3" onClick={() => setPageTheme(theme === 'dark' ? 'light' : 'dark')}>
-            {theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-          </Button>
+          <SegmentedSwitch label="Tema" options={THEME_CHOICES} value={themeChoice} onChange={setThemeChoice} className="w-fit" />
         </section>
 
         <section aria-labelledby="account-help" className="mt-8 lg:mt-10">

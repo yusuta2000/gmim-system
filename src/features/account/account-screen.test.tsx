@@ -1,13 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
 import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
 import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
-import { submit } from '@/test/render'
+import { click, submit } from '@/test/render'
 
 const noPoints = { 'GET /api/points': pointsResponse('user') }
 
 describe('account page', () => {
+  afterEach(() => { document.documentElement.classList.remove('dark'); vi.unstubAllGlobals() })
+
   it.each(ALL_ROLES)('account page offers password change, theme, help and logout to every role (%s)', async (role) => {
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role, path: '/account' })
@@ -15,10 +17,24 @@ describe('account page', () => {
     expect(byLabel('Mevcut şifre')).toBeTruthy()
     expect(byLabel('Yeni şifre')).toBeTruthy()
     expect(findButton('Şifreyi değiştir')).toBeTruthy()
-    expect(findButton('Koyu temaya geç')).toBeTruthy()
+    const theme = getByRole('group', { name: 'Tema' })
+    expect(queryAllByRole('button', { within: theme }).map((r) => r.textContent)).toEqual(['Sistem', 'Açık', 'Koyu'])
     expect(findButton('Çıkış yap')).toBeTruthy()
     const help = getByRole('region', { name: 'Yardım' })
     expect(help.querySelectorAll('details').length).toBeGreaterThan(0)
+  })
+
+  it('the theme choice marks the selected one and saves a new choice', async () => {
+    const saved = new Map<string, string>()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: () => {} })
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    const choices = () => queryAllByRole('button', { within: getByRole('group', { name: 'Tema' }) })
+    expect(choices().filter((r) => r.getAttribute('aria-pressed') === 'true').map((r) => r.textContent)).toEqual(['Sistem'])
+    await click(choices()[2]); await flush()
+    expect(saved.get('gmim_theme')).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(choices().filter((r) => r.getAttribute('aria-pressed') === 'true').map((r) => r.textContent)).toEqual(['Koyu'])
   })
 
   it('shows the name, role and department', async () => {

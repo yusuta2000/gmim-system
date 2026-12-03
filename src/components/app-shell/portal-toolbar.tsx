@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, ChevronDown } from 'lucide-react'
+import { Bell, Check, ChevronDown } from 'lucide-react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
@@ -19,7 +19,7 @@ import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
 import { NewTaskButton } from '@/features/tasks/components/task-compose'
 import { apiFetch } from '@/lib/api-client'
-import { setPageTheme, usePageTheme } from '@/lib/theme'
+import { setThemeChoice, THEME_CHOICES, toThemeChoice, useThemeChoice } from '@/lib/theme'
 import { invalidateFor, invalidateForNotifications, newNotifications } from '@/lib/query-invalidation'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
@@ -42,7 +42,7 @@ export function PortalToolbar() {
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const queryClient = useQueryClient()
-  const theme = usePageTheme()
+  const themeChoice = useThemeChoice()
   const logout = useLogout()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -94,7 +94,7 @@ export function PortalToolbar() {
     { label: 'Hesap', href: accountHref },
     'separator',
     { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
-    { label: theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç', onSelect: () => setPageTheme(theme === 'dark' ? 'light' : 'dark') },
+    { label: 'Tema', choices: THEME_CHOICES, value: themeChoice, onChange: (value) => setThemeChoice(toThemeChoice(value)) },
     ...(help ? [{ label: 'Bu sayfada yardım', onSelect: () => setHelpOpen(true) }] : []),
     'separator',
     { label: 'Çıkış yap', onSelect: () => void logout() },
@@ -164,6 +164,20 @@ export function PortalToolbar() {
         <div className="flex flex-col">
           {accountItems.map((item, index) => {
             if (item === 'separator') return <div key={`separator-${index}`} role="separator" className="my-1 h-px bg-hairline" />
+            // The same three rows as the desktop menu: each a toggle, the chosen one checked.
+            if ('choices' in item) {
+              return (
+                <div key={item.label} role="group" aria-labelledby="sheet-theme-label">
+                  <p id="sheet-theme-label" className="pt-2 pb-1 text-meta text-ink-muted">{item.label}</p>
+                  {item.choices.map((choice) => (
+                    <button key={choice.key} type="button" aria-pressed={item.value === choice.key} onClick={() => item.onChange(choice.key)} className={`${sheetRowClass} w-full justify-between`}>
+                      {choice.label}
+                      {item.value === choice.key && <Check aria-hidden="true" strokeWidth={1.75} className="size-4" />}
+                    </button>
+                  ))}
+                </div>
+              )
+            }
             if ('href' in item) {
               return <Link key={item.label} data-part="account-row" href={item.href} onClick={() => setSheetOpen(false)} className={sheetRowClass}>{item.label}</Link>
             }

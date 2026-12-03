@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { Check } from 'lucide-react'
 import * as MenuPrimitive from '@radix-ui/react-dropdown-menu'
 
 // `download` is a file from an API route: a plain link, so the router never prefetches (and builds) the file.
-export type MenuItem = { label: string; onSelect: () => void } | { label: string; href: string; download?: boolean } | 'separator'
+// `choices` is a labelled group of radio items (the theme): one is checked, picking another calls onChange.
+export type MenuItem = { label: string; onSelect: () => void } | { label: string; choices: readonly { key: string; label: string }[]; value: string; onChange: (value: string) => void } | { label: string; href: string; download?: boolean } | 'separator'
 
 // One menu item look, shared by the Radix menu here and the ui-sdk record menu (record-container.tsx).
 export const menuItemClass =
@@ -28,6 +30,18 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: React.ReactEl
           {items.map((item, index) =>
             item === 'separator' ? (
               <MenuPrimitive.Separator key={`separator-${index}`} className="my-1 h-px bg-hairline" />
+            ) : 'choices' in item ? (
+              <MenuPrimitive.Group key={item.label}>
+                <MenuPrimitive.Label className="px-3 py-1 text-meta text-ink-muted">{item.label}</MenuPrimitive.Label>
+                <MenuPrimitive.RadioGroup value={item.value} onValueChange={item.onChange}>
+                  {item.choices.map((choice) => (
+                    <MenuPrimitive.RadioItem key={choice.key} value={choice.key} className={`${menuItemClass} justify-between`}>
+                      {choice.label}
+                      <MenuPrimitive.ItemIndicator><Check aria-hidden="true" strokeWidth={1.75} className="size-4" /></MenuPrimitive.ItemIndicator>
+                    </MenuPrimitive.RadioItem>
+                  ))}
+                </MenuPrimitive.RadioGroup>
+              </MenuPrimitive.Group>
             ) : 'href' in item ? (
               <MenuPrimitive.Item key={item.label} asChild className={menuItemClass}>
                 {item.download ? <a href={item.href} download>{item.label}</a> : <Link href={item.href}>{item.label}</Link>}

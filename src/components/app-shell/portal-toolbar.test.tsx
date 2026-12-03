@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
 })
 afterEach(async () => {
+  document.documentElement.classList.remove('dark')
   await view?.unmount(); fetchMock.mockReset(); toastError.mockReset(); vi.unstubAllGlobals(); document.body.innerHTML = ''
   ctx.user = { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }; ctx.department = 'GMIM'
 })
@@ -134,7 +135,7 @@ describe('account in the top bar', () => {
     await click(document.querySelector('button[aria-label="Hesabım: Ada Yılmaz"]')!)
     await flush()
     expect(sheetRows()).toEqual(menu)
-    expect(menu).toEqual(['Hesap', 'Şifre değiştir', 'Koyu temaya geç', 'Bu sayfada yardım', 'Çıkış yap'])
+    expect(menu).toEqual(['Hesap', 'Şifre değiştir', 'Bu sayfada yardım', 'Çıkış yap'])
   })
 
   it('the sheet has no help row on a page without help, and Hesap leads to the account page', async () => {
@@ -142,7 +143,7 @@ describe('account in the top bar', () => {
     noNotifications()
     await renderToolbar()
     await openSheet()
-    expect(sheetRows()).toEqual(['Hesap', 'Şifre değiştir', 'Koyu temaya geç', 'Çıkış yap'])
+    expect(sheetRows()).toEqual(['Hesap', 'Şifre değiştir', 'Çıkış yap'])
     expect(document.querySelector('[data-sheet] a[href="/account"]')?.textContent).toBe('Hesap')
   })
 
@@ -200,7 +201,7 @@ describe('account in the top bar', () => {
     await renderToolbar()
     expect(document.querySelector('button[aria-label="Hesap menüsü: Ada Yılmaz"]')?.getAttribute('aria-haspopup')).toBe('menu')
     await openAccountMenu()
-    expect(menuItems()).toEqual(['Hesap', 'Şifre değiştir', 'Koyu temaya geç', 'Bu sayfada yardım', 'Çıkış yap'])
+    expect(menuItems()).toEqual(['Hesap', 'Şifre değiştir', 'Bu sayfada yardım', 'Çıkış yap'])
   })
 
   it('help opens for the user role with what they can do on the page', async () => {
@@ -428,32 +429,70 @@ describe('bell-driven refresh', () => {
   })
 })
 
-describe('theme toggle', () => {
-  it('switches the page to dark and saves the choice under gmim_theme', async () => {
+describe('theme choice', () => {
+  const stubStorage = () => {
     const saved = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) })
-    fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: [], unreadCount: 0 }), { status: 200 })))
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
-    await flush()
+    return saved
+  }
+  const radios = () => [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitemradio"]')]
+  const checked = () => radios().filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.textContent)
+  const mountToolbar = async () => {
+    noNotifications()
+    await renderToolbar()
+  }
 
-    await choose('Koyu temaya geç')
+  it('the menu offers Sistem, Açık and Koyu under "Tema", with Sistem selected by default', async () => {
+    await mountToolbar()
+    await openAccountMenu()
+    expect(document.querySelector('[role="menu"] [role="group"]')?.textContent).toContain('Tema')
+    expect(radios().map((r) => r.textContent)).toEqual(['Sistem', 'Açık', 'Koyu'])
+    expect(checked()).toEqual(['Sistem'])
+  })
+
+  it('choosing Koyu and Açık sets the class and saves the choice under gmim_theme', async () => {
+    const saved = stubStorage()
+    await mountToolbar()
+
+    await openAccountMenu()
+    await click(radios().find((r) => r.textContent === 'Koyu')!)
+    await flush()
     expect(document.documentElement.classList.contains('dark')).toBe(true)
     expect(saved.get('gmim_theme')).toBe('dark')
 
-    await choose('Açık temaya geç')
+    await openAccountMenu()
+    expect(checked()).toEqual(['Koyu'])
+    await click(radios().find((r) => r.textContent === 'Açık')!)
+    await flush()
     expect(document.documentElement.classList.contains('dark')).toBe(false)
     expect(saved.get('gmim_theme')).toBe('light')
+
+    await openAccountMenu()
+    await click(radios().find((r) => r.textContent === 'Sistem')!)
+    await flush()
+    expect(saved.get('gmim_theme')).toBe('system')
   })
 
-  it('starts from the theme the page already shows, so the first render matches the server', async () => {
-    document.documentElement.classList.add('dark')
-    fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: [], unreadCount: 0 }), { status: 200 })))
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
-    await flush()
+  it('starts from the choice already stored, so the first render matches the server', async () => {
+    const saved = stubStorage()
+    saved.set('gmim_theme', 'dark')
+    await mountToolbar()
     await openAccountMenu()
-    expect(menuItems()).toContain('Açık temaya geç')
-    document.documentElement.classList.remove('dark')
+    expect(checked()).toEqual(['Koyu'])
+  })
+
+  it('the phone sheet has the same three choices and selecting one applies it', async () => {
+    const saved = stubStorage()
+    await mountToolbar()
+    await openSheet()
+    const group = document.querySelector<HTMLElement>('[data-sheet] [role="group"][aria-labelledby="sheet-theme-label"]')!
+    expect(document.getElementById('sheet-theme-label')?.textContent).toBe('Tema')
+    const rows = () => [...group.querySelectorAll<HTMLElement>('button[aria-pressed]')]
+    expect(rows().map((r) => r.textContent)).toEqual(['Sistem', 'Açık', 'Koyu'])
+    expect(rows().filter((r) => r.getAttribute('aria-pressed') === 'true').map((r) => r.textContent)).toEqual(['Sistem'])
+    await click(rows()[2])
+    await flush()
+    expect(saved.get('gmim_theme')).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
   })
 })
