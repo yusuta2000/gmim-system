@@ -4,7 +4,8 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
 import type { SessionUser } from '@/lib/auth/session-repository';
 import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
-import { requireRole } from '@/lib/authorization/roles';
+import { isManager, requireRole } from '@/lib/authorization/roles';
+import { isTaskResponseNotification } from '@/features/notifications/types';
 
 export async function GET(request: Request) {
   try {
@@ -28,7 +29,28 @@ export async function GET(request: Request) {
       where: { assistantId: user.id, isRead: false },
     });
 
-    return NextResponse.json({ notifications, unreadCount });
+    const taskIds = isManager(user)
+      ? [...new Set(notifications.flatMap(({ type, relatedId }) => isTaskResponseNotification(type) && relatedId ? [relatedId] : []))]
+      : [];
+    if (!taskIds.length) return NextResponse.json({ notifications, unreadCount });
+
+    const tasks = await db.task.findMany({
+      where: {
+        id: { in: taskIds },
+        ...(user.role === 'dekan' ? {} : { assistant: { department: user.department } }),
+      },
+      select: { id: true, assistant: { select: { department: true } } },
+    });
+    const taskDepartments = new Map(tasks.map(({ id, assistant }) => [id, assistant.department]));
+
+    return NextResponse.json({
+      unreadCount,
+      notifications: notifications.map((item) => {
+        if (!isTaskResponseNotification(item.type) || !item.relatedId) return item;
+        const taskDepartment = taskDepartments.get(item.relatedId);
+        return taskDepartment === 'GMIM' || taskDepartment === 'DUIM' ? { ...item, taskDepartment } : item;
+      }),
+    });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
       return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });

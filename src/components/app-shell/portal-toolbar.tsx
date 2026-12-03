@@ -19,7 +19,7 @@ import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
 import { apiFetch } from '@/lib/api-client'
 import { setPageTheme, usePageTheme } from '@/lib/theme'
-import { invalidateFor, invalidateForNotificationTypes, newNotificationTypes } from '@/lib/query-invalidation'
+import { invalidateFor, invalidateForNotifications, newNotifications } from '@/lib/query-invalidation'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
 import { cn } from '@/lib/utils'
@@ -60,13 +60,13 @@ export function PortalToolbar() {
   })
 
   // A new notification (newest id changed) means someone changed something that concerns this person: refresh those lists now.
-  const newestSeen = useRef<string | null>(null)
+  const newestSeen = useRef<string | null | undefined>(undefined)
   useEffect(() => {
     const items = notifications.data?.notifications
     if (!items) return
-    const types = newNotificationTypes(newestSeen.current, items)
-    newestSeen.current = items[0]?.id ?? newestSeen.current
-    if (types.length) void invalidateForNotificationTypes(queryClient, types, department)
+    const arrived = newNotifications(newestSeen.current, items)
+    newestSeen.current = items[0]?.id ?? newestSeen.current ?? null
+    if (arrived.length) void invalidateForNotifications(queryClient, arrived, department)
   }, [notifications.data, queryClient, department])
 
   const markRead = useMutation({

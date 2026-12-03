@@ -10,7 +10,7 @@ import { peopleKeys } from '@/features/people/queries/people-keys'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import { reportKeys } from '@/features/reports/queries/report-keys'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { invalidateFor, invalidateForNotificationTypes, invalidationsFor, newNotificationTypes, type InvalidationEvent } from '@/lib/query-invalidation'
+import { invalidateFor, invalidateForNotifications, invalidationsFor, newNotifications, type InvalidationEvent } from '@/lib/query-invalidation'
 
 const filters = { page: 1 } as Parameters<typeof taskKeys.list>[1]
 
@@ -136,7 +136,7 @@ describe('bell-driven invalidation', () => {
     const client = new QueryClient()
     const all = usedKeys(department)
     for (const key of Object.values(all)) client.setQueryData(key, 'data')
-    await invalidateForNotificationTypes(client, types, department)
+    await invalidateForNotifications(client, types.map((type) => ({ type, relatedId: null })), department)
     return Object.entries(all).filter(([, key]) => client.getQueryState(key)?.isInvalidated).map(([name]) => name).sort()
   }
 
@@ -169,28 +169,30 @@ describe('bell-driven invalidation', () => {
     const client = new QueryClient()
     client.setQueryData(approvalKeys.tasks('GMIM'), 'g')
     client.setQueryData(approvalKeys.tasks('DUIM'), 'd')
-    await invalidateForNotificationTypes(client, ['task_pending'], 'DUIM')
+    await invalidateForNotifications(client, [{ type: 'task_pending', relatedId: null }], 'DUIM')
     expect(client.getQueryState(approvalKeys.tasks('DUIM'))?.isInvalidated).toBe(true)
     expect(client.getQueryState(approvalKeys.tasks('GMIM'))?.isInvalidated).toBe(false)
   })
 })
 
-describe('newNotificationTypes', () => {
+describe('newNotifications', () => {
   const item = (id: string, type: string) => ({ id, type })
 
   it('returns nothing on the first load (no previous newest id)', () => {
-    expect(newNotificationTypes(null, [item('n2', 'info')])).toEqual([])
+    expect(newNotifications(undefined, [item('n2', 'info')])).toEqual([])
   })
 
   it('returns nothing when the newest id is unchanged', () => {
-    expect(newNotificationTypes('n2', [item('n2', 'info'), item('n1', 'task_pending')])).toEqual([])
+    expect(newNotifications('n2', [item('n2', 'info'), item('n1', 'task_pending')])).toEqual([])
   })
 
-  it('returns the types of items newer than the previous newest id', () => {
-    expect(newNotificationTypes('n1', [item('n3', 'info'), item('n2', 'task_pending'), item('n1', 'info')])).toEqual(['info', 'task_pending'])
+  it('returns items newer than the previous newest id', () => {
+    const recent = [item('n3', 'info'), item('n2', 'task_pending')]
+    expect(newNotifications('n1', [...recent, item('n1', 'info')])).toEqual(recent)
   })
 
-  it('returns every type when the previous newest id has scrolled out of the list', () => {
-    expect(newNotificationTypes('gone', [item('n2', 'info'), item('n1', 'task_pending')])).toEqual(['info', 'task_pending'])
+  it('returns every item when the previous newest id has scrolled out of the list', () => {
+    const recent = [item('n2', 'info'), item('n1', 'task_pending')]
+    expect(newNotifications('gone', recent)).toEqual(recent)
   })
 })

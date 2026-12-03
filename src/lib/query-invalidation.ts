@@ -5,6 +5,7 @@ import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { dashboardKeys } from '@/features/dashboard/queries/dashboard-keys'
 import { categoryKeys } from '@/features/management/categories/category-keys'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
+import { isTaskResponseNotification, type NotificationItem } from '@/features/notifications/types'
 import { peopleKeys } from '@/features/people/queries/people-keys'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import { reportKeys } from '@/features/reports/queries/report-keys'
@@ -21,7 +22,7 @@ export type InvalidationEvent =
 // really changes are named, so no action refetches more than it must.
 const stale: Record<InvalidationEvent, (department: string) => QueryKey[]> = {
   taskCreated: (d) => [...tasks(d), approvalKeys.tasks(d), pointsKeys.department(d), dashboardKeys.department(d), reportKeys.examSupervision(d)],
-  taskResponded: (d) => [...tasks(d), pointsKeys.department(d), dashboardKeys.department(d), calendarKeys.department(d), reportKeys.examSupervision(d)],
+  taskResponded: taskResponseKeys,
   taskApproved: (d) => [approvalKeys.tasks(d), ...tasks(d), pointsKeys.department(d), dashboardKeys.department(d), reportKeys.examSupervision(d)],
   taskDeleted: (d) => [...tasks(d), approvalKeys.tasks(d), pointsKeys.department(d), dashboardKeys.department(d), calendarKeys.exams(d), reportKeys.examSupervision(d)],
   examChanged: (d) => [calendarKeys.exams(d), ...tasks(d), pointsKeys.department(d), dashboardKeys.department(d), reportKeys.examSupervision(d)],
@@ -47,6 +48,10 @@ function tasks(department: string): QueryKey[] {
   return [taskKeys.department(department), taskKeys.records()]
 }
 
+function taskResponseKeys(department: string, records: QueryKey[] = [taskKeys.records()]): QueryKey[] {
+  return [taskKeys.department(department), ...records, pointsKeys.department(department), dashboardKeys.department(department), calendarKeys.department(department), reportKeys.examSupervision(department)]
+}
+
 export function invalidationsFor(event: InvalidationEvent, department: string): QueryKey[] {
   return stale[event](department)
 }
@@ -68,15 +73,36 @@ const staleForNotification: Record<string, (department: string) => QueryKey[]> =
   warning: (d) => [...tasks(d), dashboardKeys.department(d), pointsKeys.department(d), peopleKeys.list(d)],
 }
 
-export async function invalidateForNotificationTypes(queryClient: QueryClient, types: string[], department: string) {
-  const keys = [...new Set(types)].flatMap((type) => staleForNotification[type]?.(department) ?? [])
-  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+type InvalidationNotification = Pick<NotificationItem, 'type' | 'relatedId' | 'taskDepartment'>
+
+export async function invalidateForNotifications(queryClient: QueryClient, items: InvalidationNotification[], department: string) {
+  const types = new Set<string>()
+  const taskResponses = new Map<string, Set<string>>()
+  for (const { type, relatedId, taskDepartment } of items) {
+    if (!isTaskResponseNotification(type)) {
+      types.add(type)
+      continue
+    }
+    if (!taskDepartment || !relatedId) continue
+    const taskIds = taskResponses.get(taskDepartment) ?? new Set<string>()
+    taskIds.add(relatedId)
+    taskResponses.set(taskDepartment, taskIds)
+  }
+
+  const keys = [...types].flatMap((type) => staleForNotification[type]?.(department) ?? [])
+  await Promise.all([
+    ...keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    ...[...taskResponses].flatMap(([taskDepartment, taskIds]) => {
+      const refetchType = taskDepartment === department ? 'active' : 'none'
+      return taskResponseKeys(taskDepartment, [...taskIds].map(taskKeys.record))
+        .map((queryKey) => queryClient.invalidateQueries({ queryKey, refetchType }))
+    }),
+  ])
 }
 
-// Types of the notifications that arrived since the last poll. `items` is newest first. First load (no previous
-// newest id) and an unchanged newest id mean nothing is new; a previous id that fell out of the list means all are.
-export function newNotificationTypes(previousNewestId: string | null, items: { id: string; type: string }[]): string[] {
-  if (previousNewestId === null || items.length === 0 || items[0].id === previousNewestId) return []
+// `items` is newest first. The first load sets the baseline; null means the previous list was empty.
+export function newNotifications<T extends { id: string }>(previousNewestId: string | null | undefined, items: T[]): T[] {
+  if (previousNewestId === undefined || items.length === 0 || items[0].id === previousNewestId) return []
   const seenAt = items.findIndex((item) => item.id === previousNewestId)
-  return (seenAt === -1 ? items : items.slice(0, seenAt)).map((item) => item.type)
+  return seenAt === -1 ? items : items.slice(0, seenAt)
 }
