@@ -28,6 +28,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { before: 'Gözetmen listesinde kişinin adı ve durumu aynı satırda, virgülle yazıyordu.', after: 'Ad üstte, durumu ("bu ay 1 gözetmenlik", "o saatte dersi var") altında daha soluk yazıyor; seçince kutuda yalnız ad kalıyor.' },
       { before: 'Gözetmen değiştirme penceresinde liste açıkken Esc\'ye basınca bütün pencere kapanabiliyordu.', after: 'Esc önce yalnız listeyi kapatır; ikinci Esc pencereyi kapatır.' },
       { before: 'Kartta kaleme basınca kart kapanırken sağ panel de aynı anda kayıyordu.', after: 'Kart hemen kalkar, göz doğrudan sağ panele gider.' },
+      { before: 'Telefonunda "hareketi azalt" ayarı açık olanlarda alttan çıkan kart yine kayarak geliyordu.', after: 'Bu ayar açıkken kart kaymadan, yavaşça belirerek açılır ve kapanır.' },
     ],
     howTo: [
       'Gözetmen eklerken "Kişi seçin" kutusuna tıklayın, açılan listede adı yazarak arayın ya da listeden seçin.',
