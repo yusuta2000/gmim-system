@@ -213,7 +213,18 @@ const endpoints: Endpoint[] = [
   {
     name: 'exams/[id]/barem POST',
     access: 'managers', ok: 200, writesIn: 'target',
-    call: (d) => examBaremPOST(send('POST', `/api/exams/exam-shared-${p(d)}/barem`, { categoryId: 'cat-general', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${p(d)}`)),
+    call: async (d) => {
+      const id = `exam-shared-${p(d)}`
+      const confirm = (impactToken: string) => examBaremPOST(send('POST', `/api/exams/${id}/barem`, {
+        categoryId: 'cat-general', expectedUpdatedAt: examVersion, impactToken,
+      }), examParams(id))
+      const response = await confirm('a'.repeat(43))
+      if (response.status !== 409) return response
+      expect(writes).toEqual([])
+      const body = await response.json()
+      expect(body.error).toBe('BAREM_OFFER_CHANGED')
+      return confirm(body.barem.impactToken)
+    },
   },
   {
     name: 'exams POST',
@@ -515,7 +526,7 @@ describe('a manager cannot reach the other department through the body', () => {
   it('exams PATCH and barem POST: a stale version is 409 and writes nothing', async () => {
     const stale = '2024-01-01T00:00:00.000Z'
     expect((await examPATCH(send('PATCH', '/api/exams/exam-shared-gmim', { classroom: 'D-202', expectedUpdatedAt: stale }), examParams('exam-shared-gmim'))).status).toBe(409)
-    expect((await examBaremPOST(send('POST', '/api/exams/exam-shared-gmim/barem', { categoryId: 'cat-general', expectedUpdatedAt: stale }), examParams('exam-shared-gmim'))).status).toBe(409)
+    expect((await examBaremPOST(send('POST', '/api/exams/exam-shared-gmim/barem', { categoryId: 'cat-general', expectedUpdatedAt: stale, impactToken: 'a'.repeat(43) }), examParams('exam-shared-gmim'))).status).toBe(409)
     expect(writes).toEqual([])
   })
 })

@@ -10,6 +10,7 @@ import { isManager } from '@/lib/authorization/roles'
 import { TaskServiceError } from './errors'
 import type { CreateTaskInput } from '@/features/tasks/schemas'
 import { appendRejectionReason } from '@/features/tasks/task-notes'
+import { reviewerSetsPoints } from '@/features/tasks/task-review'
 
 type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; category: true } }>
 type TaskTransaction = Prisma.TransactionClient
@@ -220,7 +221,7 @@ export async function approveTask(input: {
 }
 
 // Onaylar's decision on one or more pending tasks (D4). All or nothing: every task is read and checked (department,
-// open period, still pending) before the first write, and the writes run in one transaction, so one bad id leaves
+// open period, still pending, required points) before the first write, and the writes run in one transaction, so one bad id leaves
 // every task as it was. A reject keeps its reason in the task notes (decision 15) and tells the person why.
 export async function reviewTasks(input: {
   taskIds: string[]
@@ -242,21 +243,30 @@ export async function reviewTasks(input: {
   const taskIds = [...new Set(input.taskIds)]
 
   const reviewed = await db.$transaction(async (tx) => {
-    const tasks: TaskWithAssistant[] = []
+    const tasks: { task: TaskWithAssistant; reviewerPoints?: number }[] = []
     for (const taskId of taskIds) {
       const task = await getTaskForMutation(tx, taskId)
       assertTaskDepartment(input.reviewer, task)
       await assertTaskPeriodOpen(taskId, tx)
       if (task.status !== 'pending') throw new TaskServiceError('CONFLICT', 'Bu görev zaten işlenmiş')
-      tasks.push(task)
+      const reviewerPoints = input.action === 'approve' && input.points && Object.hasOwn(input.points, task.id)
+        ? input.points[task.id]
+        : undefined
+      if (input.action === 'approve' && reviewerPoints === undefined && reviewerSetsPoints(task)) {
+        throw new TaskServiceError('BAD_REQUEST', 'Bu görevi onaylamak için puan girin')
+      }
+      tasks.push({ task, reviewerPoints })
     }
 
     const results: Prisma.TaskGetPayload<{ include: { assistant: { select: typeof responseAssistantSelect }; category: true } }>[] = []
-    for (const task of tasks) {
+    for (const { task, reviewerPoints } of tasks) {
       const newStatus = input.action === 'approve' ? 'approved' : 'rejected'
-      const reviewerPoints = input.action === 'approve' ? input.points?.[task.id] : undefined
+      // Keep a concurrent correction if it still allows approval as-is. An explicit override must use the score and category read above.
+      const approvalPointsCondition: Prisma.TaskWhereInput = reviewerPoints === undefined
+        ? { OR: [{ points: { not: 0 } }, { categoryId: { not: null } }] }
+        : { points: task.points, categoryId: task.categoryId }
       const updated = await tx.task.updateMany({
-        where: { id: task.id, status: 'pending' },
+        where: { id: task.id, status: 'pending', ...(input.action === 'approve' ? approvalPointsCondition : {}) },
         data: {
           status: newStatus,
           assignedBy: input.reviewer.id,
@@ -264,8 +274,9 @@ export async function reviewTasks(input: {
           ...(input.action === 'reject' ? { notes: appendRejectionReason(task.notes, reason!) } : {}),
         },
       })
-      // Someone else reviewed it after the check above: the transaction rolls every write back.
+      // A concurrent review or correction can make the update miss; the transaction rolls every write back.
       if (updated.count !== 1) {
+        if (input.action === 'approve') throw staleTask()
         throw new TaskServiceError('CONFLICT', 'Bu görev zaten işlenmiş')
       }
 

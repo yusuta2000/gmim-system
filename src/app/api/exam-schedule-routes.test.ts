@@ -849,6 +849,37 @@ describe('exam and schedule routes', () => {
         expect(sendEmail).toHaveBeenCalledTimes(2)
       })
 
+      it('tells an old supervisor with no linked duty once without writing a duty or points', async () => {
+        const supervisors = [...lockedExam.supervisors, { id: 's-legacy', examId: 'exam-1', assistantId: 'assistant-4' }]
+        exam.findUnique.mockResolvedValue({ ...lockedExam, supervisors, requiredSupervisors: 3 })
+        researchAssistant.findMany.mockResolvedValue([person('assistant-4', 'Eski Gözetmen')])
+        afterState.deferred = true
+
+        const response = await patch({ classroom: 'B202', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({ notified: 3 })
+        expect(notification.createMany).toHaveBeenCalledWith({
+          data: ['assistant-1', 'assistant-2', 'assistant-4'].map((assistantId) => ({
+            title: 'Sınav Bilgisi Değişti',
+            message: 'ERS 1 Engine Room Simulator sınavının sınıfı değişti: A101 → B202.',
+            type: 'warning',
+            assistantId,
+            relatedId: 'exam-1',
+          })),
+        })
+        expect(task.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+          where: { id: { in: ['t-pending', 't-accepted'] }, status: { not: 'rejected' } },
+        }))
+        expect(task.create).not.toHaveBeenCalled()
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(sendEmail).not.toHaveBeenCalled()
+        await Promise.all(afterState.queued.map((send) => send()))
+        expect(sendEmail).toHaveBeenCalledWith('assistant-4@example.com', 'Sınav Bilgisi Değişti', expect.stringContaining('Takvim'), { link: '/calendar/exams/exam-1?department=GMIM' })
+        expect(sendEmail).toHaveBeenCalledWith('assistant-1@example.com', 'Sınav Bilgisi Değişti', expect.stringContaining('Görevler'), { link: '/tasks/t-pending?department=GMIM' })
+        expect(sendEmail).toHaveBeenCalledTimes(3)
+      })
+
       it('reads the time suffix from the last number spoken', async () => {
         await patch({ timeSlot: '16:00-17:30', expectedUpdatedAt: version })
 
@@ -951,10 +982,20 @@ describe('exam and schedule routes', () => {
       const weekdayExam = { ...lockedExam, timeSlot: '10:00-12:00' }
       beforeEach(() => { exam.findUnique.mockResolvedValue(weekdayExam) })
 
+      const weekendOffer = async () => {
+        const response = await patch({ date: '2026-12-05', expectedUpdatedAt: version })
+        expect(response.status).toBe(200)
+        const body = await response.json()
+        exam.findUnique.mockResolvedValue({ ...weekdayExam, day: 'Cumartesi', date: new Date('2026-12-05T00:00:00.000Z') })
+        task.updateMany.mockClear()
+        return body.barem
+      }
+
       it('offers the new suggestion when a weekday 10:00 exam moves to Saturday 10:00', async () => {
         const body = await (await patch({ date: '2026-12-05', expectedUpdatedAt: version })).json()
 
         expect(body.barem).toEqual({
+          impactToken: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
           toId: 'cat-weekend',
           toName: 'Haftasonu sınavı',
           toPoints: 5,
@@ -967,9 +1008,10 @@ describe('exam and schedule routes', () => {
       })
 
       it('applies it on request: the accepted person moves by the difference, the pending one waits', async () => {
-        exam.findUnique.mockResolvedValue({ ...weekdayExam, day: 'Cumartesi', date: new Date('2026-12-05T00:00:00.000Z') })
+        const offer = await weekendOffer()
+        queryRaw.mockClear()
 
-        const response = await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })
+        const response = await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken })
 
         expect(response.status).toBe(200)
         expect(await response.json()).toMatchObject({ applied: ['t-pending', 't-accepted'], skipped: [] })
@@ -983,7 +1025,67 @@ describe('exam and schedule routes', () => {
         expect(notification.create).toHaveBeenCalledTimes(2)
       })
 
+      it('reoffers current impact after a supervisor accepts and waits for the second approval', async () => {
+        const offer = await weekendOffer()
+        serveTasks(duties.map((row) => row.id === 't-pending' ? { ...row, status: 'approved' } : row))
+        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken }
+
+        const stale = await barem(payload)
+
+        expect(stale.status).toBe(409)
+        const body = await stale.json()
+        expect(body).toMatchObject({ error: 'BAREM_OFFER_CHANGED', barem: { toPoints: 5, tasks: [
+          { taskId: 't-pending', status: 'approved', fromPoints: 4 },
+          { taskId: 't-accepted', status: 'approved', fromPoints: 4 },
+        ] } })
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(notification.create).not.toHaveBeenCalled()
+
+        const approved = await barem({ ...payload, impactToken: body.barem.impactToken })
+
+        expect(approved.status).toBe(200)
+        expect(await approved.json()).toMatchObject({ applied: ['t-pending', 't-accepted'], skipped: [] })
+        expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'assistant-1' }, data: { totalPoints: { increment: 1 } } })
+        expect(researchAssistant.update).toHaveBeenCalledTimes(2)
+      })
+
+      it('reoffers when the target points change even if the same duties are affected', async () => {
+        const offer = await weekendOffer()
+        pointCategory.findMany.mockResolvedValue(baremCategories.map((category) => category.id === 'cat-weekend' ? { ...category, points: 9 } : category))
+        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken }
+
+        const stale = await barem(payload)
+
+        expect(stale.status).toBe(409)
+        const body = await stale.json()
+        expect(body).toMatchObject({ error: 'BAREM_OFFER_CHANGED', barem: { toPoints: 9, tasks: offer.tasks } })
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(notification.create).not.toHaveBeenCalled()
+
+        expect((await barem({ ...payload, impactToken: body.barem.impactToken })).status).toBe(200)
+        expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'assistant-2' }, data: { totalPoints: { increment: 5 } } })
+      })
+
+      it('reoffers when a new duty replaces another with the same status and points', async () => {
+        const offer = await weekendOffer()
+        serveTasks(duties.map((row) => row.id === 't-pending' ? duty('t-replacement', 'assistant-5', 'assigned') : row))
+
+        const response = await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken })
+
+        expect(response.status).toBe(409)
+        expect(await response.json()).toMatchObject({ barem: { tasks: [
+          { taskId: 't-replacement', assistantId: 'assistant-5', status: 'assigned' },
+          { taskId: 't-accepted', assistantId: 'assistant-2', status: 'approved' },
+        ] } })
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(notification.create).not.toHaveBeenCalled()
+      })
+
       it('reapplying the same barem writes points and notices only once', async () => {
+        const offer = await weekendOffer()
         const rows = duties.map((row) => ({ ...row }))
         serveTasks(rows)
         task.updateMany.mockImplementation(async ({ where, data }) => {
@@ -992,7 +1094,7 @@ describe('exam and schedule routes', () => {
           rows[index] = { ...rows[index], ...data }
           return { count: 1 }
         })
-        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version }
+        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken }
 
         const first = await barem(payload)
         expect(first.status).toBe(200)
@@ -1013,15 +1115,18 @@ describe('exam and schedule routes', () => {
       })
 
       it('writes zero points for a zero-point barem (kabul 9c)', async () => {
-        pointCategory.findMany.mockResolvedValue([...baremCategories, { id: 'cat-zero', name: 'Gönüllü gözetmenlik', points: 0 }])
+        pointCategory.findMany.mockResolvedValue(baremCategories.map((category) => category.id === 'cat-weekend' ? { ...category, points: 0 } : category))
+        const offer = await weekendOffer()
 
-        await barem({ categoryId: 'cat-zero', expectedUpdatedAt: version })
+        const response = await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken })
 
+        expect(response.status).toBe(200)
         expect(task.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 't-accepted' }), data: expect.objectContaining({ points: 0 }) }))
         expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'assistant-2' }, data: { totalPoints: { increment: -4 } } })
       })
 
-      it('skips a duty of a closed period and reports it', async () => {
+      it('reoffers after a period closes, then skips and reports the closed duty on approval', async () => {
+        const offer = await weekendOffer()
         queryRaw.mockImplementation(async (sql: string[], ...values: unknown[]) => {
           const text = sql.join('?')
           if (text.includes('information_schema')) return [{ exists: true }]
@@ -1029,7 +1134,15 @@ describe('exam and schedule routes', () => {
           return []
         })
 
-        const body = await (await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).json()
+        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: offer.impactToken }
+        const stale = await barem(payload)
+        expect(stale.status).toBe(409)
+        const current = await stale.json()
+        expect(current.barem.tasks).toEqual([offer.tasks[0]])
+        expect(task.updateMany).not.toHaveBeenCalled()
+        expect(notification.create).not.toHaveBeenCalled()
+
+        const body = await (await barem({ ...payload, impactToken: current.barem.impactToken })).json()
 
         expect(body.applied).toEqual(['t-pending'])
         expect(body.skipped).toEqual([{ taskId: 't-accepted', assistantName: 'Name assistant-2', reason: 'Kapalı dönemde görev değişikliği yapılamaz' }])
@@ -1037,13 +1150,21 @@ describe('exam and schedule routes', () => {
       })
 
       it('refuses a stale version, an unknown or inactive barem, an Ar.Gör and the other department', async () => {
-        expect((await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: '2026-11-29T10:00:00.000Z' })).status).toBe(409)
-        expect((await barem({ categoryId: 'missing', expectedUpdatedAt: version })).status).toBe(400)
+        const payload = { categoryId: 'cat-weekend', expectedUpdatedAt: version, impactToken: 'a'.repeat(43) }
+        expect((await barem({ ...payload, expectedUpdatedAt: '2026-11-29T10:00:00.000Z' })).status).toBe(409)
+        expect((await barem({ ...payload, categoryId: 'missing' })).status).toBe(400)
         requireSessionMock.mockResolvedValue(regularUser)
-        expect((await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).status).toBe(403)
+        expect((await barem(payload)).status).toBe(403)
         requireSessionMock.mockResolvedValue(adminUser)
         exam.findUnique.mockResolvedValue({ ...weekdayExam, department: 'DUIM' })
-        expect((await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })).status).toBe(403)
+        expect((await barem(payload)).status).toBe(403)
+        expect(task.updateMany).not.toHaveBeenCalled()
+      })
+
+      it('does not apply a barem without an impact token', async () => {
+        const response = await barem({ categoryId: 'cat-weekend', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(400)
         expect(task.updateMany).not.toHaveBeenCalled()
       })
     })

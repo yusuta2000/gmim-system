@@ -2,7 +2,7 @@
 
 **Son doğrulanan tarih:** 2026-12-03
 
-**Son doğrulanan uygulama commit'i:** `71e4e9d` · Görevler açılışı, gözetmen uygunluğu, tam sınav eşleşmesi ve görev kararı sonucu. [Canlı ve staging yayın kontrolleri](https://github.com/yusuta2000/gmim-system/commits/main/).
+**Son doğrulanan uygulama commit'i:** `b3f8569` · Güncel barem onayı, temsilci puanı, ilgili bölümün yenilenmesi ve eski gözetmene sınav bildirimi. [Canlı ve staging yayın kontrolleri](https://github.com/yusuta2000/gmim-system/commits/main/).
 
 Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları tarihsel kanıttır; aktif iş listesi değildir.
 
@@ -37,7 +37,8 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Son doğrulama kanıtı
 
-- 2026-12-03 · Yerelde doğrulandı, commit bekliyor. Arayüz Linear ölçülerine hizalandı (ADR-0012): metin rolü boyut + ağırlık + koyuluk taşır, üç koyuluk basamağı, değişken Inter, süre token'ları, masaüstü Peek animasyonsuz; tek Alan ve Durum modülü; 38 kullanılmayan `ui/` dosyası ve `framer-motion` silindi. 141 dosyada 2360 test, lint, tip kontrolü, build, docs:check ve 32 ekranlık önce/sonra ölçüm (axe 0) geçti. [Kanıt](../logbook/2026/2026-12-03-arayuz-derinlestirme.md).
+- 2026-12-03 · Yerelde doğrulandı, main'e gönderildi. Arayüz Linear ölçülerine hizalandı (ADR-0012): metin rolü boyut + ağırlık + koyuluk taşır, üç koyuluk basamağı, değişken Inter, süre token'ları, masaüstü Peek animasyonsuz; tek Alan ve Durum modülü; 38 kullanılmayan `ui/` dosyası ve `framer-motion` silindi. 141 dosyada 2360 test, lint, tip kontrolü, build, docs:check ve 32 ekranlık önce/sonra ölçüm (axe 0) geçti. [Kanıt](../logbook/2026/2026-12-03-arayuz-derinlestirme.md).
+- 2026-12-03 · Yayın paketi `b3f8569`. Güncel barem teklifi yeniden onaylanıyor, temsilci puanı yazımdan önce denetleniyor, görev yanıtı doğru bölümü yeniliyor ve eski gözetmen sınav değişikliği bildirimi alıyor. 141 dosyada 2370 test, lint, tip kontrolü, build ve izole PostgreSQL ile Chromium doğrulaması geçti. [Kanıt](../logbook/2026/2026-12-03-mimari-derinlestirme-ucuncu-inceleme.md#2026-12-03--uygulama-ve-doğrulama).
 - 2026-12-03 · Yerelde doğrulandı. Görevler’in ön yüklemesi, gözetmen uygunluğu, gerçek görev kararı puanı ve tam sınav kimliğiyle arama. 141 dosyada 2350 test, lint, tip kontrolü, build ve Chromium kontrolleri geçti. [Kanıt](../logbook/2026/2026-12-03-mimari-derinlestirme-ikinci-inceleme.md#2026-12-03--uygulama-ve-doğrulama).
 - 2026-12-03 · `44d8124` yayın paketi: Açık sınav kaydı ve bölüm listesi birlikte yenileniyor, Takvim gerçek sınava bağlı görevleri ortak kuralla ayırıyor, Raporlar yarışta değişen düzeltmeyi atlıyor ve kayıt gezinmesi ortak davranışı kullanıyor. 141 dosyada 2328 test, lint, tip kontrolü, build, yerel PostgreSQL ve Chromium doğrulaması geçti. [Kanıt](../logbook/2026/2026-12-03-mimari-derinlestirme-kararlari.md#2026-12-03--uygulama-ve-doğrulama)
 - 2026-12-03: Kişi takvimi aynı ayı ve tek görev isteğini kullanıyor. Baremli 0 puanlı bekleyen görevin kayıt ve önizleme kararları açıldı. Gözetmen atamasının ortak kontrolleri ile barem ve aynı gün okumaları sınav kilidinin alındığı işlemde. 141 dosyada 2313 test, tip kontrolü, lint, build, izole PostgreSQL ve Temsilci/Ar.Gör tarayıcı doğrulaması geçti. [Kanıt](../logbook/2026/2026-12-03-ambition-mimari-istisare.md#2026-12-03--uygulama-ve-doğrulama).

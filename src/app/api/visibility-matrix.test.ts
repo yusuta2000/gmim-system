@@ -76,6 +76,10 @@ const CONTACT = fields('email', 'phone')
 const TASK = fields('id', 'number', 'description', 'hoursWorked', 'date', 'points', 'status', 'source', 'assignedBy', 'notes', 'createdAt', 'updatedAt', 'assistantId', 'categoryId')
 const CATEGORY = fields('id', 'name', 'points', 'description', 'isActive', 'createdAt', 'updatedAt')
 const EXAM = fields('id', 'courseCode', 'courseName', 'instructor', 'date', 'day', 'timeSlot', 'department', 'classroom', 'requiredSupervisors', 'notes', 'createdAt', 'updatedAt')
+const BAREM_IMPACT = {
+  ...fields('impactToken', 'toId', 'toName', 'toPoints'),
+  tasks: fields('taskId', 'assistantId', 'assistantName', 'status', 'fromCategoryName', 'fromPoints'),
+}
 const DUTY = fields('id', 'name', 'description', 'order', 'createdAt', 'updatedAt', 'assistantId')
 const DUTY_CHANGE = fields('id', 'changeType', 'dutyName', 'description', 'status', 'createdAt', 'updatedAt', 'assistantId', 'dutyId', 'submittedBy')
 const SCHEDULE = fields('id', 'dayOfWeek', 'timeSlot', 'description', 'createdAt', 'updatedAt', 'assistantId')
@@ -241,14 +245,27 @@ const endpoints: Endpoint[] = [
     access: 'managers',
     dataDepartment: 'requested',
     call: (d) => examPATCH(jsonRequest('PATCH', `/api/exams/exam-shared-${prefix(d)}`, { classroom: 'D-202', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${prefix(d)}`)),
-    allowed: { exam: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true }, notified: true, sameDay: true, barem: true },
+    allowed: { exam: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true }, notified: true, sameDay: true, barem: BAREM_IMPACT },
     check: (body) => noContact(body),
   },
   {
     name: 'exams/[id]/barem POST (response)',
     access: 'managers',
     dataDepartment: 'requested',
-    call: (d) => examBaremPOST(jsonRequest('POST', `/api/exams/exam-shared-${prefix(d)}/barem`, { categoryId: 'cat-general', expectedUpdatedAt: examVersion }), examParams(`exam-shared-${prefix(d)}`)),
+    call: async (d) => {
+      const id = `exam-shared-${prefix(d)}`
+      const confirm = (impactToken: string) => examBaremPOST(jsonRequest('POST', `/api/exams/${id}/barem`, {
+        categoryId: 'cat-general', expectedUpdatedAt: examVersion, impactToken,
+      }), examParams(id))
+      const response = await confirm('a'.repeat(43))
+      if (response.status !== 409) return response
+      const body = await response.json()
+      expect(body.error).toBe('BAREM_OFFER_CHANGED')
+      expect(disallowedPaths(body, { ...fields('error', 'message'), barem: BAREM_IMPACT })).toEqual([])
+      noContact(body)
+      expect(body.barem.tasks.map((task: { assistantId: string }) => task.assistantId).sort()).toEqual([`peer-${prefix(d)}`, `user-${prefix(d)}`])
+      return confirm(body.barem.impactToken)
+    },
     allowed: { ...fields('applied', 'message'), skipped: fields('taskId', 'assistantName', 'reason') },
     check: (body) => noContact(body),
   },
@@ -302,9 +319,13 @@ const endpoints: Endpoint[] = [
     access: 'personal',
     dataDepartment: 'home',
     call: (d) => notificationsGET(request('/api/notifications', d)),
-    allowed: { notifications: { ...NOTIFICATION, assistant: NAME_REF }, unreadCount: true },
+    allowed: { notifications: { ...NOTIFICATION, assistant: NAME_REF, taskDepartment: true }, unreadCount: true },
     check: (body, actor) => {
       expect(body.notifications.map((item: { assistantId: string }) => item.assistantId)).toEqual(body.notifications.map(() => actor.user.id))
+      for (const item of body.notifications) {
+        if (!isManager(actor)) expect(item).not.toHaveProperty('taskDepartment')
+        else if (item.taskDepartment && actor.user.role !== 'dekan') expect(item.taskDepartment).toBe(actor.user.department)
+      }
     },
   },
   {

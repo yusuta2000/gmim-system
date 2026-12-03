@@ -23,6 +23,7 @@ vi.mock('@/lib/db', () => ({
       update: vi.fn(),
       updateMany: vi.fn(),
     },
+    task: { findMany: vi.fn() },
   },
 }))
 
@@ -227,6 +228,57 @@ describe('announcement and notification routes', () => {
     expect(notification.count).toHaveBeenCalledWith({
       where: { assistantId: 'user-1', isRead: false },
     })
+  })
+
+  it('notifications GET identifies both departments in the Dean’s task responses', async () => {
+    requireSessionMock.mockResolvedValue({ id: 'dean-1', role: 'dekan', department: 'GMIM' })
+    notification.findMany.mockResolvedValue([
+      { id: 'n1', type: 'task_accepted', relatedId: 'duim-task' },
+      { id: 'n2', type: 'task_rejected', relatedId: 'gmim-task' },
+      { id: 'n3', type: 'task_rejected', relatedId: 'deleted-task' },
+      { id: 'n4', type: 'info', relatedId: 'duim-task' },
+    ])
+    vi.mocked(db.task.findMany).mockResolvedValue([
+      { id: 'duim-task', assistant: { department: 'DUIM' } },
+      { id: 'gmim-task', assistant: { department: 'GMIM' } },
+    ] as never)
+
+    const response = await getNotifications(new Request('http://localhost/api/notifications'))
+
+    expect(response.status).toBe(200)
+    expect((await response.json()).notifications).toEqual([
+      { id: 'n1', type: 'task_accepted', relatedId: 'duim-task', taskDepartment: 'DUIM' },
+      { id: 'n2', type: 'task_rejected', relatedId: 'gmim-task', taskDepartment: 'GMIM' },
+      { id: 'n3', type: 'task_rejected', relatedId: 'deleted-task' },
+      { id: 'n4', type: 'info', relatedId: 'duim-task' },
+    ])
+  })
+
+  it.each(['admin', 'baskan'] as const)('notifications GET resolves task responses only within a %s’s department', async (role) => {
+    requireSessionMock.mockResolvedValue({ ...adminUser, role })
+    const own = { id: 'n1', type: 'task_accepted', relatedId: 'gmim-task' }
+    const other = { id: 'n2', type: 'task_rejected', relatedId: 'duim-task' }
+    notification.findMany.mockResolvedValue([own, other])
+    vi.mocked(db.task.findMany).mockResolvedValue([{ id: 'gmim-task', assistant: { department: 'GMIM' } }] as never)
+
+    const body = await (await getNotifications(new Request('http://localhost/api/notifications?department=DUIM'))).json()
+
+    expect(body.notifications).toEqual([{ ...own, taskDepartment: 'GMIM' }, other])
+    expect(db.task.findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: { in: ['gmim-task', 'duim-task'] }, assistant: { department: 'GMIM' } },
+      select: { id: true, assistant: { select: { department: true } } },
+    })
+  })
+
+  it('notifications GET does not resolve task response departments for an Ar.Gör', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    const responseNote = { id: 'n1', type: 'task_accepted', relatedId: 'task-1' }
+    notification.findMany.mockResolvedValue([responseNote])
+
+    const body = await (await getNotifications(new Request('http://localhost/api/notifications'))).json()
+
+    expect(body.notifications).toEqual([responseNote])
+    expect(db.task.findMany).not.toHaveBeenCalled()
   })
 
   it('notifications POST requires manager access to the target assistant department', async () => {

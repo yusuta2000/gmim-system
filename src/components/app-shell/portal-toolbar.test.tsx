@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 
 const ctx = vi.hoisted(() => ({ user: { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' } as PortalSessionUser, department: 'GMIM' as 'GMIM' | 'DUIM' }))
@@ -15,6 +15,12 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: (...args: unknown[]
 
 import { PortalToolbar } from '@/components/app-shell/portal-toolbar'
 import { approvalKeys } from '@/features/approvals/queries/approval-keys'
+import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
+import { dashboardKeys } from '@/features/dashboard/queries/dashboard-keys'
+import type { NotificationItem } from '@/features/notifications/types'
+import { pointsKeys } from '@/features/points/queries/point-keys'
+import { reportKeys } from '@/features/reports/queries/report-keys'
+import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { nav } from '@/test/nav-state'
 import { click, flush, render, submit, type, type Rendered } from '@/test/render'
 
@@ -344,7 +350,7 @@ describe('notification polling', () => {
 })
 
 describe('bell-driven refresh', () => {
-  const note = (id: string, type: string) => ({ id, title: 't', message: 'm', type, isRead: false, relatedId: null, createdAt: '2026-12-01T10:00:00.000Z' })
+  const note = (id: string, type: string): NotificationItem => ({ id, title: 't', message: 'm', type, isRead: false, relatedId: null, createdAt: '2026-12-01T10:00:00.000Z' })
 
   it('refreshes the lists a new notification concerns, and nothing when nothing is new', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -369,6 +375,65 @@ describe('bell-driven refresh', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
       expect(client.getQueryState(approvals)?.isInvalidated).toBe(false)
     } finally { vi.useRealTimers() }
+  })
+
+  it.each([
+    { role: 'admin', department: 'GMIM', type: 'task_accepted', startsEmpty: true },
+    { role: 'dekan', department: 'DUIM', type: 'task_rejected', startsEmpty: false },
+  ] as const)('refreshes $department for a new $type response while $role is viewing GMIM', async ({ role, department, type, startsEmpty }) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let stopObserving: (() => void) | undefined
+    try {
+      ctx.user = { ...ctx.user, role }
+      const oldResponse = { ...note('n1', 'task_accepted'), relatedId: 'old-task', taskDepartment: department }
+      let list: NotificationItem[] = startsEmpty ? [] : [oldResponse]
+      fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ notifications: list, unreadCount: list.length }))))
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 5 * 60_000 } } })
+      const departmentKeys = (d: string) => [
+        taskKeys.department(d), pointsKeys.department(d), calendarKeys.exams(d), reportKeys.examSupervision(d),
+      ]
+      const dashboard = dashboardKeys.department(department)
+      const otherDepartment = department === 'GMIM' ? 'DUIM' : 'GMIM'
+      const affected = [...departmentKeys(department), dashboard, taskKeys.record('new-task')]
+      const unaffected = [
+        ...departmentKeys(otherDepartment), dashboardKeys.department(otherDepartment),
+        taskKeys.record('old-task'), taskKeys.record('unknown-task'),
+      ]
+      for (const key of [...affected, ...unaffected]) client.setQueryData(key, 'cached')
+      const fetchDashboard = vi.fn(async () => 'updated')
+      const dashboardObserver = new QueryObserver(client, { queryKey: dashboard, queryFn: fetchDashboard })
+      const viewingAffectedDepartment = department === ctx.department
+      if (viewingAffectedDepartment) stopObserving = dashboardObserver.subscribe(() => {})
+
+      view = await render(<QueryClientProvider client={client}><PortalToolbar /></QueryClientProvider>)
+      await flush()
+      for (const key of [...affected, ...unaffected]) expect(client.getQueryState(key)?.isInvalidated).toBe(false)
+
+      list = [
+        { ...note('n3', type), relatedId: 'new-task', taskDepartment: department },
+        { ...note('n2', type), relatedId: 'unknown-task' },
+        ...list,
+      ]
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      for (const key of affected) {
+        expect(client.getQueryState(key)?.isInvalidated).toBe(!viewingAffectedDepartment || key !== dashboard)
+      }
+      for (const key of unaffected) expect(client.getQueryState(key)?.isInvalidated).toBe(false)
+      expect(fetchDashboard).toHaveBeenCalledTimes(viewingAffectedDepartment ? 1 : 0)
+
+      if (!viewingAffectedDepartment) {
+        ctx.department = department
+        stopObserving = dashboardObserver.subscribe(() => {})
+        await flush()
+      }
+      expect(fetchDashboard).toHaveBeenCalledTimes(1)
+      expect(client.getQueryData(dashboard)).toBe('updated')
+
+      for (const key of affected) client.setQueryData(key, 'cached again')
+      await act(async () => { await vi.advanceTimersByTimeAsync(61_000) })
+      for (const key of affected) expect(client.getQueryState(key)?.isInvalidated).toBe(false)
+      expect(fetchDashboard).toHaveBeenCalledTimes(1)
+    } finally { stopObserving?.(); vi.useRealTimers() }
   })
 })
 

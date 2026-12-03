@@ -23,6 +23,7 @@ const open = (record: CalendarExam, role: 'user' | 'admin' | 'baskan' | 'dekan' 
 const saved = (overrides: Partial<{ notified: number; sameDay: string[]; barem: unknown }> = {}) =>
   ({ exam: { ...EXAM_GMI_211, updatedAt: NEW_VERSION }, notified: 3, sameDay: [], barem: null, ...overrides })
 const BAREM = {
+  impactToken: 'initial-offer',
   toId: 'maslak-weekday', toName: 'Maslak haftaiçi 1 sınav', toPoints: 4,
   tasks: [
     { taskId: 't-1', assistantId: 'u-emre', assistantName: 'Emre Aydın', status: 'approved', fromCategoryName: 'Tuzla haftaiçi 1 sınav', fromPoints: 1 },
@@ -213,7 +214,7 @@ describe('the barem offer after an edit', () => {
     await moved()
     await press('Uygula')
 
-    expect(sent('POST', '/api/exams/exam-211/barem')[0].body).toEqual({ categoryId: 'maslak-weekday', expectedUpdatedAt: NEW_VERSION })
+    expect(sent('POST', '/api/exams/exam-211/barem')[0].body).toEqual({ categoryId: 'maslak-weekday', expectedUpdatedAt: NEW_VERSION, impactToken: 'initial-offer' })
     expect(toast.success).toHaveBeenCalledWith('2 göreve uygulandı', { description: 'Uygulanmayan: Burak Demir' })
     expect(headings()).not.toContain('Barem önerisi değişti')
   })
@@ -224,6 +225,35 @@ describe('the barem offer after an edit', () => {
 
     expect(sent('POST', '/api/exams/exam-211/barem')).toHaveLength(0)
     expect(headings()).not.toContain('Barem önerisi değişti')
+  })
+
+  it('shows the current people and points and needs a second approval when barem impact changes', async () => {
+    const path = '/api/exams/exam-211/barem'
+    const replacement = { ...BAREM, impactToken: 'new-offer', toPoints: 5, tasks: [
+      { taskId: 't-4', assistantId: 'u-mehmet', assistantName: 'Mehmet Kaplan', status: 'approved', fromCategoryName: 'Tuzla haftaiçi 1 sınav', fromPoints: 2 },
+    ] }
+    await edit(editable(), {
+      'PATCH /api/exams/exam-211': saved({ barem: BAREM }),
+      'POST /api/exams/exam-211/barem': () => sent('POST', path).length === 1
+        ? json({ error: 'BAREM_OFFER_CHANGED', barem: replacement }, 409)
+        : { applied: ['t-4'], skipped: [], message: '1 göreve uygulandı' },
+    })
+    await fill(byLabel('Tarih'), '2026-12-12')
+    await submit()
+
+    await press('Uygula')
+
+    expect(headings()).toContain('Barem uygulamasının etkisi değişti')
+    const dialog = document.querySelector('[data-part="decision-dialog"]')
+    expect(dialog?.textContent).toContain('Mehmet Kaplan')
+    expect(dialog?.textContent).toContain('Toplam puan +3')
+    expect(dialog?.textContent).not.toContain('Emre Aydın')
+    expect(sent('POST', path)).toHaveLength(1)
+
+    await press('Uygula')
+
+    expect(sent('POST', path)[1].body).toEqual({ categoryId: 'maslak-weekday', expectedUpdatedAt: NEW_VERSION, impactToken: 'new-offer' })
+    expect(headings()).not.toContain('Barem uygulamasının etkisi değişti')
   })
 })
 

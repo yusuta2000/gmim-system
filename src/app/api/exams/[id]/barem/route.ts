@@ -15,12 +15,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const user = await requireSession()
     requireRole(user, ['admin', 'dekan', 'baskan'])
     const { id } = await params
-    const { categoryId, expectedUpdatedAt } = applyExamBaremSchema.parse(await request.json())
+    const approval = applyExamBaremSchema.parse(await request.json())
 
-    const { applied, skipped } = await db.$transaction(
-      (tx) => applyExamBarem(tx, { examId: id, user, categoryId, expectedUpdatedAt }),
+    const result = await db.$transaction(
+      (tx) => applyExamBarem(tx, { examId: id, user, ...approval }),
       { timeout: 20_000 },
     )
+    if (result.barem) return NextResponse.json({
+      error: 'BAREM_OFFER_CHANGED',
+      message: 'Baremden etkilenecek görevler veya puanlar değişti. Güncel etkiyi onaylayın.',
+      barem: result.barem,
+    }, { status: 409 })
+    const { applied, skipped } = result
     return NextResponse.json({
       applied,
       skipped,
