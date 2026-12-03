@@ -37,6 +37,7 @@ export function CalendarScreen() {
   const calendar = useExamCalendar(department, person, searchParams.get('date'), domain === 'exams' && !exams.isError ? exams.data : undefined)
   const [examDialog, setExamDialog] = useState(false)
   const [scheduleDialog, setScheduleDialog] = useState(false)
+  const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null)
 
   function replaceParams(changes: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString())
@@ -57,18 +58,17 @@ export function CalendarScreen() {
     <div>
       <PageHeader title="Takvim" actions={actions} />
 
-      <SegmentedSwitch
-        label="Takvim veri alanı"
-        options={DOMAINS}
-        value={domain}
-        onChange={(key) => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
-        className="mb-6 inline-flex"
-      />
-
-      {domain === 'exams' && canManage && (
-        <div className="mb-6 flex flex-col gap-2">
-          <div className="flex max-w-90 flex-col gap-1.5">
-            <label htmlFor={personField} className="text-label">Kimin takvimi</label>
+      <div data-part="calendar-toolbar" className="mb-6 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-4">
+        <SegmentedSwitch
+          label="Takvim veri alanı"
+          options={DOMAINS}
+          value={domain}
+          onChange={(key) => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
+          className="inline-flex"
+        />
+        {domain === 'exams' && canManage && (
+          <div className="flex max-w-90 flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-2">
+            <label htmlFor={personField} className="text-label whitespace-nowrap">Kimin takvimi</label>
             <select
               id={personField}
               value={person ?? ''}
@@ -81,8 +81,13 @@ export function CalendarScreen() {
               ))}
             </select>
           </div>
-          {person && <PersonMonthSummary department={department} person={person} supervisions={calendar?.supervisions} taskCount={calendar?.taskCount} />}
-        </div>
+        )}
+        {/* The month grid draws its view switch here on a desktop, so the tabs, the person and the view are one row. */}
+        {domain === 'exams' && <div ref={setViewSlot} className="hidden lg:ml-auto lg:block" />}
+      </div>
+
+      {domain === 'exams' && canManage && person && (
+        <div className="-mt-4 mb-6"><PersonMonthSummary department={department} person={person} supervisions={calendar?.supervisions} taskCount={calendar?.taskCount} /></div>
       )}
 
       {domain === 'exams' ? (
@@ -94,7 +99,7 @@ export function CalendarScreen() {
           <>
             {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
             {exams.data.length === 0 && <div className="mb-4"><EmptyLine text={canManage ? 'Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.' : 'Size atanmış bir sınav gözetmenliği yok.'} /></div>}
-            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} onReplace={replaceParams} />}
+            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} viewSlot={viewSlot} onReplace={replaceParams} />}
             {schedule.isError && <p role="alert" className="mt-6 text-meta">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
           </>
         )

@@ -30,39 +30,40 @@ export function AccountScreen() {
   helpPages.sort((a, b) => Number(b.href === openHref) - Number(a.href === openHref))
 
   return (
-    <div className="max-w-2xl">
+    <div>
       <BackLink />
       <PageHeader title={user.name} meta={`${roleLabel(user.role)}, ${departmentName(user.department)}`} />
+      <div className="max-w-(--read-w)">
+        {/* Bölüm Başkanı and Dekan have no score; Ar.Gör and Temsilci are in the department's points list. */}
+        {(user.role === 'user' || user.role === 'admin') && <OwnPoints department={department} />}
 
-      {/* Bölüm Başkanı and Dekan have no score; Ar.Gör and Temsilci are in the department's points list. */}
-      {(user.role === 'user' || user.role === 'admin') && <OwnPoints department={department} />}
+        <section aria-labelledby="account-password" className="mt-8 lg:mt-10">
+          <SectionLabel id="account-password">Şifre değiştir</SectionLabel>
+          <div className="max-w-sm"><PasswordForm idPrefix="account" /></div>
+        </section>
 
-      <section aria-labelledby="account-password" className="mt-8 lg:mt-10">
-        <SectionLabel id="account-password">Şifre değiştir</SectionLabel>
-        <div className="max-w-sm"><PasswordForm idPrefix="account" /></div>
-      </section>
+        <section aria-labelledby="account-look" className="mt-8 lg:mt-10">
+          <SectionLabel id="account-look">Görünüm</SectionLabel>
+          <p className="text-body">{theme === 'dark' ? 'Koyu tema açık.' : 'Açık tema açık.'}</p>
+          <Button variant="outline" className="mt-3" onClick={() => setPageTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
+          </Button>
+        </section>
 
-      <section aria-labelledby="account-look" className="mt-8 lg:mt-10">
-        <SectionLabel id="account-look">Görünüm</SectionLabel>
-        <p className="text-body">{theme === 'dark' ? 'Koyu tema açık.' : 'Açık tema açık.'}</p>
-        <Button variant="outline" className="mt-3" onClick={() => setPageTheme(theme === 'dark' ? 'light' : 'dark')}>
-          {theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
-        </Button>
-      </section>
+        <section aria-labelledby="account-help" className="mt-8 lg:mt-10">
+          <SectionLabel id="account-help">Yardım</SectionLabel>
+          <div>
+            {helpPages.map(({ href, help }) => (
+              <details key={href} open={href === openHref} className="group border-b border-hairline last:border-b-0">
+                <summary className="flex min-h-[var(--control-h)] cursor-pointer items-center py-2 text-list-title">{help.title}</summary>
+                <div className="pb-4"><HelpList help={help} /></div>
+              </details>
+            ))}
+          </div>
+        </section>
 
-      <section aria-labelledby="account-help" className="mt-8 lg:mt-10">
-        <SectionLabel id="account-help">Yardım</SectionLabel>
-        <div>
-          {helpPages.map(({ href, help }) => (
-            <details key={href} open={href === openHref} className="group border-b border-hairline last:border-b-0">
-              <summary className="flex min-h-[var(--control-h)] cursor-pointer items-center py-2 text-list-title">{help.title}</summary>
-              <div className="pb-4"><HelpList help={help} /></div>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <Button variant="outline" className="mt-8 lg:mt-10" onClick={() => void logout()}>Çıkış yap</Button>
+        <Button variant="outline" className="mt-8 lg:mt-10" onClick={() => void logout()}>Çıkış yap</Button>
+      </div>
     </div>
   )
 }

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import PortalLoading from '@/app/(portal)/loading'
 import { flush, render, type Rendered } from '@/test/render'
 import { LOADING } from '@/test/copy'
@@ -28,18 +27,6 @@ describe('shared form controls', () => {
     const button = document.querySelector('button')!
     expect(button.textContent).toBe('Kaydet')
     expect(button.disabled).toBe(true)
-  })
-})
-
-describe('shared tabs', () => {
-  it('exposes tablist, tabs and the selected one', async () => {
-    await show(h(Tabs, { defaultValue: 'a' }, h(TabsList, null, h(TabsTrigger, { value: 'a' }, 'Değişiklikler'), h(TabsTrigger, { value: 'b' }, 'Kontrol listesi')), h(TabsContent, { value: 'a' }, 'bir'), h(TabsContent, { value: 'b' }, 'iki')))
-
-    expect(byRole('tablist')).toHaveLength(1)
-    const [first, second] = byRole('tab')
-    expect(first.getAttribute('aria-selected')).toBe('true')
-    expect(second.getAttribute('aria-selected')).toBe('false')
-    expect(byRole('tabpanel')[0].textContent).toBe('bir')
   })
 })
 

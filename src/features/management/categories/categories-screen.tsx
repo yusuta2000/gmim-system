@@ -13,14 +13,14 @@ import { categoryKeys } from '@/features/management/categories/category-keys'
 
 type Category = { id: string; name: string; points: number; description: string | null; isActive: boolean }
 
-// A tool screen with no canvas (spec D11): rows of at most 640 px, the one filled button opens the new-barem dialog.
+// A tool screen with no canvas (spec D11): rows that fill the panel (ADR-0017 1-A), the one filled button opens the new-barem dialog.
 export function CategoriesScreen() {
   const { department } = usePortalContext()
   const [creating, setCreating] = useState(false)
   const categories = useQuery({ queryKey: categoryKeys.all, queryFn: () => apiFetch<Category[]>('/api/categories'), staleTime: FRESH.long })
 
   return (
-    <div className="max-w-[40rem]">
+    <div>
       <PageHeader
         title="Puan baremleri"
         meta="Baremler iki bölümde ortaktır."
@@ -29,7 +29,7 @@ export function CategoriesScreen() {
       {categories.isPending ? (
         <ListSkeleton />
       ) : categories.isError ? (
-        <ErrorBlock message="Baremler yüklenemedi." onRetry={() => categories.refetch()} />
+        <ErrorBlock message="Baremler alınamadı." onRetry={() => categories.refetch()} />
       ) : categories.data.length === 0 ? (
         <EmptyLine text="Henüz puan baremi yok." />
       ) : (

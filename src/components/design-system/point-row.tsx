@@ -21,19 +21,19 @@ export type PointRowProps =
       self?: boolean
     }
 
-// Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The Puan Tablosu is
-// at most 640px wide (brief §9.7); an embedded strip takes its column's width and sizes the points to their words.
+// Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The table fills the
+// panel like every list (ADR-0017 1-A); an embedded strip sizes the points to their words.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
 const embeddedColumns = 'grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3'
 const plainRole = roleLabel('user', 'GMIM')
 
 // Canvas part PuanSatiri (brief §9.7). Rank muted and points 600, both right-aligned tabular figures; name in ink with
-// the role under it when it is not Ar.Gör. At most 640px wide, so name and points never drift apart on desktop.
+// the role under it when it is not Ar.Gör.
 // Rows are <li> siblings inside a <ul>, a hairline between them, none under the last.
 export function PointRow(props: PointRowProps) {
   if (props.header) {
     return (
-      <li data-part="point-row" data-width="capped" aria-hidden="true" className={cn(columns, 'max-w-160 list-none pb-2 text-section-label')}>
+      <li data-part="point-row" data-width="fill" aria-hidden="true" className={cn(columns, 'list-none pb-2 text-section-label')}>
         <span />
         <span>Ad</span>
         <span className="text-right">Puan</span>
@@ -61,7 +61,7 @@ export function PointRow(props: PointRowProps) {
   )
 
   return (
-    <li data-part="point-row" data-width={embedded ? 'fill' : 'capped'} className={cn('group/point list-none', !embedded && 'max-w-160')}>
+    <li data-part="point-row" data-width="fill" className="group/point list-none">
       {href ? (
         // The hit area runs 12px past the text on both sides, like Row, so the columns keep the page's left edge.
         <Link href={href} scroll={scroll} className="-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover">

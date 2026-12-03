@@ -5,7 +5,7 @@ const ROWS = ['a', 'b', 'c', 'd', 'e']
 // Between pages, inside the shell: a page title and a list of rows, the shape most screens have.
 export function PageLoading() {
   return (
-    <div role="status" aria-label="Sayfa yükleniyor" aria-busy="true" className="max-w-3xl">
+    <div role="status" aria-label="Sayfa yükleniyor" aria-busy="true">
       <Skeleton className="h-8 w-48" />
       <ul className="mt-6">
         {ROWS.map((row) => (

@@ -148,6 +148,7 @@ describe('tasks list for an Ar.Gör', () => {
     desktop()
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
+    await press('Filtrele')
 
     expect(findButton('Görev bildir')).toBeDefined()
     expect(findButton('Görev oluştur')).toBeUndefined()
@@ -175,6 +176,7 @@ describe('tasks list for a manager', () => {
     expect(findButton('Görev bildir')).toBeUndefined()
     // Someone else's row names the person.
     expect(rows()[0].querySelector('[data-slot="meta"]')?.textContent).toBe('Ayşe Yıldırım, 11 Aralık Cuma')
+    await press('Filtrele')
     const person = byLabel<HTMLSelectElement>('Kişiye göre filtrele')
     // Only active Ar.Gör and Temsilci accounts are offered.
     expect([...person.options].map((o) => o.textContent)).toEqual(['Tüm kişiler', 'Ayşe Yıldırım'])
@@ -223,16 +225,47 @@ describe('tasks list for a manager', () => {
 })
 
 describe('task filters', () => {
-  it('keeps filters in the URL and restores them on back', async () => {
+  it('on the desktop the status is a row of tabs that shows the URL status and writes the picked one', async () => {
     desktop()
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks', search: 'status=approved' })
 
-    // Coming back to the address restores the control and the request.
-    expect(byLabel<HTMLSelectElement>('Duruma göre filtrele').value).toBe('approved')
+    const tabs = getByRole('group', { name: 'Durum' })
+    const options = [...tabs.querySelectorAll('button')]
+    expect(options.map((button) => button.textContent)).toEqual(['Tümü', 'Onay bekliyor', 'Yanıt bekliyor', 'Onaylandı', 'Reddedildi'])
+    // Coming back to the address restores the tab and the request.
+    expect(options.filter((button) => button.getAttribute('aria-pressed') === 'true').map((button) => button.textContent)).toEqual(['Onaylandı'])
     expect(sent('GET', '/api/tasks').map((call) => call.query.get('status'))).toEqual(['approved'])
-    await fill(byLabel<HTMLSelectElement>('Duruma göre filtrele'), 'pending')
+    expect(() => byLabel('Duruma göre filtrele')).toThrow()
+
+    await click(options[1])
     expect(nav.replace).toHaveBeenCalledWith('/tasks?status=pending')
+    await click(options[0])
+    expect(nav.replace).toHaveBeenLastCalledWith('/tasks')
+  })
+
+  it('on the desktop Filtrele opens person, category and dates beside the button and writes each to the URL', async () => {
+    desktop()
+    mockApi(routes(everyone))
+    await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks', search: 'status=pending' })
+    expect(() => byLabel('Kategoriye göre filtrele')).toThrow()
+
+    await press('Filtrele')
+    const surface = getByRole('dialog', { name: 'Filtrele' })
+    for (const label of ['Kişiye göre filtrele', 'Kategoriye göre filtrele', 'Başlangıç tarihine göre filtrele', 'Bitiş tarihine göre filtrele']) {
+      expect(surface.contains(byLabel(label))).toBe(true)
+    }
+    await fill(byLabel<HTMLSelectElement>('Kategoriye göre filtrele'), 'cat-tutanak')
+    expect(nav.replace).toHaveBeenCalledWith('/tasks?status=pending&categoryId=cat-tutanak')
+  })
+
+  it('the desktop Filtrele button counts the filters it holds; the tabs and the search show their own', async () => {
+    desktop()
+    mockApi(routes(everyone))
+    await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks', search: 'status=approved&search=tutanak&categoryId=cat-tutanak&dateFrom=2026-12-01' })
+
+    expect(findButton('Filtrele (2)')).toBeDefined()
+    expect(byLabel<HTMLInputElement>('Görevlerde ara').value).toBe('tutanak')
   })
 
   it('asks the server for the filters that are in the URL', async () => {
@@ -269,15 +302,15 @@ describe('task filters', () => {
     if (layout === 'desktop') desktop()
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
-    if (layout === 'phone') await press('Filtrele')
+    await press('Filtrele')
 
-    const form = getByRole('search', { name: 'Görev filtreleri' })
+    const form = layout === 'phone' ? getByRole('search', { name: 'Görev filtreleri' }) : getByRole('dialog', { name: 'Filtrele' })
     const dates = [...form.querySelectorAll<HTMLInputElement>('input[type="date"]')]
     const labels = dates.map((date) => date.labels?.[0])
     expect(labels.map((label) => label?.textContent)).toEqual(['Başlangıç', 'Bitiş'])
-    // The desktop screen stays as it was (ADR-0009): its labels are read aloud but not drawn; the phone sheet draws them.
+    // An empty date field shows no hint of what it is for, so both the sheet and the desktop surface draw the labels.
     const drawn = labels.map((label) => !label?.classList.contains('sr-only'))
-    expect(drawn).toEqual(layout === 'phone' ? [true, true] : [false, false])
+    expect(drawn).toEqual([true, true])
     expect([...form.querySelector('select')!.classList]).toContain('any-pointer-coarse:text-base')
   })
 
@@ -290,10 +323,12 @@ describe('task filters', () => {
   it('clearing keeps the dekan department and drops the filters', async () => {
     desktop()
     mockApi(routes(everyone))
-    await renderScreen(<TasksScreen />, { role: 'dekan', department: 'DUIM', path: '/tasks', search: 'department=DUIM&status=pending' })
+    await renderScreen(<TasksScreen />, { role: 'dekan', department: 'DUIM', path: '/tasks', search: 'department=DUIM&status=pending&categoryId=cat-tutanak' })
+    await press('Filtrele (1)')
     await press('Filtreleri temizle')
 
-    expect(nav.replace).toHaveBeenCalledWith('/tasks?department=DUIM')
+    // It clears what the surface holds; the status tab stays as picked.
+    expect(nav.replace).toHaveBeenCalledWith('/tasks?department=DUIM&status=pending')
   })
 
   it('moves between pages of the history through the URL', async () => {
@@ -334,7 +369,7 @@ describe('tasks states', () => {
     mockApi({ ...routes(own), 'GET /api/tasks': (call: ApiCall) => (failing ? json({ error: 'SERVER' }, 500) : own(call)) })
     await renderScreen(<TasksScreen />, { path: '/tasks' })
 
-    expect(pageText()).toContain('Görevler yüklenemedi')
+    expect(pageText()).toContain('Görevler alınamadı')
     failing = false
     await press('Yeniden dene')
     expect(pageText()).toContain('Bölüm kurulu toplantı tutanağı')

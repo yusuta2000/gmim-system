@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChevronLeft, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { ChevronLeft, MoreHorizontal, X } from 'lucide-react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { Menu as MenuRoot, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { cameFrom } from '@/components/app-shell/previous-path'
 import { pageHeading } from './decision-dialog'
 import { phoneBarSlot } from './phone-bar'
@@ -45,6 +46,45 @@ function userOpened() {
 
 const noSubscribe = () => () => {}
 
+// The record's own actions (edit, the "•••" menu) live in the container's head row, beside the close button or the way
+// back (ADR-0017 3-B). The record draws them where its data is; RecordActions moves them up into the head.
+// undefined: no container around the record, so the actions stay where they are drawn.
+const ActionsSlot = createContext<HTMLElement | null | undefined>(undefined)
+
+export function RecordActions({ children }: { children: React.ReactNode }) {
+  const slot = useContext(ActionsSlot)
+  if (slot === undefined) return <>{children}</>
+  return slot ? createPortal(children, slot) : null
+}
+
+// The head's icon buttons: 32 px with a mouse, 44 px with any touch pointer, like the close button.
+export const recordHeadButton =
+  'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink any-pointer-coarse:size-11'
+
+export type RecordMenuItem = { label: string; onSelect: () => void; danger?: boolean }
+
+const menuItemClass =
+  'flex min-h-[var(--control-h)] cursor-default items-center rounded-control px-3 text-body outline-none select-none data-highlighted:bg-surface-hover'
+
+// The "•••" in the record head. Delete is here, in the danger colour; its confirmation is the record's DecisionDialog,
+// which gets `ref` back as its returnFocus: the menu item that opened it is gone by the time it closes.
+export function RecordMenu({ label, items, ref }: { label: string; items: RecordMenuItem[]; ref?: React.Ref<HTMLButtonElement> }) {
+  return (
+    <MenuRoot>
+      <MenuTrigger ref={ref} aria-label={label} className={recordHeadButton}>
+        <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+      </MenuTrigger>
+      <MenuContent align="end" sideOffset={4} className="z-50 min-w-52 surface-float p-1">
+        {items.map((item) => (
+          <MenuItem key={item.label} destructive={item.danger} onSelect={item.onSelect} className={cn(menuItemClass, item.danger ? 'text-danger' : 'text-ink')}>
+            {item.label}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </MenuRoot>
+  )
+}
+
 // Canvas: the record container (brief §2). One part, two shapes: the Peek panel on desktop and the whole page on the
 // phone. The panel is not modal (Linear Peek): the list stays visible and usable, nothing is inert, Tab can leave.
 export function RecordContainer(props: RecordContainerProps) {
@@ -67,6 +107,7 @@ function BackLink({ href, label, onClick, inBar = false }: { href: string; label
 
 function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClose, returnFocus, footer, children }: RecordContainerProps) {
   const panel = useRef<HTMLElement>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   const opener = useRef<HTMLElement | null>(null)
   const [present, setPresent] = useState(open)
   const [instant, setInstant] = useState(() => !userOpened())
@@ -151,14 +192,15 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && !open) setPresent(false) }}
       className="ds-peek fixed z-30 flex w-(--peek-w) max-w-full flex-col bg-surface text-ink lg:surface-float outline-none"
     >
-      <div className="flex h-(--panel-head) shrink-0 items-center gap-2 pr-3 pl-6">
+      <div data-slot="record-head" className="flex h-(--panel-head) shrink-0 items-center gap-2 pr-3 pl-6">
         <span className="flex min-w-0 flex-1">{backHref && <BackLink href={backHref} label={backLabel} />}</span>
+        <span ref={setSlot} data-slot="record-actions" className="flex shrink-0 items-center gap-1 empty:hidden" />
         {onClose && (
           <button
             type="button"
             aria-label="Paneli kapat (Esc)"
             onClick={onClose}
-            className="pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink any-pointer-coarse:size-11"
+            className={recordHeadButton}
           >
             <X aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
           </button>
@@ -166,7 +208,7 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
       </div>
       {/* flex-auto, not flex-1: the Peek is as tall as its record (max-height in globals.css), so the body starts from its
           content and only shrinks, scrolling, when the record is taller than the panel. */}
-      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-6 pb-8">{children}</div>
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-6 pb-8"><ActionsSlot.Provider value={slot}>{children}</ActionsSlot.Provider></div>
       {footer && <div data-part="record-footer" className="shrink-0 border-t border-hairline px-6 py-3">{footer}</div>}
     </aside>,
     document.body,
@@ -179,6 +221,7 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
   const [instant] = useState(() => !userOpened())
   const [leaving, setLeaving] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   // Back slides the page out to the right while the list loads (brief §2): navigation starts with the exit, so a slow
   // network shows the page leaving, not an empty screen. If the list has not arrived a second later the page comes back.
@@ -219,8 +262,13 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
         className="ds-record-page flex flex-col gap-4 pb-(--record-bar) lg:pb-0"
         style={barHeight ? ({ '--record-bar': `${barHeight}px` } as React.CSSProperties) : undefined}
       >
-        {backHref && <BackLink href={backHref} label={backLabel} onClick={back} inBar />}
-        {children}
+        {/* The head row: the way back and the record's actions. On a portrait phone the way back sits in the top bar, so the
+            row dissolves (contents) and an empty actions slot takes no room. */}
+        <div data-slot="record-head" className="contents short:flex lg:flex min-w-0 items-center gap-2">
+          {backHref && <BackLink href={backHref} label={backLabel} onClick={back} inBar />}
+          <span ref={setSlot} data-slot="record-actions" className="ml-auto flex shrink-0 items-center gap-1 empty:hidden" />
+        </div>
+        <ActionsSlot.Provider value={slot}>{children}</ActionsSlot.Provider>
       </div>
       {/* After the record in the DOM, so Tab reaches the decision last. Fixed, so it moves with the page itself: a
           transformed parent would carry it off the bottom edge while the page slides. */}

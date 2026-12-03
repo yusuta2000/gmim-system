@@ -1,16 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ActionBar, DecisionDialog, Field, fieldTextarea, FormError, notify, RecordGrid, useDesktopPointer } from '@/components/design-system'
-import { Button } from '@/components/ui/button'
+import { ActionBar, DecisionDialog, Field, fieldTextarea, FormError, notify, RecordActions, RecordGrid, RecordMenu, timeRange, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
 import { answerTask, reviewTaskDecision, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import type { TaskStatus } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
-import { formatDay, formatPoints, formatTimeSlot, numberWithCase, taskOrigin } from '@/lib/format'
+import { formatDay, formatPoints, numberWithCase, taskOrigin } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { recordHref } from '@/lib/record-links'
 
@@ -70,7 +69,8 @@ export function TaskRecordBody({ task, viewerId, headingLevel = 2 }: { task: Tas
       origin={taskOrigin(task.source)}
       kind={task.category?.name}
       keyRows={[
-        { label: 'Ne zaman', value: formatDay(task.exam?.date ?? task.date, 'long'), detail: task.exam ? formatTimeSlot(task.exam.timeSlot) : undefined },
+        // With a time the year is left out, so "16 Aralık Çarşamba, 10:00–12:00" stays on one line (ADR-0017 3-B).
+        { label: 'Ne zaman', value: formatDay(task.exam?.date ?? task.date, task.exam ? 'weekday' : 'long'), detail: task.exam ? timeRange(task.exam.timeSlot) : undefined },
         ...(task.exam?.classroom ? [{ label: 'Nerede', value: task.exam.classroom }] : []),
       ]}
       rows={[
@@ -169,12 +169,14 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
   )
 }
 
-// A manager deletes a task from its record, where they have read it (it left the list rows in D3). Approved points
+// A manager deletes a task from its record, where they have read it (it left the list rows in D3), from the "•••" in
+// the record head. Approved points
 // are taken back by the server; the dialog says so.
 export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDelete: () => void }) {
   const { department } = usePortalContext()
   const queryClient = useQueryClient()
   const [asking, setAsking] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
   const remove = useMutation({
     mutationFn: () => apiFetch(`/api/delete-task?id=${encodeURIComponent(task.id)}`, { method: 'DELETE' }),
     onSuccess: async () => {
@@ -186,17 +188,20 @@ export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDe
     onError: () => setAsking(false),
   })
   return (
-    <div className="mt-8 flex flex-col items-start gap-2">
-      <Button type="button" variant="ghost" className="-ml-3 text-ink-muted" onClick={() => { remove.reset(); setAsking(true) }}>Görevi sil</Button>
-      {remove.isError && <FormError>{remove.error.message}</FormError>}
+    <>
+      <RecordActions>
+        <RecordMenu ref={more} label="Görev işlemleri" items={[{ label: 'Görevi sil', danger: true, onSelect: () => { remove.reset(); setAsking(true) } }]} />
+      </RecordActions>
+      {remove.isError && <FormError className="mt-8">{remove.error.message}</FormError>}
       <DecisionDialog
         open={asking}
         onOpenChange={setAsking}
+        returnFocus={() => more.current}
         title="Bu görev kaydı silinsin mi?"
         description="Onaylanmış puan varsa geri alınır."
         actions={{ danger: true, primary: { label: 'Görevi sil', pending: remove.isPending, onClick: () => remove.mutateAsync().catch(() => undefined) } }}
       />
-    </div>
+    </>
   )
 }
 

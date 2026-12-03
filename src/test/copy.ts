@@ -13,7 +13,7 @@ export const POINTS = {
   firstInLine: 'Yeni görev için ilk öncelik',
   notSuccessRanking: 'Bu bir başarı sıralaması değildir.',
   inactiveHeading: 'Pasif kullanıcılar',
-  loadError: 'Puan tablosu yüklenemedi',
+  loadError: 'Puan tablosu alınamadı',
   // D7 (brief §9.7): the list's name, the next-person block and its rule, the managers' section of passive people.
   listName: 'Puan listesi',
   nextPerson: 'Sıradaki kişi',

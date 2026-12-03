@@ -151,7 +151,7 @@ describe('announcements states', () => {
     mockApi({ 'GET /api/announcements': () => (++attempt === 1 ? json({ error: 'X' }, 500) : announcements), 'GET /api/notifications': nothingUnread })
     await renderScreen(<AnnouncementsScreen />)
 
-    expect(alerts().join()).toContain('Duyurular yüklenemedi')
+    expect(alerts().join()).toContain('Duyurular alınamadı')
     await press('Yeniden dene')
     expect(pageText()).toContain('Bölüm kurulu toplantısı')
   })

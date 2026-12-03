@@ -3,9 +3,9 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { DecisionDialog } from '@/components/design-system'
+import { Pencil } from 'lucide-react'
+import { DecisionDialog, recordHeadButton } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { Button } from '@/components/ui/button'
 import { ExamForm, post } from '@/features/calendar/components/exam-form'
 import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
 import type { ApplyBaremResult, CalendarExam, ExamBaremOffer } from '@/features/calendar/types'
@@ -18,7 +18,7 @@ function baremQuestion(offer: ExamBaremOffer) {
   return `${from} → ${offer.toName} (${offer.toPoints} puan). Bekleyen ${waiting} ve kabul eden ${accepted} gözetmene uygulansın mı? Kabul edenlerin toplam puanı fark kadar değişir.`
 }
 
-// "Düzenle" on the exam record (manager only): the edit form, and the question the server raises when the new date or time
+// The pencil in the exam record's head (manager only): the edit form, and the question the server raises when the new date or time
 // changes the suggested barem (spec 3.2). Nothing is applied unless the manager says "Uygula".
 export function ExamEditAction({ exam }: { exam: CalendarExam }) {
   const portal = usePortalContext()
@@ -50,7 +50,9 @@ export function ExamEditAction({ exam }: { exam: CalendarExam }) {
 
   return (
     <>
-      <Button ref={opener} type="button" variant="secondary" className="self-start" onClick={() => setEditing(true)}>Düzenle</Button>
+      <button ref={opener} type="button" aria-label="Sınavı düzenle" className={recordHeadButton} onClick={() => setEditing(true)}>
+        <Pencil aria-hidden="true" className="size-4" strokeWidth={1.75} />
+      </button>
       <ExamForm
         department={department}
         open={editing}
@@ -62,7 +64,7 @@ export function ExamEditAction({ exam }: { exam: CalendarExam }) {
         open={!!offer}
         onOpenChange={(open) => { if (!open) setOffer(null) }}
         title={offer?.changed ? 'Barem uygulamasının etkisi değişti' : 'Barem önerisi değişti'}
-        // The edit form has closed by now; focus goes back to "Düzenle", not to the top of the page.
+        // The edit form has closed by now; focus goes back to the pencil, not to the top of the page.
         returnFocus={() => opener.current}
         description={offer ? baremQuestion(offer.barem) : undefined}
         actions={{

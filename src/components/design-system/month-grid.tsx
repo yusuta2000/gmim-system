@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
-import { ChevronLeft, ChevronRight, PanelRight, Pencil, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { Status } from '@/components/design-system/status'
 import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { WIDE_LAYOUT } from './media'
+import { useDesktopPointer } from './use-desktop-pointer'
 
 export type MonthGridMonth = { year: number; month: number }
 export type MonthGridView = 'month' | 'week' | 'list'
@@ -36,7 +38,7 @@ export type MonthGridEvent = {
 }
 
 // What the card that opens on an event shows (spec 2026-12-03 §2): its details, and one way on to the whole record.
-export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string; icon: 'edit' | 'open' } }
+export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string } }
 
 export type MonthGridProps = {
   month: MonthGridMonth
@@ -56,6 +58,11 @@ export type MonthGridProps = {
   // When given, an event opens a card in place instead (Google Takvim's way): beside the event on a desktop layout, as
   // a bottom sheet on the phone layout. The card's action leads to the record.
   eventCard?: (event: MonthGridEvent) => MonthGridEventCard
+  // The event whose record is open beside the grid (the Peek): its block is filled with the department colour.
+  openEventId?: string
+  // Where the desktop view switch is drawn, when the screen keeps it on its own toolbar row (a portal target). Undefined:
+  // the switch sits at the end of the month row. Null: the slot is not in the page yet.
+  viewSlot?: HTMLElement | null
 }
 
 const VIEWS: { key: MonthGridView; label: string }[] = [
@@ -164,7 +171,7 @@ export function MonthGrid(props: MonthGridProps) {
     if (day && (!document.activeElement || document.activeElement === document.body)) focusTarget(root.current, day)?.focus()
   }, [cardKey, events])
   const opener = useRef<HTMLElement | null>(null)
-  const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent, eventCard: props.eventCard, cardKey, setCardKey, openerRef: opener }
+  const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent, eventCard: props.eventCard, openEventId: props.openEventId, cardKey, setCardKey, openerRef: opener }
   const phoneEvent = props.eventCard && cardKey?.startsWith('phone:') ? events.find((event) => `phone:${event.id}` === cardKey) : undefined
   const phoneCard = phoneEvent && props.eventCard ? { event: phoneEvent, card: props.eventCard(phoneEvent) } : undefined
   const closeSheet = () => setCardKey((now) => (now?.startsWith('phone:') ? null : now))
@@ -211,6 +218,7 @@ export function MonthGrid(props: MonthGridProps) {
   }
   const isWeek = view === 'week'
   const title = isWeek ? formatWeekRange(week[0], week[6]) : formatMonth(month.year, month.month)
+  const viewSwitch = <SegmentedSwitch label="Görünüm" options={VIEWS} value={view} onChange={props.onViewChange} compact className={props.viewSlot === undefined ? 'ml-auto' : undefined} />
 
   return (
     <div ref={root} data-part="month-grid" className="min-w-0">
@@ -273,7 +281,7 @@ export function MonthGrid(props: MonthGridProps) {
           <Button type="button" variant="ghost" size="icon" aria-label={isWeek ? 'Önceki hafta' : 'Önceki ay'} onClick={() => (isWeek ? stepWeek(-1) : props.onMonthChange(shiftMonth(month, -1)))}><ChevronLeft /></Button>
           <Button type="button" variant="ghost" size="icon" aria-label={isWeek ? 'Sonraki hafta' : 'Sonraki ay'} onClick={() => (isWeek ? stepWeek(1) : props.onMonthChange(shiftMonth(month, 1)))}><ChevronRight /></Button>
           <Button type="button" variant="secondary" onClick={props.onToday}>Bugün</Button>
-          <SegmentedSwitch label="Görünüm" options={VIEWS} value={view} onChange={props.onViewChange} compact className="ml-auto" />
+          {props.viewSlot === undefined ? viewSwitch : props.viewSlot && createPortal(viewSwitch, props.viewSlot)}
         </div>
 
         {view === 'month' && (
@@ -395,7 +403,7 @@ const focusTarget = (root: HTMLElement | null, day?: string | null) =>
     .flatMap((selector) => (selector && root ? [...root.querySelectorAll<HTMLElement>(selector)] : []))
     .find(onScreen) ?? null
 
-type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent' | 'eventCard'> & {
+type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent' | 'eventCard' | 'openEventId'> & {
   cardKey?: string | null
   setCardKey?: Dispatch<SetStateAction<string | null>>
   // The event button the phone sheet was opened from: the sheet gives focus back to it.
@@ -404,7 +412,7 @@ type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent' | 'eventCard'> & {
 type Layout = 'desktop' | 'phone'
 
 // The event's one target: a button that opens its card, a link to its record, or a button.
-function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCardKey, openerRef, layout, className, style, children }: Opens & { event: MonthGridEvent; layout: Layout; className: string; style?: React.CSSProperties; children: ReactNode }) {
+function EventTarget({ event, eventHref, onOpenEvent, eventCard, openEventId, cardKey, setCardKey, openerRef, layout, className, style, children }: Opens & { event: MonthGridEvent; layout: Layout; className: string; style?: React.CSSProperties; children: ReactNode }) {
   const common = {
     className,
     style,
@@ -413,6 +421,7 @@ function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCar
     'data-part': 'event-block',
     'data-tone': event.tone ?? 'default',
     'data-kind': event.kind ?? 'exam',
+    'data-open': openEventId === event.id ? 'true' : undefined,
   }
   if (eventCard && setCardKey) {
     const key = `${layout}:${event.id}`
@@ -440,7 +449,8 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
   trigger: React.ReactElement
   children: ReactNode
 }) {
-  const Icon = card.action?.icon === 'edit' ? Pencil : PanelRight
+  // Desktop layers open and close at once (ADR-0017 4-K1); a tablet finger keeps the short fade.
+  const desktop = useDesktopPointer()
   // Leaving the card (a link, or a press on another event) is the app's own state: the card goes at once, with no exit
   // movement, and focus is left where the person put it (the Peek takes it; the other event has it).
   const [leaving, setLeaving] = useState(false)
@@ -462,7 +472,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
       <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
       <PopoverContent
         data-part="event-card"
-        data-instant={leaving || undefined}
+        data-instant={leaving || desktop || undefined}
         side="right"
         align="start"
         sideOffset={8}
@@ -476,13 +486,13 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
         }}
         className="z-50 flex w-90 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 surface-float p-0 pb-5 text-body outline-hidden transition-[opacity,scale] duration-(--dur-micro) ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-(--dur-press) data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
       >
-        <div className="flex justify-end gap-1 px-2 pt-2">
+        <div className="flex items-center justify-end gap-1 px-2 pt-2">
           {card.action && (
             // Going on to the record closes the card: the record opens beside the calendar or as its own page.
             <PopoverClose
-              render={<Link href={card.action.href} scroll={false} aria-label={card.action.label} title={card.action.label} className={cardIconButton} />}
+              render={<Link href={card.action.href} scroll={false} className={cn(buttonVariants({ variant: 'secondary' }), 'lg:not-any-pointer-coarse:min-h-7')} />}
             >
-              <Icon aria-hidden="true" />
+              {card.action.label}
             </PopoverClose>
           )}
           <PopoverClose aria-label="Kapat" title="Kapat" className={cardIconButton}><X aria-hidden="true" /></PopoverClose>
@@ -535,7 +545,7 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
       className={cn(
         'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-control px-2 py-0.5 text-left text-section-label any-pointer-coarse:min-h-11',
         positioned && 'absolute border border-canvas px-2 py-1',
-        blockTone(event),
+        event.id === opens.openEventId ? 'bg-dept text-on-accent hover:bg-dept **:text-on-accent' : blockTone(event),
       )}
     >
       {children}
@@ -548,7 +558,7 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[]; lay
     <ul>
       {events.map((event) => (
         <li key={event.id} className="group/event list-none">
-          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover">
+          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover data-open:bg-surface-hover">
             <span className="grid grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/event:border-transparent lg:not-any-pointer-coarse:py-2.5">
               {event.allDay
                 ? <span className="text-meta">Tüm gün</span>

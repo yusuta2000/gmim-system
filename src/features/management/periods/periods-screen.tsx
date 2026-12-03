@@ -43,8 +43,9 @@ export function PeriodsScreen() {
   }
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title="Dönem yönetimi" meta="Dönem işlemleri parolanızla doğrulanır ve kimin yaptığı kayda geçer." />
+      <div className="max-w-(--read-w)">
       {points.isPending ? (
         <RecordSkeleton />
       ) : points.isError ? (
@@ -97,6 +98,7 @@ export function PeriodsScreen() {
           </DecisionDialog>
         </>
       )}
+      </div>
     </div>
   )
 }

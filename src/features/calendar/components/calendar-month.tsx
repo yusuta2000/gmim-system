@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { MonthGrid, useDesktopPointer, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
-import { peekHref } from '@/components/entity/peek-address'
+import { parsePeek, peekHref } from '@/components/entity/peek-address'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { nearestEvent } from '@/features/calendar/nearest-event'
 import type { ExamCalendar } from '@/features/calendar/queries/use-calendar'
@@ -51,7 +51,7 @@ function lessonEvents(entries: WeeklyScheduleEntry[], days: string[]): MonthGrid
 // The exams, tasks and (on a person calendar) lessons as a month, a week or a list (canvas T 09, M 04). Day, month and
 // view live in the address (`date`, `view`), so back, reload and a copied link land on the same place. Without a date
 // the calendar opens on the nearest exam. An event opens its card in place; the card's action opens the record.
-export function CalendarMonth({ calendar, schedule, person, viewerId, manager, linkDepartment, onReplace }: {
+export function CalendarMonth({ calendar, schedule, person, viewerId, manager, linkDepartment, viewSlot, onReplace }: {
   calendar: ExamCalendar
   schedule: WeeklyScheduleEntry[]
   // A manager's person calendar: only this person's exams, tasks and lessons.
@@ -59,6 +59,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
   viewerId: string
   manager: boolean
   linkDepartment?: RecordDepartment
+  viewSlot?: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
 }) {
   const params = useSearchParams()
@@ -72,7 +73,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
   // On a desktop mouse a record opens in the Peek beside the calendar; elsewhere it is its own page.
   const href = (kind: 'exam' | 'task', id: string) => (desktop ? peekHref(pathname, params.toString(), { kind, id }) : recordHref(kind, id, linkDepartment))
   const cardOf = (event: MonthGridEvent): MonthGridEventCard => {
-    const action = (kind: 'exam' | 'task', id: string) => ({ label: manager ? 'Düzenle' : 'Ayrıntılar', href: href(kind, id), icon: manager ? 'edit' as const : 'open' as const })
+    const action = (kind: 'exam' | 'task', id: string) => ({ label: 'Aç', href: href(kind, id) })
     if (event.kind === 'task') {
       const task = tasks.find((item) => `task:${item.id}` === event.id)
       return { body: task ? <TaskCardBody task={task} manager={manager} /> : null, action: task ? action('task', task.id) : undefined }
@@ -84,6 +85,10 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
     const exam = exams.find((item) => item.id === event.id)
     return { body: exam ? <ExamCardBody exam={exam} viewerId={viewerId} manager={manager} /> : null, action: action('exam', event.id) }
   }
+
+  // The record open in the Peek (the address carries it): its event is marked in the grid. A task's event id has a prefix.
+  const peek = parsePeek(params.get('peek'))
+  const openEventId = peek?.kind === 'exam' ? peek.id : peek?.kind === 'task' ? `task:${peek.id}` : undefined
 
   return (
     <>
@@ -103,6 +108,8 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
         onToday={() => onReplace({ date: today })}
         onViewChange={(view) => onReplace({ view: viewParam(view) })}
         eventCard={cardOf}
+        openEventId={openEventId}
+        viewSlot={viewSlot}
       />
     </>
   )

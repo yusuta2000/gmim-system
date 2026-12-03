@@ -66,13 +66,13 @@ export function PeopleScreen() {
   }
 
   return (
-    <div className="w-full min-w-0 max-w-180">
+    <div className="w-full min-w-0">
       <PageHeader title="Personel" actions={<Button type="button" onClick={() => setAdding(true)}>Yeni araştırma görevlisi</Button>} />
 
       {people.isPending ? (
         <ListSkeleton rows={6} />
       ) : people.isError ? (
-        <ErrorBlock message="Personel yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => people.refetch()} />
+        <ErrorBlock message="Personel alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => people.refetch()} />
       ) : (
         <div className="flex flex-col gap-8 lg:gap-10">
           {managers.length > 0 && (

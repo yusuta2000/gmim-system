@@ -98,7 +98,7 @@ function Frame({ children, beside }: { children: React.ReactNode; beside?: React
         <span className="text-list-title">GMİM</span>
       </header>
       <main id="main-content" tabIndex={-1} className="px-5 py-6 pb-24 lg:px-8 lg:pb-8">
-        <div className="max-w-180">{children}</div>
+        {children}
       </main>
       {beside}
     </div>
@@ -389,7 +389,7 @@ export function PartsShowcase() {
 
       <section className="mt-8 lg:mt-10">
         <SectionLabel>Hata</SectionLabel>
-        <ErrorBlock message="Görevler yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => undefined} />
+        <ErrorBlock message="Görevler alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => undefined} />
       </section>
 
       <section className="mt-8 lg:mt-10">

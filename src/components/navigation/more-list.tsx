@@ -20,7 +20,7 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
     .filter((section) => section.items.length > 0)
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <PageHeader title="Diğer" />
       {sections.map((section) => (
         <section key={section.label ?? 'work'} aria-label={section.label ?? undefined} className="mt-6 first-of-type:mt-0">

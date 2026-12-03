@@ -28,4 +28,19 @@ describe('PageHeader', () => {
     host.innerHTML = renderToStaticMarkup(<PageHeader title="Görevler" actions={<button type="button">Filtrele</button>} />)
     expect(host.querySelector('header')?.className).not.toContain('max-lg:mb-0')
   })
+
+  // Desktop view row (ADR-0017 kart 2, Linear): a second 44 px line under the head, inside the same sticky header, so the
+  // tabs and filters stay put while the list scrolls and the primary action keeps the top right.
+  it('carries a view row as a second line under the head, inside the header', () => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(
+      <PageHeader title="Görevler" actions={<button type="button">Görev oluştur</button>} view={<div role="group" aria-label="Durum" />} />,
+    )
+    const header = host.querySelector('header')!
+    const [head, view] = [...header.children]
+    expect(head.querySelector('h1')?.textContent).toBe('Görevler')
+    expect(head.querySelector('button')?.textContent).toBe('Görev oluştur')
+    expect(view.getAttribute('data-part')).toBe('view-row')
+    expect(view.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Durum')
+  })
 })

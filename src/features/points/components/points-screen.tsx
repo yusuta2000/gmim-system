@@ -35,7 +35,7 @@ export function PointsScreen() {
 
   if (points.isPending) {
     return (
-      <div className="max-w-160">
+      <div>
         <PageHeader title="Puan Tablosu" />
         <div role="status" aria-label="Puan tablosu yükleniyor"><ListSkeleton /></div>
       </div>
@@ -43,9 +43,9 @@ export function PointsScreen() {
   }
   if (points.isError) {
     return (
-      <div className="max-w-160">
+      <div>
         <PageHeader title="Puan Tablosu" />
-        <ErrorBlock message="Puan tablosu yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => points.refetch()} />
+        <ErrorBlock message="Puan tablosu alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => points.refetch()} />
       </div>
     )
   }
@@ -55,7 +55,7 @@ export function PointsScreen() {
   const next = active[0]
 
   return (
-    <div className="max-w-160">
+    <div>
       <PageHeader title="Puan Tablosu" actions={actions} />
 
       {next && (

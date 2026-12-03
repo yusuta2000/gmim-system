@@ -13,13 +13,13 @@ export function DashboardScreen() {
   const inbox = useDashboard(department)
 
   return (
-    // The list column is at most 720 px on desktop, beside a 420 px Peek (brief §9.8).
-    <div className="min-w-0 max-w-180">
+    // The lists fill the panel; the focus card is a reading block (ADR-0017 1-A).
+    <div className="min-w-0 [&_[data-part=focus-card]]:max-w-(--read-w)">
       <PageHeader title="Gelen kutusu" />
       {inbox.isPending ? (
         <ListSkeleton rows={4} />
       ) : inbox.isError ? (
-        <ErrorBlock message="Gelen kutusu yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => inbox.refetch()} />
+        <ErrorBlock message="Gelen kutusu alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => inbox.refetch()} />
       ) : inbox.data.kind === 'manager' ? (
         <InboxManager data={inbox.data} />
       ) : (

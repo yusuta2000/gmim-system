@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Status, StatusText } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
+import { supervisorCount } from '@/features/calendar/supervisor-count'
 import { formatDay, formatTimeSlot } from '@/lib/format'
 
 // What the calendar's event card says about an exam, a task or a lesson (spec 2026-12-03 §2). Plain lines, no boxes
@@ -21,36 +22,19 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 
 const WEEKDAYS = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 
+// The first rows of the exam's record, in the record's words (ADR-0017 4-K1). Who the supervisors are is the record's:
+// the card says how many. The count is the one each reader already gets: a manager all of them, an Ar.Gör themselves
+// and the co-supervisors the API shows them.
 export function ExamCardBody({ exam, viewerId, manager }: { exam: CalendarExam; viewerId: string; manager: boolean }) {
   const own = exam.supervisors.find((row) => row.assistantId === viewerId)
   const count = manager ? exam.supervisors.length : (own ? 1 : 0) + (exam.coSupervisors?.length ?? 0)
-  const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
   return (
     <dl className="flex flex-col gap-2">
-      <Line label="Ne zaman">{formatDay(exam.date, 'weekday')}, {formatTimeSlot(exam.timeSlot)}</Line>
+      <Line label="Ne zaman">{formatDay(exam.date, 'weekday')}, <span className="whitespace-nowrap">{exam.timeSlot.replace(/\s*-\s*/, '–')}</span></Line>
       {exam.classroom && <Line label="Nerede">{exam.classroom}</Line>}
+      <Line label="Gözetmen">{supervisorCount(count, exam.requiredSupervisors)}</Line>
       {exam.instructor && <Line label="Hoca">{exam.instructor}</Line>}
       {!manager && own && <Line label="Siz"><StatusText status={own.status === 'pending' ? 'assigned' : 'approved'} perspective="self" origin="assignment" /></Line>}
-      <Line label="Gözetmenler">
-        <span>{count} / {exam.requiredSupervisors}</span>
-        {manager && gap > 0 && <>, <Status status="pending" variant="text" label={`${gap} eksik`} /></>}
-      </Line>
-      {manager
-        ? exam.supervisors.length > 0 && (
-            <ul className="ml-[100px] flex flex-col gap-1 text-body">
-              {exam.supervisors.map((row) => (
-                <li key={row.id} className="min-w-0">
-                  <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
-                  <span className="text-ink-muted">{row.status === 'pending' ? ', yanıt bekliyor' : ', kabul etti'}</span>
-                </li>
-              ))}
-            </ul>
-          )
-        : !!exam.coSupervisors?.length && (
-            <ul className="ml-[100px] flex flex-col gap-1 text-body">
-              {exam.coSupervisors.map((person) => <li key={person.id}><EntityLink kind="person" id={person.id}>{person.name}</EntityLink></li>)}
-            </ul>
-          )}
     </dl>
   )
 }

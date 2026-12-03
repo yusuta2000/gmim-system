@@ -111,13 +111,13 @@ export function ApprovalsScreen() {
   const count = chosen.length
 
   return (
-    <div ref={root} className={cn('w-full min-w-0 max-w-180', count > 0 && 'pb-32')}>
+    <div ref={root} className={cn('w-full min-w-0', count > 0 && 'pb-32')}>
       <PageHeader title="Onaylar" />
 
       {tasks.isPending || duties.isPending ? (
         <ListSkeleton rows={4} />
       ) : tasks.isError && duties.isError ? (
-        <ErrorBlock message="Onaylar yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
+        <ErrorBlock message="Onaylar alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
       ) : (
         <div className="flex flex-col gap-8 lg:gap-10">
           <section aria-label="Onay bekleyen kayıtlar" className="min-w-0">
@@ -218,7 +218,7 @@ export function ApprovalsScreen() {
 
       {count > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:right-(--shell-gap) lg:bottom-6 lg:left-(--sidebar-w)">
-          <div className="mx-auto w-full max-w-xl">
+          <div className="mx-auto w-full max-w-(--read-w)">
             {review.isError && !rejecting && <FormError className="mb-2 rounded-control bg-surface px-3 py-2">{review.error.message}</FormError>}
             <ActionBar
               floating

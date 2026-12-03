@@ -133,7 +133,7 @@ describe('points table states', () => {
     mockApi({ 'GET /api/points': () => (++attempt === 1 ? json({ error: 'X' }, 500) : pointsResponse('user')) })
     await renderScreen(<PointsScreen />)
 
-    expect(pageText()).toContain(POINTS.loadError)
+    expect(pageText()).toContain('Puan tablosu alınamadı')
     await press('Yeniden dene')
     await flush()
     expect(queryAllByRole('list', { name: POINTS.listName })).toHaveLength(1)

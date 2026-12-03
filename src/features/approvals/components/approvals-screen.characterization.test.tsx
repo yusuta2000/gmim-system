@@ -335,7 +335,7 @@ describe('approvals screen', () => {
     mockApi({ 'GET /api/approve-task': () => (++attempt <= 1 ? json({ error: 'X' }, 500) : [mudek]), 'GET /api/pending-duty': () => (attempt <= 1 ? json({ error: 'X' }, 500) : []) })
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
 
-    expect(pageText()).toContain('Onaylar yüklenemedi')
+    expect(pageText()).toContain('Onaylar alınamadı')
     await press('Yeniden dene')
     expect(sent('GET', '/api/approve-task')).toHaveLength(2)
     expect(pageText()).toContain('MÜDEK öz değerlendirme raporu tablo girişi')
@@ -355,6 +355,6 @@ describe('approvals screen', () => {
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
 
     expect(pageText()).not.toContain('Onay bekleyen kayıt yok')
-    expect(pageText()).not.toContain('yüklenemedi')
+    expect(pageText()).not.toContain('alınamadı')
   })
 })

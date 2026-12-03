@@ -3,7 +3,7 @@
 import { Suspense, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBlock, RecordSkeleton } from '@/components/design-system'
+import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
@@ -37,12 +37,11 @@ export function TaskRecord({ id }: { id: string }) {
     if (record.isError) {
       const Heading = headingLevel === 2 ? 'h2' : 'h1'
       const missing = record.error instanceof ApiError && (record.error.status === 404 || record.error.status === 403)
+      if (missing) return <RecordMissing noun="Görev" backHref={listHref} backLabel="Görevlere dön" headingLevel={headingLevel} />
       return (
         <div className="flex flex-col gap-2">
-          <Heading className="text-focus-title">{missing ? 'Görev bulunamadı' : 'Görev yüklenemedi'}</Heading>
-          {missing
-            ? <p className="text-body text-ink-muted">Bu görev silinmiş ya da size ait değil.</p>
-            : <ErrorBlock message="Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />}
+          <Heading className="text-focus-title">Görev alınamadı</Heading>
+          <ErrorBlock message="Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />
         </div>
       )
     }

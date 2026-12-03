@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQueries } from '@tanstack/react-query'
 import { ListFilter, Search } from 'lucide-react'
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleton, PageHeader, Row, SectionLabel, useDesktopPointer } from '@/components/design-system'
+import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
@@ -20,6 +22,9 @@ const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
 ]
 
 const FILTER_KEYS = ['search', 'status', 'assistantId', 'categoryId', 'dateFrom', 'dateTo'] as const
+// On the desktop the status is the view row's tabs and the search its field; the Filtrele surface holds the rest.
+const SURFACE_KEYS = ['assistantId', 'categoryId', 'dateFrom', 'dateTo'] as const
+const statusTabs = statusOptions.map((option) => ({ key: option.value, label: option.value ? option.label : 'Tümü' }))
 
 export function TasksScreen() {
   const { user, department } = usePortalContext()
@@ -50,15 +55,47 @@ export function TasksScreen() {
     ? statusLabel(picked, manager ? 'manager' : 'self', 'report')
     : active.length ? `Filtrele (${active.length})` : 'Filtrele'
 
+  const held = SURFACE_KEYS.filter((key) => current[key]).length
+
   const pending = results.some((result) => result.isPending)
   const failed = results.find((result) => result.isError)
   const empty = !pending && !failed && results.every((result) => result.data?.items.length === 0)
   const recordDepartment = user.role === 'dekan' ? department : undefined
 
   return (
-    <div className="w-full min-w-0 max-w-180">
+    <div className="w-full min-w-0">
       <PageHeader
         title="Görevler"
+        view={desktop ? (
+          <>
+            <SegmentedSwitch label="Durum" compact options={statusTabs} value={picked ?? ''} onChange={(status) => applyFilters({ status })} />
+            <div className="flex min-w-0 items-center gap-2">
+              <SearchField key={current.search} value={current.search} onSearch={(search) => applyFilters({ search })} />
+              <Popover>
+                <PopoverTrigger render={<Button type="button" variant="secondary" />}>
+                  <ListFilter aria-hidden="true" />{held ? `Filtrele (${held})` : 'Filtrele'}
+                </PopoverTrigger>
+                <PopoverContent
+                  side="bottom"
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={16}
+                  className="z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 surface-float p-4 text-ink outline-hidden"
+                >
+                  <PopoverTitle className="text-list-title">Filtrele</PopoverTitle>
+                  <FilterFields
+                    manager={manager}
+                    references={references}
+                    value={current}
+                    surface
+                    onChange={(patch) => applyFilters(patch)}
+                    onClear={held ? () => applyFilters(Object.fromEntries(SURFACE_KEYS.map((key) => [key, '']))) : undefined}
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          </>
+        ) : undefined}
         actions={(
           <>
             {desktop === false && (
@@ -72,23 +109,11 @@ export function TasksScreen() {
         )}
       />
 
-      {desktop && (
-        <FilterFields
-          key={searchParams.toString()}
-          manager={manager}
-          references={references}
-          value={current}
-          inline
-          onChange={(patch) => applyFilters(patch)}
-          onClear={hasFilters ? clearFilters : undefined}
-        />
-      )}
-
       <section aria-label="Görev kayıtları" className="flex min-w-0 flex-col gap-8 lg:gap-10">
         {pending ? (
           <ListSkeleton rows={5} />
         ) : failed ? (
-          <ErrorBlock message="Görevler yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => results.forEach((result) => { if (result.isError) result.refetch() })} />
+          <ErrorBlock message="Görevler alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => results.forEach((result) => { if (result.isError) result.refetch() })} />
         ) : empty ? (
           hasFilters ? (
             <p className="py-3.5 text-body text-ink-muted lg:py-2.5">
@@ -163,32 +188,36 @@ function TaskRow({ task, viewerId, manager, tagged, href }: { task: TaskDto; vie
 
 type References = ReturnType<typeof useTaskReferenceData>
 
-// The same fields inline on the desktop and in the phone's sheet. Inline (fine pointer) the date labels stay screen-reader
-// only, as before: the desktop screen is unchanged (ADR-0009); the sheet shows them (an empty iOS date field is blank). Search is sent with Enter (or the sheet's Göster).
-function FilterFields({ manager, references, value, inline = false, onChange, onClear }: { manager: boolean; references: References; value: Draft; inline?: boolean; onChange: (patch: Partial<Draft>) => void; onClear?: () => void }) {
-  const [search, setSearch] = useState(value.search)
+// The phone's sheet holds every filter as a draft; the desktop Filtrele surface holds person, category and dates and
+// writes each change at once (the view row has the status and the search). Both draw the date labels: an empty date
+// field shows no hint of what it is for (an empty iOS date field is blank).
+function FilterFields({ manager, references, value, surface = false, onChange, onClear }: { manager: boolean; references: References; value: Draft; surface?: boolean; onChange: (patch: Partial<Draft>) => void; onClear?: () => void }) {
   return (
     <form
       role="search"
       aria-label="Görev filtreleri"
-      className={inline ? 'mb-8 grid min-w-0 grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))] gap-2' : 'flex min-w-0 flex-col gap-3'}
-      onSubmit={(event) => { event.preventDefault(); onChange({ search: search.trim() }) }}
+      className="flex min-w-0 flex-col gap-3"
+      onSubmit={(event) => event.preventDefault()}
     >
-      <div className="relative min-w-0">
-        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
-        <input
-          aria-label="Görevlerde ara"
-          type="search"
-          enterKeyHint="search"
-          value={search}
-          onChange={(event) => { setSearch(event.target.value); if (!inline) onChange({ search: event.target.value }) }}
-          className={cn(fieldControl, 'pl-9')}
-          placeholder="Açıklamada ara"
-        />
-      </div>
-      <select aria-label="Duruma göre filtrele" value={value.status} onChange={(event) => onChange({ status: event.target.value })} className={fieldControl}>
-        {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>
+      {!surface && (
+        <>
+          <div className="relative min-w-0">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              aria-label="Görevlerde ara"
+              type="search"
+              enterKeyHint="search"
+              value={value.search}
+              onChange={(event) => onChange({ search: event.target.value })}
+              className={cn(fieldControl, 'pl-9')}
+              placeholder="Açıklamada ara"
+            />
+          </div>
+          <select aria-label="Duruma göre filtrele" value={value.status} onChange={(event) => onChange({ status: event.target.value })} className={fieldControl}>
+            {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        </>
+      )}
       {manager && (
         <select aria-label="Kişiye göre filtrele" value={value.assistantId} onChange={(event) => onChange({ assistantId: event.target.value })} className={fieldControl}>
           <option value="">Tüm kişiler</option>
@@ -199,15 +228,34 @@ function FilterFields({ manager, references, value, inline = false, onChange, on
         <option value="">Tüm kategoriler</option>
         {references.categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
-      <Field label="Başlangıç" hideLabel={inline}>
+      <Field label="Başlangıç">
         {(control) => <input {...control} aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} className={fieldControl} />}
       </Field>
-      <Field label="Bitiş" hideLabel={inline}>
+      <Field label="Bitiş">
         {(control) => <input {...control} aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} className={fieldControl} />}
       </Field>
-      {inline && onClear && (
-        <Button type="button" variant="ghost" onClick={onClear} className="justify-self-start">Filtreleri temizle</Button>
+      {surface && onClear && (
+        <Button type="button" variant="ghost" onClick={onClear} className="self-start">Filtreleri temizle</Button>
       )}
+    </form>
+  )
+}
+
+// The desktop view row's search: sent with Enter, so the list does not reload on every letter.
+function SearchField({ value, onSearch }: { value: string; onSearch: (search: string) => void }) {
+  const [search, setSearch] = useState(value)
+  return (
+    <form role="search" aria-label="Görevlerde arama" className="relative w-56 min-w-0" onSubmit={(event) => { event.preventDefault(); onSearch(search.trim()) }}>
+      <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+      <input
+        aria-label="Görevlerde ara"
+        type="search"
+        enterKeyHint="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        className={cn(fieldControl, 'pl-9')}
+        placeholder="Açıklamada ara"
+      />
     </form>
   )
 }

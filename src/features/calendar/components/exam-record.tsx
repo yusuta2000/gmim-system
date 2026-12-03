@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBlock, RecordGrid, RecordSkeleton, Status } from '@/components/design-system'
+import { ErrorBlock, RecordGrid, RecordMissing, RecordSkeleton, Status, timeRange } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
 import { RecordNavigation } from '@/components/entity/record-navigation'
@@ -13,9 +13,10 @@ import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { SupervisorRowMenu } from '@/features/calendar/components/supervisor-actions'
 import { SupervisorForm } from '@/features/calendar/components/supervisor-form'
 import { DAY_NUMBERS, slotsOverlap } from '@/features/calendar/availability'
+import { supervisorCount } from '@/features/calendar/supervisor-count'
 import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
-import { formatDay, formatTimeSlot } from '@/lib/format'
+import { formatDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
 
 // A supervisor of the exam teaches at the same weekday and time (their weekly programme).
@@ -41,10 +42,11 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
   const own = exam.supervisors.find((row) => row.assistantId === viewerId)
   const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
   const supervisors = exam.supervisors.map((row) => (
-    <span key={row.id} className="flex items-center justify-between gap-2">
+    // A row is never shorter than its "•••" (44 px with touch, 32 around a 28 px button with a mouse): hit areas never overlap.
+    <span key={row.id} data-slot="supervisor-row" className="flex min-h-11 items-center justify-between gap-2 lg:not-any-pointer-coarse:min-h-8">
       {/* flex, not inline: a long name wraps inside its link, and the status follows. On the phone the link pulls 12 px
-          up and down to reach 44 px (EntityLink); the top padding gives that back and the bottom pull is dropped, so a wrapped name never overlaps its status or the next row. */}
-      <span className="flex min-w-0 flex-wrap items-baseline max-lg:pt-3 max-lg:[&>a]:mb-0">
+          up and down to reach 44 px (EntityLink), which the 44 px row holds. */}
+      <span className="flex min-w-0 flex-wrap items-baseline">
         <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
         <span className="text-ink-muted">{row.status === 'pending' ? ', yanıt bekliyor' : ', kabul etti'}</span>
       </span>
@@ -53,14 +55,14 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
   ))
   const managerRows = manager
     ? [
-        { label: 'Gözetmen sayısı', value: `${exam.supervisors.length} / ${exam.requiredSupervisors}` },
+        { label: 'Gözetmen', value: supervisorCount(exam.supervisors.length, exam.requiredSupervisors) },
         ...(gap > 0 ? [{ label: 'Eksik', value: <Status status="pending" variant="text" label={`${gap} gözetmen eksik`} /> }] : []),
         { label: 'Gözetmenler', value: supervisors.length ? supervisors : 'Henüz atanmadı' },
         ...(exam.declined.length ? [{ label: 'Reddedenler', value: exam.declined.map((person) => person.name).join(', ') }] : []),
       ]
     : [
         // ADR-0002 madde 1a: on their own exam an Ar.Gör sees the count and the other supervisors' names, no status.
-        { label: 'Gözetmen sayısı', value: `${(own ? 1 : 0) + (exam.coSupervisors?.length ?? 0)} / ${exam.requiredSupervisors}` },
+        { label: 'Gözetmen', value: supervisorCount((own ? 1 : 0) + (exam.coSupervisors?.length ?? 0), exam.requiredSupervisors) },
         {
           label: 'Diğer gözetmenler',
           value: exam.coSupervisors?.length
@@ -77,7 +79,8 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
       status={!manager && own ? (own.status === 'pending' ? 'assigned' : 'approved') : undefined}
       origin="assignment"
       keyRows={[
-        { label: 'Ne zaman', value: formatDay(exam.date, 'long'), detail: formatTimeSlot(exam.timeSlot) },
+        // "10 Aralık Perşembe, 18:00–20:00" on one line (ADR-0017 3-B): with a time the year is left out.
+        { label: 'Ne zaman', value: formatDay(exam.date, 'weekday'), detail: timeRange(exam.timeSlot) },
         ...(exam.classroom ? [{ label: 'Nerede', value: exam.classroom }] : []),
       ]}
       rows={[
@@ -98,6 +101,7 @@ export function useExam(id: string) {
 // The record's body with its manager tools, or the not-found and error lines. Shared by the Peek and the page.
 export function ExamRecordContent({ id, headingLevel, onDeleted }: { id: string; headingLevel?: 1 | 2; onDeleted: () => void }) {
   const { user, department } = usePortalContext()
+  const calendarHref = portalHref('/calendar', user, department)
   const exam = useExam(id)
   const schedule = useWeeklySchedule(department)
   const manager = user.role !== 'user'
@@ -105,12 +109,11 @@ export function ExamRecordContent({ id, headingLevel, onDeleted }: { id: string;
   if (exam.isPending) return <RecordSkeleton />
   if (exam.isError) {
     const missing = exam.error instanceof ApiError && (exam.error.status === 404 || exam.error.status === 403)
+    if (missing) return <RecordMissing noun="Sınav" backHref={calendarHref} backLabel="Takvime dön" headingLevel={headingLevel} />
     return (
       <div className="flex flex-col gap-2">
-        <Heading className="text-focus-title">{missing ? 'Sınav bulunamadı' : 'Sınav yüklenemedi'}</Heading>
-        {missing
-          ? <p className="text-body text-ink-muted">Bu sınav silinmiş ya da görme yetkiniz yok.</p>
-          : <ErrorBlock message="Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => exam.refetch()} />}
+        <Heading className="text-focus-title">Sınav alınamadı</Heading>
+        <ErrorBlock message="Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => exam.refetch()} />
       </div>
     )
   }

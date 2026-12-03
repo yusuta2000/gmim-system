@@ -1,4 +1,3 @@
-import { act } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const notified = vi.hoisted(() => vi.fn())
@@ -7,7 +6,7 @@ vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHo
 import { PAGE } from '@/test/copy'
 import { ReportsScreen } from '@/features/reports/reports-screen'
 import { CHANGELOG } from '@/features/reports/changelog'
-import { flush } from '@/test/render'
+import { click, flush } from '@/test/render'
 import { alerts, buttons, findButton, getByRole, headings, json, labelOf, mockApi, pageText, press, renderScreen, sent, status } from '@/test/screen'
 
 beforeEach(() => notified.mockClear())
@@ -29,14 +28,14 @@ const plan = {
 }
 const routes = (extra: Record<string, unknown> = {}) => ({ 'GET /api/reports/exam-supervision': report, 'GET /api/reports/fix-plan': plan, ...extra })
 
-// Radix tabs switch on mouse down.
+// The views are one SegmentedSwitch (ADR-0017 kart 2): toggle buttons in a named group, the shown one pressed.
+const views = () => [...getByRole('group', { name: 'Rapor' }).querySelectorAll('button')]
 async function openTab(name: string) {
-  const tab = [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent === name)!
-  await act(async () => { tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })) })
+  await click(views().find((button) => button.textContent === name)!)
   await flush()
   await flush()
 }
-const tabNames = () => [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent)
+const tabNames = () => views().map((button) => button.textContent)
 
 describe('reports screen tabs', () => {
   it('fix-plan tab hidden for other accounts', async () => {
@@ -51,6 +50,17 @@ describe('reports screen tabs', () => {
     await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
 
     expect(tabNames()).toEqual(['Değişiklikler', 'Gözetmenlik kontrol listesi', 'Düzeltme planı'])
+  })
+
+  it('switches the view with the segmented switch and marks the shown one pressed', async () => {
+    mockApi(routes())
+    await renderScreen(<ReportsScreen />, { role: 'admin' })
+    expect(views().map((button) => button.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+
+    await openTab('Gözetmenlik kontrol listesi')
+    expect(views().map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+    expect(sent('GET', '/api/reports/exam-supervision')).toHaveLength(1)
+    expect(document.querySelectorAll('details')).toHaveLength(0)
   })
 
   it('opens on the change list with the newest entry first and its before and after', async () => {
@@ -123,7 +133,8 @@ describe('supervision checklist', () => {
     await openTab('Gözetmenlik kontrol listesi')
 
     expect(pageText()).toContain('Bu liste hiçbir kaydı değiştirmez')
-    expect(buttons().filter((b) => !b.getAttribute('role')).map(labelOf)).toEqual([])
+    // The view switch's buttons only change the view.
+    expect(buttons().filter((b) => !b.hasAttribute('aria-pressed')).map(labelOf)).toEqual([])
   })
 
   it('shows a status region while loading', async () => {

@@ -1,9 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { DecisionDialog, SectionLabel } from '@/components/design-system'
+import { DecisionDialog, RecordActions, RecordMenu, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { categoryKeys } from '@/features/management/categories/category-keys'
@@ -46,6 +46,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   const chosen = candidates.ranked.find((row) => row.person.id === candidate)
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
   const refreshSupervisors = () => refreshExam(queryClient, 'supervisorAssigned', department, portal.department, exam.id)
 
   const assign = useMutation({
@@ -80,8 +81,11 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   ].filter(Boolean).join(' ')
 
   return (
-    <div className="flex flex-col gap-8">
-      <ExamEditAction exam={exam} />
+    <div className="flex flex-col gap-8 empty:hidden">
+      <RecordActions>
+        <ExamEditAction exam={exam} />
+        <RecordMenu ref={more} label="Sınav işlemleri" items={[{ label: 'Sınavı sil', danger: true, onSelect: () => setDeleting(true) }]} />
+      </RecordActions>
       {gap > 0 && (
         <section aria-label="Gözetmen ata" className="flex flex-col gap-4">
           <SectionLabel>Gözetmen ata</SectionLabel>
@@ -109,7 +113,6 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
           </div>
         </section>
       )}
-      <Button type="button" variant="secondary" className="self-start" onClick={() => setDeleting(true)}>Sınavı sil</Button>
 
       <DecisionDialog
         open={!!confirmSupervisor}
@@ -121,6 +124,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
       <DecisionDialog
         open={deleting}
         onOpenChange={setDeleting}
+        returnFocus={() => more.current}
         title="Bu sınav silinsin mi?"
         description={deleteText}
         actions={{ danger: true, primary: { label: 'Sınavı sil', onClick: () => deleteExam.mutateAsync(exam.id).catch(() => undefined), pending: deleteExam.isPending } }}

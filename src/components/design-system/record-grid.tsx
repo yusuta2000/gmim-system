@@ -19,11 +19,14 @@ export type RecordGridProps = {
   origin?: TaskOrigin
   // What kind of record this is, after the status in the badge row ("Gözetmenlik, mesai dışı").
   kind?: string
-  // "Ne zaman" and "Nerede": the values the record is about, set as key values with an optional muted line under.
+  // "Ne zaman" and "Nerede": the values the record is about. They lead by order only; a detail joins the value after a comma.
   keyRows: RecordKeyRow[]
   rows: RecordRow[]
   description?: string
 }
+
+// "18:00-20:00" as the record writes a time range: an en dash, kept on one line by the grid.
+export const timeRange = (slot: string) => slot.replace(/\s*[-–]\s*/, '–')
 
 // A code like "B-204" or "Ş-12" must not break at its hyphen. It is wrapped in a no-wrap span; the text itself is
 // left as written, so search, copy and screen readers still read a plain hyphen. A time range ("10:00-12:00") is
@@ -37,8 +40,8 @@ function keepCodesWhole(text: string): ReactNode[] {
 }
 
 // Canvas part KayitIzgara (brief §9.3). The record head (title, then status and kind) and ONE property grid: a label
-// column of 96px (phone) or 112px (desktop), 12px between columns and rows, and 20px more between the key rows and the
-// rest. No background box. Title, badge row and labels share one left edge; every value starts on one vertical line.
+// column of 96px (phone) or 112px (desktop), 12px between columns and rows. Every value is in the body role (ADR-0017
+// 3-B). No background box. Title, badge row and labels share one left edge; every value starts on one vertical line.
 // Values are proportional figures: "B-204" and "GEM 312E" are text, not a column of numbers.
 export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status, perspective = 'self', origin, kind, keyRows, rows, description }: RecordGridProps) {
   const others: RecordRow[] = description ? [...rows, { label: 'Açıklama', value: description }] : rows
@@ -68,25 +71,18 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
         {keyRows.map((row) => (
           <Fragment key={row.label}>
             <dt data-row="key" className="text-meta">{row.label}</dt>
-            <dd className="flex min-w-0 flex-col wrap-anywhere">
-              <span className="text-key-value">{keepCodesWhole(row.value)}</span>
-              {row.detail && <span className="text-meta">{row.detail}</span>}
+            <dd className="min-w-0 text-body wrap-anywhere">
+              {keepCodesWhole(row.value)}
+              {row.detail && <>, <span data-slot="detail" className="whitespace-nowrap">{row.detail}</span></>}
             </dd>
           </Fragment>
         ))}
-        {others.map((row, index) => {
-          const afterKey = index === 0 && keyRows.length > 0
-          return (
-            <Fragment key={row.label}>
-              <dt data-row="other" data-after-key={afterKey || undefined} className={cn('text-meta', afterKey && 'mt-5')}>
-                {row.label}
-              </dt>
-              <dd data-after-key={afterKey || undefined} className={cn('min-w-0 text-body wrap-anywhere whitespace-pre-line', afterKey && 'mt-5')}>
-                {row.value}
-              </dd>
-            </Fragment>
-          )
-        })}
+        {others.map((row) => (
+          <Fragment key={row.label}>
+            <dt data-row="other" className="text-meta">{row.label}</dt>
+            <dd className="min-w-0 text-body wrap-anywhere whitespace-pre-line">{row.value}</dd>
+          </Fragment>
+        ))}
       </dl>
     </div>
   )

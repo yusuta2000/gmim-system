@@ -155,7 +155,17 @@ describe('PeekHost', () => {
     pointer(true)
     mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 }) })
     await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/calendar', search: 'peek=exam:e9' })
-    expect(pageText()).toContain('Bu kayıt bulunamadı ya da görme yetkiniz yok.')
+    expect(pageText()).toContain('Sınav bulunamadı')
+    expect(pageText()).toContain('Silinmiş olabilir ya da görme yetkiniz yok.')
+    // The way out closes the Peek: the same page without ?peek=.
+    expect(findLink('Kaydı kapat')?.getAttribute('href')).toBe('/calendar')
+  })
+
+  it('says the record could not be fetched when the request fails', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'X' }), { status: 500 }) })
+    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/calendar', search: 'peek=exam:e9' })
+    expect(pageText()).toContain('Kayıt alınamadı.')
   })
 
   it('draws only the page when ?peek= is absent or names no known kind', async () => {

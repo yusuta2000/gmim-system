@@ -93,7 +93,7 @@ describe('task record', () => {
     // One property grid, key rows first (brief §9.3).
     expect(view.container.querySelectorAll('dl')).toHaveLength(1)
     expect([...view.container.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Ne zaman', 'Nerede', 'Atayan', 'Puan'])
-    expect(value('Ne zaman')).toBe('11 Aralık 2026 Cuma17:30 ile 19:30 arası')
+    expect(value('Ne zaman')).toBe('11 Aralık Cuma, 17:30–19:30')
     expect(value('Nerede')).toBe('Tuzla Kampüsü, B-204')
     expect(value('Atayan')).toBe('Zeynep Arslan')
     // The assigner's name opens their record (spec C6); a person has no page yet, so the address is the points list.
@@ -251,7 +251,16 @@ describe('task record', () => {
     portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
     fetchMock.mockResolvedValueOnce(json(record))
     await show()
-    await click(button('Görevi sil')!)
+    // Delete is in the record head's "•••" menu, in the danger colour (ADR-0017 3-B).
+    expect(button('Görevi sil')).toBeUndefined()
+    const more = document.querySelector<HTMLButtonElement>('button[aria-label="Görev işlemleri"]')!
+    expect(more.closest('[data-slot="record-head"]')).not.toBeNull()
+    await click(more)
+    await flush()
+    const item = [...document.querySelectorAll('[role="menuitem"]')].find((el) => el.textContent === 'Görevi sil')!
+    expect(item.hasAttribute('data-destructive')).toBe(true)
+    await click(item as HTMLElement)
+    await flush()
     const dialog = document.querySelector('[role="alertdialog"]')!
     expect(dialog.textContent).toContain('Onaylanmış puan varsa geri alınır.')
     fetchMock.mockResolvedValueOnce(json({ message: 'Görev silindi' }))
@@ -269,6 +278,7 @@ describe('task record', () => {
     fetchMock.mockResolvedValue(json(record))
     await show()
     expect(button('Görevi sil')).toBeUndefined()
+    expect(document.querySelector('button[aria-label="Görev işlemleri"]')).toBeNull()
   })
 
   it("a manager on a pending record sees what approving does, and rejects only with a reason", async () => {
@@ -337,7 +347,15 @@ describe('task record', () => {
     fetchMock.mockResolvedValue(json({ error: 'NOT_FOUND' }, 404))
     await show('baska')
     expect(view.container.querySelector('h1')?.textContent).toBe('Görev bulunamadı')
+    expect(view.container.textContent).toContain('Silinmiş olabilir ya da görme yetkiniz yok.')
+    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Görevlere dön')?.getAttribute('href')).toBe('/tasks')
     expect(button('Kabul et')).toBeUndefined()
+  })
+
+  it('says the task could not be fetched when the request fails', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'X' }, 500))
+    await show()
+    expect(view.container.querySelector('h1')?.textContent).toBe('Görev alınamadı')
   })
 
   it('moves an exam address to the task address', async () => {

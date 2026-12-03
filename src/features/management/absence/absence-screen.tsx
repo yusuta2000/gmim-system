@@ -71,11 +71,12 @@ export function AbsenceScreen() {
   }
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader
         title="Yurtdışı telafisi"
         meta="Dönen kişiye, yokken en az puan alanın o aralıktaki puanı eklenir."
       />
+      <div className="max-w-(--read-w)">
 
       <section aria-label="Dönen kişi ve tarihler" className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field id="absence-person" label="Araştırma görevlisi" className="sm:col-span-2">
@@ -144,6 +145,7 @@ export function AbsenceScreen() {
           </div>
         </>
       )}
+      </div>
     </div>
   )
 }

@@ -32,11 +32,23 @@ describe('RecordGrid', () => {
     expect(labels).toEqual(['Ne zaman', 'Nerede', 'Atayan', 'Puan', 'Açıklama'])
     const kinds = [...grids[0].querySelectorAll('dt')].map((dt) => dt.getAttribute('data-row'))
     expect(kinds).toEqual(['key', 'key', 'other', 'other', 'other'])
-    // The first other row is the one that carries the extra space after the key rows.
-    expect(grids[0].querySelectorAll('[data-after-key]')).toHaveLength(2)
-    expect(grids[0].querySelector('dt[data-after-key]')?.textContent).toBe('Atayan')
-    // The detail line sits under its key value.
-    expect(grids[0].querySelector('dd')?.textContent).toBe('11 Aralık 2026 Cuma17:30 ile 19:30 arası')
+    // ADR-0017 3-B: no extra space between the key rows and the rest.
+    expect(grids[0].querySelectorAll('[data-after-key]')).toHaveLength(0)
+    expect(grids[0].innerHTML).not.toContain('mt-5')
+    // The detail joins its key value on the same line.
+    expect(grids[0].querySelector('dd')?.textContent).toBe('11 Aralık 2026 Cuma, 17:30 ile 19:30 arası')
+  })
+
+  it('sets every value in one role: key rows lead only by order (ADR-0017 3-B)', () => {
+    const host = draw(<RecordGrid {...record} description="Not" />)
+    const values = [...host.querySelectorAll('dd')]
+    expect(values).toHaveLength(5)
+    // Each value cell carries the body role itself, and nothing inside it sets another role.
+    for (const dd of values) {
+      expect(dd.classList.contains('text-body'), dd.textContent!).toBe(true)
+      expect(dd.querySelector('[class*="text-key-value"], [class*="text-meta"]'), dd.textContent!).toBeNull()
+    }
+    expect(host.innerHTML).not.toContain('text-key-value')
   })
 
   it('has no tabular-nums on text values like B-204', () => {

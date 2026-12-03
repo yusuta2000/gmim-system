@@ -5,7 +5,7 @@ import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, exam } from '@/test/fixtures'
 import { SupervisorForm } from '@/features/calendar/components/supervisor-form'
-import { byLabel, fill, findButton, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { byLabel, fill, findButton, findLink, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 import { click, flush, press as pointerPress, type as typeInto } from '@/test/render'
 
 // Moved from the old ExamCard and the calendar's agenda (spec D5b): the same assertions, now on the exam's own record.
@@ -49,6 +49,15 @@ async function escape() {
   await act(async () => { document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   await flush()
 }
+// Delete lives in the record head's "•••" menu (ADR-0017 3-B).
+async function chooseDelete() {
+  await press('Sınav işlemleri')
+  const item = getByRole('menuitem', { name: 'Sınavı sil' })
+  expect(item.hasAttribute('data-destructive')).toBe(true)
+  await click(item)
+  await flush()
+  await flush()
+}
 const open = (record: CalendarExam, role: 'user' | 'admin' | 'baskan' | 'dekan') =>
   renderScreen(<ExamRecordPage id={record.id} />, { role, path: `/calendar/exams/${record.id}` })
 
@@ -70,8 +79,10 @@ describe('exam record for an Ar.Gör', () => {
     await open(shared, 'user')
 
     const text = pageText()
-    expect(text).toContain('Gözetmen sayısı')
-    expect(text).toContain('3 / 4')
+    // ADR-0017: one label "Gözetmen", one wording "3 atandı · 4 gerekli".
+    expect(text).not.toContain('Gözetmen sayısı')
+    expect(text).toContain('Gözetmen')
+    expect(text).toContain('3 atandı · 4 gerekli')
     expect(text).toContain('Diğer gözetmenler')
     for (const name of ['Emre Aydın', 'Mehmet Kaplan']) expect(text).toContain(name)
     for (const hidden of ['kabul etti', 'yanıt bekliyor', 'Reddedenler']) expect(text, hidden).not.toContain(hidden)
@@ -95,7 +106,7 @@ describe('exam record for an Ar.Gör', () => {
     mockApi(routes(EXAM_GMI_211_FOR_CAN))
     await open(EXAM_GMI_211_FOR_CAN, 'user')
 
-    for (const label of ['Gözetmen ekle', 'Sınavı sil', 'Uygun gözetmenleri ata']) expect(findButton(label), label).toBeUndefined()
+    for (const label of ['Gözetmen ekle', 'Sınav işlemleri', 'Sınavı düzenle', 'Uygun gözetmenleri ata']) expect(findButton(label), label).toBeUndefined()
     expect(sent('GET', '/api/people')).toHaveLength(0)
     expect(sent('GET', '/api/categories')).toHaveLength(0)
     expect(sent('GET', '/api/exam-supervisors')).toHaveLength(0)
@@ -114,6 +125,16 @@ describe('exam record for an Ar.Gör', () => {
     await renderScreen(<ExamRecordPage id="exam-x" />, { role: 'user', path: '/calendar/exams/exam-x' })
 
     expect(headings()).toContain('Sınav bulunamadı')
+    expect(pageText()).toContain('Silinmiş olabilir ya da görme yetkiniz yok.')
+    expect(findLink('Takvime dön')?.getAttribute('href')).toBe('/calendar')
+  })
+
+  it('says the exam could not be fetched when the request fails', async () => {
+    mockApi({ 'GET /api/exams/exam-x': json({ error: 'X' }, 500), 'GET /api/weekly-schedule': [] })
+    await renderScreen(<ExamRecordPage id="exam-x" />, { role: 'user', path: '/calendar/exams/exam-x' })
+
+    expect(headings()).toContain('Sınav alınamadı')
+    expect(pageText()).not.toContain('yüklenemedi')
   })
 })
 
@@ -123,14 +144,19 @@ describe('exam record for a manager', () => {
     mockApi(routes(declined))
     await open(declined, role)
 
-    expect(pageText()).toContain('3 / 4')
+    expect(pageText()).toContain('3 atandı · 4 gerekli')
     expect(pageText()).toContain('1 gözetmen eksik')
+    // ADR-0017 3-B: day and time on one line, "10 Aralık Perşembe, 18:00–20:00".
+    const when = [...document.querySelectorAll('dt')].find((dt) => dt.textContent === 'Ne zaman')?.nextElementSibling?.textContent
+    expect(when).toMatch(/^\d{1,2} \p{L}+ \p{L}+, \d\d:\d\d–\d\d:\d\d$/u)
     expect(pageText()).toContain('Gözetmenler')
     expect(pageText()).toContain('Emre Aydın, kabul etti')
     expect(pageText()).toContain('Can Öztürk, yanıt bekliyor')
     expect(pageText()).toContain('Reddedenler')
     expect(pageText()).toContain('Deniz Çelik')
-    expect(findButton('Sınavı sil')).toBeDefined()
+    // Delete is in the "•••" menu of the record head, not a button in the body.
+    expect(findButton('Sınavı sil')).toBeUndefined()
+    expect(findButton('Sınav işlemleri')?.closest('[data-slot="record-head"]')).not.toBeNull()
   })
 
   it('offers only active Ar.Gör and Temsilci who are not already supervising', async () => {
@@ -356,7 +382,7 @@ describe('exam record for a manager', () => {
   it('delete dialog states accepted supervisions are kept', async () => {
     mockApi(routes(EXAM_GMI_211, { 'DELETE /api/exams': { message: 'Sınav silindi' } }))
     await open(EXAM_GMI_211, 'admin')
-    await press('Sınavı sil')
+    await chooseDelete()
 
     // Değişen metin: "Sınavı sil?" → "Bu sınav silinsin mi?"
     expect(headings()).toContain('Bu sınav silinsin mi?')
@@ -365,12 +391,14 @@ describe('exam record for a manager', () => {
     expect(sent('DELETE', '/api/exams')).toHaveLength(0)
     await press('Vazgeç')
     expect(sent('DELETE', '/api/exams')).toHaveLength(0)
+    // The menu item that opened the dialog is gone: focus goes back to the "•••" it came from.
+    expect(document.activeElement).toBe(findButton('Sınav işlemleri'))
   })
 
   it('deleting sends the exam id once confirmed and goes back to the calendar', async () => {
     mockApi(routes(EXAM_GMI_211, { 'DELETE /api/exams': { message: 'Sınav silindi' }, 'GET /api/exams': [] }))
     await open(EXAM_GMI_211, 'admin')
-    await press('Sınavı sil')
+    await chooseDelete()
     const confirm = queryAllByRole('button', { name: 'Sınavı sil', within: getByRole('alertdialog') })[0]
     await click(confirm)
     await flush()
@@ -397,7 +425,7 @@ describe('exam record for a dekan', () => {
       },
     }))
     await open(other, 'dekan')
-    expect(pageText()).toContain('3 / 4')
+    expect(pageText()).toContain('3 atandı · 4 gerekli')
 
     if (method === 'manual') {
       await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
@@ -407,7 +435,7 @@ describe('exam record for a dekan', () => {
     }
 
     expect(sent('GET', '/api/exams').map((call) => call.query.get('department'))).toEqual(['DUIM', 'DUIM'])
-    expect(pageText()).toContain('4 / 4')
+    expect(pageText()).toContain('4 atandı · 4 gerekli')
     expect(pageText()).toContain('Mehmet Kaplan, yanıt bekliyor')
   })
 

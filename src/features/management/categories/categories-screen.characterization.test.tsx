@@ -99,7 +99,7 @@ describe('point categories screen', () => {
     mockApi({ 'GET /api/categories': () => (++attempt === 1 ? json({ error: 'X' }, 500) : categories) })
     await renderScreen(<CategoriesScreen />, { role: 'admin' })
 
-    expect(alerts().join()).toContain('Baremler yüklenemedi')
+    expect(alerts().join()).toContain('Baremler alınamadı')
     await press('Yeniden dene')
     expect(pageText()).toContain('Tuzla haftaiçi 1 sınav')
   })

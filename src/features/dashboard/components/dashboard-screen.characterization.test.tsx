@@ -265,7 +265,7 @@ describe('inbox states', () => {
     mockApi({ 'GET /api/dashboard': () => (++attempt === 1 ? json({ error: 'SERVER' }, 500) : dashboardAssistant) })
     await renderScreen(<DashboardScreen />)
 
-    expect(alerts().join(' ')).toContain('Gelen kutusu yüklenemedi')
+    expect(alerts().join(' ')).toContain('Gelen kutusu alınamadı')
     await press('Yeniden dene')
     expect(sent('GET', '/api/dashboard')).toHaveLength(2)
     expect(focusCard()).toBeDefined()

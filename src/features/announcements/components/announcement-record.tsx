@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, EmptyLine, Field, fieldTextarea, FormError, notify, RecordGrid, SectionLabel } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, Field, fieldTextarea, FormError, notify, RecordActions, RecordGrid, RecordMenu, SectionLabel } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import type { AnnouncementDto } from '@/features/announcements/types'
@@ -12,7 +12,7 @@ import { formatDateTime, formatMomentDay, roleLabel, type Role } from '@/lib/for
 import { invalidateFor } from '@/lib/query-invalidation'
 
 // The announcement's record (canvas T 14, brief §9.3): head and properties on the one grid, the text under it, then the
-// comments. A manager can delete it here, in a confirmation dialog.
+// comments. A manager can delete it from the "•••" in the record head, in a confirmation dialog.
 // `department` is the one the announcement belongs to (a Dekan may be viewing the other).
 export function AnnouncementRecordBody({ announcement, department, headingLevel }: { announcement: AnnouncementDto; department: 'GMIM' | 'DUIM'; headingLevel: 1 | 2 }) {
   const sectionLevel = headingLevel === 1 ? 2 : 3
@@ -91,6 +91,7 @@ function DeleteAnnouncement({ announcement, department }: { announcement: Announ
   const router = useRouter()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
   const remove = useMutation({
     mutationFn: () => apiFetch(`/api/announcements?id=${encodeURIComponent(announcement.id)}`, { method: 'DELETE' }),
     onSuccess: async () => {
@@ -103,10 +104,13 @@ function DeleteAnnouncement({ announcement, department }: { announcement: Announ
   if (user.role === 'user') return null
   return (
     <>
-      <Button type="button" variant="secondary" className="self-start" onClick={() => setOpen(true)}>Duyuruyu sil</Button>
+      <RecordActions>
+        <RecordMenu ref={more} label="Duyuru işlemleri" items={[{ label: 'Duyuruyu sil', danger: true, onSelect: () => setOpen(true) }]} />
+      </RecordActions>
       <DecisionDialog
         open={open}
         onOpenChange={(next) => { if (!next) remove.reset(); setOpen(next) }}
+        returnFocus={() => more.current}
         title="Duyuru silinsin mi?"
         description={`“${announcement.title}” ve yorumları kalıcı olarak silinecek.`}
         actions={{ primary: { label: 'Sil', pending: remove.isPending, onClick: () => remove.mutateAsync().catch(() => undefined) }, danger: true }}

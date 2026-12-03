@@ -2,7 +2,7 @@
 
 import { Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBlock, RecordSkeleton } from '@/components/design-system'
+import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { AnnouncementRecordBody } from '@/features/announcements/components/announcement-record'
@@ -30,26 +30,19 @@ export function AnnouncementRecord({ id }: { id: string }) {
   const announcement = inShown ?? other.data?.find((item) => item.id === id)
   const recordDepartment = inShown ? department : otherDepartment
   useMarkAnnouncementRead(announcement?.id)
+  const listHref = portalHref('/announcements', user, department)
 
   function renderBody(headingLevel: 1 | 2) {
     if (announcements.isPending || (!announcement && other.isFetching)) return <RecordSkeleton />
-    if (announcements.isError) return <ErrorBlock message="Duyuru yüklenemedi." onRetry={() => announcements.refetch()} />
-    if (!announcement) {
-      const Heading = headingLevel === 2 ? 'h2' : 'h1'
-      return (
-        <div className="flex flex-col gap-2">
-          <Heading className="text-focus-title">Duyuru bulunamadı</Heading>
-          <p className="text-body text-ink-muted">Bu duyuru silinmiş ya da bu bölümde değil.</p>
-        </div>
-      )
-    }
+    if (announcements.isError) return <ErrorBlock message="Duyuru alınamadı." onRetry={() => announcements.refetch()} />
+    if (!announcement) return <RecordMissing noun="Duyuru" backHref={listHref} backLabel="Duyurulara dön" headingLevel={headingLevel} />
     return <AnnouncementRecordBody announcement={announcement} department={recordDepartment} headingLevel={headingLevel} />
   }
 
   return (
     <RecordNavigation
       list={<Suspense><AnnouncementsScreen /></Suspense>}
-      backHref={portalHref('/announcements', user, department)}
+      backHref={listHref}
       backLabel="Duyurular"
       returnToPrevious
       title={announcement?.title}

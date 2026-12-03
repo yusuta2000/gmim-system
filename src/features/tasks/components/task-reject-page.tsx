@@ -35,7 +35,7 @@ export function TaskRejectPage({ id }: { id: string }) {
   return (
     <RecordContainer mode="page" backHref={recordLink} backLabel="Görev">
       {record.isError
-        ? <ErrorBlock message="Görev yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />
+        ? <ErrorBlock message="Görev alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />
         : <RecordSkeleton />}
     </RecordContainer>
   )

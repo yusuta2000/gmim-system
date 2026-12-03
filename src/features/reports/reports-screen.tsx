@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { CHANGELOG } from '@/features/reports/changelog'
 import type { ExamSupervisionReport, ReportGroup, ReportTask } from '@/features/reports/exam-supervision-report'
 import type { FixAction, FixPlan } from '@/features/reports/fix-plan'
@@ -230,20 +230,25 @@ function Changelog() {
   )
 }
 
+type ReportView = 'changes' | 'supervision' | 'fix-plan'
+
 export function ReportsScreen({ showFixPlan = false }: { showFixPlan?: boolean }) {
+  const [view, setView] = useState<ReportView>('changes')
+  const views: { key: ReportView; label: string }[] = [
+    { key: 'changes', label: 'Değişiklikler' },
+    { key: 'supervision', label: 'Gözetmenlik kontrol listesi' },
+    ...(showFixPlan ? [{ key: 'fix-plan' as const, label: 'Düzeltme planı' }] : []),
+  ]
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Raporlar" meta="Sistemde yapılan değişiklikler ve kontrol listeleri." />
-      <Tabs defaultValue="changes">
-        <TabsList className="h-auto min-h-11 w-full max-w-full flex-wrap justify-start">
-          <TabsTrigger value="changes">Değişiklikler</TabsTrigger>
-          <TabsTrigger value="supervision">Gözetmenlik kontrol listesi</TabsTrigger>
-          {showFixPlan && <TabsTrigger value="fix-plan">Düzeltme planı</TabsTrigger>}
-        </TabsList>
-        <TabsContent value="changes" className="mt-6"><Changelog /></TabsContent>
-        <TabsContent value="supervision" className="mt-6"><SupervisionChecklist /></TabsContent>
-        {showFixPlan && <TabsContent value="fix-plan" className="mt-6"><FixPlanView /></TabsContent>}
-      </Tabs>
+      <SegmentedSwitch label="Rapor" options={views} value={view} onChange={setView} className="w-fit max-w-full flex-wrap" />
+      {/* The change text is a reading block; the checklists are lists and fill the panel (ADR-0017 1-A). */}
+      <div className="mt-6">
+        {view === 'changes' && <div className="max-w-(--read-w)"><Changelog /></div>}
+        {view === 'supervision' && <SupervisionChecklist />}
+        {view === 'fix-plan' && showFixPlan && <FixPlanView />}
+      </div>
     </div>
   )
 }

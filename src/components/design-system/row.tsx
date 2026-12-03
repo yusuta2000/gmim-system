@@ -47,7 +47,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
   const finished = status && !waiting
 
   const body = (
-    <span className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
+    <span data-slot="body" className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:min-h-11 lg:py-0', detail && 'lg:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
       {selectable && (
         // The drawn box; the real checkbox lies over the whole row (below), so the target is the row, never 20px.
         <span
@@ -64,19 +64,22 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
       {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
       {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span data-slot="title" title={title} className="line-clamp-2 text-list-title lg:line-clamp-1">
-          {unread && <span className="sr-only">Okunmamış, </span>}
-          {title}
-        </span>
-        {(meta || status) && (
-          <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta">
-            {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
-            <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
-              {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
-              {finished && meta ? `, ${meta}` : meta}
-            </span>
+        {/* Desktop (ADR-0017 1-A): title and meta on one line, the meta at its right end. Phone: `contents` leaves the two lines as they were. */}
+        <span data-slot="line" className="contents lg:flex lg:min-w-0 lg:items-center lg:gap-4">
+          <span data-slot="title" title={title} className="line-clamp-2 text-list-title lg:line-clamp-1 lg:min-w-0 lg:flex-1">
+            {unread && <span className="sr-only">Okunmamış, </span>}
+            {title}
           </span>
-        )}
+          {(meta || status) && (
+            <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta lg:max-w-1/2 lg:justify-end">
+              {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
+              <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
+                {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
+                {finished && meta ? `, ${meta}` : meta}
+              </span>
+            </span>
+          )}
+        </span>
         {detail && <span data-slot="detail" className="whitespace-pre-line text-meta wrap-anywhere">{detail}</span>}
       </span>
       {value && !aside && (

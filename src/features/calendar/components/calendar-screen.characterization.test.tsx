@@ -60,7 +60,7 @@ describe('calendar for an Ar.Gör', () => {
     expect(block.textContent).not.toContain('eksik')
     const action = await cardAction(block)
     expect(action.getAttribute('href')).toBe('/calendar/exams/exam-211')
-    expect(action.getAttribute('aria-label')).toBe('Ayrıntılar')
+    expect(action.textContent).toBe('Aç')
     const card = document.querySelector('[data-part="event-card"]')!.textContent!
     expect(card).toContain('Yanıtınızı bekliyor')
     for (const hidden of ['eksik', 'Emre Aydın', 'kabul etti']) expect(card, hidden).not.toContain(hidden)
@@ -89,6 +89,25 @@ describe('calendar for an Ar.Gör', () => {
 })
 
 describe('calendar for a manager', () => {
+  it('keeps the tabs, the person select and the view switch on one row, the month title below', async () => {
+    mockApi(routes([EXAM_GMI_211]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: DEC })
+
+    const toolbar = document.querySelector('[data-part="calendar-toolbar"]')!
+    expect(toolbar.querySelector('[aria-label="Takvim veri alanı"]')).not.toBeNull()
+    expect(toolbar.querySelector('select')).not.toBeNull()
+    expect(toolbar.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+    expect(toolbar.querySelector('h2')).toBeNull()
+    expect(desktop().querySelector('h2')).not.toBeNull()
+  })
+
+  it('marks the exam open in the Peek in the grid', async () => {
+    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&peek=exam:exam-211` })
+
+    expect(blocks().filter((b) => b.hasAttribute('data-open')).map((b) => b.textContent)).toEqual([expect.stringContaining('GMI 211')])
+  })
+
   it('manager sees what is missing in the month grid and opens the exam from it', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: DEC })
@@ -97,10 +116,13 @@ describe('calendar for a manager', () => {
     expect(gmi.textContent).toContain('1 eksik')
     const action = await cardAction(gmi)
     expect(action.getAttribute('href')).toBe('/calendar/exams/exam-211')
-    expect(action.getAttribute('aria-label')).toBe('Düzenle')
+    expect(action.textContent).toBe('Aç')
     const card = document.querySelector('[data-part="event-card"]')!.textContent!
-    expect(card).toContain('3 / 4, 1 eksik')
-    expect(card).toContain('Emre Aydın, kabul etti')
+    expect(card).toContain('Ne zaman')
+    expect(card).toContain('Nerede')
+    expect(card).toContain('Gözetmen3 atandı · 4 gerekli')
+    // Names are the panel's (ADR-0017 4-K1).
+    expect(card).not.toContain('Emre Aydın')
   })
 
   it('manager empty state offers adding an exam', async () => {

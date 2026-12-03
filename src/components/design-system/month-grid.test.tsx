@@ -199,9 +199,19 @@ describe('MonthGrid', () => {
     expect(block.getAttribute('href')).toBe('/calendar/exams/e2')
   })
 
+  it('draws the view switch in the slot a screen gives it, away from the month row', async () => {
+    const slot = document.createElement('div')
+    document.body.append(slot)
+    view = await render(<MonthGrid {...props({ viewSlot: slot })} />)
+    expect(slot.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+    expect(desktop().querySelector('[aria-label="Görünüm"]')).toBeNull()
+    expect(desktop().querySelector('h2')).not.toBeNull()
+    slot.remove()
+  })
+
   // Spec 2026-12-03: tasks are all-day events at the top of their day, and an event opens a card in place.
   const task: MonthGridEvent = { id: 't1', date: '2026-12-11', time: '', allDay: true, kind: 'task', label: 'MÜDEK raporu', title: 'MÜDEK raporu' }
-  const card = (event: MonthGridEvent) => ({ body: <p>Ayrıntı {event.id}</p>, action: { label: 'Düzenle', href: `/calendar/exams/${event.id}`, icon: 'edit' as const } })
+  const card = (event: MonthGridEvent) => ({ body: <p>Ayrıntı {event.id}</p>, action: { label: 'Aç', href: `/calendar/exams/${event.id}` } })
 
   it('puts a task first in its day with no time and counts it as a task', async () => {
     view = await render(<MonthGrid {...props({ events: [...events, task] })} />)
@@ -260,16 +270,44 @@ describe('MonthGrid', () => {
       expect(opened.getAttribute('aria-label')).toBeNull()
       expect(nameOf(opened)).toBe('GMI 211 Termodinamik I')
       expect(opened.textContent).toContain('Ayrıntı e2')
-      expect(inCard('Düzenle').getAttribute('href')).toBe('/calendar/exams/e2')
+      expect(inCard('Aç').getAttribute('href')).toBe('/calendar/exams/e2')
       expect(inCard('Kapat')).toBeDefined()
       expect(opened.className).toContain('surface-float')
+    })
+
+    it('has no open or close motion on a desktop pointer, and keeps it elsewhere', async () => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('pointer: fine'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await click(blockOf('2026-12-08'))
+      expect(cardEl()!.hasAttribute('data-instant')).toBe(true)
+      await escape()
+      await settle()
+      vi.unstubAllGlobals()
+      await click(blockOf('2026-12-08'))
+      expect(cardEl()!.hasAttribute('data-instant')).toBe(false)
+    })
+
+    it('leads on with a text button "Aç", not an icon', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await click(blockOf('2026-12-08'))
+      const action = inCard('Aç')
+      expect(action.textContent).toBe('Aç')
+      expect(action.querySelector('svg')).toBeNull()
+    })
+
+    it('marks the open event with the department colour, in every view', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card, openEventId: 'e2' })} />)
+      expect(blockOf('2026-12-08').getAttribute('data-open')).toBe('true')
+      expect(blockOf('2026-12-08').className).toContain('bg-dept')
+      expect(blockOf('2026-12-11').hasAttribute('data-open')).toBe(false)
+      expect(blockOf('2026-12-11').className).not.toContain(' bg-dept ')
     })
 
     it('puts focus on its first control when it opens', async () => {
       view = await render(<MonthGrid {...props({ eventCard: card })} />)
       await press(blockOf('2026-12-08'))
       await settle()
-      expect(document.activeElement).toBe(inCard('Düzenle'))
+      expect(document.activeElement).toBe(inCard('Aç'))
     })
 
     it('closes with Escape and gives focus back to the event', async () => {
@@ -297,7 +335,7 @@ describe('MonthGrid', () => {
       view = await render(<MonthGrid {...props({ eventCard: card })} />)
       const block = blockOf('2026-12-08')
       await press(block)
-      const action = inCard('Düzenle')
+      const action = inCard('Aç')
       const peek = withPeek()
       action.addEventListener('click', (event) => { event.preventDefault(); peek.focus() })
       action.focus()
@@ -417,7 +455,7 @@ describe('MonthGrid', () => {
       expect(nameOf(sheet)).toBe('MAT 103 Matematik I')
       expect(sheet.getAttribute('data-state')).toBe('open')
       expect(sheet.textContent).toContain('Ayrıntı e3')
-      expect(inSheet('Düzenle').getAttribute('href')).toBe('/calendar/exams/e3')
+      expect(inSheet('Aç').getAttribute('href')).toBe('/calendar/exams/e3')
       expect(sheet.querySelector('[aria-hidden="true"]')).not.toBeNull()
     })
 
@@ -444,7 +482,7 @@ describe('MonthGrid', () => {
     it('closes through the action', async () => {
       view = await render(<MonthGrid {...props({ eventCard: card })} />)
       await press(phoneBlock(), 'touch')
-      const action = inSheet('Düzenle')
+      const action = inSheet('Aç')
       action.addEventListener('click', (event) => event.preventDefault())
       await click(action)
       await settle()

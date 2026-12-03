@@ -42,8 +42,9 @@ export function ImportScreen() {
   const blocked = (preview?.orphansWithTasks.length ?? 0) > 0
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader title="Veri aktarımı" meta="Bölümün ana takip Excel dosyası önizlenir, onayınızla görevlere ve puanlara işlenir." />
+      <div className="max-w-(--read-w)">
 
       <section>
         <SectionLabel>Ana takip dosyası ile tam senkron</SectionLabel>
@@ -116,6 +117,7 @@ export function ImportScreen() {
           </DecisionDialog>
         </>
       )}
+      </div>
     </div>
   )
 }

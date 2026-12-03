@@ -1,6 +1,6 @@
 import { act, StrictMode, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RecordContainer } from '@/components/design-system/record-container'
+import { RecordActions, RecordContainer, RecordMenu } from '@/components/design-system/record-container'
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { HoverPreview } from '@/components/design-system/hover-preview'
 import { Menu } from '@/components/design-system/menu'
@@ -206,6 +206,68 @@ describe('RecordContainer', () => {
     await flush()
     expect(queryAllByRole('menu')).toHaveLength(0)
     expect(panels()).toHaveLength(1)
+  })
+
+  // ADR-0017 3-B: the record's own actions sit in the panel head, before the close button, never in the body.
+  const actions = (onDelete = vi.fn()) => (
+    <RecordActions>
+      <button type="button" aria-label="Sınavı düzenle">✎</button>
+      <RecordMenu label="Sınav işlemleri" items={[{ label: 'Sınavı sil', danger: true, onSelect: onDelete }]} />
+    </RecordActions>
+  )
+  const headOf = (el: Element) => el.closest('[data-slot="record-head"]')
+
+  it('puts the record actions in the panel head, in order before the close button', async () => {
+    view = await render(<Harness inside={actions()} />)
+    await openRow(tasks[0].title)
+    const panel = panels()[0]
+    const edit = getByRole('button', { name: 'Sınavı düzenle' })
+    const more = getByRole('button', { name: 'Sınav işlemleri' })
+    const close = getByRole('button', { name: 'Paneli kapat (Esc)' })
+    expect(headOf(edit)).toBe(headOf(close))
+    expect(headOf(more)).toBe(headOf(close))
+    expect(panel.querySelector('h2')!.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+    const order = [...panel.querySelectorAll<HTMLElement>('button')]
+    expect(order.indexOf(edit)).toBeLessThan(order.indexOf(more))
+    expect(order.indexOf(more)).toBeLessThan(order.indexOf(close))
+  })
+
+  it('the "•••" menu holds delete in the danger colour; choosing it runs the action and Escape leaves the panel open', async () => {
+    const onDelete = vi.fn()
+    view = await render(<Harness inside={actions(onDelete)} />)
+    await openRow(tasks[0].title)
+    const more = getByRole('button', { name: 'Sınav işlemleri' })
+    more.focus()
+    await click(more)
+    await flush()
+    const item = getByRole('menuitem', { name: 'Sınavı sil' })
+    expect(item.hasAttribute('data-destructive')).toBe(true)
+    expect(item.className).toContain('text-danger')
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(queryAllByRole('menuitem')).toHaveLength(0)
+    expect(panels()).toHaveLength(1)
+
+    await click(more)
+    await flush()
+    await click(getByRole('menuitem', { name: 'Sınavı sil' }))
+    await flush()
+    expect(onDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the record actions in the head row of a record page', async () => {
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
+        <h1>{tasks[0].title}</h1>
+        {actions()}
+      </RecordContainer>,
+    )
+    const edit = getByRole('button', { name: 'Sınavı düzenle' })
+    const head = headOf(edit)!
+    expect(head).not.toBeNull()
+    expect(head.contains(document.querySelector('h1'))).toBe(false)
+    expect(head.compareDocumentPosition(document.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('open={false} closes the panel it keeps drawing and returns focus', async () => {

@@ -211,7 +211,7 @@ describe('people screen', () => {
     mockApi({ 'GET /api/people': () => (++attempt === 1 ? json({ error: 'X' }, 500) : list) })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
 
-    expect(pageText()).toContain('Personel yüklenemedi')
+    expect(pageText()).toContain('Personel alınamadı')
     await press('Yeniden dene')
     expect(pageText()).toContain('Can Öztürk')
   })

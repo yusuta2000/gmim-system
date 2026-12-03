@@ -67,33 +67,42 @@ async function escape() {
 const edit = async (record = editable(), extra: Record<string, unknown> = {}) => {
   mockApi(routes(record, extra))
   await open(record)
-  await press('Düzenle')
+  await press('Sınavı düzenle')
 }
 const dialogButton = (label: string) => queryAllByRole('button', { name: label, within: document.querySelector('[data-part="decision-dialog"]') })[0]
 const submit = async (label = 'Değişiklikleri kaydet') => { await click(dialogButton(label)); await flush(); await flush() }
 
 describe('manager tools on the exam record', () => {
-  it('keeps the supervisor menu at touch size', async () => {
+  // ADR-0017: hit areas never overlap. Each row is at least as tall as its button (44/44 with touch, 32 around 28 with a
+  // mouse), and the button takes no negative margin that would reach into the next row.
+  it('keeps each supervisor menu button inside its own row', async () => {
     const record = editable()
     mockApi(routes(record))
     await open(record)
     const menu = findButton('Emre Aydın için işlemler')!
-    expect([...menu.classList]).toEqual(expect.arrayContaining(['size-11', 'lg:not-any-pointer-coarse:size-9']))
+    const classes = [...menu.classList]
+    expect(classes).toEqual(expect.arrayContaining(['size-11', 'lg:not-any-pointer-coarse:size-7']))
+    expect(classes.filter((name) => /(^|:)-m[ytb]?-/.test(name))).toEqual([])
+    const row = menu.closest('[data-slot="supervisor-row"]')!
+    expect([...row.classList]).toEqual(expect.arrayContaining(['min-h-11', 'lg:not-any-pointer-coarse:min-h-8']))
   })
 
   it('an Ar.Gör sees no edit button and no supervisor menu', async () => {
     mockApi(routes(EXAM_GMI_211_FOR_CAN))
     await open(EXAM_GMI_211_FOR_CAN, 'user')
 
-    expect(findButton('Düzenle')).toBeUndefined()
+    expect(findButton('Sınavı düzenle')).toBeUndefined()
+    expect(findButton('Sınav işlemleri')).toBeUndefined()
     expect(buttons().filter((b) => /için işlemler/.test(b.getAttribute('aria-label') ?? ''))).toHaveLength(0)
   })
 
-  it.each(['admin', 'baskan', 'dekan'] as const)('%s sees "Düzenle" and a menu on each supervisor row', async (role) => {
+  it.each(['admin', 'baskan', 'dekan'] as const)('%s sees "Sınavı düzenle" and a menu on each supervisor row', async (role) => {
     mockApi(routes(editable()))
     await open(editable(), role)
 
-    expect(findButton('Düzenle')).toBeDefined()
+    // The pencil sits in the record head, beside the close button or the way back (ADR-0017 3-B).
+    expect(findButton('Sınavı düzenle')?.closest('[data-slot="record-head"]')).not.toBeNull()
+    expect(findButton('Düzenle')).toBeUndefined()
     for (const name of ['Emre Aydın', 'Can Öztürk', 'Burak Demir']) expect(findButton(`${name} için işlemler`), name).toBeDefined()
   })
 })
@@ -405,14 +414,14 @@ describe('the tool dialogs hand focus back (spec E)', () => {
     expect(document.activeElement).toBe(findButton('Can Öztürk için işlemler'))
   })
 
-  it('closing the barem question returns focus to "Düzenle", not the page top', async () => {
+  it('closing the barem question returns focus to "Sınavı düzenle", not the page top', async () => {
     await edit(editable(), { 'PATCH /api/exams/exam-211': saved({ barem: BAREM }) })
     await fill(byLabel('Tarih'), '2026-12-12')
     await submit()
     await press('Şimdilik değiştirme')
     await flush()
 
-    expect(document.activeElement).toBe(findButton('Düzenle'))
+    expect(document.activeElement).toBe(findButton('Sınavı düzenle'))
   })
 })
 

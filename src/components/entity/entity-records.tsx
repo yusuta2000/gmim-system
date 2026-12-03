@@ -3,9 +3,9 @@
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { ErrorBlock, PersonRecord, RecordSkeleton } from '@/components/design-system'
+import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import type { PersonTaskRow } from '@/components/design-system'
-import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
+import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { peekHref, type Peek } from '@/components/entity/peek-address'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
@@ -74,8 +74,8 @@ export function useEntityRecord(peek: Peek | null): { title?: string; body: Reac
     const missing = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 403)
     return {
       body: missing
-        ? <p className="text-body text-ink-muted">Bu kayıt bulunamadı ya da görme yetkiniz yok.</p>
-        : <ErrorBlock message="Kayıt yüklenemedi." onRetry={() => query.refetch()} />,
+        ? <EntityMissing peek={peek} />
+        : <ErrorBlock message="Kayıt alınamadı." onRetry={() => query.refetch()} />,
     }
   }
   const task = peek.kind === 'task' ? (query.data as TaskRecordDto) : null
@@ -83,6 +83,20 @@ export function useEntityRecord(peek: Peek | null): { title?: string; body: Reac
   // only to managers, so awaitsReview never holds for an Ar.Gör.
   const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : task && awaitsReview(task) ? <TaskReview task={task} /> : undefined
   return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} />, footer }
+}
+
+const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
+
+// Kart 5. In the Peek the way out closes it (the same page without ?peek=); on a person's own page it is the points table.
+function EntityMissing({ peek }: { peek: Peek }) {
+  const portal = useOptionalPortalContext()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  const inPeek = new URLSearchParams(search).has('peek')
+  const back = inPeek || !portal
+    ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
+    : { href: portalHref('/points', portal.user, portal.department), label: 'Puan Tablosuna dön' }
+  return <RecordMissing noun={nouns[peek.kind]} backHref={back.href} backLabel={back.label} />
 }
 
 function RecordBody({ peek, data }: { peek: Peek; data: unknown }) {

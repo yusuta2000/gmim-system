@@ -30,7 +30,7 @@ export function AnnouncementsScreen() {
   const others = list.filter((announcement) => announcement !== focus)
 
   return (
-    <div className="max-w-xl">
+    <div>
       <PageHeader
         title="Duyurular"
         actions={canManage ? <Button type="button" onClick={() => setCreating(true)}>Yeni duyuru</Button> : undefined}
@@ -38,7 +38,7 @@ export function AnnouncementsScreen() {
       {announcements.isPending ? (
         <ListSkeleton />
       ) : announcements.isError ? (
-        <ErrorBlock message="Duyurular yüklenemedi." onRetry={() => announcements.refetch()} />
+        <ErrorBlock message="Duyurular alınamadı." onRetry={() => announcements.refetch()} />
       ) : !focus ? (
         <EmptyLine text="Henüz duyuru yok." />
       ) : (

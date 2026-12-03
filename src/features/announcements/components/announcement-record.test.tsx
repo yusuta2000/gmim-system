@@ -113,6 +113,15 @@ describe('announcement record', () => {
     await renderScreen(<AnnouncementRecord id="gone" />, { role: 'user' })
 
     expect(pageText()).toContain('Duyuru bulunamadı')
+    expect(pageText()).toContain('Silinmiş olabilir ya da görme yetkiniz yok.')
+    expect(findLink('Duyurulara dön')?.getAttribute('href')).toBe('/announcements')
+  })
+
+  it('says the announcements could not be fetched when the request fails', async () => {
+    mockApi({ ...base, 'GET /api/announcements': json({ error: 'X' }, 500) })
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+
+    expect(pageText()).toContain('Duyuru alınamadı.')
   })
 })
 
@@ -176,7 +185,14 @@ describe('commenting', () => {
 })
 
 describe('deleting', () => {
-  const deleteButton = () => buttons().find((b) => labelOf(b) === 'Duyuruyu sil')
+  // Delete is in the record head's "•••" menu (ADR-0017 3-B); the body has no delete button.
+  const deleteButton = () => buttons().find((b) => labelOf(b) === 'Duyuru işlemleri')
+  async function chooseDelete() {
+    await press('Duyuru işlemleri')
+    const item = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent === 'Duyuruyu sil')!
+    expect(item.hasAttribute('data-destructive')).toBe(true)
+    await click(item)
+  }
 
   it('user sees no delete', async () => {
     mockApi(base)
@@ -189,24 +205,26 @@ describe('deleting', () => {
     mockApi(base)
     await renderScreen(<AnnouncementRecord id="ann-1" />, { role })
 
-    expect(deleteButton()).toBeDefined()
+    expect(deleteButton()?.closest('[data-slot="record-head"]')).not.toBeNull()
+    expect(buttons().find((b) => labelOf(b) === 'Duyuruyu sil')).toBeUndefined()
   })
 
   it('manager can delete with a confirmation dialog that names the announcement and can be cancelled', async () => {
     mockApi({ ...base, 'DELETE /api/announcements': { ok: true } })
     await renderScreen(<AnnouncementRecord id="ann-2" />, { role: 'admin' })
-    await press('Duyuruyu sil')
+    await chooseDelete()
 
     expect(headings()).toContain('Duyuru silinsin mi?')
     expect(pageText()).toContain('“Bölüm kurulu toplantısı” ve yorumları kalıcı olarak silinecek.')
     await press('Vazgeç')
     expect(sent('DELETE', '/api/announcements')).toHaveLength(0)
+    expect(document.activeElement).toBe(deleteButton())
   })
 
   it('deleting sends that id once confirmed, says so after the server answers, and returns to the list', async () => {
     mockApi({ ...base, 'DELETE /api/announcements': { ok: true } })
     await renderScreen(<AnnouncementRecord id="ann-2" />, { role: 'admin' })
-    await press('Duyuruyu sil')
+    await chooseDelete()
     expect(notified).not.toHaveBeenCalled()
     await press(/^Sil$/)
 

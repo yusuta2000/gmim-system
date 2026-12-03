@@ -189,7 +189,7 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
     <>
       <Menu
         trigger={(
-          <Button ref={trigger} type="button" variant="ghost" size="icon" aria-label={`${name} için işlemler`} className="-my-2 size-11 shrink-0 text-ink-muted lg:not-any-pointer-coarse:size-9">
+          <Button ref={trigger} type="button" variant="ghost" size="icon" aria-label={`${name} için işlemler`} className="size-11 shrink-0 text-ink-muted lg:not-any-pointer-coarse:size-7">
             <MoreHorizontal aria-hidden="true" className="size-4" />
           </Button>
         )}
