@@ -88,7 +88,7 @@ describe('people screen', () => {
     expect(toast.custom).toHaveBeenCalledTimes(1)
   })
 
-  it('a passive person offers Aktif et; a Temsilci cannot act on another Temsilci or themselves, and no Kaldır', async () => {
+  it('a passive person offers Aktif et; a Temsilci can only demote another Temsilci and cannot act on themselves, and no Kaldır', async () => {
     mockApi({ 'GET /api/people': [...list, person('admin-2', 'İkinci Temsilci', 'admin')] })
     await renderScreen(<PeopleScreen />, { role: 'admin' })
     const close = async () => {
@@ -100,8 +100,8 @@ describe('people screen', () => {
     expect(menuEntries()).toContain('Aktif et')
     await close()
     await openMenu('İkinci Temsilci')
-    // A Temsilci manages only Ar.Gör accounts (decisions 17 and 21): no password, passive or role change for another Temsilci.
-    expect(menuEntries()).toEqual(['Daimi görevler'])
+    // Decision 17: no password or passive for another Temsilci; decision 21 (loosened 2026-12-03): the role can come off.
+    expect(menuEntries()).toEqual(['Temsilciliği kaldır', 'Daimi görevler'])
     await close()
     await openMenu('Zeynep Arslan')
     expect(menuEntries()).toEqual(['Daimi görevler'])

@@ -65,12 +65,13 @@ describe('people screen account buttons (ADR-0002 addendum 2026-12-01)', () => {
     for (const name of ['Özcan Dekan', 'Bölüm Başkanı']) expect(await accountButtons(name)).toEqual([])
   })
 
-  // Decision 21: role changes follow the same rank rule as password and passive.
+  // Decision 21, loosened 2026-12-03: a Temsilci may demote another Temsilci; password and passive stay rank-bound.
   const roleLabels = ['Temsilci yap', 'Temsilciliği kaldır']
-  it('lets a Temsilci promote an Ar.Gör but not demote another Temsilci', async () => {
+  it('lets a Temsilci promote an Ar.Gör and demote another Temsilci', async () => {
     await show('admin')
     expect(await accountButtons('Ada Yılmaz', roleLabels)).toEqual(['Temsilci yap'])
-    expect(await accountButtons('İkinci Temsilci', roleLabels)).toEqual([])
+    expect(await accountButtons('İkinci Temsilci', roleLabels)).toEqual(['Temsilciliği kaldır'])
+    expect(await accountButtons('İkinci Temsilci', ['Parola sıfırla', 'Pasife al'])).toEqual([])
   })
 
   it('lets the Bölüm Başkanı and the Dekan demote a Temsilci', async () => {

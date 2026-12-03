@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
-import { canManageAccount } from '@/lib/authorization/roles'
+import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
@@ -60,7 +60,7 @@ export function PeopleScreen() {
     const manageable = canManageAccount(user.role, person.role)
     const items: MenuItem[] = []
     if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
-    if (manageable && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
+    if (canChangeRole(user.role, person.role) && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
     if (manageable) items.push({ label: person.isActive ? 'Pasife al' : 'Aktif et', onSelect: () => toggleActive.mutate({ id: person.id, isActive: !person.isActive }) })
     items.push({ label: 'Daimi görevler', onSelect: () => setDutiesFor(person) })
     if (person.role === 'user') items.push('separator', { label: 'Kaldır', onSelect: () => { removePerson.reset(); setRemoving(person) } })

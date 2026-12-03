@@ -581,12 +581,13 @@ describe('managing an account needs a higher rank than the account (decision 17)
     }
   })
 
-  it('a Temsilci cannot demote another Temsilci (decision 21)', async () => {
+  // Decision 21, loosened 2026-12-03 (ADR-0002 madde 9): a Temsilci may take the role off another Temsilci; password
+  // reset and passive stay rank-bound (the test above).
+  it('a Temsilci can demote another Temsilci (decision 21, loosened)', async () => {
     visibilityTables.researchAssistant.push({ ...visibilityTables.researchAssistant.find((row) => row.id === 'admin-gmim')!, ...otherAdmin, email: 'admin2@example.test' })
     try {
       as('admin-gmim')
-      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(403)
-      expect(writes).toEqual([])
+      expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(200)
       as('baskan-gmim')
       expect((await toggleRolePUT(send('PUT', '/api/toggle-role', { assistantId: otherAdmin.id }))).status).toBe(200)
       as('admin-gmim')

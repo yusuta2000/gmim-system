@@ -23,3 +23,9 @@ export function canManageAccount(actorRole: string, targetRole: string): boolean
 export function assertCanManageAccount(user: SessionUser, target: { role: string }): void {
   if (!canManageAccount(user.role, target.role)) throw new AuthorizationError('FORBIDDEN')
 }
+
+// Role changes (Temsilci yap / kaldır) only move people between Ar.Gör and Temsilci, so any manager may make them,
+// also on another Temsilci (ADR-0002 madde 9, decision 21 loosened 2026-12-03). Dekan and Başkan roles never change.
+export function canChangeRole(actorRole: string, targetRole: string): boolean {
+  return ['admin', 'baskan', 'dekan'].includes(actorRole) && ['user', 'admin'].includes(targetRole)
+}

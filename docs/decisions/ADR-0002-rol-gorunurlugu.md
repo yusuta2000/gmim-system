@@ -45,3 +45,7 @@ B2b yazma matrisi, bir Temsilcinin kendi bölümündeki Bölüm Başkanı'nın v
 8. **Hesap yönetimi rütbeyle:** sıra `dekan` 3 > `baskan` 2 > `admin` 1 > `user` 0. Parola sıfırlama (`reset-password`) ve pasif/aktif yapma (`toggle-active`) yalnız hedefin rütbesi çağıranınkinden **kesin olarak düşükse** yapılır; Dekan hesabına yalnız Dekan dokunur (kendi parolası dahil `change-password` ile). Aksi 403, hiçbir yazma yok. Kural tek yerdedir (`src/lib/authorization/roles.ts`: `canManageAccount`, `assertCanManageAccount`); Personel ekranı aynı fonksiyonla düğmeleri gizler. Rol değiştirme ve silme kuralları değişmedi (Dekan/Başkan rolü değişmez, yöneticiler silinmez).
 
 9. **Rol değiştirme de rütbeyle (2026-12-01, spec §5 karar 21, Fatih onayı):** `toggle-role` madde 8'in kuralına bağlıdır. Temsilci bir Ar.Gör'ü Temsilci yapabilir, başka bir Temsilciyi indiremez (403, yazma yok); Bölüm Başkanı ve Dekan indirebilir. Dekan/Başkan rolü yine değişmez, kişi kendi rolünü yine değiştiremez.
+
+## Ek (2026-12-03): madde 9 gevşetildi
+
+9a. **Temsilci başka bir Temsilcinin rolünü kaldırabilir (Fatih onayı, 2026-12-03).** Uygulamada Temsilci, Bölüm Başkanı/Dekan hesabı olmadan bir Temsilciyi Ar.Gör'e indiremiyordu. Rol değiştirme artık `canChangeRole` (`src/lib/authorization/roles.ts`) ile karar verir: her yönetici, Ar.Gör ile Temsilci arasında rol değiştirebilir. Parola sıfırlama ve pasife alma madde 8'deki gibi rütbeye bağlı kalır, bu yüzden bir Temsilci başka bir Temsilcinin hesabına giremez. Dekan/Başkan rolü yine değişmez; kişi kendi rolünü yine değiştiremez.
