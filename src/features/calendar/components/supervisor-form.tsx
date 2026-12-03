@@ -97,7 +97,8 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
               {addSupervisor.isPending && !confirmSupervisor ? 'Gönderiliyor' : 'Gözetmen ekle'}
             </Button>
           </div>
-          {chosen && <p aria-live="polite" className="-mt-2 text-meta text-ink-muted">{chosen.person.name}: {availabilityLabel(chosen.availability)}.</p>}
+          {/* Always in the page, so the first choice is announced too; empty, it takes back the gap above it. */}
+          <p aria-live="polite" className="-mt-2 text-meta text-ink-muted empty:-mt-4">{chosen && `${chosen.person.name}: ${availabilityLabel(chosen.availability)}.`}</p>
           <div className="flex flex-col items-start gap-1.5">
             <Button type="button" variant="secondary" disabled={assign.isPending || !categoryId} onClick={() => assign.mutate({ examId: exam.id, categoryId })}>
               {assign.isPending ? 'Gönderiliyor' : 'Uygun gözetmenleri ata'}

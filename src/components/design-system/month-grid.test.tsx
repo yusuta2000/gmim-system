@@ -228,6 +228,26 @@ describe('MonthGrid', () => {
   const nameOf = (dialog: HTMLElement) => document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent
   const escape = async () => { await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) }) }
   const inCard = (name: string) => [...cardEl()!.querySelectorAll<HTMLElement>('button, a')].find((el) => (el.getAttribute('aria-label') ?? el.textContent) === name)!
+  // A grid whose props the test changes after it opened a card, as fresh data or a click would.
+  const change: { current: (over: Partial<MonthGridProps>) => void } = { current: () => undefined }
+  function Harness({ start }: { start: Partial<MonthGridProps> }) {
+    const [over, setOver] = useState<Partial<MonthGridProps>>({})
+    useEffect(() => { change.current = setOver }, [setOver])
+    return <MonthGrid {...props({ ...start, ...over })} />
+  }
+  // jsdom sees both layouts; this hides one as its lg: class would on screen.
+  const showOnly = (layout: 'desktop' | 'phone') => {
+    const original = Element.prototype.checkVisibility
+    Element.prototype.checkVisibility = function (this: Element) { return !this.closest(`[data-layout="${layout === 'desktop' ? 'phone' : 'desktop'}"]`) }
+    return () => { Element.prototype.checkVisibility = original }
+  }
+  // Where the app puts focus when it opens a record (the Peek's heading), outside the grid.
+  const withPeek = () => {
+    const heading = document.createElement('h2')
+    heading.tabIndex = -1
+    document.body.append(heading)
+    return heading
+  }
 
   describe('desktop card', () => {
     it('opens beside the event as a dialog named by its title, with its action and Kapat', async () => {
@@ -242,6 +262,13 @@ describe('MonthGrid', () => {
       expect(opened.textContent).toContain('Ayrıntı e2')
       expect(inCard('Düzenle').getAttribute('href')).toBe('/calendar/exams/e2')
       expect(inCard('Kapat')).toBeDefined()
+    })
+
+    it('puts focus on its first control when it opens', async () => {
+      view = await render(<MonthGrid {...props({ eventCard: card })} />)
+      await press(blockOf('2026-12-08'))
+      await settle()
+      expect(document.activeElement).toBe(inCard('Düzenle'))
     })
 
     it('closes with Escape and gives focus back to the event', async () => {
@@ -270,13 +297,16 @@ describe('MonthGrid', () => {
       const block = blockOf('2026-12-08')
       await press(block)
       const action = inCard('Düzenle')
-      action.addEventListener('click', (event) => event.preventDefault())
+      const peek = withPeek()
+      action.addEventListener('click', (event) => { event.preventDefault(); peek.focus() })
       action.focus()
+      // jsdom runs no exit animation, so the instant exit itself is checked in the browser (spec §8).
       await click(action)
-      expect(cardEl()?.hasAttribute('data-instant') ?? true).toBe(true)
       await settle()
       expect(cardEl()).toBeNull()
-      expect(document.activeElement).not.toBe(block)
+      expect(document.activeElement).toBe(peek)
+      expect(block.isConnected).toBe(true)
+      peek.remove()
     })
 
     it('leaves at once through a link in the body too, but not on a modified click', async () => {
@@ -285,7 +315,8 @@ describe('MonthGrid', () => {
       const block = blockOf('2026-12-08')
       await press(block)
       const link = cardEl()!.querySelector<HTMLAnchorElement>('a[href^="/people/"]')!
-      link.addEventListener('click', (event) => event.preventDefault())
+      const peek = withPeek()
+      link.addEventListener('click', (event) => { event.preventDefault(); if (!event.ctrlKey) peek.focus() })
       await act(async () => { link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })) })
       await settle()
       expect(cardEl()).not.toBeNull()
@@ -293,7 +324,9 @@ describe('MonthGrid', () => {
       await click(link)
       await settle()
       expect(cardEl()).toBeNull()
-      expect(document.activeElement).not.toBe(block)
+      expect(document.activeElement).toBe(peek)
+      expect(block.isConnected).toBe(true)
+      peek.remove()
     })
 
     it('moves the card to another event in one press, with one card at a time', async () => {
@@ -322,15 +355,9 @@ describe('MonthGrid', () => {
         await settle()
         expect(cardEl()).toBeNull()
 
-        const change: { current: (over: Partial<MonthGridProps>) => void } = { current: () => undefined }
-        const Harness = () => {
-          const [over, setOver] = useState<Partial<MonthGridProps>>({})
-          useEffect(() => { change.current = setOver }, [setOver])
-          return <MonthGrid {...props({ eventCard: card, ...over })} />
-        }
         for (const next of [{ selectedDay: '2026-12-02' }, { view: 'week' as const }, { events: events.filter((e) => e.id !== 'e2') }]) {
           await view.unmount()
-          view = await render(<Harness />)
+          view = await render(<Harness start={{ eventCard: card }} />)
           await press(blockOf('2026-12-08'))
           expect(cardEl(), JSON.stringify(Object.keys(next))).not.toBeNull()
           await act(async () => { change.current(next) })
@@ -339,6 +366,27 @@ describe('MonthGrid', () => {
         }
       } finally {
         vi.unstubAllGlobals()
+      }
+    })
+
+    it('closes for good, and gives focus to its day, when fresh data pushes its event out of the cell', async () => {
+      const restore = showOnly('desktop')
+      try {
+        view = await render(<Harness start={{ eventCard: card, events: [...events, ...busyDay] }} />)
+        await press(blockOf('2026-12-18', 2))
+        await settle()
+        expect(cardEl()!.textContent).toContain('Ayrıntı b2')
+        const early: MonthGridEvent = { id: 'b-early', date: '2026-12-18', time: '08:00', label: 'FIZ 099', title: 'FIZ 099 Fizik' }
+        await act(async () => { change.current({ events: [...events, early, ...busyDay] }) })
+        await settle()
+        expect(cardEl()).toBeNull()
+        expect(document.activeElement).toBe(desktopCell('2026-12-18').querySelector('[data-day]'))
+        // Back among the three blocks, its card stays closed.
+        await act(async () => { change.current({ events: [...events, ...busyDay] }) })
+        await settle()
+        expect(cardEl()).toBeNull()
+      } finally {
+        restore()
       }
     })
 
@@ -402,19 +450,54 @@ describe('MonthGrid', () => {
       expect(sheetEl()).toBeNull()
     })
 
-    it('keeps its title and body while it leaves', async () => {
-      view = await render(<MonthGrid {...props({ eventCard: card })} />)
-      await press(phoneBlock(), 'touch')
-      const sheet = sheetEl()!
-      await click(inSheet('Kapat'))
-      // Whatever is still on the page during the exit has not been emptied.
-      if (sheet.isConnected) {
+    it('keeps its title and body while it leaves, even when its record is gone', async () => {
+      // Hold the sheet's exit until the test lets it finish, as a running animation would.
+      let finish!: () => void
+      const exit = new Promise<void>((resolve) => { finish = resolve })
+      const original = Element.prototype.getAnimations
+      Element.prototype.getAnimations = function (this: Element) { return this.hasAttribute('data-sheet') ? [{ finished: exit } as unknown as Animation] : [] }
+      try {
+        // The card is read from the current data, as the calendar does: a record that is gone has no body.
+        let current = events
+        const fromData = (event: MonthGridEvent) => (current.some((e) => e.id === event.id) ? card(event) : { body: null })
+        view = await render(<Harness start={{ eventCard: fromData }} />)
+        await press(phoneBlock(), 'touch')
+        const sheet = sheetEl()!
+        current = events.filter((e) => e.id !== 'e3')
+        await act(async () => { change.current({ events: current }) })
+        await settle()
+        expect(sheet.isConnected).toBe(true)
+        expect(sheet.getAttribute('data-state')).toBe('closed')
         expect(sheet.textContent).toContain('MAT 103 Matematik I')
         expect(sheet.textContent).toContain('Ayrıntı e3')
-        expect(sheet.getAttribute('data-state')).toBe('closed')
+        await act(async () => { finish(); await exit })
+        await settle()
+        expect(sheetEl()).toBeNull()
+      } finally {
+        Element.prototype.getAnimations = original
       }
-      await settle()
-      expect(sheetEl()).toBeNull()
+    })
+
+    it('gives focus to the day on the desktop layout when the screen widens past 1024px', async () => {
+      const listeners = new Set<() => void>()
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+        addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+      }))
+      let restore = () => {}
+      try {
+        view = await render(<MonthGrid {...props({ eventCard: card })} />)
+        await press(phoneBlock(), 'touch')
+        expect(sheetEl()).not.toBeNull()
+        restore = showOnly('desktop')
+        await act(async () => { for (const fn of listeners) fn() })
+        await settle()
+        expect(sheetEl()).toBeNull()
+        expect(document.activeElement).toBe(desktopCell('2026-12-11').querySelector('[data-day]'))
+      } finally {
+        restore()
+        vi.unstubAllGlobals()
+      }
     })
   })
 })

@@ -422,6 +422,16 @@
   .pressable:active {
     transform: none;
   }
+  /* The event card keeps its fade, gentler rather than none (its scale is off in month-grid.tsx). */
+  [data-part='event-card'] {
+    transition-duration: 150ms !important;
+  }
+  [data-part='event-card'][data-ending-style] {
+    transition-duration: 120ms !important;
+  }
+  [data-part='event-card'][data-instant] {
+    transition-duration: 0ms !important;
+  }
 }
 
 /* Pasif personel kartları okunabilir kalırken durumları yüzey rengiyle ayrışır. */

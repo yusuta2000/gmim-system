@@ -33,10 +33,12 @@ const routes = (record: CalendarExam, extra: Record<string, unknown> = {}) => ({
 const visible = (el: Element) => !el.closest('[hidden], [inert], [aria-hidden="true"]')
 const pickerNamed = (name: string) => queryAllByRole('combobox', { name }).filter(visible)[0]
 const openLists = () => queryAllByRole('listbox').filter(visible)
-const optionNamed = (name: string) => queryAllByRole('option', { name, within: openLists()[0] })[0]
-const optionNames = () => queryAllByRole('option', { within: openLists()[0] }).filter(visible).map(nameOf)
+// The one list on screen; none is a failure here, not a search of the whole page.
+const openList = () => { const [list] = openLists(); if (!list) throw new Error('No open list'); return list }
+const optionNamed = (name: string) => queryAllByRole('option', { name, within: openList() })[0]
+const optionNames = () => queryAllByRole('option', { within: openList() }).filter(visible).map(nameOf)
 const reasonOf = (option: Element) => document.getElementById(option.getAttribute('aria-describedby') ?? '')?.textContent
-const groupNames = () => queryAllByRole('group', { within: openLists()[0] }).filter(visible).map(nameOf)
+const groupNames = () => queryAllByRole('group', { within: openList() }).filter(visible).map(nameOf)
 async function openPicker(name: string) { await pointerPress(pickerNamed(name)); await flush() }
 async function choosePerson(picker: string, person: string) {
   await openPicker(picker)
@@ -186,11 +188,15 @@ describe('exam record for a manager', () => {
   it('shows only the name in the picker once chosen, keeps the summary line, and clears after adding', async () => {
     mockApi(routes(EXAM_GMI_211, { 'POST /api/exam-supervisors': { message: 'Gözetmen eklendi' } }))
     await open(EXAM_GMI_211, 'admin')
+    // The summary's live region is there before the first choice, so that choice is announced too.
+    const summary = document.querySelector('section[aria-label="Gözetmen ata"] [aria-live="polite"]')
+    expect(summary?.textContent).toBe('')
     await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
 
     expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toBe('Mehmet Kaplan')
     expect(openLists()).toHaveLength(0)
-    expect(pageText()).toContain('Mehmet Kaplan: boş, bu ay gözetmenlik yok.')
+    expect(summary?.isConnected).toBe(true)
+    expect(summary?.textContent).toBe('Mehmet Kaplan: boş, bu ay gözetmenlik yok.')
     expect(findButton('Gözetmen ekle')?.disabled).toBe(false)
     await press('Gözetmen ekle')
 

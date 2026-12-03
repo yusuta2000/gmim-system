@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState, type RefObject } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, MoreHorizontal } from 'lucide-react'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
@@ -45,7 +45,11 @@ export function useRankedCandidates(exam: CalendarExam, department: string, enab
 
 const itemClass = 'grid cursor-default grid-cols-[1fr_auto] items-center gap-x-3 rounded-control px-3 py-2 outline-none select-none data-highlighted:bg-surface-hover'
 
+// An Escape pressed while a candidate list is open (focus in its search or on its open trigger) belongs to that list.
+const listEscape = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('[data-slot="select-content"], [data-slot="select-trigger"][data-open]')
+
 function CandidateItem({ person, reason }: { person: PersonOption; reason: string }) {
+  // Select has no description part for an item: the name names it, the reason describes it.
   const id = useId()
   return (
     <SelectItem value={person.id} label={person.name} aria-labelledby={`${id}-name`} aria-describedby={`${id}-reason`} className={itemClass}>
@@ -56,27 +60,21 @@ function CandidateItem({ person, reason }: { person: PersonOption; reason: strin
   )
 }
 
-// A candidate picker: free people in one group, busy ones in another, each with why, and a search on top. The list opens
-// inside whatever holds the picker (a dialog), so `open` can be controlled to let the holder close the list on Escape.
-export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel, hint, open, onOpenChange, triggerRef }: {
+// Free people in one group, busy ones in another, each with why, and a search on top.
+export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel, hint }: {
   ranked: ReturnType<typeof rankCandidates<PersonOption>>
   value: string | null
   onValueChange: (value: string | null) => void
   label: string
-  // The name a screen reader hears when it should say more than the visible label.
   ariaLabel?: string
   hint?: string
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-  triggerRef?: RefObject<HTMLButtonElement | null>
 }) {
   const free = ranked.filter((row) => row.availability.state === 'free')
   const busy = ranked.filter((row) => row.availability.state !== 'free')
-  const [innerOpen, setInnerOpen] = useState(false)
-  const ownTrigger = useRef<HTMLButtonElement>(null)
-  const trigger = triggerRef ?? ownTrigger
-  const isOpen = open ?? innerOpen
-  const setOpen = (next: boolean) => { setInnerOpen(next); onOpenChange?.(next) }
+  const [isOpen, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // The field's label names the trigger with aria-labelledby, which beats aria-label: a longer name goes the same way.
+  const nameId = useId()
   return (
     <Field
       className="flex min-w-0 flex-1 flex-col gap-1.5"
@@ -90,6 +88,7 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
       }}
     >
       <FieldLabel className="text-meta font-medium text-ink">{label}</FieldLabel>
+      {ariaLabel && <span id={nameId} hidden>{ariaLabel}</span>}
       {hint && <FieldDescription className="text-meta text-ink-muted">{hint}</FieldDescription>}
       <Select
         value={value}
@@ -98,7 +97,7 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
         open={isOpen}
         onOpenChange={setOpen}
       >
-        <SelectTrigger ref={trigger} aria-label={ariaLabel} className={cn(controlClass, 'flex items-center justify-between gap-2 text-left')}>
+        <SelectTrigger ref={trigger} aria-labelledby={ariaLabel ? nameId : undefined} className={cn(controlClass, 'flex items-center justify-between gap-2 text-left')}>
           <SelectValue className="truncate data-placeholder:text-ink-muted" />
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
         </SelectTrigger>
@@ -137,8 +136,6 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
   const [removing, setRemoving] = useState(false)
   const [replacing, setReplacing] = useState(false)
   const [toId, setToId] = useState<string | null>(null)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const pickerTrigger = useRef<HTMLButtonElement>(null)
   const [confirm, setConfirm] = useState<{ message: string } | null>(null)
   const { people, ranked } = useRankedCandidates(exam, department, replacing || !!confirm)
 
@@ -191,9 +188,9 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
       />
       <DecisionDialog
         open={replacing}
-        onOpenChange={(next) => { setReplacing(next); if (!next) { setToId(null); setPickerOpen(false) } }}
-        // Radix hears Escape before the list does: while the list is open that Escape is the list's, the next one the dialog's.
-        onEscapeKeyDown={(event) => { if (!pickerOpen) return; event.preventDefault(); setPickerOpen(false); pickerTrigger.current?.focus() }}
+        onOpenChange={(next) => { setReplacing(next); if (!next) setToId(null) }}
+        // Radix hears Escape before the list does: an Escape from the open list is the list's, the next one the dialog's.
+        onEscapeKeyDown={(event) => { if (listEscape(event)) event.preventDefault() }}
         returnFocus={returnFocus}
         title="Gözetmeni değiştir"
         description={`${name} çıkarılır; seçilen kişi aynı baremle atanır.`}
@@ -205,9 +202,6 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
           ranked={ranked}
           value={toId}
           onValueChange={setToId}
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          triggerRef={pickerTrigger}
         />
       </DecisionDialog>
       <DecisionDialog

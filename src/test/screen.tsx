@@ -120,10 +120,11 @@ function roleOf(el: Element): string | null {
   return TAG_ROLES[tag] ?? null
 }
 export function nameOf(el: Element): string {
-  const label = el.getAttribute('aria-label')
-  if (label) return label
+  // aria-labelledby wins over aria-label (accname 1.2, step 2B before 2C).
   const by = el.getAttribute('aria-labelledby')
   if (by) return by.split(/\s+/).map((id) => document.getElementById(id)?.textContent?.trim() ?? '').join(' ').trim()
+  const label = el.getAttribute('aria-label')
+  if (label) return label
   const labels = (el as HTMLInputElement).labels
   if (labels?.length) return [...labels].map((l) => l.textContent?.replace(/\s*\*$/, '').trim()).join(' ')
   return el.textContent?.trim() ?? ''

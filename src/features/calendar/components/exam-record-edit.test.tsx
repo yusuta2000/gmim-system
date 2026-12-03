@@ -46,8 +46,10 @@ async function choose(label: string) {
 const visible = (el: Element) => !el.closest('[hidden], [inert], [aria-hidden="true"]')
 const pickerNamed = (name: string) => queryAllByRole('combobox', { name }).filter(visible)[0]
 const openLists = () => queryAllByRole('listbox').filter(visible)
-const optionNamed = (name: string) => queryAllByRole('option', { name, within: openLists()[0] })[0]
-const optionNames = () => queryAllByRole('option', { within: openLists()[0] }).map(nameOf)
+// The one list on screen; none is a failure here, not a search of the whole page.
+const openList = () => { const [list] = openLists(); if (!list) throw new Error('No open list'); return list }
+const optionNamed = (name: string) => queryAllByRole('option', { name, within: openList() })[0]
+const optionNames = () => queryAllByRole('option', { within: openList() }).map(nameOf)
 const reasonOf = (option: Element) => document.getElementById(option.getAttribute('aria-describedby') ?? '')?.textContent
 const dialogOpen = () => !!document.querySelector('[data-part="decision-dialog"]')
 async function openPicker(name: string) { await pointerPress(pickerNamed(name)); await flush() }

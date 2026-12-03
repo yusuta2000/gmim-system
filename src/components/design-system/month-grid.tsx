@@ -126,25 +126,50 @@ export function MonthGrid(props: MonthGridProps) {
   // else the 1st.
   const [focusDay, setFocusDay] = useState<string | null>(null)
   const rovingDay = [focusDay, selectedDay, today].find((day) => inMonth(day, month)) ?? firstOf(month)
+  const weekStart = selectedDay && inMonth(selectedDay, month) ? selectedDay : inMonth(today, month) ? today : firstOf(month)
+  const monday = addDays(weekStart, -weekdayIndex(weekStart))
+  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+  const selectedEvents = selectedDay ? days.get(selectedDay) ?? [] : []
+  const listDays = [...days.keys()].filter((day) => inMonth(day, month)).sort()
+
   // Which event's card is open, and on which layout ('desktop:<id>' or 'phone:<id>'): both layouts are drawn.
   const [cardKey, setCardKey] = useState<string | null>(null)
-  // The card belongs to the view, month and day it opened in, and to its event: when either goes, it closes (spec §11.4).
+  // The card belongs to the view, month and day it opened in, and to its event's block: when either goes (a month cell
+  // shows three blocks, so fresh data can push one out), it closes. A card left open with no block would open again
+  // when the block comes back.
   const place = `${view}|${month.year}-${month.month}|${selectedDay}`
   const [cardPlace, setCardPlace] = useState(place)
   if (cardPlace !== place) {
     setCardPlace(place)
     if (cardKey) setCardKey(null)
-  } else if (cardKey && !events.some((event) => cardKey === `desktop:${event.id}` || cardKey === `phone:${event.id}`)) {
-    setCardKey(null)
+  } else if (cardKey) {
+    const drawn = cardKey.startsWith('phone:') ? selectedEvents
+      : view === 'month' ? cells.flatMap((day) => (days.get(day) ?? []).slice(0, MAX_BLOCKS))
+        : (view === 'week' ? week : listDays).flatMap((day) => days.get(day) ?? [])
+    if (!drawn.some((event) => cardKey.endsWith(`:${event.id}`))) setCardKey(null)
   }
   const root = useRef<HTMLDivElement>(null)
+  // A desktop card whose block went away took focus with it: give it to that day, on the layout on screen.
+  const cardDay = useRef<string | null>(null)
+  useEffect(() => {
+    if (cardKey?.startsWith('desktop:')) {
+      cardDay.current = events.find((event) => cardKey === `desktop:${event.id}`)?.date ?? null
+      return
+    }
+    const day = cardDay.current
+    cardDay.current = null
+    if (day && (!document.activeElement || document.activeElement === document.body)) focusTarget(root.current, day)?.focus()
+  }, [cardKey, events])
   const opener = useRef<HTMLElement | null>(null)
   const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent, eventCard: props.eventCard, cardKey, setCardKey, openerRef: opener }
-  const phoneCard = props.eventCard && cardKey?.startsWith('phone:') ? events.find((event) => `phone:${event.id}` === cardKey) : undefined
-  // The sheet keeps its event until it has left the screen, so its title and body do not vanish during the exit.
-  const [shown, setShown] = useState<MonthGridEvent | null>(null)
-  if (phoneCard && phoneCard !== shown) setShown(phoneCard)
-  const sheetEvent = phoneCard ?? shown
+  const phoneEvent = props.eventCard && cardKey?.startsWith('phone:') ? events.find((event) => `phone:${event.id}` === cardKey) : undefined
+  const phoneCard = phoneEvent && props.eventCard ? { event: phoneEvent, card: props.eventCard(phoneEvent) } : undefined
+  const closeSheet = () => setCardKey((now) => (now?.startsWith('phone:') ? null : now))
+  // The sheet keeps its event and card until it has left the screen, so its title and body stay during the exit, even
+  // when the record itself is gone.
+  const [shown, setShown] = useState<{ event: MonthGridEvent; card: MonthGridEventCard } | null>(null)
+  if (phoneCard && phoneCard.event !== shown?.event) setShown(phoneCard)
+  const sheet = phoneCard ?? shown
   // Crossing 1024px swaps the layout under an open card: close it.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
@@ -174,9 +199,6 @@ export function MonthGrid(props: MonthGridProps) {
     props.onSelectDay(day)
   }
 
-  const weekStart = selectedDay && inMonth(selectedDay, month) ? selectedDay : inMonth(today, month) ? today : firstOf(month)
-  const monday = addDays(weekStart, -weekdayIndex(weekStart))
-  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const stepWeek = (n: number) => {
     const next = addDays(weekStart, 7 * n)
     const target = monthOf(next)
@@ -185,8 +207,6 @@ export function MonthGrid(props: MonthGridProps) {
   }
   const isWeek = view === 'week'
   const title = isWeek ? formatWeekRange(week[0], week[6]) : formatMonth(month.year, month.month)
-  const selectedEvents = selectedDay ? days.get(selectedDay) ?? [] : []
-  const listDays = [...days.keys()].filter((day) => inMonth(day, month)).sort()
 
   return (
     <div ref={root} data-part="month-grid" className="min-w-0">
@@ -345,27 +365,32 @@ export function MonthGrid(props: MonthGridProps) {
       {props.eventCard && (
         <Drawer
           open={!!phoneCard}
-          onOpenChange={(open) => { if (!open) setCardKey((now) => (now?.startsWith('phone:') ? null : now)) }}
+          onOpenChange={(open) => { if (!open) closeSheet() }}
           onOpenChangeComplete={(open) => { if (!open) setShown(null) }}
         >
           <DrawerBackdrop className="bg-scrim" />
           <DrawerContent
             data-sheet=""
             data-state={phoneCard ? 'open' : 'closed'}
-            finalFocus={() => {
-              const tapped = opener.current
-              if (tapped?.isConnected) return tapped
-              return root.current?.querySelector<HTMLElement>(`[data-layout="phone"] [data-day="${shown?.date}"]`)
-            }}
+            finalFocus={() => (opener.current && onScreen(opener.current) ? opener.current : focusTarget(root.current, sheet?.event.date))}
             className="flex max-h-[85dvh] flex-col rounded-t-panel bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-body text-ink shadow-float outline-hidden"
           >
-            {sheetEvent && <EventSheet event={sheetEvent} card={props.eventCard(sheetEvent)} onLeave={() => setCardKey((now) => (now?.startsWith('phone:') ? null : now))} />}
+            {sheet && <EventSheet event={sheet.event} card={sheet.card} onLeave={closeSheet} />}
           </DrawerContent>
         </Drawer>
       )}
     </div>
   )
 }
+
+// Hidden layouts are display: none (lg:hidden, hidden lg:flex), which checkVisibility sees.
+const onScreen = (el: HTMLElement) => el.isConnected && el.checkVisibility?.() !== false
+// Where focus goes when the element that had it is gone or hidden: that day's button on the layout on screen, else the
+// grid's day in the tab order, else the view switch.
+const focusTarget = (root: HTMLElement | null, day?: string | null) =>
+  [day && `[data-day="${day}"]`, '[data-day][tabindex="0"]', '[aria-label="Görünüm"] [aria-pressed="true"]']
+    .flatMap((selector) => (selector && root ? [...root.querySelectorAll<HTMLElement>(selector)] : []))
+    .find(onScreen) ?? null
 
 type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent' | 'eventCard'> & {
   cardKey?: string | null
@@ -429,6 +454,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
         if (details.reason === 'outside-press' && (details.event?.target as Element | null)?.closest?.('[data-part="event-block"]')) setLeaving(true)
         close()
       }}
+      onOpenChangeComplete={(next) => { if (!next) setLeaving(false) }}
     >
       <PopoverTrigger render={trigger}>{children}</PopoverTrigger>
       <PopoverContent
@@ -451,12 +477,12 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
           {card.action && (
             // Going on to the record closes the card: the record opens beside the calendar or as its own page.
             <PopoverClose
-              render={<Link href={card.action.href} scroll={false} aria-label={card.action.label} title={card.action.label} className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'text-ink-muted hover:text-ink')} />}
+              render={<Link href={card.action.href} scroll={false} aria-label={card.action.label} title={card.action.label} className={cardIconButton} />}
             >
               <Icon aria-hidden="true" />
             </PopoverClose>
           )}
-          <PopoverClose aria-label="Kapat" title="Kapat" className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'text-ink-muted hover:text-ink')}><X aria-hidden="true" /></PopoverClose>
+          <PopoverClose aria-label="Kapat" title="Kapat" className={cardIconButton}><X aria-hidden="true" /></PopoverClose>
         </div>
         <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 px-5">
           <span aria-hidden="true" className={cn('mt-2 size-3 rounded-[3px]', swatch(event))} />
@@ -491,6 +517,8 @@ function EventSheet({ event, card, onLeave }: { event: MonthGridEvent; card: Mon
     </>
   )
 }
+
+const cardIconButton = cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'text-ink-muted hover:text-ink')
 
 const swatch = (event: MonthGridEvent) =>
   event.kind === 'task' ? 'border border-ink-muted' : event.kind === 'lesson' ? 'bg-hairline-strong' : event.tone === 'own' ? 'bg-dept' : 'bg-ink-muted'
