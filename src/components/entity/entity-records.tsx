@@ -179,8 +179,8 @@ export function EntityPreview({ peek, name }: { peek: Peek; name: React.ReactNod
   }
   return (
     <>
-      <p className="font-semibold">{name}</p>
-      {line && <p className="text-meta text-ink-muted">{line}</p>}
+      <p className="text-list-title">{name}</p>
+      {line && <p className="text-meta">{line}</p>}
     </>
   )
 }

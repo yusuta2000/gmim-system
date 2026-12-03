@@ -1,7 +1,7 @@
 // Loading placeholders in the shape of what will arrive (DESIGN.md), still: no shimmer, no entrance.
 // Bars sit on the line boxes of the real type roles, so nothing jumps when the content replaces them.
 
-const bar = 'block rounded-tag bg-surface-hover'
+const bar = 'block rounded-control bg-surface-hover'
 
 export function ListSkeleton({ rows = 3 }: { rows?: number }) {
   return (

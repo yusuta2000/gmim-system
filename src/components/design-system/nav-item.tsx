@@ -37,10 +37,10 @@ export function NavItem({ icon: Icon, label, href, selected, count }: NavItemPro
     >
       <span className="flex items-center gap-0.5 lg:contents">
         <Icon aria-hidden="true" strokeWidth={1.75} className="size-5 shrink-0 lg:size-4.5" />
-        {shown && <span aria-hidden="true" className="text-meta text-ink-muted lg:order-last lg:ml-auto">{shown}</span>}
+        {shown && <span aria-hidden="true" className="text-meta lg:order-last lg:ml-auto">{shown}</span>}
       </span>
-      {/* The type roles carry a weight; the item's own weight (canvas: 600 selected, 400 otherwise) is set after them, per breakpoint. */}
-      <span className={cn('max-w-full truncate text-section-label lg:flex-1 lg:text-list-title', selected ? 'font-semibold lg:font-semibold' : 'font-normal lg:font-normal')}>
+      {/* The roles set size and weight; text-inherit (again at lg, after the lg role) keeps the link's own colour: muted, ink on hover, department ink when selected. Selected is one step heavier. */}
+      <span className={cn('max-w-full truncate text-inherit text-section-label lg:flex-1 lg:text-list-title lg:text-inherit', selected && 'font-semibold')}>
         {label}
       </span>
       {shown && <span className="sr-only">{`${count} bekliyor`}</span>}

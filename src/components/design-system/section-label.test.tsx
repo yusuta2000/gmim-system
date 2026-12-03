@@ -15,4 +15,15 @@ describe('SectionLabel', () => {
     expect(host.querySelector('h2')).toBeNull()
     expect(host.querySelector('h3')?.textContent).toBe('Son görevler')
   })
+
+  it('keeps the 8px gap by default, takes the screen\'s own spacing, and carries an id for aria-labelledby', () => {
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(<><SectionLabel>A</SectionLabel><SectionLabel id="b" className="mb-1">B</SectionLabel></>)
+    const [first, second] = host.querySelectorAll('h2')
+    expect(first.className).toContain('mb-2')
+    expect(second.id).toBe('b')
+    expect(second.className).toContain('mb-1')
+    expect(second.className).not.toContain('mb-2')
+    expect(first.className).not.toContain('text-ink-muted')
+  })
 })

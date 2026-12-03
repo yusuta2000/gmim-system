@@ -54,7 +54,7 @@ function BackLink({ href, label, onClick }: { href: string; label?: string; onCl
     <Link
       href={href}
       onClick={onClick}
-      className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title font-medium text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8"
+      className="-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8"
     >
       <ChevronLeft aria-hidden="true" className="size-5 shrink-0 lg:size-[18px]" strokeWidth={1.75} />
       <span className="truncate">{label}</span>
@@ -146,9 +146,9 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
       // While it slides out nothing in it can be reached; focus has already gone back to the list.
       inert={!open}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && !open) setPresent(false) }}
-      className="ds-peek fixed top-12 right-0 bottom-0 z-30 flex w-[26.25rem] max-w-full flex-col border-l border-hairline bg-surface text-ink outline-none"
+      className="ds-peek fixed z-30 flex w-(--peek-w) max-w-full flex-col bg-surface text-ink lg:surface-float outline-none"
     >
-      <div className="flex h-12 shrink-0 items-center gap-2 pr-3 pl-6">
+      <div className="flex h-(--panel-head) shrink-0 items-center gap-2 pr-3 pl-6">
         <span className="flex min-w-0 flex-1">{backHref && <BackLink href={backHref} label={backLabel} />}</span>
         {onClose && (
           <button
@@ -161,7 +161,9 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
           </button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8">{children}</div>
+      {/* flex-auto, not flex-1: the Peek is as tall as its record (max-height in globals.css), so the body starts from its
+          content and only shrinks, scrolling, when the record is taller than the panel. */}
+      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-6 pb-8">{children}</div>
       {footer && <div data-part="record-footer" className="shrink-0 border-t border-hairline px-6 py-3">{footer}</div>}
     </aside>,
     document.body,
@@ -211,8 +213,8 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
         data-part="record-page"
         data-state={state}
         data-instant={instant || undefined}
-        className="ds-record-page flex flex-col gap-4"
-        style={barHeight ? { paddingBottom: barHeight } : undefined}
+        className="ds-record-page flex flex-col gap-4 pb-(--record-bar) lg:pb-0"
+        style={barHeight ? ({ '--record-bar': `${barHeight}px` } as React.CSSProperties) : undefined}
       >
         {backHref && <BackLink href={backHref} label={backLabel} onClick={back} />}
         {children}
@@ -225,7 +227,7 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
           data-part="record-footer"
           data-state={state}
           data-instant={instant || undefined}
-          className="ds-record-page fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset))] z-30 border-t border-hairline bg-surface pt-3 pr-(--edge-right) pb-[calc(0.75rem+var(--phone-footer-safe))] pl-(--edge-left) lg:bottom-0 lg:left-60 lg:px-8 lg:pb-3"
+          className="ds-record-page fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset))] z-30 border-t border-hairline bg-surface pt-3 pr-(--edge-right) pb-[calc(0.75rem+var(--phone-footer-safe))] pl-(--edge-left) lg:sticky lg:inset-x-auto lg:bottom-0 lg:-mx-8 lg:-mb-8 lg:px-8 lg:pb-3"
         >
           {footer}
         </div>

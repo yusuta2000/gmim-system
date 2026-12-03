@@ -399,6 +399,29 @@ describe('RecordContainer', () => {
   })
 
   // jsdom has no layout: these pin the CSS contract that globals.css (keyboard, short screen) and the touch rule act on.
+  it('the desktop Peek floats as one surface: no hard-coded edges, no square side line', async () => {
+    view = await render(<Harness />)
+    await openRow(tasks[0].title)
+    const panel = getByRole('complementary', { name: panelName(tasks[0].title) })
+    const classes = panel.className.split(/\s+/)
+    expect(classes).toContain('lg:surface-float')
+    for (const old of ['top-12', 'right-0', 'bottom-0', 'border-l']) expect(classes).not.toContain(old)
+    expect(panel.querySelector('div')!.className).toContain('h-(--panel-head)')
+  })
+
+  it('page mode action bar sits inside the desktop panel, not fixed to the screen edge', async () => {
+    view = await render(
+      <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler" footer={<button type="button">Reddet</button>}>
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    const classes = document.querySelector<HTMLElement>('[data-part="record-footer"]')!.className.split(/\s+/)
+    expect(classes).toContain('lg:sticky')
+    expect(classes).toContain('lg:bottom-0')
+    expect(classes).toContain('lg:-mx-8')
+    for (const old of ['lg:left-60', 'lg:fixed']) expect(classes).not.toContain(old)
+  })
+
   it('page mode action bar stands on the tab bar space plus the keyboard, and pads the home indicator itself when alone', async () => {
     view = await render(
       <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler" footer={<button type="button">Reddet</button>}>

@@ -3,43 +3,51 @@ import { cn } from '@/lib/utils'
 
 export type StatusProps = {
   status: StatusKey
-  perspective: Perspective
+  // Defaults to 'self'.
+  perspective?: Perspective
   // Only tells "Kabul ettiniz" / "Reddettiniz" apart from "Onaylandı" / "Reddedildi"; defaults to a reported task.
   origin?: TaskOrigin
+  // The word to show instead of the status's own (a gap count such as "2 eksik"); the colour stays the status's.
+  label?: string
+  // Written as data-slot, so a test or a style can find the word.
+  slot?: string
   className?: string
 }
 
-const tagTone: Partial<Record<StatusKey, string>> = {
-  assigned: 'bg-status-assigned-bg text-status-assigned-ink',
-  pending: 'bg-status-pending-bg text-status-pending-ink',
+export type StatusVariant = 'tag' | 'text'
+
+// One colour per status, always shown beside its word (never colour alone). `bg` is used only by the tag.
+const tone: Record<StatusKey, { ink: string; bg: string }> = {
+  assigned: { ink: 'text-status-assigned-ink', bg: 'bg-status-assigned-bg' },
+  pending: { ink: 'text-status-pending-ink', bg: 'bg-status-pending-bg' },
+  approved: { ink: 'text-status-approved-ink', bg: 'bg-status-approved-bg' },
+  completed: { ink: 'text-status-approved-ink', bg: 'bg-status-approved-bg' },
+  rejected: { ink: 'text-status-rejected-ink', bg: 'bg-status-rejected-bg' },
 }
 
-const textTone: Partial<Record<StatusKey, string>> = {
-  approved: 'text-status-approved-ink',
-  completed: 'text-status-approved-ink',
-  rejected: 'text-status-rejected-ink',
-}
-
-// Canvas Satir .pc-et: a small tag for a status that waits on someone (section-label size, 500, 2px 8px, 4px corner).
-// A status changes only after the server answered (invariant 11); its colour then eases over 150 ms, the words at once.
-export function StatusTag({ status, perspective, origin, className }: StatusProps) {
+// The one status module. 'tag': a small box (2px 8px, 4px corner) for a status that waits on someone. 'text': coloured
+// words with no box, for a finished status or one inside a sentence. Without `variant` the status decides (brief §9.5):
+// waiting is a tag, finished is text, so a screen cannot box a finished status by mistake.
+// A status changes only after the server answered (invariant 11); its colour then eases over --dur-micro, the words at once.
+export function Status({ status, perspective = 'self', origin, label, slot, variant, className }: StatusProps & { variant?: StatusVariant }) {
+  const boxed = (variant ?? (isWaiting(status) ? 'tag' : 'text')) === 'tag'
   return (
-    <span data-tag="" data-status={status} className={cn('shrink-0 whitespace-nowrap rounded-tag px-2 py-0.5 text-section-label font-medium transition-colors duration-150', tagTone[status], className)}>
-      {statusLabel(status, perspective, origin)}
+    <span
+      data-tag={boxed ? '' : undefined}
+      data-status={status}
+      data-slot={slot}
+      className={cn('text-label transition-colors duration-(--dur-micro)', boxed && 'shrink-0 whitespace-nowrap rounded-control px-2 py-0.5', boxed && tone[status].bg, tone[status].ink, className)}
+    >
+      {label ?? statusLabel(status, perspective, origin)}
     </span>
   )
 }
 
-// Canvas Satir .pc-bit: a finished status is coloured text, weight 500, no box.
-export function StatusText({ status, perspective, origin, className }: StatusProps) {
-  return (
-    <span data-status={status} className={cn('font-medium transition-colors duration-150', textTone[status], className)}>
-      {statusLabel(status, perspective, origin)}
-    </span>
-  )
+// Thin names kept for callers that already choose the form themselves.
+export function StatusTag(props: StatusProps) {
+  return <Status {...props} variant="tag" />
 }
 
-// Brief §9.5: the status decides its own form, so a screen cannot box a finished status by mistake.
-export function Status(props: StatusProps) {
-  return isWaiting(props.status) ? <StatusTag {...props} /> : <StatusText {...props} />
+export function StatusText(props: StatusProps) {
+  return <Status {...props} variant="text" />
 }

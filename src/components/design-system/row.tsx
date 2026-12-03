@@ -53,7 +53,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
         <span
           aria-hidden="true"
           className={cn(
-            'flex size-5 shrink-0 items-center justify-center rounded-tag border border-control-border bg-surface text-on-accent lg:size-4',
+            'flex size-5 shrink-0 items-center justify-center rounded-control border border-control-border bg-surface text-on-accent lg:size-4',
             'group-has-checked/select:border-dept group-has-checked/select:bg-dept',
             'group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept',
           )}
@@ -69,7 +69,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
           {title}
         </span>
         {(meta || status) && (
-          <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta text-ink-muted">
+          <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta">
             {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
             <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
               {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
@@ -77,10 +77,10 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
             </span>
           </span>
         )}
-        {detail && <span data-slot="detail" className="whitespace-pre-line text-meta text-ink-muted wrap-anywhere">{detail}</span>}
+        {detail && <span data-slot="detail" className="whitespace-pre-line text-meta wrap-anywhere">{detail}</span>}
       </span>
       {value && !aside && (
-        <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta text-ink-muted', numericValue && 'tabular-nums')}>
+        <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta', numericValue && 'tabular-nums')}>
           {value}
         </span>
       )}
@@ -90,8 +90,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
   // The hit area runs 12px past the text on both sides (canvas: margin 0 -12px, padding 0 12px), so the text keeps the
   // page's left edge while the hover and press tint reach a little beyond it.
   const target = cn(
-    '-mx-3 block rounded-control px-3 text-ink transition-colors duration-150 active:bg-surface-hover',
-    'hover:bg-surface-hover',
+    '-mx-3 block rounded-control px-3 text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover',
   )
 
   const row = selectable ? (

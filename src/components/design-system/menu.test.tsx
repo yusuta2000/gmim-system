@@ -31,6 +31,7 @@ describe('Menu', () => {
 
     const menu = getByRole('menu')
     const entries = queryAllByRole('menuitem', { within: menu })
+    expect(menu.className).toContain('surface-float')
     expect(entries.map((e) => e.textContent)).toEqual(['Hesap', 'Şifre değiştir', 'Çıkış yap'])
     expect(document.activeElement).toBe(entries[0])
 
@@ -42,6 +43,13 @@ describe('Menu', () => {
     await key(document.activeElement!, 'Escape')
     expect(queryAllByRole('menu')).toHaveLength(0)
     expect(document.activeElement).toBe(trigger())
+  })
+
+  it('lines up with the trigger start when asked (the account menu at the left of the sidebar)', async () => {
+    view = await render(<Menu align="start" trigger={<button type="button" aria-label="Hesap menüsü: Zeynep Arslan">ZA</button>} items={items()} />)
+    trigger().focus()
+    await key(trigger(), 'Enter')
+    expect(getByRole('menu').getAttribute('data-align')).toBe('start')
   })
 
   it('runs the chosen item and links the ones with an address', async () => {

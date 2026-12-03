@@ -37,6 +37,7 @@ describe('HoverPreview', () => {
 
     const card = getByRole('tooltip')
     expect(card.textContent).toContain('10 puan, sıra 3 / 10')
+    expect(card.className).toContain('surface-float')
     expect(trigger.getAttribute('aria-describedby')).toBe(card.id)
     expect(trigger.hasAttribute('aria-expanded')).toBe(false)
     expect(trigger.getAttribute('href')).toBe('/points?peek=person:p3')

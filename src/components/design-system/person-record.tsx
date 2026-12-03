@@ -38,10 +38,10 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
       <div className="flex min-w-0 flex-col gap-1">
         {/* The record container moves focus here when the record opens (for a screen reader); not a control, so no ring,
             as on RecordGrid's heading. */}
-        <h2 tabIndex={-1} className="text-focus-title text-balance wrap-anywhere text-ink focus-visible:outline-none">{name}</h2>
-        {role && role !== plainRole && <span className="text-meta text-ink-muted">{role}</span>}
+        <h2 tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</h2>
+        {role && role !== plainRole && <span className="text-meta">{role}</span>}
         {points !== undefined && (
-          <span className="mt-3 text-figure text-ink">{rank ? `${formatPoints(points)}, sıra ${rank} / ${total}` : `${formatPoints(points)}, sırada değil`}</span>
+          <span className="mt-3 text-figure">{rank ? `${formatPoints(points)}, sıra ${rank} / ${total}` : `${formatPoints(points)}, sırada değil`}</span>
         )}
       </div>
 
@@ -53,13 +53,13 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
       {breakdown && breakdown.length > 0 && (
         <section aria-label="Bu dönem">
           <div role="table" aria-label="Barem dökümü" className="flex flex-col">
-            <div role="row" className={`${breakdownColumns} border-b border-hairline pb-2 text-section-label text-ink-muted`}>
+            <div role="row" className={`${breakdownColumns} border-b border-hairline pb-2 text-section-label`}>
               <span role="columnheader">Bu dönem</span>
               <span role="columnheader" className="text-right">Adet</span>
               <span role="columnheader" className="text-right">Puan</span>
             </div>
             {breakdown.map((row) => (
-              <div key={row.label} role="row" className={`${breakdownColumns} border-b border-hairline py-3.5 text-body text-ink lg:py-2.5`}>
+              <div key={row.label} role="row" className={`${breakdownColumns} border-b border-hairline py-3.5 text-body lg:py-2.5`}>
                 <span role="cell" className="min-w-0 wrap-anywhere">{row.label}</span>
                 <span role="cell" data-numeric="true" className="text-right text-ink-muted tabular-nums">{row.count}</span>
                 <span role="cell" data-numeric="true" className="text-right tabular-nums">{row.points}</span>
@@ -67,9 +67,9 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
             ))}
             {/* K6: the last row's hairline is the one line above Toplam; Toplam and its points 600, the count muted. */}
             <div role="row" data-total="true" className={`${breakdownColumns} pt-3.5 text-body text-ink lg:pt-2.5`}>
-              <span role="cell" data-strong="true" className="font-semibold">Toplam</span>
+              <span role="cell" data-strong="true" className="text-list-title">Toplam</span>
               <span role="cell" data-numeric="true" className="text-right text-ink-muted tabular-nums">{breakdown.reduce((sum, row) => sum + row.count, 0)}</span>
-              <span role="cell" data-numeric="true" data-strong="true" className="text-right font-semibold tabular-nums">{breakdown.reduce((sum, row) => sum + row.points, 0)}</span>
+              <span role="cell" data-numeric="true" data-strong="true" className="text-right text-list-title tabular-nums">{breakdown.reduce((sum, row) => sum + row.points, 0)}</span>
             </div>
           </div>
         </section>
@@ -84,8 +84,8 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
           <dl className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3 lg:grid-cols-[112px_minmax(0,1fr)]">
             {contact.map((row) => (
               <Fragment key={row.label}>
-                <dt className="text-meta text-ink-muted">{row.label}</dt>
-                <dd className="min-w-0 text-body text-ink wrap-anywhere">{row.value}</dd>
+                <dt className="text-meta">{row.label}</dt>
+                <dd className="min-w-0 text-body wrap-anywhere">{row.value}</dd>
               </Fragment>
             ))}
           </dl>

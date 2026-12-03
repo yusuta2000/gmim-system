@@ -37,12 +37,36 @@ export function pageHeading(): HTMLElement | null {
 // whole sheet rides on the keyboard (--keyboard-inset, keyboard-inset.ts). From 1024 px the parts are plain blocks in
 // one scrolling dialog, as before. Radix gives the focus trap, Escape, outside press and focus return today; when
 // @ui-sdk/react lands (spec §5 decision 8) only this body changes. data-sheet: notice.tsx moves notices above it.
+// Where focus goes when a window opens and closes, shared by every window built on Radix Dialog (DecisionDialog, the
+// new-task window). Screens open windows from their own buttons, not a Radix trigger, so Radix would drop focus on the
+// body when one closes: it goes back to the opener, else `returnFocus`, else the page heading. `initial` picks the field
+// that takes focus on open; without it Radix focuses the first focusable element.
+export function useDialogFocus({ initial, returnFocus }: { initial?: () => HTMLElement | null | undefined; returnFocus?: () => HTMLElement | null | undefined } = {}) {
+  const opener = useRef<HTMLElement | null>(null)
+  return {
+    onOpenAutoFocus: (event: Event) => {
+      opener.current = document.activeElement as HTMLElement | null
+      const first = initial?.()
+      if (!first) return
+      event.preventDefault()
+      first.focus()
+    },
+    onCloseAutoFocus: (event: Event) => {
+      // Safari does not focus a clicked button, so the "opener" can be body: treat that as no opener.
+      const kept = opener.current?.isConnected && opener.current !== document.body ? opener.current : null
+      const target = kept ?? returnFocus?.() ?? pageHeading()
+      if (!target) return
+      event.preventDefault()
+      target.focus()
+    },
+  }
+}
+
 export function DecisionDialog({ open, onOpenChange, title, description, children, actions, returnFocus, onEscapeKeyDown }: DecisionDialogProps) {
   const busy = !!actions?.primary.pending
   // While the request runs the dialog cannot be dismissed: the result must land where the person is looking (invariant 11).
   const change = (next: boolean) => { if (next || !busy) onOpenChange(next) }
-  // Screens open this from their own buttons, not a Radix trigger, so Radix would drop focus on the body when it closes.
-  const opener = useRef<HTMLElement | null>(null)
+  const focus = useDialogFocus({ returnFocus })
   const cancel: Action = { label: actions?.cancelLabel ?? 'Vazgeç', onClick: () => change(false) }
 
   return (
@@ -55,21 +79,13 @@ export function DecisionDialog({ open, onOpenChange, title, description, childre
           role={children ? 'dialog' : 'alertdialog'}
           {...(description ? {} : { 'aria-describedby': undefined })}
           onEscapeKeyDown={onEscapeKeyDown}
-          onOpenAutoFocus={() => { opener.current = document.activeElement as HTMLElement | null }}
-          onCloseAutoFocus={(event) => {
-            // Safari does not focus a clicked button, so the "opener" can be body: treat that as no opener.
-            const kept = opener.current?.isConnected && opener.current !== document.body ? opener.current : null
-            const target = kept ?? returnFocus?.() ?? pageHeading()
-            if (!target) return
-            event.preventDefault()
-            target.focus()
-          }}
-          className="ds-dialog fixed inset-x-0 bottom-(--keyboard-inset) z-50 flex max-h-[calc(100dvh-3rem-var(--keyboard-inset))] flex-col overflow-hidden rounded-t-panel bg-surface text-ink shadow-float outline-none lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-1/2 lg:max-h-[calc(100dvh-3rem)] lg:w-[30rem] lg:max-w-[calc(100vw-3rem)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:gap-4 lg:overflow-y-auto lg:overscroll-contain lg:rounded-panel lg:border lg:border-hairline lg:p-6"
+          {...focus}
+          className="ds-dialog fixed inset-x-0 bottom-(--keyboard-inset) z-50 flex max-h-[calc(100dvh-3rem-var(--keyboard-inset))] flex-col overflow-hidden rounded-t-panel bg-surface text-ink shadow-float outline-none lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-1/2 lg:max-h-[calc(100dvh-3rem)] lg:w-[30rem] lg:max-w-[calc(100vw-3rem)] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:gap-4 lg:overflow-y-auto lg:overscroll-contain lg:surface-float lg:p-6"
         >
           <div data-part="dialog-header" className="flex shrink-0 items-start gap-2 pt-5 pr-(--edge-right) pb-3 pl-(--edge-left) lg:p-0">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <DialogPrimitive.Title className="text-focus-title">{title}</DialogPrimitive.Title>
-              {description && <DialogPrimitive.Description className="text-meta text-ink-muted">{description}</DialogPrimitive.Description>}
+              {description && <DialogPrimitive.Description className="text-meta">{description}</DialogPrimitive.Description>}
             </div>
             {!actions && (
               <DialogPrimitive.Close asChild>

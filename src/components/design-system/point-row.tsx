@@ -33,7 +33,7 @@ const plainRole = roleLabel('user', 'GMIM')
 export function PointRow(props: PointRowProps) {
   if (props.header) {
     return (
-      <li data-part="point-row" data-width="capped" aria-hidden="true" className={cn(columns, 'max-w-160 list-none pb-2 text-section-label text-ink-muted')}>
+      <li data-part="point-row" data-width="capped" aria-hidden="true" className={cn(columns, 'max-w-160 list-none pb-2 text-section-label')}>
         <span />
         <span>Ad</span>
         <span className="text-right">Puan</span>
@@ -44,18 +44,18 @@ export function PointRow(props: PointRowProps) {
   const { rank, name, role, points, href, scroll, self, embedded = false } = props
   const body = (
     <span className={cn(embedded ? embeddedColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
-      <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-sm text-ink-muted tabular-nums">{rank}</span>
+      <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span data-slot="name" title={name} className="truncate text-list-title text-ink">
+        <span data-slot="name" title={name} className="truncate text-list-title">
           {name}
-          {self && <span data-slot="self" className="font-normal text-ink-muted"> (siz)</span>}
+          {self && <span data-slot="self" className="text-meta"> (siz)</span>}
         </span>
-        {role && role !== plainRole && <span data-slot="role" className="truncate text-meta text-ink-muted">{role}</span>}
+        {role && role !== plainRole && <span data-slot="role" className="truncate text-meta">{role}</span>}
       </span>
       {embedded ? (
-        <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="value" className="whitespace-nowrap text-right text-meta text-ink-muted tabular-nums">{formatPoints(points)}</span>
+        <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="value" className="whitespace-nowrap text-right text-meta tabular-nums">{formatPoints(points)}</span>
       ) : (
-        <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="strong" className="text-right text-list-title font-semibold text-ink tabular-nums">{points}</span>
+        <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="strong" className="text-right text-list-title font-semibold tabular-nums">{points}</span>
       )}
     </span>
   )
@@ -64,7 +64,7 @@ export function PointRow(props: PointRowProps) {
     <li data-part="point-row" data-width={embedded ? 'fill' : 'capped'} className={cn('group/point list-none', !embedded && 'max-w-160')}>
       {href ? (
         // The hit area runs 12px past the text on both sides, like Row, so the columns keep the page's left edge.
-        <Link href={href} scroll={scroll} className="-mx-3 block rounded-control px-3 transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
+        <Link href={href} scroll={scroll} className="-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover">
           {body}
         </Link>
       ) : (

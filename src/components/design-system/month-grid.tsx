@@ -7,6 +7,8 @@ import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from 
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
+import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
+import { Status } from '@/components/design-system/status'
 import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -218,7 +220,7 @@ export function MonthGrid(props: MonthGridProps) {
           <Button type="button" variant="ghost" size="icon" aria-label="Sonraki ay" onClick={() => props.onMonthChange(shiftMonth(month, 1))}><ChevronRight className="size-5" /></Button>
         </div>
         <div role="grid" aria-label={formatMonth(month.year, month.month)} onKeyDown={onGridKey} className="flex flex-col gap-1">
-          <div role="row" className="grid grid-cols-7 text-center text-meta text-ink-muted">
+          <div role="row" className="grid grid-cols-7 text-center text-meta">
             {heads.map((head) => <span key={head} role="columnheader">{head}</span>)}
           </div>
           {chunk(cells, 7).map((row) => (
@@ -228,7 +230,7 @@ export function MonthGrid(props: MonthGridProps) {
                 const count = list.length
                 const number = Number(day.slice(8))
                 if (!inMonth(day, month)) {
-                  return <span key={day} role="gridcell" aria-hidden="true" data-numeric="true" className="flex h-11 w-full max-w-11 items-center justify-center text-body text-ink-subtle tabular-nums">{number}</span>
+                  return <span key={day} role="gridcell" aria-hidden="true" data-numeric="true" className="flex h-11 w-full max-w-11 items-center justify-center text-body text-ink-muted tabular-nums">{number}</span>
                 }
                 const selected = day === selectedDay
                 return (
@@ -258,7 +260,7 @@ export function MonthGrid(props: MonthGridProps) {
         </div>
         {selectedDay && (
           <section aria-label={formatDay(selectedDay, 'weekday')} className="mt-3 flex flex-col gap-2">
-            <h3 className="text-section-label text-ink-muted">{formatDay(selectedDay, 'weekday')}</h3>
+            <h3 className="text-section-label">{formatDay(selectedDay, 'weekday')}</h3>
             {selectedEvents.length ? <EventList events={selectedEvents} layout="phone" {...opens} /> : <EmptyLine text="Bu gün kayıt yok." />}
           </section>
         )}
@@ -270,25 +272,13 @@ export function MonthGrid(props: MonthGridProps) {
           <Button type="button" variant="ghost" size="icon" aria-label={isWeek ? 'Önceki hafta' : 'Önceki ay'} onClick={() => (isWeek ? stepWeek(-1) : props.onMonthChange(shiftMonth(month, -1)))}><ChevronLeft /></Button>
           <Button type="button" variant="ghost" size="icon" aria-label={isWeek ? 'Sonraki hafta' : 'Sonraki ay'} onClick={() => (isWeek ? stepWeek(1) : props.onMonthChange(shiftMonth(month, 1)))}><ChevronRight /></Button>
           <Button type="button" variant="secondary" onClick={props.onToday}>Bugün</Button>
-          <div role="group" aria-label="Görünüm" className="ml-auto flex gap-1 rounded-control bg-surface-sunken p-1">
-            {VIEWS.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={view === key}
-                onClick={() => props.onViewChange(key)}
-                className="h-6 rounded-tag border border-transparent px-3 text-meta font-medium text-ink-muted hover:text-ink aria-pressed:border-hairline aria-pressed:bg-surface aria-pressed:text-ink any-pointer-coarse:h-11 any-pointer-coarse:min-w-11"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedSwitch label="Görünüm" options={VIEWS} value={view} onChange={props.onViewChange} compact className="ml-auto" />
         </div>
 
         {view === 'month' && (
           <div role="grid" aria-label={title} onKeyDown={onGridKey} className="border-t border-l border-hairline">
             <div role="row" className="grid grid-cols-7">
-              {heads.map((head) => <span key={head} role="columnheader" className="border-r border-b border-hairline p-2 text-meta text-ink-muted">{head}</span>)}
+              {heads.map((head) => <span key={head} role="columnheader" className="border-r border-b border-hairline p-2 text-meta">{head}</span>)}
             </div>
             {chunk(cells, 7).map((row) => (
               <div key={row[0]} role="row" className="grid grid-cols-7">
@@ -313,18 +303,18 @@ export function MonthGrid(props: MonthGridProps) {
                           aria-label={dayLabel(day, list)}
                           aria-pressed={day === selectedDay}
                           onClick={() => pick(day)}
-                          className={cn('h-6 min-w-6 self-start rounded-tag px-1 text-left text-meta font-medium text-ink hover:bg-surface-hover any-pointer-coarse:h-11 any-pointer-coarse:min-w-11', day === today && 'font-semibold text-dept-ink')}
+                          className={cn('h-6 min-w-6 self-start rounded-control px-1 text-left text-list-title hover:bg-surface-hover hover-instant any-pointer-coarse:h-11 any-pointer-coarse:min-w-11', day === today && 'font-semibold text-dept-ink')}
                         >
                           <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
                         </button>
                       ) : (
-                        <span aria-hidden="true" data-numeric="true" className="inline-flex h-6 items-center self-start px-1 text-meta font-medium text-ink-subtle tabular-nums">{Number(day.slice(8))}</span>
+                        <span aria-hidden="true" data-numeric="true" className="inline-flex h-6 items-center self-start px-1 text-list-title text-ink-muted tabular-nums">{Number(day.slice(8))}</span>
                       )}
                       {list.slice(0, MAX_BLOCKS).map((event) => (
                         <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
                           {!event.allDay && <span data-numeric="true" className="tabular-nums">{event.time}</span>}
                           <span className="min-w-0 truncate">{event.label}</span>
-                          {!!event.missing && <span data-slot="missing" className="basis-full text-status-pending-ink">{event.missing} eksik</span>}
+                          {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
                         </EventBlock>
                       ))}
                       {list.length > MAX_BLOCKS && (
@@ -332,7 +322,7 @@ export function MonthGrid(props: MonthGridProps) {
                         <button
                           type="button"
                           onClick={() => { pick(day); props.onViewChange('week') }}
-                          className="self-start rounded-tag px-1.5 text-left text-section-label font-medium text-dept-ink hover:underline any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11"
+                          className="self-start rounded-control px-1.5 text-left text-section-label text-dept-ink hover:underline any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11"
                         >
                           {list.length - MAX_BLOCKS} tane daha
                         </button>
@@ -352,7 +342,7 @@ export function MonthGrid(props: MonthGridProps) {
             {listDays.length ? (
               listDays.map((day) => (
                 <section key={day} aria-label={formatDay(day, 'weekday')} className="flex flex-col gap-2">
-                  <h3 className="text-section-label text-ink-muted">{formatDay(day, 'weekday')}</h3>
+                  <h3 className="text-section-label">{formatDay(day, 'weekday')}</h3>
                   <EventList events={days.get(day)!} layout="desktop" {...opens} />
                 </section>
               ))
@@ -377,7 +367,7 @@ export function MonthGrid(props: MonthGridProps) {
             data-sheet=""
             data-state={phoneCard ? 'open' : 'closed'}
             finalFocus={() => (opener.current && onScreen(opener.current) ? opener.current : focusTarget(root.current, sheet?.event.date))}
-            className="flex max-h-[85dvh] flex-col rounded-t-panel bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-body text-ink shadow-float outline-hidden"
+            className="flex max-h-[85dvh] flex-col rounded-t-panel bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-body shadow-float outline-hidden"
           >
             {sheet && <EventSheet event={sheet.event} card={sheet.card} onLeave={closeSheet} />}
           </DrawerContent>
@@ -483,7 +473,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
           setLeaving(true)
           close()
         }}
-        className="z-50 flex w-90 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 rounded-overlay border border-hairline bg-surface p-0 pb-5 text-body text-ink shadow-float outline-hidden transition-[opacity,scale] duration-150 ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-120 data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
+        className="z-50 flex w-90 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 surface-float p-0 pb-5 text-body outline-hidden transition-[opacity,scale] duration-(--dur-micro) ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-(--dur-press) data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
       >
         <div className="flex justify-end gap-1 px-2 pt-2">
           {card.action && (
@@ -497,7 +487,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
           <PopoverClose aria-label="Kapat" title="Kapat" className={cardIconButton}><X aria-hidden="true" /></PopoverClose>
         </div>
         <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 px-5">
-          <span aria-hidden="true" className={cn('mt-2 size-3 rounded-[3px]', swatch(event))} />
+          <span aria-hidden="true" className={cn('mt-2 size-3 rounded-control', swatch(event))} />
           <div className="flex min-w-0 flex-col gap-3">
             <PopoverTitle className="text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</PopoverTitle>
             {card.body}
@@ -542,7 +532,7 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
       {...opens}
       style={style}
       className={cn(
-        'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-tag px-2 py-0.5 text-left text-section-label font-medium any-pointer-coarse:min-h-11',
+        'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-control px-2 py-0.5 text-left text-section-label any-pointer-coarse:min-h-11',
         positioned && 'absolute border border-canvas px-2 py-1',
         blockTone(event),
       )}
@@ -557,17 +547,17 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[]; lay
     <ul>
       {events.map((event) => (
         <li key={event.id} className="group/event list-none">
-          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
+          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover">
             <span className="grid grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/event:border-transparent lg:not-any-pointer-coarse:py-2.5">
               {event.allDay
-                ? <span className="text-meta text-ink-muted">Tüm gün</span>
+                ? <span className="text-meta">Tüm gün</span>
                 : <span data-numeric="true" className="text-list-title tabular-nums">{event.time}</span>}
               <span className="flex min-w-0 flex-col gap-1">
                 <span title={event.title ?? event.label} className="truncate text-list-title">{event.title ?? event.label}</span>
                 {(event.place || !!event.missing) && (
-                  <span className="min-w-0 text-meta text-ink-muted [overflow-wrap:anywhere]">
+                  <span className="min-w-0 text-meta [overflow-wrap:anywhere]">
                     {event.place}
-                    {!!event.missing && <span data-slot="missing" className="font-medium text-status-pending-ink">{event.place ? ', ' : ''}{missingWords(event)}</span>}
+                    {!!event.missing && <>{event.place ? ', ' : ''}<Status status="pending" variant="text" slot="missing" label={missingWords(event)} /></>}
                   </span>
                 )}
               </span>
@@ -589,13 +579,13 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
     <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:grid-cols-[56px_repeat(7,minmax(auto,1fr))] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]">
       <span aria-hidden="true" className="border-r border-b border-hairline" />
       {week.map((day) => (
-        <span key={day} className={cn('border-r border-b border-hairline p-2 text-meta text-ink-muted', day === today && 'font-semibold text-dept-ink')}>
+        <span key={day} className={cn('border-r border-b border-hairline p-2 text-meta', day === today && 'font-semibold text-dept-ink')}>
           {formatWeekdayShort(day)} <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
         </span>
       ))}
       {allDay && (
         <>
-          <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal text-ink-muted">Tüm gün</span>
+          <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal">Tüm gün</span>
           {week.map((day) => (
             <div key={day} data-all-day={day} className="flex min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
               {(days.get(day) ?? []).filter((event) => event.allDay).map((event) => (
@@ -612,7 +602,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
           <span
             key={hour}
             data-numeric="true"
-            className="absolute right-2 text-section-label font-normal text-ink-muted tabular-nums"
+            className="absolute right-2 text-section-label font-normal tabular-nums"
             style={{ top: i === 0 ? 2 : `calc(${i} * var(--week-hour) - ${i === hours.length - 1 ? 17 : 8}px)` }}
           >
             {String(hour).padStart(2, '0')}:00
@@ -657,7 +647,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
                 <span data-numeric="true" className="tabular-nums">{event.time}</span>
                 <span className="min-w-0 truncate">{event.label}</span>
                 {event.title && <span className="min-w-0 basis-full truncate font-normal text-ink-muted">{courseName(event)}</span>}
-                {!!event.missing && <span data-slot="missing" className="basis-full text-status-pending-ink">{event.missing} eksik</span>}
+                {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
               </EventBlock>
             ))}
           </div>

@@ -58,7 +58,7 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
           {title}
         </Heading>
         {(status || kind) && (
-          <div data-slot="record-meta" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta text-ink-muted">
+          <div data-slot="record-meta" className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta">
             {status && <Status status={status} perspective={perspective} origin={origin} />}
             {kind && <span className="min-w-0 wrap-anywhere">{kind}</span>}
           </div>
@@ -67,10 +67,10 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
       <dl className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3 lg:grid-cols-[112px_minmax(0,1fr)]">
         {keyRows.map((row) => (
           <Fragment key={row.label}>
-            <dt data-row="key" className="text-meta text-ink-muted">{row.label}</dt>
+            <dt data-row="key" className="text-meta">{row.label}</dt>
             <dd className="flex min-w-0 flex-col wrap-anywhere">
               <span className="text-key-value text-ink">{keepCodesWhole(row.value)}</span>
-              {row.detail && <span className="text-meta text-ink-muted">{row.detail}</span>}
+              {row.detail && <span className="text-meta">{row.detail}</span>}
             </dd>
           </Fragment>
         ))}
@@ -78,10 +78,10 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
           const afterKey = index === 0 && keyRows.length > 0
           return (
             <Fragment key={row.label}>
-              <dt data-row="other" data-after-key={afterKey || undefined} className={cn('text-meta text-ink-muted', afterKey && 'mt-5')}>
+              <dt data-row="other" data-after-key={afterKey || undefined} className={cn('text-meta', afterKey && 'mt-5')}>
                 {row.label}
               </dt>
-              <dd data-after-key={afterKey || undefined} className={cn('min-w-0 text-body text-ink wrap-anywhere whitespace-pre-line', afterKey && 'mt-5')}>
+              <dd data-after-key={afterKey || undefined} className={cn('min-w-0 text-body wrap-anywhere whitespace-pre-line', afterKey && 'mt-5')}>
                 {row.value}
               </dd>
             </Fragment>

@@ -262,6 +262,7 @@ describe('MonthGrid', () => {
       expect(opened.textContent).toContain('Ayrıntı e2')
       expect(inCard('Düzenle').getAttribute('href')).toBe('/calendar/exams/e2')
       expect(inCard('Kapat')).toBeDefined()
+      expect(opened.className).toContain('surface-float')
     })
 
     it('puts focus on its first control when it opens', async () => {

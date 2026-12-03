@@ -84,7 +84,7 @@ export function ActionBar({ note, secondary, primary, floating = false }: Action
         floating && 'rounded-panel border border-hairline bg-surface p-3 shadow-float lg:py-2 lg:pr-2 lg:pl-4',
       )}
     >
-      {note && <p className="min-w-0 text-meta text-ink-muted wrap-anywhere short:flex-1 lg:flex-1">{note}</p>}
+      {note && <p className="min-w-0 text-meta wrap-anywhere short:flex-1 lg:flex-1">{note}</p>}
       <ActionButtons secondary={secondary} primary={primary} className="shrink-0 short:ml-auto lg:ml-auto" />
     </div>
   )

@@ -27,7 +27,7 @@ export function HoverPreview({ trigger, children }: { trigger: React.ReactElemen
         align="start"
         sideOffset={6}
         collisionPadding={16}
-        className="ds-preview flex w-70 flex-col gap-1 rounded-panel border-hairline bg-surface p-4 text-body text-ink shadow-float"
+        className="ds-preview flex w-70 flex-col gap-1 surface-float p-4 text-body"
       >
         {children}
       </HoverCardContent>

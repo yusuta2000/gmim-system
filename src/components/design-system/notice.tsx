@@ -15,7 +15,7 @@ export function notify(text: string, options: { undo?: () => void } = {}) {
         <button
           type="button"
           onClick={() => { toast.dismiss(id); undo() }}
-          className="pressable -my-2 min-h-[var(--control-h)] shrink-0 rounded-control px-1 font-semibold text-dept-ink hover:underline"
+          className="pressable -my-2 min-h-[var(--control-h)] shrink-0 rounded-control px-1 text-list-title text-dept-ink hover:underline"
         >
           Geri al
         </button>

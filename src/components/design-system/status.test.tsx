@@ -32,4 +32,31 @@ describe('Status', () => {
       expect(finished.dataset.status).toBe(status)
     }
   })
+
+  it('pairs every status word with its status colour, boxed in the tag variant and bare in the text variant', () => {
+    for (const [status, ink] of [
+      ['assigned', 'text-status-assigned-ink'],
+      ['pending', 'text-status-pending-ink'],
+      ['approved', 'text-status-approved-ink'],
+      ['completed', 'text-status-approved-ink'],
+      ['rejected', 'text-status-rejected-ink'],
+    ] as const) {
+      const text = draw(<Status status={status} perspective="self" variant="text" />)
+      expect(text.classList.contains(ink)).toBe(true)
+      expect(text.classList.contains('text-label')).toBe(true)
+      expect(text.hasAttribute('data-tag')).toBe(false)
+      expect(text.textContent).not.toBe('')
+
+      const tag = draw(<Status status={status} perspective="self" variant="tag" />)
+      expect(tag.classList.contains(ink)).toBe(true)
+      expect(tag.classList.contains(`bg-status-${status === 'completed' ? 'approved' : status}-bg`)).toBe(true)
+      expect(tag.hasAttribute('data-tag')).toBe(true)
+    }
+  })
+
+  it('shows a custom word in the status colour (gap counts such as "2 eksik")', () => {
+    const gap = draw(<Status status="pending" variant="text" label="2 eksik" />)
+    expect(gap.textContent).toBe('2 eksik')
+    expect(gap.classList.contains('text-status-pending-ink')).toBe(true)
+  })
 })

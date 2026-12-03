@@ -45,6 +45,8 @@ describe('DecisionDialog', () => {
     view = await render(<Harness />)
     await openFrom(trigger())
     const dialog = getByRole('dialog', { name: 'Neden reddediyorsunuz?' })
+    expect(dialog.className).toContain('lg:surface-float')
+    expect(dialog.className).toContain('rounded-t-panel')
     expect(dialog.getAttribute('aria-describedby')).toBeTruthy()
     expect(document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent).toBe('Gerekçeniz temsilciye gider, temsilci başka birini atar.')
   })

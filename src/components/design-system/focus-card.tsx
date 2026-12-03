@@ -25,7 +25,7 @@ export type FocusCardProps = {
 }
 
 // Canvas part OdakKarti, the inbox's one focus (brief §9.4): accent-soft ground, 12px corner, 16px padding; the title
-// (focus title, ink, opens the record), meta, the date as the big value, time and place as meta, then Reddet and
+// (focus title, ink, opens the record), meta, the date as the key value (smaller than the title, so the title leads), time and place as meta, then Reddet and
 // Kabul et. Under the card a text link to the other waiting jobs. No label above the card.
 export function FocusCard({ title, href, meta, figure, detail, secondary, primary, moreCount = 0, moreHref, moreLabel, label = 'Yanıt bekleyen iş', emptyText = 'Yanıt bekleyen işiniz yok.', muted = false }: FocusCardProps) {
   if (!title) return <p data-part="focus-card" className="text-body text-ink-muted">{emptyText}</p>
@@ -41,21 +41,21 @@ export function FocusCard({ title, href, meta, figure, detail, secondary, primar
               <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere">{title}</span>
             </Link>
           ) : (
-            <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere text-ink">{title}</span>
+            <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere">{title}</span>
           )}
-          {meta && <span className="text-meta text-ink-muted">{meta}</span>}
+          {meta && <span className="text-meta">{meta}</span>}
         </div>
         {(figure || detail) && (
           <div className="flex min-w-0 flex-col gap-1">
-            {figure && <span className="text-figure text-ink">{figure}</span>}
-            {detail && <span className="text-meta text-ink-muted wrap-anywhere">{detail}</span>}
+            {figure && <span className="text-key-value">{figure}</span>}
+            {detail && <span className="text-meta wrap-anywhere">{detail}</span>}
           </div>
         )}
         {primary && <ActionButtons secondary={secondary} primary={primary} muted={muted} />}
       </section>
       {moreCount > 0 && moreHref && (
         // The negative margin keeps the text in place when the touch target grows.
-        <Link href={moreHref} className="self-start text-body font-medium text-dept-ink underline-offset-3 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:items-center">
+        <Link href={moreHref} className="self-start text-list-title text-dept-ink underline-offset-3 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:inline-flex any-pointer-coarse:min-h-11 any-pointer-coarse:items-center">
           {moreLabel ?? `${moreCount} iş daha yanıt bekliyor`}
         </Link>
       )}
