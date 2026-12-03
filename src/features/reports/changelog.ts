@@ -15,6 +15,25 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-barem-onayi-ve-bildirimler',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Barem onayı, görev puanı ve bildirimler',
+    summary: 'Barem teklifi değişince yeniden onay istenir. Puanı temsilciye bırakılan görevlerde onaydan önce bir puan girilir.',
+    added: [],
+    fixed: [
+      { before: 'Barem teklifi açıkken gözetmen durumu değişse de teklif uygulanabiliyordu.', after: 'Uygulanacak görevler veya puan etkisi değişirse güncel teklif yeniden gösterilir.' },
+      { before: 'Puanı temsilciye bırakılan kayıt puan girilmeden onaylanabiliyordu.', after: 'Onay için bir değer girin. Açıkça verilen 0 kabul edilir.' },
+      { before: 'Görev yanıtı zilde görünse de yöneticinin ekranında eski durum kalabiliyordu.', after: 'Kabul ya da ret bildirimi geldiğinde ilgili bölümün ekranları yenilenir.' },
+      { before: 'Bağlı görevi olmayan eski bir gözetmen, sınavı taşındığında haber alamıyordu.', after: 'Tarih, saat veya sınıf değişince eski gözetmene de portal bildirimi ve e-posta gönderilir.' },
+    ],
+    howTo: [
+      'Takvim’de barem teklifi güncellenirse yeni teklifteki görev sayılarına bakıp tekrar karar verin.',
+      'Onaylar’da puanı size bırakılan göreve puan yazıp onaylayın. Görev puan getirmiyorsa 0 yazabilirsiniz.',
+      'Sınav değişikliği bildirimine tıklayarak güncel sınav kaydını açabilirsiniz.',
+    ],
+  },
+  {
     id: '2026-12-03-gorev-acilisi-ve-gozetmen-uygunlugu',
     date: '2026-12-03',
     type: 'minor',
