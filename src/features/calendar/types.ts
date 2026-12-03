@@ -18,6 +18,8 @@ export type CalendarExam = {
   notes: string | null
   supervisors: CalendarSupervisor[]
   declined: { id: string; name: string }[]
+  // Ar.Gör only (ADR-0002 madde 1a): the other active supervisors of their own exam, by name; managers read supervisors.
+  coSupervisors?: { id: string; name: string }[]
   categoryId: string | null
   // Sent to managers only: the people list of the exam's own department (a dekan can open the other department's exam).
   department?: 'GMIM' | 'DUIM'

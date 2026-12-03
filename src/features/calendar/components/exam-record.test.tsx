@@ -36,7 +36,21 @@ describe('exam record for an Ar.Gör', () => {
     expect(headings()).toContain('GMI 211 Termodinamik I')
     // Değişen metin: "Yanıtınız bekleniyor" → "Yanıtınızı bekliyor" (the status tag every record uses).
     expect(pageText()).toContain('Yanıtınızı bekliyor')
-    for (const hidden of ['Gözetmenler', 'Reddedenler', 'gözetmen eksik', '1 / 4', 'Emre Aydın', 'Burak Demir']) expect(pageText(), hidden).not.toContain(hidden)
+    for (const hidden of ['Reddedenler', 'gözetmen eksik', 'Emre Aydın', 'Burak Demir']) expect(pageText(), hidden).not.toContain(hidden)
+  })
+
+  // ADR-0002 madde 1a (2026-12-03): on their own exam an Ar.Gör sees how many supervisors there are and who, no status.
+  it('shows the other supervisors of their own exam by name, without their status', async () => {
+    const shared = { ...EXAM_GMI_211_FOR_CAN, coSupervisors: [{ id: 'u-emre', name: 'Emre Aydın' }, { id: 'u-mehmet', name: 'Mehmet Kaplan' }] }
+    mockApi(routes(shared))
+    await open(shared, 'user')
+
+    const text = pageText()
+    expect(text).toContain('Gözetmen sayısı')
+    expect(text).toContain('3 / 4')
+    expect(text).toContain('Diğer gözetmenler')
+    for (const name of ['Emre Aydın', 'Mehmet Kaplan']) expect(text).toContain(name)
+    for (const hidden of ['kabul etti', 'yanıt bekliyor', 'Reddedenler']) expect(text, hidden).not.toContain(hidden)
   })
 
   it('tells a research assistant when they have accepted', async () => {

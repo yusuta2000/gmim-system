@@ -189,7 +189,8 @@ describe('exam and schedule routes', () => {
           select: {
             id: true,
             assistantId: true,
-            assistant: { select: { id: true, name: true } },
+            // isActive decides which co-supervisors an Ar.Gör may see by name; it never leaves the server.
+            assistant: { select: { id: true, name: true, isActive: true } },
           },
         },
       }),

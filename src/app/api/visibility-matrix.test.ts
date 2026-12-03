@@ -185,7 +185,7 @@ const endpoints: Endpoint[] = [
     access: 'everyone',
     dataDepartment: 'requested',
     call: (d) => examsGET(request('/api/exams', d)),
-    allowed: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true },
+    allowed: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true, coSupervisors: NAME_REF },
     check: (body, actor, d) => {
       const p = prefix(d)
       if (isManager(actor)) {
@@ -198,6 +198,8 @@ const endpoints: Endpoint[] = [
       // ADR-0002 madde 1: only the exams they supervise, only their own name and status, nobody who declined.
       expect(body.map((exam: { id: string }) => exam.id)).toEqual([`exam-shared-${p}`])
       expect(body[0].supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
+      // ADR-0002 madde 1a (2026-12-03): the other supervisors of their own exam, by name only, no status.
+      expect(body[0].coSupervisors).toEqual([{ id: `peer-${p}`, name: `${d} Ar.Gör İki` }])
       expect(body[0].declined).toEqual([])
       expect(body[0].categoryId).toBeNull()
       // The department of an exam is for managers only.
@@ -243,7 +245,7 @@ const endpoints: Endpoint[] = [
     access: recordAccess,
     dataDepartment: 'requested',
     call: (d) => examRecord(`exam-shared-${prefix(d)}`),
-    allowed: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true },
+    allowed: { ...EXAM, supervisors: { ...fields('id', 'examId', 'assistantId', 'status'), assistant: NAME_REF }, declined: NAME_REF, categoryId: true, coSupervisors: NAME_REF },
     check: (body, actor, d) => {
       const p = prefix(d)
       expect(body.id).toBe(`exam-shared-${p}`)
@@ -253,6 +255,7 @@ const endpoints: Endpoint[] = [
         return
       }
       expect(body.supervisors).toEqual([expect.objectContaining({ assistantId: actor.user.id, status: 'pending' })])
+      expect(body.coSupervisors).toEqual([{ id: `peer-${p}`, name: `${d} Ar.Gör İki` }])
       expect(body.declined).toEqual([])
       expect(body.categoryId).toBeNull()
       expect('department' in body).toBe(false)
@@ -623,6 +626,16 @@ describe('GET /api/people/[id]/summary (ADR-0002, spec C6)', () => {
     expect(await (await personSummary('dekan')).json()).toEqual({ id: 'dekan', name: 'Fakülte Dekanı' })
   })
 
+  it('never names a passive co-supervisor', async () => {
+    visibilityTables.examSupervisor.push({ id: 'sup-passive-gmim', examId: 'exam-shared-gmim', assistantId: 'passive-gmim', createdAt: new Date() })
+    try {
+      const body = await (await examRecord('exam-shared-gmim')).json()
+      expect(body.coSupervisors.map((person: { id: string }) => person.id)).toEqual(['peer-gmim'])
+    } finally {
+      visibilityTables.examSupervisor.pop()
+    }
+  })
+
   it('is 404 for an id that does not exist, for every role', async () => {
     for (const actor of actors) {
       sessionState.current = actor.user
@@ -663,6 +676,16 @@ describe('GET /api/exams/[id] for an Ar.Gör (ADR-0002 madde 1)', () => {
   it('is 404 for an exam they do not supervise', async () => {
     expect((await examRecord('exam-peer-gmim')).status).toBe(404)
     expect((await examRecord('exam-empty-gmim')).status).toBe(404)
+  })
+
+  it('never names a passive co-supervisor', async () => {
+    visibilityTables.examSupervisor.push({ id: 'sup-passive-gmim', examId: 'exam-shared-gmim', assistantId: 'passive-gmim', createdAt: new Date() })
+    try {
+      const body = await (await examRecord('exam-shared-gmim')).json()
+      expect(body.coSupervisors.map((person: { id: string }) => person.id)).toEqual(['peer-gmim'])
+    } finally {
+      visibilityTables.examSupervisor.pop()
+    }
   })
 
   it('is 404 for an id that does not exist, for every role', async () => {

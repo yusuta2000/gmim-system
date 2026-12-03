@@ -49,3 +49,5 @@ B2b yazma matrisi, bir Temsilcinin kendi bölümündeki Bölüm Başkanı'nın v
 ## Ek (2026-12-03): madde 9 gevşetildi
 
 9a. **Temsilci başka bir Temsilcinin rolünü kaldırabilir (Fatih onayı, 2026-12-03).** Uygulamada Temsilci, Bölüm Başkanı/Dekan hesabı olmadan bir Temsilciyi Ar.Gör'e indiremiyordu. Rol değiştirme artık `canChangeRole` (`src/lib/authorization/roles.ts`) ile karar verir: her yönetici, Ar.Gör ile Temsilci arasında rol değiştirebilir. Parola sıfırlama ve pasife alma madde 8'deki gibi rütbeye bağlı kalır, bu yüzden bir Temsilci başka bir Temsilcinin hesabına giremez. Dekan/Başkan rolü yine değişmez; kişi kendi rolünü yine değiştiremez.
+
+1a. **Ar.Gör kendi sınavındaki diğer gözetmenleri görür (Fatih onayı, 2026-12-03).** Ar.Gör, yalnız kendisinin görevli olduğu sınavda gözetmen sayısını (atanan / gereken) ve diğer **aktif** gözetmenlerin adını görür. Kabul/ret durumları, reddedenler, pasif kişiler ve barem yine yalnız yöneticide. API alanı: `coSupervisors` (`src/features/calendar/server/exam-view.ts`); test: `visibility-matrix.test.ts`.

@@ -70,7 +70,16 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
         { label: 'Gözetmenler', value: supervisors.length ? supervisors : 'Henüz atanmadı' },
         ...(exam.declined.length ? [{ label: 'Reddedenler', value: exam.declined.map((person) => person.name).join(', ') }] : []),
       ]
-    : []
+    : [
+        // ADR-0002 madde 1a: on their own exam an Ar.Gör sees the count and the other supervisors' names, no status.
+        { label: 'Gözetmen sayısı', value: `${(own ? 1 : 0) + (exam.coSupervisors?.length ?? 0)} / ${exam.requiredSupervisors}` },
+        {
+          label: 'Diğer gözetmenler',
+          value: exam.coSupervisors?.length
+            ? exam.coSupervisors.map((person) => <span key={person.id} className="flex"><EntityLink kind="person" id={person.id}>{person.name}</EntityLink></span>)
+            : 'Henüz yok',
+        },
+      ]
   return (
     <RecordGrid
       title={examTitle(exam)}

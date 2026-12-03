@@ -22,14 +22,15 @@ const examSelect = {
     select: {
       id: true,
       assistantId: true,
-      assistant: { select: { id: true, name: true } },
+      assistant: { select: { id: true, name: true, isActive: true } },
     },
   },
 } satisfies Prisma.ExamSelect
 
 // The exams matching `where`, as the calendar and the exam Peek show them to this reader. The caller's `where` decides
-// which exams the reader may see (ADR-0002 madde 1); this decides what is on each: an Ar.Gör gets only their own
-// supervisor row and status, nobody who declined and no barem; a manager gets everyone.
+// which exams the reader may see (ADR-0002 madde 1); this decides what is on each: an Ar.Gör gets their own supervisor
+// row and status, the other active supervisors by name only (madde 1a), nobody who declined and no barem; a manager
+// gets everyone.
 export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionUser, client: Pick<Prisma.TransactionClient, 'exam' | 'task'> = db) {
   const manager = isManager(user)
   const exams = await client.exam.findMany({ where, orderBy: { date: 'asc' }, select: examSelect })
@@ -43,11 +44,15 @@ export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionU
     const supervisorIds = exam.supervisors.map((supervisor) => supervisor.assistantId)
     const supervisors = exam.supervisors.map((supervisor) => ({
       ...supervisor,
+      assistant: supervisor.assistant && { id: supervisor.assistant.id, name: supervisor.assistant.name },
       status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
     }))
     if (!manager) {
       const { department: _department, updatedAt: _updatedAt, ...own } = exam
-      return { ...own, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), declined: [], categoryId: null }
+      const coSupervisors = exam.supervisors
+        .filter((supervisor) => supervisor.assistantId !== user.id && supervisor.assistant?.isActive)
+        .map((supervisor) => ({ id: supervisor.assistant.id, name: supervisor.assistant.name }))
+      return { ...own, supervisors: supervisors.filter((supervisor) => supervisor.assistantId === user.id), coSupervisors, declined: [], categoryId: null }
     }
     return {
       ...exam,
