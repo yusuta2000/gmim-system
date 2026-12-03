@@ -1,4 +1,6 @@
 /* Hallmark · shape: app screen · system: DESIGN.md (locked) · genre: modern-minimal · built: the project */
+/* ui-sdk's own reset sits under Tailwind and our styles (ADR-0004 3a); it must be declared before the imports. */
+@layer ui-sdk;
 @import "tailwindcss";
 @import "tw-animate-css";
 

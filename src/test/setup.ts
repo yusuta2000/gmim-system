@@ -28,6 +28,27 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = (query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }) as MediaQueryList
 }
 
+// ui-sdk popups (top layer, animations, measuring) need these in jsdom. Assigned, not `??=`: jsdom has partial
+// versions of some of them (ui-sdk skill, references/testing.md). Strict mode turns ui-sdk dev warnings into failures.
+declare global {
+  var __UI_SDK_STRICT__: boolean | undefined
+}
+if (typeof window !== 'undefined') {
+  globalThis.__UI_SDK_STRICT__ = true
+  HTMLElement.prototype.showPopover = function () {}
+  HTMLElement.prototype.hidePopover = function () {}
+  Element.prototype.getAnimations = () => []
+  Element.prototype.scrollIntoView = function () {}
+  Element.prototype.checkVisibility = () => true
+  Element.prototype.getClientRects = () => [] as unknown as DOMRectList
+  document.elementFromPoint = () => null
+  document.elementsFromPoint = () => []
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+  const style = document.createElement('style')
+  style.textContent = '[popover] { display: block !important }'
+  document.head.append(style)
+}
+
 // Every file starts with a clean address and no recorded notices.
 afterEach(resetNavigation)
 
