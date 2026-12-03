@@ -93,3 +93,12 @@ Sağ tık menüsünde her eylemin yanında klavye kısayolu yazılı; "Delete" e
 ## Taşınmayanlar
 
 Linear'ın marka rengi (lavanta), lisanslı yazı tipi kesimleri ve logosu bize taşınmaz (ADR-0006 madde 6). Taşınan: ölçek, ağırlık, açıklık basamakları, köşe, gölgesizlik ve hareket kuralları.
+
+## Koyu tema (2026-12-04, improve-ui renk turu)
+
+- **Kaynak ve alet:** linear.app ana sayfasındaki uygulama kopyası (HTML ile çizilmiş, koyu), `getComputedStyle`; değerler sRGB → OKLCH çevrildi (hesaplanan). Gerçek uygulamanın koyu teması değil; Fatih'in oturumu gerekmeden ölçülebilen en yakın kaynak.
+- **Katman sırası (OKLCH L):** çerçeve 0.144 · gömülü panel 0.177 · panel içi kart 0.172 · yüzen panel 0.204. Çerçeve en koyu, panel bir basamak açık, yüzen katman bir basamak daha açık.
+- **Yüzen panel:** `rgba(255,255,255,.12)` kenar + `0 2px 32px rgba(0,0,0,.25)` gölge. Kenar çizgileri saydam beyaz %5–8; seçili gezinme öğesi beyaz %4.
+- **Metin (L):** 0.978 · 0.874 · 0.649 · 0.509; ton 260 civarı, kroma ≤ 0.015.
+- **Durum renkleri koyuda da renkli:** eklendi yeşil `oklch(0.637 0.175 147)`, silindi kırmızı `oklch(0.655 0.201 23)`.
+- **Vurgu:** `#7170ff` (marka; taşınmaz).

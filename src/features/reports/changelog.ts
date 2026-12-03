@@ -15,6 +15,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-renkler-ve-koyu-tema',
+    date: '2026-12-04',
+    type: 'minor',
+    title: 'Toparlanan renkler, düzelen koyu tema, telefonu izleyen tema',
+    summary: 'Gri tonlar bölüm rengiyle aynı aileye çekildi. Koyu temada durum renkleri, bölüm rengi ve açılan pencereler artık görünüyor. Tema ilk açılışta telefonunuzun ya da bilgisayarınızın ayarını izliyor.',
+    added: [
+      'Hesap menüsünde ve Hesap ekranında "Tema" seçimi: Sistem, Açık, Koyu. "Sistem" telefonunuz ya da bilgisayarınız koyuya geçince siteyi de koyuya alır.',
+    ],
+    fixed: [
+      { before: 'Koyu temada "Onaylandı", "Reddedildi" ve "Onay bekliyor" aynı beyaz yazıydı.', after: 'Her durum koyu temada da kendi renginde: yeşil, kırmızı, sarı, mavi.' },
+      { before: 'Koyu temada Gelen kutusundaki görev kartı ve takvimde kendi sınavınız sıradan gri görünüyordu.', after: 'İkisi de koyu temada bölüm renginde.' },
+      { before: 'Koyu temada sol menü ana sayfadan daha açık renkteydi.', after: 'Sol menü en koyu, sayfa bir ton açık, açılan pencereler bir ton daha açık.' },
+      { before: 'Koyu temada fareyle üzerine gelinen satır ayırıcı çizgiyle aynı renkteydi; ana düğme üzerine gelince değişmiyordu.', after: 'Üzerine gelinen satır ve düğme belirgin biçimde değişir.' },
+      { before: 'Koyu temada bildirim ve takvim kartı gibi açılan pencerelerin kenarı seçilmiyordu.', after: 'İnce açık bir kenar ve gölgeyle sayfadan ayrılırlar.' },
+      { before: 'Site her zaman açık temayla açılıyordu.', after: 'İlk açılışta cihazınızın ayarı geçerli; isterseniz sabit açık ya da koyu seçebilirsiniz.' },
+    ],
+    howTo: [
+      'Sol üstteki adınıza ya da hesap simgenize basın, "Tema" altından Sistem, Açık ya da Koyu\'yu seçin. Seçiminiz bu cihazda hatırlanır.',
+    ],
+  },
+  {
     id: '2026-12-04-liste-genisligi-ve-kayit-paneli',
     date: '2026-12-04',
     type: 'major',

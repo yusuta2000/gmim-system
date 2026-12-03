@@ -57,3 +57,16 @@ Masaüstünde bir kayda tıklanınca sağda yüzen panel. Sayfayı itmez, listen
 **Masaüstü katmanı**
 
 Önizleme paneli, açılır menü ve önizleme kartı gibi yalnız geniş ekranda ve fareyle açılan yüzeyler. Dokunmatik geniş ekranda bunların yerine telefon biçimi (tam sayfa ya da alttan sayfa) kullanılır.
+
+**Tema seçimi**
+
+Kişinin görünüm tercihi: Sistem (cihazın açık/koyu ayarını izler, varsayılan), Açık ya da Koyu. Hesap menüsünde ve Hesap ekranında seçilir, o cihazda hatırlanır.
+
+**Koyu katman sırası**
+
+Koyu temada yüzeylerin açıklık sırası: çerçeve (kenar çubuğu) en koyu, ana panel bir ton açık, kart ve yüzen katman bir ton daha açık, üzerine gelme ve çizgiler onların üstünde. Açık temadaki "panel öne çıkar" duygusunu koyuda da korur.
+
+**Seçili zemin**
+
+Seçili gezinme öğesinin ve üzerine gelinen takvim etiketinin zemini. Çizgi renginden ayrı bir roldür; çizgiler değişince seçim değişmez.
+
