@@ -1,12 +1,16 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEffect, useState } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const notified = vi.hoisted(() => vi.fn())
 vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
 
 import { AnnouncementRecord } from '@/features/announcements/components/announcement-record-page'
-import { alerts, buttons, byLabel, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
+import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
+import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
+import { alerts, buttons, byLabel, click, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
 
 beforeEach(() => notified.mockClear())
+afterEach(forgetPaths)
 
 const longUrl = `https://example.test/${'a'.repeat(120)}`
 const announcements = [
@@ -47,11 +51,44 @@ describe('announcement record', () => {
     expect(sent('GET', '/api/announcements')[0].query.get('department')).toBe('GMIM')
   })
 
-  it('goes back to the list', async () => {
+  it('on a phone goes to the announcement list from a direct address', async () => {
     mockApi(base)
-    await renderScreen(<AnnouncementRecord id="ann-1" />, { role: 'user' })
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { path: '/announcements/ann-1' })
 
-    expect(findLink('Duyurular')?.getAttribute('href')).toBe('/announcements')
+    const link = findLink('Duyurular')!
+    expect(link.getAttribute('href')).toBe('/announcements')
+    await click(link)
+    expect(nav.push).toHaveBeenCalledWith('/announcements')
+  })
+
+  it('on a phone goes back to the inbox it was opened from', async () => {
+    recordPath('/dashboard')
+    recordPath('/announcements/ann-1')
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { path: '/announcements/ann-1' })
+
+    const link = findLink('Gelen kutusu')!
+    expect(link.getAttribute('href')).toBe('/dashboard')
+    await click(link)
+    expect(nav.back).toHaveBeenCalledOnce()
+  })
+
+  it('on desktop closing the panel returns focus to its row in the remounted list', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    mockApi(base)
+    function Routes() {
+      const [onRecord, setOnRecord] = useState(true)
+      useEffect(() => { nav.push.mockImplementation(() => setOnRecord(false)) }, [])
+      return <main>{onRecord ? <AnnouncementRecord id="ann-2" /> : <AnnouncementsScreen />}</main>
+    }
+    await renderScreen(<Routes />, { path: '/announcements/ann-2' })
+    const row = findLink(/^Bölüm kurulu toplantısı/)!
+    expect(row.getAttribute('href')).toBe('/announcements/ann-2')
+    await press('Paneli kapat (Esc)')
+
+    const returnedRow = findLink(/^Bölüm kurulu toplantısı/)!
+    expect(returnedRow).not.toBe(row)
+    expect(document.activeElement).toBe(returnedRow)
   })
 
   it('opening marks as read', async () => {

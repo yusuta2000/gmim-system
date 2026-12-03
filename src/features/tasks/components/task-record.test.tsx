@@ -4,7 +4,8 @@ import { act } from 'react'
 
 const replace = vi.fn()
 const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back: vi.fn() }), usePathname: () => '/tasks/task-1', useSearchParams: () => new URLSearchParams() }))
+const back = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back }), usePathname: () => '/tasks/task-1', useSearchParams: () => new URLSearchParams() }))
 const portal = { user: { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }, department: 'GMIM' }
 vi.mock('@/components/app-shell/portal-context', () => ({
   usePortalContext: () => portal,
@@ -16,6 +17,7 @@ vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => 
 
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TaskRejectPage } from '@/features/tasks/components/task-reject-page'
+import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
 
 // Brief §9.3 demo record.
@@ -57,9 +59,31 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   portal.user = { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }
 })
-afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); vi.unstubAllGlobals() })
+afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); back.mockReset(); forgetPaths(); vi.unstubAllGlobals() })
 
 describe('task record', () => {
+  it('on a phone goes back to the inbox it was opened from', async () => {
+    recordPath('/dashboard')
+    recordPath('/tasks/task-1')
+    fetchMock.mockResolvedValue(json(record))
+    await show()
+
+    const link = view.container.querySelector('a[href="/dashboard"]')!
+    expect(link.textContent).toBe('Gelen kutusu')
+    await click(link)
+    expect(back).toHaveBeenCalledOnce()
+  })
+
+  it('on a phone goes to the task list from a direct address', async () => {
+    fetchMock.mockResolvedValue(json(record))
+    await show()
+
+    const link = view.container.querySelector('a[href="/tasks"]')!
+    expect(link.textContent).toBe('Görevler')
+    await click(link)
+    expect(push).toHaveBeenCalledWith('/tasks')
+  })
+
   it('shows title, when, where, assigner, points in this order', async () => {
     fetchMock.mockResolvedValue(json(record))
     await show()

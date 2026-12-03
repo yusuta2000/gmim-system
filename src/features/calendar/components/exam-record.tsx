@@ -3,9 +3,10 @@
 import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBlock, RecordContainer, RecordGrid, RecordSkeleton, useDesktopPointer } from '@/components/design-system'
+import { ErrorBlock, RecordGrid, RecordSkeleton } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
+import { RecordNavigation } from '@/components/entity/record-navigation'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
@@ -126,24 +127,17 @@ export function ExamRecordContent({ id, headingLevel, onDeleted }: { id: string;
 export function ExamRecordPage({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const router = useRouter()
-  const desktop = useDesktopPointer()
   const exam = useExam(id)
   const listHref = portalHref('/calendar', user, department)
-  const back = () => router.push(listHref, { scroll: false })
-  if (desktop === null) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
-  if (desktop) {
-    return (
-      <>
-        <Suspense><CalendarScreen /></Suspense>
-        <RecordContainer mode="panel" title={exam.data ? examTitle(exam.data) : undefined} recordKey={`${id}:${exam.data ? 'ready' : 'loading'}`} onClose={back}>
-          <ExamRecordContent id={id} headingLevel={2} onDeleted={back} />
-        </RecordContainer>
-      </>
-    )
-  }
   return (
-    <RecordContainer mode="page" backHref={listHref} backLabel="Takvim">
-      <ExamRecordContent id={id} headingLevel={1} onDeleted={back} />
-    </RecordContainer>
+    <RecordNavigation
+      list={<Suspense><CalendarScreen /></Suspense>}
+      backHref={listHref}
+      backLabel="Takvim"
+      title={exam.data ? examTitle(exam.data) : undefined}
+      recordKey={`${id}:${exam.data ? 'ready' : 'loading'}`}
+    >
+      {(headingLevel) => <ExamRecordContent id={id} headingLevel={headingLevel} onDeleted={() => router.push(listHref, { scroll: false })} />}
+    </RecordNavigation>
   )
 }

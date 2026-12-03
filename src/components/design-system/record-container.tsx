@@ -115,9 +115,12 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
     // A field in the list keeps its own Escape (clearing a search must not close the record).
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
+      const visiblePanels = document.querySelectorAll('[data-part="record-panel"][data-state="open"]')
+      if (visiblePanels[visiblePanels.length - 1] !== panel.current) return
       const target = event.target as HTMLElement | null
       const typing = !!target?.closest?.('input, textarea, select, [contenteditable="true"]')
       if (typing && !panel.current?.contains(target)) return
+      event.preventDefault()
       onClose()
     }
     document.addEventListener('keydown', onKey)

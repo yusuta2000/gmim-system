@@ -96,6 +96,34 @@ describe('RecordContainer', () => {
     expect(document.activeElement).toBe(row(tasks[1].title))
   })
 
+  it('Escape closes the inner record panel before the outer record panel', async () => {
+    function InnerRecord() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Kişi kaydını aç</button>
+          {open && <RecordContainer mode="panel" title="Kişi" onClose={() => setOpen(false)}><h2>Kişi</h2></RecordContainer>}
+        </>
+      )
+    }
+    view = await render(<Harness inside={<InnerRecord />} />)
+    await openRow(tasks[0].title)
+    const opener = getByRole('button', { name: 'Kişi kaydını aç' })
+    opener.focus()
+    await click(opener)
+    expect(panels()).toHaveLength(2)
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(panels()).toEqual([getByRole('complementary', { name: panelName(tasks[0].title) })])
+    expect(document.activeElement).toBe(opener)
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(panels()).toHaveLength(0)
+    expect(document.activeElement).toBe(row(tasks[0].title))
+  })
+
   it('the close button closes the panel', async () => {
     view = await render(<Harness />)
     await openRow(tasks[0].title)

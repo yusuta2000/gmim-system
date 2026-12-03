@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
 import { PersonRecordPage } from '@/features/points/components/person-record-page'
 import type { PersonSummary } from '@/features/points/types'
-import { findLink, getByRole, headings, mockApi, pageText, queryAllByRole, renderScreen } from '@/test/screen'
+import { findLink, getByRole, headings, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+
+afterEach(forgetPaths)
 
 // The person's record at /points/<id> (D7, brief §9.7). The summary endpoint shapes the answer per reader (ADR-0002;
 // its own tests in the visibility matrix); these tests show that the page draws exactly what came back. The old
@@ -54,9 +57,24 @@ describe('person record', () => {
   })
 
   it('on a phone the record is the page, with a back link to the table', async () => {
+    recordPath('/dashboard')
     await open(colleague, 'user')
 
     expect(document.querySelector('h1')?.textContent).toBe('Puan Tablosu')
     expect(findLink('Puan Tablosu')?.getAttribute('href')).toBe('/points')
+  })
+
+  it('on desktop leaves the points table visible and closes to it', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    mockApi({
+      [`GET /api/people/${colleague.id}/summary`]: colleague,
+      'GET /api/points': { people: [{ ...colleague, isActive: true }], canViewDetails: false },
+    })
+    await renderScreen(<PersonRecordPage id={colleague.id} />, { path: `/points/${colleague.id}` })
+
+    expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
+    expect(getByRole('complementary', { name: 'Kayıt: Mehmet Kaplan' })).toBeTruthy()
+    await press('Paneli kapat (Esc)')
+    expect(nav.push).toHaveBeenCalledWith('/points', { scroll: false })
   })
 })

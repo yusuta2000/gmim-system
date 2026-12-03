@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { EntityLink } from '@/components/entity/entity-link'
 import { PeekHost } from '@/components/entity/peek-host'
-import { findLink, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+import { click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
 
 function pointer(fine: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: fine, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -12,6 +14,33 @@ const list = <ol aria-label="Puan listesi"><li>Can Öztürk</li></ol>
 const colleague = { id: 'p3', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10 }
 
 describe('PeekHost', () => {
+  it('closes to the filtered list and returns focus to the link that opened it', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/people/p3/summary': colleague })
+    const navigate = (href: string) => {
+      nav.search = new URL(href, 'http://localhost').search.slice(1)
+      return nav.search
+    }
+    function FilteredList() {
+      const [, setSearch] = useState('status=assigned&search=final')
+      useEffect(() => { nav.push.mockImplementation((href: string) => setSearch(navigate(href))) }, [])
+      return <PeekHost><EntityLink kind="person" id="p3">Can Öztürk</EntityLink></PeekHost>
+    }
+    await renderScreen(<FilteredList />, { path: '/tasks', search: 'status=assigned&search=final' })
+    const opener = getByRole('link', { name: 'Can Öztürk' })
+    opener.focus()
+    await click(opener)
+    await flush()
+    await flush()
+
+    const panel = getByRole('complementary', { name: 'Kayıt: Can Öztürk' })
+    expect(panel.contains(document.activeElement)).toBe(true)
+    await press('Paneli kapat (Esc)')
+    expect(nav.search).toBe('status=assigned&search=final')
+    expect(queryAllByRole('complementary')).toEqual([])
+    expect(document.activeElement).toBe(opener)
+  })
+
   it('opens the record named in ?peek= and closes by removing it', async () => {
     pointer(true)
     mockApi({ 'GET /api/people/p3/summary': colleague })
