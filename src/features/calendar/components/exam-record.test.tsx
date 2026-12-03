@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { act } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { RecordContainer } from '@/components/design-system'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, exam } from '@/test/fixtures'
-import { byLabel, fill, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
-import { click, flush } from '@/test/render'
+import { SupervisorForm } from '@/features/calendar/components/supervisor-form'
+import { byLabel, fill, findButton, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { click, flush, press as pointerPress, type as typeInto } from '@/test/render'
 
 // Moved from the old ExamCard and the calendar's agenda (spec D5b): the same assertions, now on the exam's own record.
 const people = [
@@ -25,6 +28,25 @@ const schedule = [
 const routes = (record: CalendarExam, extra: Record<string, unknown> = {}) => ({
   [`GET /api/exams/${record.id}`]: record, 'GET /api/exams': [record], 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, ...extra,
 })
+// The supervisor picker (ui-sdk Select): opened and chosen from like a person would, through role and name. The role helper
+// also returns hidden nodes, so every lookup is filtered by visibility.
+const visible = (el: Element) => !el.closest('[hidden], [inert], [aria-hidden="true"]')
+const pickerNamed = (name: string) => queryAllByRole('combobox', { name }).filter(visible)[0]
+const openLists = () => queryAllByRole('listbox').filter(visible)
+const optionNamed = (name: string) => queryAllByRole('option', { name, within: openLists()[0] })[0]
+const optionNames = () => queryAllByRole('option', { within: openLists()[0] }).filter(visible).map(nameOf)
+const reasonOf = (option: Element) => document.getElementById(option.getAttribute('aria-describedby') ?? '')?.textContent
+const groupNames = () => queryAllByRole('group', { within: openLists()[0] }).filter(visible).map(nameOf)
+async function openPicker(name: string) { await pointerPress(pickerNamed(name)); await flush() }
+async function choosePerson(picker: string, person: string) {
+  await openPicker(picker)
+  await pointerPress(optionNamed(person))
+  await flush()
+}
+async function escape() {
+  await act(async () => { document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+  await flush()
+}
 const open = (record: CalendarExam, role: 'user' | 'admin' | 'baskan' | 'dekan') =>
   renderScreen(<ExamRecordPage id={record.id} />, { role, path: `/calendar/exams/${record.id}` })
 
@@ -112,8 +134,12 @@ describe('exam record for a manager', () => {
     mockApi(routes(EXAM_GMI_211))
     await open(EXAM_GMI_211, 'admin')
 
-    const picker = byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç')
-    expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan, bu ay gözetmenlik yok'])
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toBe('Kişi seçin')
+    await openPicker('GMI 211 için gözetmen seç')
+    expect(optionNames()).toEqual(['Mehmet Kaplan'])
+    // The inactive and the dekan are not offered; the reason is its own line, not part of the name.
+    expect(reasonOf(optionNamed('Mehmet Kaplan'))).toBe('bu ay gözetmenlik yok')
+    expect(groupNames()).toEqual(['O saatte boş'])
   })
 
   // Spec 2026-12-03 §4: whether each person is free at the exam's time, from the weekly programme and the other exams.
@@ -122,9 +148,10 @@ describe('exam record for a manager', () => {
     mockApi({ ...routes(EXAM_GMI_211), 'GET /api/weekly-schedule': lessonAtTen })
     await open(EXAM_GMI_211, 'admin')
 
-    const picker = byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç')
-    expect([...picker.querySelectorAll('optgroup')].map((group) => group.label)).toEqual(['Meşgul ya da aynı gün sınavı var'])
-    expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan, o saatte dersi var, bu ay gözetmenlik yok'])
+    await openPicker('GMI 211 için gözetmen seç')
+    expect(groupNames()).toEqual(['Meşgul ya da aynı gün sınavı var'])
+    expect(optionNames()).toEqual(['Mehmet Kaplan'])
+    expect(reasonOf(optionNamed('Mehmet Kaplan'))).toBe('o saatte dersi var, bu ay gözetmenlik yok')
   })
 
   it('preselects the barem suggestion and lets it change', async () => {
@@ -140,7 +167,7 @@ describe('exam record for a manager', () => {
     expect(labels.join()).not.toContain('Toplantı')
     // A different barem is what the supervisor gets.
     await fill(barem, 'maslak-weekday')
-    await fill(byLabel<HTMLSelectElement>('MAT 103 için gözetmen seç'), 'u-mehmet')
+    await choosePerson('MAT 103 için gözetmen seç', 'Mehmet Kaplan')
     await press('Gözetmen ekle')
     expect(sent('POST', '/api/exam-supervisors')[0].body).toEqual({ examId: 'exam-103', assistantId: 'u-mehmet', categoryId: 'maslak-weekday' })
   })
@@ -149,11 +176,77 @@ describe('exam record for a manager', () => {
     mockApi(routes(EXAM_GMI_211, { 'POST /api/exam-supervisors': { message: 'Gözetmen eklendi' } }))
     await open(EXAM_GMI_211, 'admin')
     expect(findButton('Gözetmen ekle')?.disabled).toBe(true)
-    await fill(byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç'), 'u-mehmet')
+    await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
     await press('Gözetmen ekle')
 
     expect(sent('POST', '/api/exam-supervisors')[0].body).toEqual({ examId: 'exam-211', assistantId: 'u-mehmet', categoryId: 'tuzla-weekday' })
     expect(toast.success).toHaveBeenCalledWith('Gözetmen eklendi')
+  })
+
+  it('shows only the name in the picker once chosen, keeps the summary line, and clears after adding', async () => {
+    mockApi(routes(EXAM_GMI_211, { 'POST /api/exam-supervisors': { message: 'Gözetmen eklendi' } }))
+    await open(EXAM_GMI_211, 'admin')
+    await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
+
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toBe('Mehmet Kaplan')
+    expect(openLists()).toHaveLength(0)
+    expect(pageText()).toContain('Mehmet Kaplan: boş, bu ay gözetmenlik yok.')
+    expect(findButton('Gözetmen ekle')?.disabled).toBe(false)
+    await press('Gözetmen ekle')
+
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toBe('Kişi seçin')
+    expect(findButton('Gözetmen ekle')?.disabled).toBe(true)
+  })
+
+  it('groups free people before busy ones, each with its reason, in the ranked order', async () => {
+    const lessonAtTen = [{ id: 'w-a', assistantId: 'u-ayse', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'Ders', assistant: { id: 'u-ayse', name: 'Ayşe Yıldız' } }]
+    const crowd = [...people, { id: 'u-ayse', name: 'Ayşe Yıldız', role: 'user', isActive: true }]
+    mockApi({ ...routes(EXAM_GMI_211), 'GET /api/people': crowd, 'GET /api/weekly-schedule': lessonAtTen })
+    await open(EXAM_GMI_211, 'admin')
+    await openPicker('GMI 211 için gözetmen seç')
+
+    expect(groupNames()).toEqual(['O saatte boş', 'Meşgul ya da aynı gün sınavı var'])
+    expect(optionNames()).toEqual(['Mehmet Kaplan', 'Ayşe Yıldız'])
+    expect(reasonOf(optionNamed('Mehmet Kaplan'))).toBe('bu ay gözetmenlik yok')
+    expect(reasonOf(optionNamed('Ayşe Yıldız'))).toBe('o saatte dersi var, bu ay gözetmenlik yok')
+  })
+
+  it('filters the list by name as you type, and says so when nobody matches', async () => {
+    const lessonAtTen = [{ id: 'w-a', assistantId: 'u-ayse', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'Ders', assistant: { id: 'u-ayse', name: 'Ayşe Yıldız' } }]
+    const crowd = [...people, { id: 'u-ayse', name: 'Ayşe Yıldız', role: 'user', isActive: true }]
+    mockApi({ ...routes(EXAM_GMI_211), 'GET /api/people': crowd, 'GET /api/weekly-schedule': lessonAtTen })
+    await open(EXAM_GMI_211, 'admin')
+    await openPicker('GMI 211 için gözetmen seç')
+    const search = queryAllByRole('combobox', { name: 'Kişi ara' }).filter(visible)[0] as HTMLInputElement
+
+    await typeInto(search, 'meh')
+    expect(optionNames()).toEqual(['Mehmet Kaplan'])
+    expect(groupNames()).toEqual(['O saatte boş'])
+    // The reason line is not searched: "ders" is in Ayşe's reason only.
+    await typeInto(search, 'ders')
+    expect(optionNames()).toEqual([])
+    expect(pageText()).toContain('Kimse bulunamadı')
+  })
+
+  it('Escape in the Peek closes only the open list; the next Escape closes the Peek', async () => {
+    mockApi(routes(EXAM_GMI_211))
+    const onClose = vi.fn()
+    await renderScreen(
+      <RecordContainer mode="panel" title="GMI 211" recordKey="exam-211" onClose={onClose}>
+        <SupervisorForm exam={EXAM_GMI_211} onDeleted={() => undefined} />
+      </RecordContainer>,
+      { role: 'admin', path: '/calendar/exams/exam-211' },
+    )
+    await openPicker('GMI 211 için gözetmen seç')
+    expect(openLists()).toHaveLength(1)
+
+    await escape()
+    expect(openLists()).toHaveLength(0)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(pickerNamed('GMI 211 için gözetmen seç'))
+
+    await escape()
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it("asks 'Yine de ata' on a same-day conflict and resends with confirmation", async () => {
@@ -162,7 +255,7 @@ describe('exam record for a manager', () => {
       'POST /api/exam-supervisors': () => (++attempts === 1 ? json({ error: 'CONFIRM_REQUIRED', message: 'Mehmet Kaplan aynı gün MAT 103 sınavında da görevli.' }, 409) : { message: 'Gözetmen eklendi' }),
     }))
     await open(EXAM_GMI_211, 'admin')
-    await fill(byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç'), 'u-mehmet')
+    await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
     await press('Gözetmen ekle')
 
     expect(headings()).toContain('Aynı gün başka sınav')
@@ -178,7 +271,7 @@ describe('exam record for a manager', () => {
   it('declining the same-day warning sends no second request', async () => {
     mockApi(routes(EXAM_GMI_211, { 'POST /api/exam-supervisors': json({ error: 'CONFIRM_REQUIRED', message: 'Aynı gün başka sınav var.' }, 409) }))
     await open(EXAM_GMI_211, 'admin')
-    await fill(byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç'), 'u-mehmet')
+    await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
     await press('Gözetmen ekle')
     await press('Vazgeç')
 
@@ -188,7 +281,7 @@ describe('exam record for a manager', () => {
   it('shows a refusal other than confirmation as an error notice', async () => {
     mockApi(routes(EXAM_GMI_211, { 'POST /api/exam-supervisors': json({ error: 'FORBIDDEN', message: 'Bu işlem için yetkiniz yok.' }, 403) }))
     await open(EXAM_GMI_211, 'admin')
-    await fill(byLabel<HTMLSelectElement>('GMI 211 için gözetmen seç'), 'u-mehmet')
+    await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
     await press('Gözetmen ekle')
 
     expect(toast.error).toHaveBeenCalledWith('Bu işlem için yetkiniz yok.')

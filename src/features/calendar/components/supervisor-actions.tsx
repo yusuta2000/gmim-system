@@ -1,20 +1,23 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MoreHorizontal } from 'lucide-react'
+import { Check, ChevronDown, MoreHorizontal } from 'lucide-react'
+import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
+import { Select, SelectContent, SelectEmpty, SelectGroup, SelectGroupLabel, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { toast } from 'sonner'
 import { DecisionDialog, Menu } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { peopleKeys } from '@/features/people/queries/people-keys'
 import { availabilityLabel, rankCandidates } from '@/features/calendar/availability'
-import { controlClass, Field } from '@/features/calendar/components/exam-form'
+import { controlClass } from '@/features/calendar/components/exam-form'
 import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, CalendarSupervisor } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
+import { cn } from '@/lib/utils'
 
 export type PersonOption = { id: string; name: string; role: string; isActive: boolean }
 
@@ -40,23 +43,85 @@ export function useRankedCandidates(exam: CalendarExam, department: string, enab
   return { people, ranked: rankCandidates(supervisorCandidates(people.data, exam), exam, exams.data ?? [], schedule.data ?? []) }
 }
 
-// The options of a candidate select: free people in one group, busy ones in another, each with why.
-export function CandidateOptions({ ranked }: { ranked: ReturnType<typeof rankCandidates<PersonOption>> }) {
+const itemClass = 'grid cursor-default grid-cols-[1fr_auto] items-center gap-x-3 rounded-control px-3 py-2 outline-none select-none data-highlighted:bg-surface-hover'
+
+function CandidateItem({ person, reason }: { person: PersonOption; reason: string }) {
+  const id = useId()
+  return (
+    <SelectItem value={person.id} label={person.name} aria-labelledby={`${id}-name`} aria-describedby={`${id}-reason`} className={itemClass}>
+      <span id={`${id}-name`} className="col-start-1 text-body text-ink">{person.name}</span>
+      <span id={`${id}-reason`} className="col-start-1 text-meta text-ink-muted">{reason}</span>
+      <SelectItemIndicator className="col-start-2 row-span-2 row-start-1 text-ink"><Check aria-hidden="true" className="size-4" /></SelectItemIndicator>
+    </SelectItem>
+  )
+}
+
+// A candidate picker: free people in one group, busy ones in another, each with why, and a search on top. The list opens
+// inside whatever holds the picker (a dialog), so `open` can be controlled to let the holder close the list on Escape.
+export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel, hint, open, onOpenChange, triggerRef }: {
+  ranked: ReturnType<typeof rankCandidates<PersonOption>>
+  value: string | null
+  onValueChange: (value: string | null) => void
+  label: string
+  // The name a screen reader hears when it should say more than the visible label.
+  ariaLabel?: string
+  hint?: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  triggerRef?: RefObject<HTMLButtonElement | null>
+}) {
   const free = ranked.filter((row) => row.availability.state === 'free')
   const busy = ranked.filter((row) => row.availability.state !== 'free')
+  const [innerOpen, setInnerOpen] = useState(false)
+  const ownTrigger = useRef<HTMLButtonElement>(null)
+  const trigger = triggerRef ?? ownTrigger
+  const isOpen = open ?? innerOpen
+  const setOpen = (next: boolean) => { setInnerOpen(next); onOpenChange?.(next) }
   return (
-    <>
-      {free.length > 0 && (
-        <optgroup label="O saatte boş">
-          {free.map(({ person, availability }) => <option key={person.id} value={person.id}>{person.name}, {availabilityLabel(availability).replace(/^boş, /, '')}</option>)}
-        </optgroup>
-      )}
-      {busy.length > 0 && (
-        <optgroup label="Meşgul ya da aynı gün sınavı var">
-          {busy.map(({ person, availability }) => <option key={person.id} value={person.id}>{person.name}, {availabilityLabel(availability)}</option>)}
-        </optgroup>
-      )}
-    </>
+    <Field
+      className="flex min-w-0 flex-1 flex-col gap-1.5"
+      // One Escape closes one layer. The record around the list listens on the document, before the list does (ui-sdk
+      // opens after it), so the list takes Escape here, in the bubble below the document, and marks it handled.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !isOpen) return
+        event.preventDefault()
+        setOpen(false)
+        trigger.current?.focus()
+      }}
+    >
+      <FieldLabel className="text-meta font-medium text-ink">{label}</FieldLabel>
+      {hint && <FieldDescription className="text-meta text-ink-muted">{hint}</FieldDescription>}
+      <Select
+        value={value}
+        onValueChange={onValueChange}
+        placeholder="Kişi seçin"
+        open={isOpen}
+        onOpenChange={setOpen}
+      >
+        <SelectTrigger ref={trigger} aria-label={ariaLabel} className={cn(controlClass, 'flex items-center justify-between gap-2 text-left')}>
+          <SelectValue className="truncate data-placeholder:text-ink-muted" />
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+        </SelectTrigger>
+        <SelectContent className="z-50 flex w-(--anchor-width) max-h-(--available-height) flex-col rounded-panel border border-hairline bg-surface p-1 text-ink shadow-float">
+          <SelectInput aria-label="Kişi ara" placeholder="Kişi ara" className="mb-1 h-11 w-full shrink-0 rounded-control border border-control-border bg-surface px-3 text-base text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dept lg:not-any-pointer-coarse:h-9" />
+          <SelectEmpty className="px-3 py-2 text-meta text-ink-muted">Kimse bulunamadı</SelectEmpty>
+          <SelectList className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {free.length > 0 && (
+              <SelectGroup>
+                <SelectGroupLabel className="px-3 pt-2 pb-1 text-meta font-medium text-ink-muted">O saatte boş</SelectGroupLabel>
+                {free.map(({ person, availability }) => <CandidateItem key={person.id} person={person} reason={availabilityLabel(availability).replace(/^boş, /, '')} />)}
+              </SelectGroup>
+            )}
+            {busy.length > 0 && (
+              <SelectGroup>
+                <SelectGroupLabel className="px-3 pt-2 pb-1 text-meta font-medium text-ink-muted">Meşgul ya da aynı gün sınavı var</SelectGroupLabel>
+                {busy.map(({ person, availability }) => <CandidateItem key={person.id} person={person} reason={availabilityLabel(availability)} />)}
+              </SelectGroup>
+            )}
+          </SelectList>
+        </SelectContent>
+      </Select>
+    </Field>
   )
 }
 
@@ -71,7 +136,9 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
   const trigger = useRef<HTMLButtonElement>(null)
   const [removing, setRemoving] = useState(false)
   const [replacing, setReplacing] = useState(false)
-  const [toId, setToId] = useState('')
+  const [toId, setToId] = useState<string | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const pickerTrigger = useRef<HTMLButtonElement>(null)
   const [confirm, setConfirm] = useState<{ message: string } | null>(null)
   const { people, ranked } = useRankedCandidates(exam, department, replacing || !!confirm)
 
@@ -97,7 +164,7 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ examId: exam.id, fromAssistantId: row.assistantId, toAssistantId: toId, ...(confirmed ? { confirm: true } : {}) }),
     }),
-    onSuccess: async (data) => { setReplacing(false); setConfirm(null); setToId(''); await refresh(); toast.success(data.message) },
+    onSuccess: async (data) => { setReplacing(false); setConfirm(null); setToId(null); await refresh(); toast.success(data.message) },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') { setReplacing(false); setConfirm({ message: error.message }); return }
       return fail(error)
@@ -124,24 +191,28 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
       />
       <DecisionDialog
         open={replacing}
-        onOpenChange={(next) => { setReplacing(next); if (!next) setToId('') }}
+        onOpenChange={(next) => { setReplacing(next); if (!next) { setToId(null); setPickerOpen(false) } }}
+        // Radix hears Escape before the list does: while the list is open that Escape is the list's, the next one the dialog's.
+        onEscapeKeyDown={(event) => { if (!pickerOpen) return; event.preventDefault(); setPickerOpen(false); pickerTrigger.current?.focus() }}
         returnFocus={returnFocus}
         title="Gözetmeni değiştir"
         description={`${name} çıkarılır; seçilen kişi aynı baremle atanır.`}
         actions={{ primary: { label: 'Değiştir', onClick: () => replace.mutateAsync(false).catch(() => undefined), pending: replace.isPending && !confirm, disabled: !toId } }}
       >
-        <Field label="Yeni gözetmen" hint={people.isSuccess && !ranked.length ? 'Atanabilecek başka kişi yok.' : undefined}>
-          {(p) => (
-            <select {...p} value={toId} onChange={(event) => setToId(event.target.value)} className={controlClass}>
-              <option value="">Kişi seçin</option>
-              <CandidateOptions ranked={ranked} />
-            </select>
-          )}
-        </Field>
+        <CandidatePicker
+          label="Yeni gözetmen"
+          hint={people.isSuccess && !ranked.length ? 'Atanabilecek başka kişi yok.' : undefined}
+          ranked={ranked}
+          value={toId}
+          onValueChange={setToId}
+          open={pickerOpen}
+          onOpenChange={setPickerOpen}
+          triggerRef={pickerTrigger}
+        />
       </DecisionDialog>
       <DecisionDialog
         open={!!confirm}
-        onOpenChange={(open) => { if (!open) { setConfirm(null); setToId('') } }}
+        onOpenChange={(open) => { if (!open) { setConfirm(null); setToId(null) } }}
         returnFocus={returnFocus}
         title="Aynı gün başka sınav"
         description={confirm?.message}

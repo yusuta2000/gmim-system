@@ -19,6 +19,9 @@ export type DecisionDialogProps = {
   actions?: { primary: Action; danger?: boolean; cancelLabel?: string }
   // Where focus goes when the opener is gone by the time the dialog closes (a deleted row). Default: the page heading.
   returnFocus?: () => HTMLElement | null
+  // Radix hears Escape before anything inside the dialog. A layer inside that owns Escape (an open list) calls
+  // `event.preventDefault()` here and closes itself; the dialog then stays open.
+  onEscapeKeyDown?: (event: KeyboardEvent) => void
 }
 
 // Never leave focus on body: a screen reader would restart from the top of the page.
@@ -34,7 +37,7 @@ export function pageHeading(): HTMLElement | null {
 // whole sheet rides on the keyboard (--keyboard-inset, keyboard-inset.ts). From 1024 px the parts are plain blocks in
 // one scrolling dialog, as before. Radix gives the focus trap, Escape, outside press and focus return today; when
 // @ui-sdk/react lands (spec §5 decision 8) only this body changes. data-sheet: notice.tsx moves notices above it.
-export function DecisionDialog({ open, onOpenChange, title, description, children, actions, returnFocus }: DecisionDialogProps) {
+export function DecisionDialog({ open, onOpenChange, title, description, children, actions, returnFocus, onEscapeKeyDown }: DecisionDialogProps) {
   const busy = !!actions?.primary.pending
   // While the request runs the dialog cannot be dismissed: the result must land where the person is looking (invariant 11).
   const change = (next: boolean) => { if (next || !busy) onOpenChange(next) }
@@ -51,6 +54,7 @@ export function DecisionDialog({ open, onOpenChange, title, description, childre
           data-sheet=""
           role={children ? 'dialog' : 'alertdialog'}
           {...(description ? {} : { 'aria-describedby': undefined })}
+          onEscapeKeyDown={onEscapeKeyDown}
           onOpenAutoFocus={() => { opener.current = document.activeElement as HTMLElement | null }}
           onCloseAutoFocus={(event) => {
             // Safari does not focus a clicked button, so the "opener" can be body: treat that as no opener.

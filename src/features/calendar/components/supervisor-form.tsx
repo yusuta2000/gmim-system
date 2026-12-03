@@ -11,7 +11,7 @@ import { availabilityLabel } from '@/features/calendar/availability'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { ExamEditAction } from '@/features/calendar/components/exam-edit'
 import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
-import { CandidateOptions, useRankedCandidates } from '@/features/calendar/components/supervisor-actions'
+import { CandidatePicker, useRankedCandidates } from '@/features/calendar/components/supervisor-actions'
 import type { CalendarExam } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
@@ -38,7 +38,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
     staleTime: FRESH.long,
   })
   const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
-  const [candidate, setCandidate] = useState('')
+  const [candidate, setCandidate] = useState<string | null>(null)
   const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
   const [chosenCategory, setChosenCategory] = useState('')
   const categoryId = chosenCategory || (exam.categoryId && barem.options.some((option) => option.id === exam.categoryId) ? exam.categoryId : barem.suggestedId) || ''
@@ -53,7 +53,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   })
   const addSupervisor = useMutation({
     mutationFn: (payload: SupervisorPayload) => post<{ message: string }>('/api/exam-supervisors', payload),
-    onSuccess: async (data) => { setConfirmSupervisor(null); setCandidate(''); await invalidateFor(queryClient, 'supervisorAssigned', department); toast.success(data.message) },
+    onSuccess: async (data) => { setConfirmSupervisor(null); setCandidate(null); await invalidateFor(queryClient, 'supervisorAssigned', department); toast.success(data.message) },
     onError: (error, payload) => {
       if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') { setConfirmSupervisor({ payload, message: error.message }); return }
       toast.error(error.message)
@@ -91,19 +91,12 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
               </select>
             )}
           </Field>
-          <Field label="Gözetmen">
-            {(p) => (
-              <div className="flex min-w-0 flex-col gap-2 lg:flex-row">
-                <select {...p} aria-label={`${exam.courseCode} için gözetmen seç`} value={candidate} onChange={(event) => setCandidate(event.target.value)} className={controlClass}>
-                  <option value="">Kişi seçin</option>
-                  <CandidateOptions ranked={ranked} />
-                </select>
-                <Button type="button" variant="secondary" className="self-start" disabled={!candidate || !categoryId || addSupervisor.isPending} onClick={() => addSupervisor.mutate({ examId: exam.id, assistantId: candidate, categoryId })}>
-                  {addSupervisor.isPending && !confirmSupervisor ? 'Gönderiliyor' : 'Gözetmen ekle'}
-                </Button>
-              </div>
-            )}
-          </Field>
+          <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-end">
+            <CandidatePicker label="Gözetmen" ariaLabel={`${exam.courseCode} için gözetmen seç`} ranked={ranked} value={candidate} onValueChange={setCandidate} />
+            <Button type="button" variant="secondary" className="self-start lg:self-end" disabled={!candidate || !categoryId || addSupervisor.isPending} onClick={() => candidate && addSupervisor.mutate({ examId: exam.id, assistantId: candidate, categoryId })}>
+              {addSupervisor.isPending && !confirmSupervisor ? 'Gönderiliyor' : 'Gözetmen ekle'}
+            </Button>
+          </div>
           {chosen && <p aria-live="polite" className="-mt-2 text-meta text-ink-muted">{chosen.person.name}: {availabilityLabel(chosen.availability)}.</p>}
           <div className="flex flex-col items-start gap-1.5">
             <Button type="button" variant="secondary" disabled={assign.isPending || !categoryId} onClick={() => assign.mutate({ examId: exam.id, categoryId })}>

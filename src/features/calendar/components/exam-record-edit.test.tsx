@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, exam } from '@/test/fixtures'
-import { buttons, byLabel, fill, findButton, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
-import { click, flush } from '@/test/render'
+import { buttons, byLabel, fill, findButton, getByRole, headings, json, mockApi, nameOf, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { click, flush, press as pointerPress } from '@/test/render'
 
 // Spec D (arayuz, §4): editing an exam and its supervisors in place. Server behaviour is covered by the route tests.
 const VERSION = '2026-12-01T09:00:00.000Z'
@@ -39,6 +39,25 @@ async function openMenu(name: string) {
 }
 async function choose(label: string) {
   await click(queryAllByRole('menuitem', { within: getByRole('menu') }).find((item) => item.textContent === label)!)
+  await flush()
+  await flush()
+}
+// The "Yeni gözetmen" picker (ui-sdk Select) inside the dialog. The role helper also returns hidden nodes: filter by visibility.
+const visible = (el: Element) => !el.closest('[hidden], [inert], [aria-hidden="true"]')
+const pickerNamed = (name: string) => queryAllByRole('combobox', { name }).filter(visible)[0]
+const openLists = () => queryAllByRole('listbox').filter(visible)
+const optionNamed = (name: string) => queryAllByRole('option', { name, within: openLists()[0] })[0]
+const optionNames = () => queryAllByRole('option', { within: openLists()[0] }).map(nameOf)
+const reasonOf = (option: Element) => document.getElementById(option.getAttribute('aria-describedby') ?? '')?.textContent
+const dialogOpen = () => !!document.querySelector('[data-part="decision-dialog"]')
+async function openPicker(name: string) { await pointerPress(pickerNamed(name)); await flush() }
+async function choosePerson(picker: string, person: string) {
+  await openPicker(picker)
+  await pointerPress(optionNamed(person))
+  await flush()
+}
+async function escape() {
+  await act(async () => { document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
   await flush()
   await flush()
 }
@@ -261,14 +280,50 @@ describe('replacing a supervisor', () => {
     await openMenu('Emre Aydın')
     await choose('Değiştir')
 
-    const picker = byLabel<HTMLSelectElement>('Yeni gözetmen')
-    expect([...picker.options].map((o) => o.textContent)).toEqual(['Kişi seçin', 'Mehmet Kaplan, bu ay gözetmenlik yok'])
+    expect(pickerNamed('Yeni gözetmen').textContent).toBe('Kişi seçin')
     expect((dialogButton('Değiştir') as HTMLButtonElement).disabled).toBe(true)
-    await fill(picker, 'u-mehmet')
+    await openPicker('Yeni gözetmen')
+    expect(optionNames()).toEqual(['Mehmet Kaplan'])
+    expect(reasonOf(optionNamed('Mehmet Kaplan'))).toBe('bu ay gözetmenlik yok')
+    await pointerPress(optionNamed('Mehmet Kaplan'))
+    await flush()
+    expect(pickerNamed('Yeni gözetmen').textContent).toBe('Mehmet Kaplan')
     await submit('Değiştir')
 
     expect(sent('PUT', '/api/exam-supervisors')[0].body).toEqual({ examId: 'exam-211', fromAssistantId: 'u-emre', toAssistantId: 'u-mehmet' })
     expect(toast.success).toHaveBeenCalledWith('Gözetmen değiştirildi')
+  })
+
+  it('Escape closes only the open list; the next Escape closes the dialog and focus goes back to the row menu', async () => {
+    mockApi(routes(editable()))
+    await open(editable())
+    await openMenu('Emre Aydın')
+    await choose('Değiştir')
+    await openPicker('Yeni gözetmen')
+    expect(openLists()).toHaveLength(1)
+
+    await escape()
+    expect(openLists()).toHaveLength(0)
+    expect(dialogOpen()).toBe(true)
+    expect(document.activeElement).toBe(pickerNamed('Yeni gözetmen'))
+
+    await escape()
+    expect(dialogOpen()).toBe(false)
+    expect(document.activeElement).toBe(findButton('Emre Aydın için işlemler'))
+  })
+
+  it('closing the dialog clears the choice: it reopens with nobody picked', async () => {
+    mockApi(routes(editable()))
+    await open(editable())
+    await openMenu('Emre Aydın')
+    await choose('Değiştir')
+    await choosePerson('Yeni gözetmen', 'Mehmet Kaplan')
+    await press('Vazgeç')
+    await openMenu('Emre Aydın')
+    await choose('Değiştir')
+
+    expect(pickerNamed('Yeni gözetmen').textContent).toBe('Kişi seçin')
+    expect((dialogButton('Değiştir') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('asks "Yine de ata" on a same-day duty and resends with confirm', async () => {
@@ -279,7 +334,7 @@ describe('replacing a supervisor', () => {
     await open(editable())
     await openMenu('Emre Aydın')
     await choose('Değiştir')
-    await fill(byLabel<HTMLSelectElement>('Yeni gözetmen'), 'u-mehmet')
+    await choosePerson('Yeni gözetmen', 'Mehmet Kaplan')
     await submit('Değiştir')
 
     expect(headings()).toContain('Aynı gün başka sınav')
@@ -296,7 +351,7 @@ describe('replacing a supervisor', () => {
     await open(editable())
     await openMenu('Emre Aydın')
     await choose('Değiştir')
-    await fill(byLabel<HTMLSelectElement>('Yeni gözetmen'), 'u-mehmet')
+    await choosePerson('Yeni gözetmen', 'Mehmet Kaplan')
     const before = sent('GET', '/api/exams/exam-211').length
     await submit('Değiştir')
 

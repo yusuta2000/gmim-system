@@ -8,7 +8,7 @@ let view: Rendered
 afterEach(async () => { await view?.unmount() })
 
 // Canvas demo (T 04, M 11): the reject reason on a record.
-function Harness({ onConfirm = () => undefined, pending = false, withField = true, danger = false }: { onConfirm?: () => void; pending?: boolean; withField?: boolean; danger?: boolean }) {
+function Harness({ onConfirm = () => undefined, pending = false, withField = true, danger = false, onEscapeKeyDown }: { onConfirm?: () => void; pending?: boolean; withField?: boolean; danger?: boolean; onEscapeKeyDown?: DecisionDialogProps['onEscapeKeyDown'] }) {
   const [open, setOpen] = useState(false)
   const props: DecisionDialogProps = {
     open,
@@ -16,6 +16,7 @@ function Harness({ onConfirm = () => undefined, pending = false, withField = tru
     title: 'Neden reddediyorsunuz?',
     description: 'Gerekçeniz temsilciye gider, temsilci başka birini atar.',
     actions: { primary: { label: 'Reddet', onClick: onConfirm, pending }, danger },
+    onEscapeKeyDown,
   }
   return (
     <>
@@ -54,6 +55,22 @@ describe('DecisionDialog', () => {
     const dialog = getByRole('dialog', { name: 'Neden reddediyorsunuz?' })
     expect(dialog.contains(document.activeElement)).toBe(true)
 
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(queryAllByRole('dialog')).toHaveLength(0)
+    expect(document.activeElement).toBe(trigger())
+  })
+
+  it('stays open when onEscapeKeyDown handles the Escape, and closes on the next one', async () => {
+    let handled = true
+    view = await render(<Harness onEscapeKeyDown={(event) => { if (handled) event.preventDefault() }} />)
+    await openFrom(trigger())
+
+    await key(document.activeElement!, 'Escape')
+    await flush()
+    expect(queryAllByRole('dialog')).toHaveLength(1)
+
+    handled = false
     await key(document.activeElement!, 'Escape')
     await flush()
     expect(queryAllByRole('dialog')).toHaveLength(0)
