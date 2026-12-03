@@ -10,6 +10,7 @@ import { cameFrom } from '@/components/app-shell/previous-path'
 import { pageHeading } from './decision-dialog'
 import { phoneBarSlot } from './phone-bar'
 import { cn } from '@/lib/utils'
+import { menuItemClass } from './menu'
 
 export type RecordContainerProps = {
   // panel: the desktop Peek beside the list. page: the record as a whole page (phone, and any record address).
@@ -63,9 +64,6 @@ export const recordHeadButton =
 
 export type RecordMenuItem = { label: string; onSelect: () => void; danger?: boolean }
 
-const menuItemClass =
-  'flex min-h-[var(--control-h)] cursor-default items-center rounded-control px-3 text-body outline-none select-none data-highlighted:bg-surface-hover'
-
 // The "•••" in the record head. Delete is here, in the danger colour; its confirmation is the record's DecisionDialog,
 // which gets `ref` back as its returnFocus: the menu item that opened it is gone by the time it closes.
 export function RecordMenu({ label, items, ref }: { label: string; items: RecordMenuItem[]; ref?: React.Ref<HTMLButtonElement> }) {
@@ -76,7 +74,7 @@ export function RecordMenu({ label, items, ref }: { label: string; items: Record
       </MenuTrigger>
       <MenuContent align="end" sideOffset={4} className="z-50 min-w-52 surface-float p-1">
         {items.map((item) => (
-          <MenuItem key={item.label} destructive={item.danger} onSelect={item.onSelect} className={cn(menuItemClass, item.danger ? 'text-danger' : 'text-ink')}>
+          <MenuItem key={item.label} destructive={item.danger} onSelect={item.onSelect} className={cn(menuItemClass, item.danger && 'text-danger')}>
             {item.label}
           </MenuItem>
         ))}

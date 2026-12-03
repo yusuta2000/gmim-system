@@ -312,7 +312,7 @@ describe('person calendar', () => {
     }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
 
-    expect(pageText()).toContain('Sınavlar yüklenemedi.')
+    expect(pageText()).toContain('Sınavlar alınamadı.')
     expect(pageText()).toContain('Emre Aydın: toplam 24 puan.')
     expect(sent('GET', '/api/calendar/tasks')).toHaveLength(0)
   })
@@ -454,7 +454,7 @@ describe('calendar states', () => {
     mockApi(routes(() => (++attempt === 1 ? json({ error: 'X' }, 500) : [EXAM_GMI_211_FOR_CAN])))
     await renderScreen(<CalendarScreen />, { path: '/calendar', search: agenda })
 
-    expect(alerts().join()).toContain('Sınavlar yüklenemedi')
+    expect(alerts().join()).toContain('Sınavlar alınamadı')
     await press('Yeniden dene')
     expect(desktop().textContent).toContain('GMI 211 Termodinamik I')
   })

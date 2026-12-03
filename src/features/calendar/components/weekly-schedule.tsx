@@ -33,7 +33,7 @@ export function WeeklySchedule({ department, manager }: { department: string; ma
   })
 
   if (schedule.isPending) return <div role="status" aria-label="Haftalık program yükleniyor"><ListSkeleton /></div>
-  if (schedule.isError) return <ErrorBlock message={`Haftalık program yüklenemedi. ${schedule.error.message}`} onRetry={() => schedule.refetch()} />
+  if (schedule.isError) return <ErrorBlock message={`Haftalık program alınamadı. ${schedule.error.message}`} onRetry={() => schedule.refetch()} />
   if (!schedule.data.length) return <EmptyLine text={manager ? 'Haftalık program kaydı yok. Program ekle ile ekleyebilirsiniz.' : 'Haftalık program kaydı yok.'} />
 
   return (

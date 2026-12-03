@@ -80,7 +80,7 @@ export function TasksScreen() {
                   align="end"
                   sideOffset={8}
                   collisionPadding={16}
-                  className="z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 surface-float p-4 text-ink outline-hidden"
+                  className="z-50 flex w-80 max-w-[calc(100vw-2*var(--shell-gap))] flex-col gap-3 surface-float p-4 text-ink outline-hidden"
                 >
                   <PopoverTitle className="text-list-title">Filtrele</PopoverTitle>
                   <FilterFields

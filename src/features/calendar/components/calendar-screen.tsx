@@ -94,7 +94,7 @@ export function CalendarScreen() {
         exams.isPending ? (
           <div role="status" aria-label="Sınavlar yükleniyor"><ListSkeleton /></div>
         ) : exams.isError ? (
-          <ErrorBlock message={`Sınavlar yüklenemedi. ${exams.error.message}`} onRetry={() => exams.refetch()} />
+          <ErrorBlock message={`Sınavlar alınamadı. ${exams.error.message}`} onRetry={() => exams.refetch()} />
         ) : (
           <>
             {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
