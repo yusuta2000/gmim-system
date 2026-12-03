@@ -49,7 +49,17 @@ Spec: [`2026-12-03-takvim-kart-gorev-kisi-spec.md`](../../superpowers/specs/2026
 
 ADR-0002 madde 9a (madde 9'u gevşetir), 1a, 1b.
 
-## Open items
+## Remaining work and explicit blockers
+
+- Push Fatih onayını bekliyor.
 
 - Görevlerin saati yok (şema değişikliği ister); görevler "tüm gün" olarak kalıyor ve kişiyi dolu saymıyor.
 - Kişi özetindeki görev sayısı takvimde görünen aya göredir; dönem toplamı değildir.
+
+## Instructions for the next session
+
+Takvim işine başlarken spec'i ve ADR-0002 madde 1a/1b/9a'yı okuyun. Görev saati istenirse şema adımıdır (repo sahibi).
+
+## Addenda
+
+Yok.
