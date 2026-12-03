@@ -6,7 +6,7 @@ import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
 import { rankPeople } from '@/features/points/rank'
 import { buildDetails } from '@/features/points/server/point-details'
-import { examMarker, linkedExamId } from '@/features/calendar/server/supervision'
+import { EXAM_TASK_SOURCE, examMarker, supervisionStatus } from '@/features/calendar/server/exam-task'
 import type { PersonSummary } from '@/features/points/types'
 
 type Department = SessionUser['department']
@@ -101,9 +101,8 @@ async function upcomingSupervisionsOf(assistantId: string) {
   })
   if (!exams.length) return []
   const waiting = await db.task.findMany({
-    where: { assistantId, source: 'auto_assigned', status: 'assigned', OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
-    select: { notes: true },
+    where: { assistantId, source: EXAM_TASK_SOURCE, status: 'assigned', OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
+    select: { assistantId: true, status: true, source: true, notes: true },
   })
-  const pending = new Set(waiting.map((task) => linkedExamId(task.notes)))
-  return exams.map((exam) => ({ ...exam, status: pending.has(exam.id) ? 'pending' as const : 'accepted' as const }))
+  return exams.map((exam) => ({ ...exam, status: supervisionStatus(waiting, exam.id, assistantId) }))
 }

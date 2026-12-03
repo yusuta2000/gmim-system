@@ -2,18 +2,9 @@ import type { Prisma } from '@prisma/client'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
+import { EXAM_TASK_SOURCE, examIdInNotes, examMarker } from './exam-task'
 
-// A supervision duty is an ExamSupervisor row plus an assigned task whose notes carry this marker.
-// Points are added only when the assistant accepts the task; rejecting or deleting it frees the slot.
-const EXAM_MARKER = '[SINAV] '
-
-export function examMarker(examId: string) {
-  return `${EXAM_MARKER}${examId}`
-}
-
-export function linkedExamId(notes: string | null) {
-  return notes?.match(/\[SINAV\] (\S+)/)?.[1] ?? null
-}
+export { examMarker } from './exam-task'
 
 type SupervisionExam = { id: string; courseCode: string; courseName: string; date: Date; day: string; timeSlot: string }
 type SupervisionAssistant = { id: string; name: string; email: string }
@@ -40,8 +31,8 @@ export async function sameDayExamDuties(client: Pick<Prisma.TransactionClient, '
   })
   const code = normalizeTr(exam.courseCode).replace(/\s+/g, '')
   return (tasks ?? [])
-    .filter((task) => !options.excludeExamId || linkedExamId(task.notes) !== options.excludeExamId)
-    .filter((task) => linkedExamId(task.notes) || isExamRelated(task.description) || isExamRelated(task.category?.name))
+    .filter((task) => !options.excludeExamId || examIdInNotes(task.notes) !== options.excludeExamId)
+    .filter((task) => examIdInNotes(task.notes) || isExamRelated(task.description) || isExamRelated(task.category?.name))
     .map((task) => ({
       assistantId: task.assistantId,
       description: task.description,
@@ -80,7 +71,7 @@ export async function addSupervisor(client: Prisma.TransactionClient, input: { e
       date: exam.date,
       points: category?.points ?? 4,
       status: 'assigned',
-      source: 'auto_assigned',
+      source: EXAM_TASK_SOURCE,
       assignedBy: input.actorId,
       notes: examMarker(exam.id),
       assistantId: assistant.id,

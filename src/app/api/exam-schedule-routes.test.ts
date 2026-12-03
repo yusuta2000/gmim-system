@@ -411,8 +411,8 @@ describe('exam and schedule routes', () => {
       supervisors: [{ id: 's-1', assistantId: 'assistant-1', assistant: { id: 'assistant-1', name: 'Assistant' } }],
     }])
     task.findMany.mockResolvedValue([
-      { assistantId: 'assistant-1', status: 'assigned', notes: '[SINAV] exam-1', assistant: { id: 'assistant-1', name: 'Assistant' } },
-      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1\n\n[RET_SEBEBI]\nRaporluyum', assistant: { id: 'assistant-2', name: 'Other' } },
+      { assistantId: 'assistant-1', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1', assistant: { id: 'assistant-1', name: 'Assistant' } },
+      { assistantId: 'assistant-2', status: 'rejected', source: 'auto_assigned', notes: '[SINAV] exam-1\n\n[RET_SEBEBI]\nRaporluyum', assistant: { id: 'assistant-2', name: 'Other' } },
     ])
 
     const data = await (await getExams(new Request('http://localhost/api/exams?department=GMIM'))).json()
@@ -431,8 +431,8 @@ describe('exam and schedule routes', () => {
       ],
     }])
     task.findMany.mockResolvedValue([
-      { assistantId: 'user-1', status: 'assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'user-1', name: 'Me' } },
-      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
+      { assistantId: 'user-1', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'user-1', name: 'Me' } },
+      { assistantId: 'assistant-2', status: 'rejected', source: 'auto_assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
     ])
 
     const response = await getExams(new Request('http://localhost/api/exams?department=GMIM'))
@@ -460,8 +460,8 @@ describe('exam and schedule routes', () => {
       ],
     }])
     task.findMany.mockResolvedValue([
-      { assistantId: 'assistant-2', status: 'rejected', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
-      { assistantId: 'assistant-3', status: 'approved', notes: '[SINAV] exam-1', categoryId: 'cat-weekend', assistant: { id: 'assistant-3', name: 'Someone Else' } },
+      { assistantId: 'assistant-2', status: 'rejected', source: 'auto_assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekday', assistant: { id: 'assistant-2', name: 'Other' } },
+      { assistantId: 'assistant-3', status: 'approved', source: 'auto_assigned', notes: '[SINAV] exam-1', categoryId: 'cat-weekend', assistant: { id: 'assistant-3', name: 'Someone Else' } },
     ])
 
     const data = await (await getExams(new Request('http://localhost/api/exams?department=GMIM'))).json()
@@ -538,7 +538,7 @@ describe('exam and schedule routes', () => {
 
   it('auto assignment also refuses an orphaned active duty', async () => {
     task.findMany.mockImplementation(async ({ where }) => where.assistantId === assistant.id
-      ? [{ id: 't-orphan', assistantId: assistant.id, notes: '[SINAV] exam-1', status: 'assigned' }]
+      ? [{ id: 't-orphan', assistantId: assistant.id, source: 'auto_assigned', notes: '[SINAV] exam-1', status: 'assigned' }]
       : [])
 
     const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
@@ -582,9 +582,9 @@ describe('exam and schedule routes', () => {
 
   it('deleting an exam removes pending duties but keeps accepted ones and their points', async () => {
     task.findMany.mockResolvedValue([
-      { id: 't-pending', assistantId: 'assistant-1', status: 'assigned', notes: '[SINAV] exam-1' },
-      { id: 't-accepted', assistantId: 'assistant-2', status: 'approved', notes: '[SINAV] exam-1' },
-      { id: 't-other', assistantId: 'assistant-3', status: 'assigned', notes: '[SINAV] exam-10' },
+      { id: 't-pending', assistantId: 'assistant-1', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1' },
+      { id: 't-accepted', assistantId: 'assistant-2', status: 'approved', source: 'auto_assigned', notes: '[SINAV] exam-1' },
+      { id: 't-other', assistantId: 'assistant-3', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-10' },
     ])
 
     const response = await deleteExamRoute(new Request('http://localhost/api/exams?id=exam-1', { method: 'DELETE' }))
@@ -599,8 +599,8 @@ describe('exam and schedule routes', () => {
 
   it('exam DELETE counts and notifies only duties actually deleted', async () => {
     task.findMany.mockResolvedValue([
-      { id: 't-pending', assistantId: 'assistant-1', status: 'assigned', notes: '[SINAV] exam-1' },
-      { id: 't-raced', assistantId: 'assistant-2', status: 'assigned', notes: '[SINAV] exam-1' },
+      { id: 't-pending', assistantId: 'assistant-1', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1' },
+      { id: 't-raced', assistantId: 'assistant-2', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1' },
     ])
     task.deleteMany.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 0 })
 
@@ -615,8 +615,8 @@ describe('exam and schedule routes', () => {
 
   it('exam DELETE rejects a closed period before deleting any duty', async () => {
     task.findMany.mockResolvedValue([
-      { id: 't-open', assistantId: 'assistant-1', status: 'assigned', notes: '[SINAV] exam-1' },
-      { id: 't-closed', assistantId: 'assistant-2', status: 'assigned', notes: '[SINAV] exam-1' },
+      { id: 't-open', assistantId: 'assistant-1', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1' },
+      { id: 't-closed', assistantId: 'assistant-2', status: 'assigned', source: 'auto_assigned', notes: '[SINAV] exam-1' },
     ])
     queryRaw.mockImplementation(async (sql: TemplateStringsArray, id: string) => {
       if (sql.join('?').includes('information_schema')) return [{ exists: true }]

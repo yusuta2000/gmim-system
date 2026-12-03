@@ -7,7 +7,8 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { examBaremOptions } from '@/features/calendar/barem'
 import { examDateLabel, examDayName } from '@/features/calendar/exam-date'
 import { loadExamViews } from '@/features/calendar/server/exam-view'
-import { examMarker, linkedExamId, sameDayExamDuties } from '@/features/calendar/server/supervision'
+import { EXAM_TASK_SOURCE, examMarker, linkedExamId } from '@/features/calendar/server/exam-task'
+import { sameDayExamDuties } from '@/features/calendar/server/supervision'
 import { applyPointCorrection, assertTaskPeriodOpen, deleteTaskRow } from '@/features/tasks/server/task-service'
 import { TaskServiceError } from '@/features/tasks/server/errors'
 
@@ -60,7 +61,7 @@ export async function findAutomaticSupervisorCandidates(tx: Tx, exam: LockedExam
     select: supervisorSelect,
   })
   const declined = await tx.task.findMany({
-    where: { source: 'auto_assigned', status: 'rejected', notes: { startsWith: examMarker(exam.id) } },
+    where: { source: EXAM_TASK_SOURCE, status: 'rejected', notes: { startsWith: examMarker(exam.id) } },
     select: { assistantId: true },
   })
   const unavailable = new Set([...exam.supervisors, ...declined].map((row) => row.assistantId))
@@ -86,10 +87,10 @@ export type ExamDuty = Prisma.TaskGetPayload<{ select: typeof dutySelect }>
 // Live (not rejected) supervision duties of an exam: written by addSupervisor and carrying exactly this exam's marker.
 export async function findActiveExamDuties(tx: Tx, examId: string, assistantId?: string): Promise<ExamDuty[]> {
   const tasks = await tx.task.findMany({
-    where: { source: 'auto_assigned', notes: { startsWith: examMarker(examId) }, status: { not: 'rejected' }, ...(assistantId ? { assistantId } : {}) },
+    where: { source: EXAM_TASK_SOURCE, notes: { startsWith: examMarker(examId) }, status: { not: 'rejected' }, ...(assistantId ? { assistantId } : {}) },
     select: dutySelect,
   })
-  return tasks.filter((task) => linkedExamId(task.notes) === examId)
+  return tasks.filter((task) => linkedExamId(task) === examId)
 }
 
 export async function assertNoActiveExamDuty(tx: Tx, examId: string, assistantId: string) {

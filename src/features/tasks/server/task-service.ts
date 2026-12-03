@@ -2,7 +2,7 @@ import type { Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
-import { linkedExamId } from '@/features/calendar/server/supervision'
+import { linkedExamId } from '@/features/calendar/server/exam-task'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { isManager } from '@/lib/authorization/roles'
@@ -33,11 +33,6 @@ async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId:
 
 function assertTaskDepartment(user: SessionUser, task: TaskWithAssistant) {
   assertDepartmentAccess(user, task.assistant.department as SessionUser['department'])
-}
-
-// Only a duty written by addSupervisor is linked to an exam; free-text notes can carry a copied marker (A2a).
-function supervisedExamId(task: Pick<Task, 'source' | 'notes'>) {
-  return task.source === 'auto_assigned' ? linkedExamId(task.notes) : null
 }
 
 async function lockSupervisedExam(tx: TaskTransaction, examId: string | null) {
@@ -317,7 +312,7 @@ export async function respondToTask(input: {
     if (task.assistantId !== input.responder.id) {
       throw new TaskServiceError('FORBIDDEN', 'Bu göreve yanıt verme yetkiniz yok')
     }
-    const examId = supervisedExamId(task)
+    const examId = linkedExamId(task)
     await lockSupervisedExam(tx, examId)
     await assertTaskPeriodOpen(input.taskId, tx)
 
@@ -390,7 +385,7 @@ export async function deleteTask(input: { taskId: string; requester: SessionUser
   await db.$transaction(async (tx) => {
     const task = await getTaskForMutation(tx, input.taskId)
     assertTaskDepartment(input.requester, task)
-    await lockSupervisedExam(tx, supervisedExamId(task))
+    await lockSupervisedExam(tx, linkedExamId(task))
     await assertTaskPeriodOpen(input.taskId, tx)
 
     const { pointsRemoved } = await deleteTaskRow(tx, task)
@@ -422,7 +417,7 @@ export async function deleteTaskRow(tx: TaskTransaction, task: Pick<Task, 'id' |
       data: { totalPoints: { decrement: pointsRemoved } },
     })
   }
-  const examId = supervisedExamId(task)
+  const examId = linkedExamId(task)
   if (examId && task.status !== 'rejected') {
     await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
   }

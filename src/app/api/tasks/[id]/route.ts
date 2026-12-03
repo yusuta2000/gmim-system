@@ -6,7 +6,7 @@ import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
-import { examMarker, linkedExamId } from '@/features/calendar/server/supervision'
+import { EXAM_TASK_SOURCE, examMarker, linkedExamId } from '@/features/calendar/server/exam-task'
 import { splitTaskNotes } from '@/features/tasks/task-notes'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { rankPeople } from '@/features/points/rank'
@@ -60,15 +60,11 @@ const examSelect = { id: true, courseCode: true, courseName: true, date: true, t
 
 const notFound = () => NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
 
-// The exam link lives in `notes`, which people can write on their own tasks. Only a task written by
-// addSupervisor (source 'auto_assigned', created with the ExamSupervisor row) is a real supervision duty.
-const SUPERVISION_SOURCE = 'auto_assigned'
-
 // Old exam notifications carry the exam id; it resolves to the reader's own supervision task for that exam.
 function findOwnSupervisionTask(user: SessionUser, examId: string) {
   const marker = examMarker(examId)
   return db.task.findFirst({
-    where: { assistantId: user.id, source: SUPERVISION_SOURCE, OR: [{ notes: { equals: marker } }, { notes: { startsWith: `${marker}\n` } }] },
+    where: { assistantId: user.id, source: EXAM_TASK_SOURCE, OR: [{ notes: { equals: marker } }, { notes: { startsWith: `${marker}\n` } }] },
     orderBy: { createdAt: 'desc' },
     select: taskRecordSelect,
   })
@@ -83,7 +79,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (!isManager(user) && task.assistantId !== user.id) return notFound()
     if (isManager(user)) assertDepartmentAccess(user, task.assistant.department as SessionUser['department'])
 
-    const examId = task.source === SUPERVISION_SOURCE ? linkedExamId(task.notes) : null
+    const examId = linkedExamId(task)
     const [exam, assigner, consequence] = await Promise.all([
       examId ? db.exam.findUnique({ where: { id: examId }, select: examSelect }) : null,
       task.assignedBy ? db.researchAssistant.findUnique({ where: { id: task.assignedBy }, select: { id: true, name: true } }) : null,

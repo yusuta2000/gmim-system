@@ -8,7 +8,7 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
 import type { AssistantFocus, DashboardData, InboxUpdate, ManagerFocus } from '@/features/dashboard/types'
-import { linkedExamId } from '@/features/calendar/server/supervision'
+import { linkedExamId } from '@/features/calendar/server/exam-task'
 import { rankPeople } from '@/features/points/rank'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { taskOrigin, type Status } from '@/lib/format'
@@ -22,7 +22,6 @@ const RANKING_SHOWN = 5
 // Waiting tasks live in the focus card and its "more" link; the updates list only what has finished.
 const FINISHED: Status[] = ['approved', 'rejected', 'completed']
 // Only addSupervisor writes a real supervision task; a marker in a hand-written note links nothing (A2a).
-const SUPERVISION_SOURCE = 'auto_assigned'
 
 const updateSelect = {
   id: true,
@@ -94,7 +93,7 @@ async function assistantInbox(user: PortalSessionUser): Promise<DashboardData> {
 
   let focus: AssistantFocus | null = null
   if (first) {
-    const examId = first.source === SUPERVISION_SOURCE ? linkedExamId(first.notes) : null
+    const examId = linkedExamId(first)
     const exam = examId ? await db.exam.findUnique({ where: { id: examId }, select: { timeSlot: true, classroom: true } }) : null
     focus = {
       id: first.id,

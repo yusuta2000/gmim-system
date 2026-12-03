@@ -6,7 +6,7 @@ import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
-import { linkedExamId } from '@/features/calendar/server/supervision'
+import { linkedExamId } from '@/features/calendar/server/exam-task'
 
 const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const query = z.object({
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
         category: { select: { id: true, name: true } },
       },
     })
-    return NextResponse.json(tasks.filter((task) => !linkedExamId(task.notes)).map(({ notes: _notes, ...task }) => task))
+    return NextResponse.json(tasks.filter((task) => !linkedExamId(task)).map(({ notes: _notes, ...task }) => task))
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.code }, { status: 403 })

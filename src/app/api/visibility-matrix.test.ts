@@ -582,6 +582,25 @@ describe('visibility matrix: GET routes and the answers of the exam write routes
   })
 })
 
+describe('GET /api/calendar/tasks for a note shared by two task sources', () => {
+  it('keeps the regular task and leaves the linked task to its exam', async () => {
+    sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user
+    const task = visibilityTables.task.find((row) => row.id === 'task-user-gmim')!
+    const oldNotes = task.notes
+    task.notes = '[SINAV] exam-shared-gmim'
+    try {
+      const response = await calendarTasksGET(request('/api/calendar/tasks', 'GMIM', 'from=2026-11-10&to=2026-11-10'))
+      expect(response.status).toBe(200)
+      const tasks: { id: string }[] = await response.json()
+      expect(tasks.map(({ id }) => id)).toEqual(['task-user-gmim', 'task-user-pending-gmim'])
+      expect((await (await taskRecord('task-user-gmim')).json()).exam).toBeNull()
+      expect((await (await taskRecord('task-user-sup-gmim')).json()).exam.id).toBe('exam-shared-gmim')
+    } finally {
+      task.notes = oldNotes
+    }
+  })
+})
+
 describe('GET /api/tasks/[id] for an Ar.Gör (ADR-0002 madde 4)', () => {
   beforeEach(() => { sessionState.current = actors.find((actor) => actor.key === 'user-gmim')!.user })
 
@@ -676,6 +695,25 @@ describe('GET /api/people/[id]/summary (ADR-0002, spec C6)', () => {
     as('admin-gmim')
     const body = await (await personSummary('passive-gmim')).json()
     expect(body).toEqual(expect.objectContaining({ id: 'passive-gmim', isActive: false, rank: null, total: 3 }))
+  })
+
+  it('agrees with the exam records on accepted, pending and older supervision assignments', async () => {
+    as('admin-gmim')
+    visibilityTables.examSupervisor.push({ id: 'sup-old-gmim', examId: 'exam-empty-gmim', assistantId: 'peer-gmim', createdAt: new Date() })
+    try {
+      const response = await personSummary('peer-gmim')
+      expect(response.status).toBe(200)
+      const { upcomingSupervisions } = await response.json()
+      const expectedStatuses = { 'exam-shared-gmim': 'accepted', 'exam-peer-gmim': 'pending', 'exam-empty-gmim': 'accepted' }
+      expect(Object.fromEntries(upcomingSupervisions.map(({ id, status }: { id: string; status: string }) => [id, status]))).toEqual(expectedStatuses)
+      for (const [id, status] of Object.entries(expectedStatuses)) {
+        const exam = await examRecord(id)
+        expect(exam.status).toBe(200)
+        expect((await exam.json()).supervisors).toContainEqual(expect.objectContaining({ assistantId: 'peer-gmim', status }))
+      }
+    } finally {
+      visibilityTables.examSupervisor.pop()
+    }
   })
 })
 

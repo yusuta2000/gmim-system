@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { isManager } from '@/lib/authorization/roles'
-import { examMarker, linkedExamId } from '@/features/calendar/server/supervision'
+import { EXAM_TASK_SOURCE, examMarker, linkedExamId, supervisionStatus } from './exam-task'
 
 const examSelect = {
   id: true,
@@ -36,16 +36,16 @@ export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionU
   const exams = await client.exam.findMany({ where, orderBy: { date: 'asc' }, select: examSelect })
   // Supervision tasks tell whether each supervisor accepted; duties from before acceptance existed count as accepted.
   const tasks = exams.length ? await client.task.findMany({
-    where: { source: 'auto_assigned', OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
-    select: { assistantId: true, status: true, notes: true, categoryId: true, assistant: { select: { id: true, name: true } } },
+    where: { source: EXAM_TASK_SOURCE, OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
+    select: { assistantId: true, status: true, source: true, notes: true, categoryId: true, assistant: { select: { id: true, name: true } } },
   }) : []
   return exams.map((exam) => {
-    const examTasks = tasks.filter((task) => linkedExamId(task.notes) === exam.id)
+    const examTasks = tasks.filter((task) => linkedExamId(task) === exam.id)
     const supervisorIds = exam.supervisors.map((supervisor) => supervisor.assistantId)
     const supervisors = exam.supervisors.map((supervisor) => ({
       ...supervisor,
       assistant: supervisor.assistant && { id: supervisor.assistant.id, name: supervisor.assistant.name },
-      status: examTasks.some((task) => task.assistantId === supervisor.assistantId && task.status === 'assigned') ? 'pending' : 'accepted',
+      status: supervisionStatus(examTasks, exam.id, supervisor.assistantId),
     }))
     if (!manager) {
       const { department: _department, updatedAt: _updatedAt, ...own } = exam
