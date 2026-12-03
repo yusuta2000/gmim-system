@@ -69,3 +69,5 @@ ADR-0004 madde 3a (karar 8'in iki hafta beklemesini geçersiz kılar).
 Spec §11 ve bu logbook okunmadan kart/seçici Escape ve odak düzenine dokunma. Yeni ui-sdk parçası eklerken `src/test/setup.ts` eklemelerini ve `press()` yardımcısını kullan.
 
 ## Addenda
+
+- 2026-12-03: f82b478 dahil 16 commit `git push origin main` ile yayımlandı; Vercel canlı ve staging başarılı. `stash@{0}` Fatih onayıyla silindi. `/review-animations`: onay; azaltılmış harekette telefon kartı (ui-sdk Drawer, `scroll-snap` sürücüsü) belgesinin aksine 498 ms kayıyor, `pointer` sürücüsünde kaymıyor (ölçüm `local-artifacts/olcum/azaltilmis-hareket/rapor.json`).
