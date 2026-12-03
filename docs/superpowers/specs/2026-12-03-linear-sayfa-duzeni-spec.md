@@ -35,6 +35,8 @@ S ve T aynı dosyalara dokunduğu için sıralı. G ve L ayrık dosyalarda paral
 
 Üst çubuk = sayfa başlığı + eylemler + bildirim/hesap; içerikteki 28 px başlık kalkar; alt sekme çubuğu kalır. **Linear'ın telefon uygulaması tarayıcıda açılmıyor:** Fatih'ten Linear iOS uygulamasının Inbox, liste, kayıt ve menü ekran görüntüleri istenir; gelmezse masaüstü ölçümlerinden türetilir ve rapora "türetildi" yazılır.
 
+
+**Uygulama (2026-12-03 gece):** Linear iOS görüntüsü gelmedi; masaüstünden türetildi. Üst çubuk: solda avatar (hesap sayfası), ortada sayfa başlığı (`PageHeader` başlığı telefonda çubuğa yerleşir: `max-lg:fixed`, `text-key-value`, taşarsa "…"; yatay telefonda sayfada kalır), sağda zil ve kalem. Bölüm adı kalktı; dekan bölümü hesap sayfasından değiştirir. İçerikte büyük başlık yok; meta satırı ve eylemler sayfanın başında kalır. Telefonda gömülü panel yok (dar ekran). Kanıt: `local-artifacts/olcum/telefon-t/`, `local-artifacts/olcum/durum-matrisi-t/`.
 ## G, L, I, M
 
 - **G:** solda görünüm sekmeleri (`SegmentedSwitch`), sağda filtre düğmesi; filtre menüsü en üstte arama alanıyla (Linear filtre menüsü). Telefonda mevcut alttan çekmece kalır, aynı sekme satırı üstte.

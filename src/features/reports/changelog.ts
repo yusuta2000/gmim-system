@@ -15,6 +15,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-03-telefon-ust-cubugu',
+    date: '2026-12-03',
+    type: 'minor',
+    title: 'Telefonda masaüstüyle aynı üst çubuk',
+    summary: 'Telefonda üst çubuğun solunda hesabınız, ortasında sayfanın adı, sağında zil ve yeni görev kalemi var.',
+    added: [
+      'Telefonda da kalem simgesi her ekrandan yeni görev penceresini açar.',
+    ],
+    fixed: [
+      { before: 'Telefonda üst çubukta yalnız bölüm adı yazıyor, sayfa adı içerikte büyük başlıkla tekrarlanıyordu.', after: 'Sayfa adı üst çubukta; içerik doğrudan listeyle başlar.' },
+    ],
+    howTo: [
+      'Dekan, bölüm değiştirmek için sol üstteki hesap simgesine basıp diğer bölümü seçer.',
+    ],
+  },
+  {
     id: '2026-12-03-linear-duzeni-ve-yeni-gorev',
     date: '2026-12-03',
     type: 'major',

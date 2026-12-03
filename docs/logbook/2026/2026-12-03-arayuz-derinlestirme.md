@@ -105,3 +105,10 @@ Kök neden (koddan doğrulandı): yüzen katmanlar eski kabuğun geometrisini el
 - DESIGN.md Kabuk ve Triage satırları, spec'teki `--chrome` notu, ADR-0016'te dekan istisnası ve "Bu hafta" tanımı güncellendi.
 Bulgu sayılmayanlar: `framer-motion`, `status-badge.tsx` ve kullanılmayan eski renk adlarının silinmesi Fatih'in onayladığı listedeydi. Not edilip bırakılanlar: araç çubuğunda bölüm bağlantısı iki yerde kuruluyor; "Bir tane daha" durumu hem ref hem state'te; menü ve önizleme kartı masaüstünde hâlâ hareketli (paket M).
 Doğrulama: 144 dosyada 2391 test, lint, tip kontrolü, build ve docs:check geçti.
+
+### 2026-12-03 gece — Yayın ve telefon kabuğu (paket T)
+
+- **Yayın:** Fatih onayıyla 7 commit (`d1295a2`…`839acef`) + upstream birleştirmesi (`33f7fad`, çakışma CURRENT ve değişiklik günlüğünde, iki taraf korundu) push edildi. Upstream ADR-0014'ü aldığı için bu işin ADR'si 0016 oldu. Vercel: canlı ve staging "Deployment has completed".
+- **Telefon:** üst çubukta solda avatar, ortada sayfa başlığı, sağda zil ve kalem; bölüm adı ve dekanın iki bölüm bağlantısı kalktı (dekan hesap sayfasından değiştirir); içerikte büyük başlık yok. Testler: `portal-toolbar.test.tsx` "phone bar", `page-header.test.tsx` "puts the title in the phone bar". Ölçüm: 16 telefon ekranında axe 0, taşma 0.
+- **Bağımsız telefon incelemesi (Sonnet):** çubuk başlığı hizalı ve sığıyor, alttan sayfalar tutarlı. Düzeltilen: kayıt sayfasında çubuğun ortası boştu → "‹ Görevler" geri bağlantısı çubuğa yerleşir (ortak `phoneBarSlot`, `design-system/phone-bar.ts`); telefonda "Görev oluştur" kalemle aynı işi yaptığı için gizlendi; eylem satırı sola hizalandı (başlık sarmalayıcısı telefonda `contents`). Bulgu sayılmayan: kalemin gri zemini ölçüm betiğinin farenin üstünde bıraktığı hover; Raporlar'da "Diğer" sekmesinin seçili olması doğru (Raporlar Diğer altında).
+- **Doğrulama:** 144 dosyada 2413 test, lint, tip kontrolü, build ve docs:check geçti.
