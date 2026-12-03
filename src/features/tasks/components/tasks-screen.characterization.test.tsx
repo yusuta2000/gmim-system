@@ -188,16 +188,16 @@ describe('tasks list for a manager', () => {
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press('Görev oluştur')
 
-    expect(headings()).toContain('Yeni görev oluştur')
+    expect(queryAllByRole('dialog', { name: 'Yeni görev' })).toHaveLength(1)
     await fill(byLabel('Araştırma görevlisi'), 'u-ayse')
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
-    await press('Görevi ata')
+    await press('Oluştur')
 
     const [call] = sent('POST', '/api/tasks')
     expect(call.body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'u-ayse', kind: 'assign' })
     await flush()
     await flush()
-    expect(headings()).not.toContain('Yeni görev oluştur')
+    expect(queryAllByRole('dialog', { name: 'Yeni görev' })).toHaveLength(0)
     expect(toast.custom).toHaveBeenCalledTimes(1)
   })
 
@@ -207,13 +207,12 @@ describe('tasks list for a manager', () => {
     await press('Görev oluştur')
 
     // 1. Assign: points when the person accepts; no "reviewer sets the points" choice.
-    const mode = (value: string) => document.querySelector<HTMLInputElement>(`input[name="kind"][value="${value}"]`)!
-    expect(mode('assign').checked).toBe(true)
+    expect(byLabel<HTMLSelectElement>('İşlem türü').value).toBe('assign')
     expect(pageText()).not.toContain('Puanı temsilci belirlesin')
     // 2. Report done work for someone, with points.
     await fill(byLabel('Araştırma görevlisi'), 'u-ayse')
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Laboratuvar dersi saat çizelgesi')
-    await click(mode('report'))
+    await fill(byLabel<HTMLSelectElement>('İşlem türü'), 'report')
     await fill(byLabel<HTMLInputElement>('Puan'), '3')
     // 3. Report and leave the points to the reviewer.
     await click(document.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
@@ -277,7 +276,7 @@ describe('task filters', () => {
     const labels = dates.map((date) => date.labels?.[0])
     expect(labels.map((label) => label?.textContent)).toEqual(['Başlangıç', 'Bitiş'])
     // The desktop screen stays as it was (ADR-0009): its labels are read aloud but not drawn; the phone sheet draws them.
-    const drawn = labels.map((label) => !label?.querySelector('span')?.classList.contains('sr-only'))
+    const drawn = labels.map((label) => !label?.classList.contains('sr-only'))
     expect(drawn).toEqual(layout === 'phone' ? [true, true] : [false, false])
     expect([...form.querySelector('select')!.classList]).toContain('any-pointer-coarse:text-base')
   })
@@ -356,7 +355,7 @@ describe('task form', () => {
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await press('Görev bildir')
 
-    expect(headings()).toContain('Yeni görev bildir')
+    expect(queryAllByRole('dialog', { name: 'Görev bildir' })).toHaveLength(1)
     expect(() => byLabel('Araştırma görevlisi')).toThrow()
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
     await fill(byLabel<HTMLSelectElement>('Puan kategorisi'), 'cat-tutanak')
@@ -386,7 +385,7 @@ describe('task form', () => {
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press('Görev oluştur')
     await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
-    await press('Görevi ata')
+    await press('Oluştur')
 
     expect(alerts()).toEqual(['Bir kişi seçin.'])
     expect(sent('POST', '/api/tasks')).toHaveLength(0)
@@ -400,7 +399,7 @@ describe('task form', () => {
     await press('Onaya gönder')
 
     expect(alerts()).toEqual(['Bu dönem kapalı'])
-    expect(headings()).toContain('Yeni görev bildir')
+    expect(queryAllByRole('dialog', { name: 'Görev bildir' })).toHaveLength(1)
   })
 
   it('only active categories are offered', async () => {

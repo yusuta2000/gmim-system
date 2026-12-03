@@ -4,16 +4,16 @@ import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQueries } from '@tanstack/react-query'
 import { ListFilter, Search } from 'lucide-react'
-import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, PageHeader, Row, SectionLabel, useDesktopPointer } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleton, PageHeader, Row, SectionLabel, useDesktopPointer } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { TaskFormDialog } from '@/features/tasks/components/task-form'
+import { TaskCompose } from '@/features/tasks/components/task-compose'
 import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
 import type { TaskDto, TaskStatus } from '@/features/tasks/types'
 import { formatDay, formatPoints, isWaiting, statusLabel, taskOrigin } from '@/lib/format'
 import { recordHref } from '@/lib/record-links'
+import { cn } from '@/lib/utils'
 
 const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: 'Tüm durumlar' }, { value: 'pending', label: 'Onay bekliyor' }, { value: 'assigned', label: 'Yanıt bekliyor' }, { value: 'approved', label: 'Onaylandı' }, { value: 'rejected', label: 'Reddedildi' },
@@ -92,7 +92,7 @@ export function TasksScreen() {
           hasFilters ? (
             <p className="py-3.5 text-body text-ink-muted lg:py-2.5">
               Filtrelere uyan görev yok.{' '}
-              <button type="button" onClick={clearFilters} className="font-medium text-dept-ink underline-offset-4 hover:underline">Tümünü göster</button>
+              <button type="button" onClick={clearFilters} className="text-dept-ink underline-offset-4 hover:underline">Tümünü göster</button>
             </p>
           ) : (
             <EmptyLine text="Henüz görev kaydı yok." />
@@ -110,11 +110,11 @@ export function TasksScreen() {
                   ))}
                 </ul>
                 {!section.paged && data.total > data.items.length && (
-                  <p className="pt-2 text-meta text-ink-muted">{data.total - data.items.length} görev daha var; durum filtresiyle hepsini görün.</p>
+                  <p className="pt-2 text-meta">{data.total - data.items.length} görev daha var; durum filtresiyle hepsini görün.</p>
                 )}
                 {section.paged && data.totalPages > 1 && (
                   <nav aria-label="Görev sayfaları" className="flex items-center justify-between gap-3 pt-3">
-                    <p className="text-meta text-ink-muted">Sayfa {data.page} / {data.totalPages}</p>
+                    <p className="text-meta">Sayfa {data.page} / {data.totalPages}</p>
                     <div className="flex gap-2">
                       <Button variant="secondary" disabled={data.page <= 1} onClick={() => applyFilters({ page: String(data.page - 1) })}>Önceki</Button>
                       <Button variant="secondary" disabled={data.page >= data.totalPages} onClick={() => applyFilters({ page: String(data.page + 1) })}>Sonraki</Button>
@@ -138,7 +138,7 @@ export function TasksScreen() {
           onApply={(draft) => { applyFilters(draft); setFiltersOpen(false) }}
         />
       )}
-      <TaskFormDialog open={formOpen} onOpenChange={setFormOpen} />
+      <TaskCompose open={formOpen} onOpenChange={setFormOpen} />
     </div>
   )
 }
@@ -166,7 +166,6 @@ type References = ReturnType<typeof useTaskReferenceData>
 // only, as before: the desktop screen is unchanged (ADR-0009); the sheet shows them (an empty iOS date field is blank). Search is sent with Enter (or the sheet's Göster).
 function FilterFields({ manager, references, value, inline = false, onChange, onClear }: { manager: boolean; references: References; value: Draft; inline?: boolean; onChange: (patch: Partial<Draft>) => void; onClear?: () => void }) {
   const [search, setSearch] = useState(value.search)
-  const select = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink any-pointer-coarse:text-base'
   return (
     <form
       role="search"
@@ -176,37 +175,35 @@ function FilterFields({ manager, references, value, inline = false, onChange, on
     >
       <div className="relative min-w-0">
         <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
-        <Input
+        <input
           aria-label="Görevlerde ara"
           type="search"
           enterKeyHint="search"
           value={search}
           onChange={(event) => { setSearch(event.target.value); if (!inline) onChange({ search: event.target.value }) }}
-          className="pl-9"
+          className={cn(fieldControl, 'pl-9')}
           placeholder="Açıklamada ara"
         />
       </div>
-      <select aria-label="Duruma göre filtrele" value={value.status} onChange={(event) => onChange({ status: event.target.value })} className={select}>
+      <select aria-label="Duruma göre filtrele" value={value.status} onChange={(event) => onChange({ status: event.target.value })} className={fieldControl}>
         {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
       {manager && (
-        <select aria-label="Kişiye göre filtrele" value={value.assistantId} onChange={(event) => onChange({ assistantId: event.target.value })} className={select}>
+        <select aria-label="Kişiye göre filtrele" value={value.assistantId} onChange={(event) => onChange({ assistantId: event.target.value })} className={fieldControl}>
           <option value="">Tüm kişiler</option>
           {references.assistants.data?.map((assistant) => <option key={assistant.id} value={assistant.id}>{assistant.name}</option>)}
         </select>
       )}
-      <select aria-label="Kategoriye göre filtrele" value={value.categoryId} onChange={(event) => onChange({ categoryId: event.target.value })} className={select}>
+      <select aria-label="Kategoriye göre filtrele" value={value.categoryId} onChange={(event) => onChange({ categoryId: event.target.value })} className={fieldControl}>
         <option value="">Tüm kategoriler</option>
         {references.categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
-      <label className="flex min-w-0 flex-col gap-1.5 text-meta font-medium text-ink">
-        <span className={inline ? 'sr-only' : undefined}>Başlangıç</span>
-        <Input aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1.5 text-meta font-medium text-ink">
-        <span className={inline ? 'sr-only' : undefined}>Bitiş</span>
-        <Input aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} />
-      </label>
+      <Field label="Başlangıç" hideLabel={inline}>
+        {(control) => <input {...control} aria-label="Başlangıç tarihine göre filtrele" title="Başlangıç tarihi" type="date" value={value.dateFrom} max={value.dateTo || undefined} onChange={(event) => onChange({ dateFrom: event.target.value })} className={fieldControl} />}
+      </Field>
+      <Field label="Bitiş" hideLabel={inline}>
+        {(control) => <input {...control} aria-label="Bitiş tarihine göre filtrele" title="Bitiş tarihi" type="date" value={value.dateTo} min={value.dateFrom || undefined} onChange={(event) => onChange({ dateTo: event.target.value })} className={fieldControl} />}
+      </Field>
       {inline && onClear && (
         <Button type="button" variant="ghost" onClick={onClear} className="justify-self-start">Filtreleri temizle</Button>
       )}
