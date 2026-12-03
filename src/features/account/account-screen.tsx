@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { cameFrom } from '@/components/app-shell/previous-path'
+import { PageHeader, SectionLabel } from '@/components/design-system'
 import { HelpList } from '@/components/app-shell/page-help'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { departmentName, getNavigationItems, getPhoneTabs, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
@@ -31,19 +32,18 @@ export function AccountScreen() {
   return (
     <div className="max-w-2xl">
       <BackLink />
-      <h1 className="text-page-title">{user.name}</h1>
-      <p className="mt-1 text-meta text-ink-muted">{`${roleLabel(user.role)}, ${departmentName(user.department)}`}</p>
+      <PageHeader title={user.name} meta={`${roleLabel(user.role)}, ${departmentName(user.department)}`} />
 
       {/* Bölüm Başkanı and Dekan have no score; Ar.Gör and Temsilci are in the department's points list. */}
       {(user.role === 'user' || user.role === 'admin') && <OwnPoints department={department} />}
 
       <section aria-labelledby="account-password" className="mt-8 lg:mt-10">
-        <h2 id="account-password" className="pb-2 text-section-label text-ink-muted">Şifre değiştir</h2>
+        <SectionLabel id="account-password">Şifre değiştir</SectionLabel>
         <div className="max-w-sm"><PasswordForm idPrefix="account" /></div>
       </section>
 
       <section aria-labelledby="account-look" className="mt-8 lg:mt-10">
-        <h2 id="account-look" className="pb-2 text-section-label text-ink-muted">Görünüm</h2>
+        <SectionLabel id="account-look">Görünüm</SectionLabel>
         <p className="text-body">{theme === 'dark' ? 'Koyu tema açık.' : 'Açık tema açık.'}</p>
         <Button variant="outline" className="mt-3" onClick={() => setPageTheme(theme === 'dark' ? 'light' : 'dark')}>
           {theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'}
@@ -51,7 +51,7 @@ export function AccountScreen() {
       </section>
 
       <section aria-labelledby="account-help" className="mt-8 lg:mt-10">
-        <h2 id="account-help" className="pb-2 text-section-label text-ink-muted">Yardım</h2>
+        <SectionLabel id="account-help">Yardım</SectionLabel>
         <div>
           {helpPages.map(({ href, help }) => (
             <details key={href} open={href === openHref} className="group border-b border-hairline last:border-b-0">
@@ -91,19 +91,19 @@ function OwnPoints({ department }: { department: 'GMIM' | 'DUIM' }) {
 
   if (points.isPending) {
     return (
-      <div role="status" aria-label="Puan bilginiz yükleniyor" aria-busy="true" className="mt-6">
+      <div role="status" aria-label="Puan bilginiz yükleniyor" aria-busy="true">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="mt-6 h-32 w-full" />
       </div>
     )
   }
-  if (points.isError) return <p className="mt-6 text-body text-ink-muted">Puan bilginiz alınamadı.</p>
+  if (points.isError) return <p className="text-body text-ink-muted">Puan bilginiz alınamadı.</p>
 
   const me = points.data.people.find((person) => person.isCurrentUser)
   if (!me) return null
   return (
     <>
-      <p className="mt-6 text-figure">
+      <p className="text-key-value">
         {me.totalPoints} puan{me.rank ? `, sıra ${me.rank} / ${points.data.rankedCount}` : ''}
       </p>
       {me.details && <Breakdown person={me} />}
@@ -119,31 +119,31 @@ function Breakdown({ person }: { person: PointPerson }) {
     <>
       <table aria-label="Puan dökümü" className="mt-6 w-full border-collapse">
         <thead>
-          <tr className="border-b border-hairline text-section-label text-ink-muted">
-            <th scope="col" className="py-2 text-left font-semibold">Onaylı görevler</th>
-            <th scope="col" className="w-16 py-2 text-right font-semibold">Adet</th>
-            <th scope="col" className="w-16 py-2 text-right font-semibold">Puan</th>
+          <tr className="border-b border-hairline">
+            <th scope="col" className="py-2 text-left text-section-label">Onaylı görevler</th>
+            <th scope="col" className="w-16 py-2 text-right text-section-label">Adet</th>
+            <th scope="col" className="w-16 py-2 text-right text-section-label">Puan</th>
           </tr>
         </thead>
         <tbody className="text-body">
           {details.categories.map((category) => (
             <tr key={category.name} className="border-b border-hairline">
-              <th scope="row" className="py-3 text-left font-normal">{category.name}</th>
+              <th scope="row" className="py-3 text-left text-body">{category.name}</th>
               <td className="py-3 text-right tabular-nums text-ink-muted">{category.count}</td>
               <td className="py-3 text-right tabular-nums">{category.points}</td>
             </tr>
           ))}
         </tbody>
-        <tfoot className="text-body font-semibold">
+        <tfoot className="text-list-title">
           <tr>
-            <th scope="row" className="py-3 text-left font-semibold">Toplam</th>
+            <th scope="row" className="py-3 text-left text-list-title">Toplam</th>
             <td className="py-3 text-right tabular-nums text-ink-muted">{details.approvedTaskCount}</td>
             <td className="py-3 text-right tabular-nums">{details.approvedPoints}</td>
           </tr>
         </tfoot>
       </table>
       {details.approvedPoints !== person.totalPoints && (
-        <p className="mt-2 text-meta text-ink-muted">Döküm tüm onaylı görevlerinizi kapsar; toplam puanınızdan farklı olabilir.</p>
+        <p className="mt-2 text-meta">Döküm tüm onaylı görevlerinizi kapsar; toplam puanınızdan farklı olabilir.</p>
       )}
     </>
   )

@@ -3,9 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ActionBar, DecisionDialog, notify, RecordGrid, useDesktopPointer } from '@/components/design-system'
+import { ActionBar, DecisionDialog, Field, fieldTextarea, FormError, notify, RecordGrid, useDesktopPointer } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
 import { answerTask, reviewTaskDecision, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
@@ -110,25 +109,23 @@ export const REJECT_REASON_LIMIT = 500
 
 // The reason field, shared by the desktop dialog and the phone page.
 export function RejectReasonField({ id, value, onChange, disabled, error, autoFocus, placeholder = 'Örneğin: aynı saatte dersim var.' }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; error?: string; autoFocus?: boolean; placeholder?: string }) {
-  const errorId = `${id}-error`
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-meta font-medium text-ink">Gerekçe</label>
-      <Textarea
-        id={id}
-        rows={3}
-        required
-        maxLength={REJECT_REASON_LIMIT}
-        value={value}
-        disabled={disabled}
-        autoFocus={autoFocus}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-      />
-      {error && <p id={errorId} role="alert" className="text-meta text-status-rejected-ink">{error}</p>}
-    </div>
+    <Field id={id} label="Gerekçe" error={error}>
+      {(control) => (
+        <textarea
+          {...control}
+          rows={3}
+          required
+          maxLength={REJECT_REASON_LIMIT}
+          value={value}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          className={fieldTextarea}
+        />
+      )}
+    </Field>
   )
 }
 
@@ -153,7 +150,7 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
   }
   return (
     <>
-      {answer.isError && !rejecting && <p role="alert" className="mb-2 text-meta text-status-rejected-ink">{answer.error.message}</p>}
+      {answer.isError && !rejecting && <FormError className="mb-2">{answer.error.message}</FormError>}
       <ActionBar
         note={acceptNote(task.consequence)}
         secondary={{ label: 'Reddet', onClick: reject, disabled: answer.isPending }}
@@ -191,7 +188,7 @@ export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDe
   return (
     <div className="mt-8 flex flex-col items-start gap-2">
       <Button type="button" variant="ghost" className="-ml-3 text-ink-muted" onClick={() => { remove.reset(); setAsking(true) }}>Görevi sil</Button>
-      {remove.isError && <p role="alert" className="text-meta text-status-rejected-ink">{remove.error.message}</p>}
+      {remove.isError && <FormError>{remove.error.message}</FormError>}
       <DecisionDialog
         open={asking}
         onOpenChange={setAsking}
@@ -235,7 +232,7 @@ export function TaskReview({ task }: { task: TaskRecordDto }) {
   const send = (action: 'approve' | 'reject') => review.mutateAsync(action).catch(() => undefined)
   return (
     <>
-      {review.isError && !rejecting && <p role="alert" className="mb-2 text-meta text-status-rejected-ink">{review.error.message}</p>}
+      {review.isError && !rejecting && <FormError className="mb-2">{review.error.message}</FormError>}
       <ActionBar
         note={approveNote(task.consequence, task.assistant.name)}
         secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending }}

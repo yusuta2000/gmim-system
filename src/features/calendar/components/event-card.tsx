@@ -1,10 +1,10 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { StatusText } from '@/components/design-system'
+import { Status, StatusText } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
-import { formatDay, formatTimeSlot, statusLabel } from '@/lib/format'
+import { formatDay, formatTimeSlot } from '@/lib/format'
 
 // What the calendar's event card says about an exam, a task or a lesson (spec 2026-12-03 §2). Plain lines, no boxes
 // (DESIGN.md): when and where first, then the people. What each reader may see is already decided by the API
@@ -13,7 +13,7 @@ import { formatDay, formatTimeSlot, statusLabel } from '@/lib/format'
 function Line({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 text-body">
-      <dt className="text-meta text-ink-muted">{label}</dt>
+      <dt className="text-meta">{label}</dt>
       <dd className="min-w-0 [overflow-wrap:anywhere]">{children}</dd>
     </div>
   )
@@ -33,7 +33,7 @@ export function ExamCardBody({ exam, viewerId, manager }: { exam: CalendarExam; 
       {!manager && own && <Line label="Siz"><StatusText status={own.status === 'pending' ? 'assigned' : 'approved'} perspective="self" origin="assignment" /></Line>}
       <Line label="Gözetmenler">
         <span>{count} / {exam.requiredSupervisors}</span>
-        {manager && gap > 0 && <span className="font-medium text-status-pending-ink">, {gap} eksik</span>}
+        {manager && gap > 0 && <>, <Status status="pending" variant="text" label={`${gap} eksik`} /></>}
       </Line>
       {manager
         ? exam.supervisors.length > 0 && (
@@ -61,7 +61,7 @@ export function TaskCardBody({ task, manager }: { task: CalendarTask; manager: b
     <dl className="flex flex-col gap-2">
       <Line label="Gün">{formatDay(task.date, 'weekday')}</Line>
       {manager && <Line label="Kişi"><EntityLink kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink></Line>}
-      <Line label="Durum"><span className="font-medium">{statusLabel(task.status, manager ? 'manager' : 'self', origin)}</span></Line>
+      <Line label="Durum"><Status status={task.status} variant="text" perspective={manager ? 'manager' : 'self'} origin={origin} /></Line>
       <Line label="Puan">{task.points}{task.category ? `, ${task.category.name}` : ''}</Line>
     </dl>
   )

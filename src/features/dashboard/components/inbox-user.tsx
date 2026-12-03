@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, FocusCard, notify } from '@/components/design-system'
-import { Textarea } from '@/components/ui/textarea'
+import { DecisionDialog, FocusCard, FormError, notify } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek } from '@/components/entity/peek-address'
 import { RecentUpdates, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { AssistantFocus, DashboardData } from '@/features/dashboard/types'
+import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { answerTask, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
@@ -73,7 +73,7 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
         moreHref={moreHref}
         muted={muted}
       />
-      {answer.isError && !rejecting && <p role="alert" className="mt-3 text-meta text-status-rejected-ink">{answer.error.message}</p>}
+      {answer.isError && !rejecting && <FormError className="mt-3">{answer.error.message}</FormError>}
       <DecisionDialog
         open={rejecting}
         onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}
@@ -81,21 +81,7 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
         description="Gerekçeniz temsilciye gider, temsilci başka birini atar."
         actions={{ primary: { label: 'Reddet', onClick: () => send({ action: 'reject', rejectionReason: reason.trim() }), pending: refusing, disabled: !reason.trim() } }}
       >
-        <div className="flex flex-col gap-2">
-          <label htmlFor="inbox-reject-reason" className="text-meta font-medium text-ink">Gerekçe</label>
-          <Textarea
-            id="inbox-reject-reason"
-            rows={3}
-            maxLength={500}
-            value={reason}
-            disabled={refusing}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Örneğin: aynı saatte dersim var."
-            aria-invalid={answer.isError || undefined}
-            aria-describedby={answer.isError ? 'inbox-reject-error' : undefined}
-          />
-          {answer.isError && <p id="inbox-reject-error" role="alert" className="text-meta text-status-rejected-ink">{answer.error.message}</p>}
-        </div>
+        <RejectReasonField id="inbox-reject-reason" value={reason} onChange={setReason} disabled={refusing} error={answer.isError ? answer.error.message : undefined} />
       </DecisionDialog>
     </>
   )

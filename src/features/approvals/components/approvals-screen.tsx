@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check, PanelRight } from 'lucide-react'
-import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, PageHeader, Row, SectionLabel, notify } from '@/components/design-system'
+import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
@@ -122,20 +122,20 @@ export function ApprovalsScreen() {
         <div className="flex flex-col gap-8 lg:gap-10">
           <section aria-label="Onay bekleyen kayıtlar" className="min-w-0">
             {tasks.isError ? (
-              <p role="alert" className="text-body text-status-rejected-ink">Görev onayları alınamadı.</p>
+              <p role="alert" className="text-body text-danger">Görev onayları alınamadı.</p>
             ) : shown.length === 0 ? (
               <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
             ) : (
               <>
                 {/* The whole line is the target (44 px on a phone); the box is drawn like a Row's. */}
-                <label className="group/select relative mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label text-ink-muted lg:not-any-pointer-coarse:min-h-8">
+                <label className="group/select relative mb-2 flex min-h-11 w-fit cursor-pointer items-center gap-3 text-section-label lg:not-any-pointer-coarse:min-h-8">
                   <input
                     type="checkbox"
                     checked={allChosen}
                     onChange={(event) => setSelected(event.currentTarget.checked ? list.slice(0, BATCH_LIMIT).map((task) => task.id) : [])}
                     className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
                   />
-                  <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-tag border border-control-border bg-surface text-on-accent group-has-checked/select:border-dept group-has-checked/select:bg-dept group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept lg:size-4">
+                  <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-control border border-control-border bg-surface text-on-accent group-has-checked/select:border-dept group-has-checked/select:bg-dept group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept lg:size-4">
                     <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
                   </span>
                   {list.length > BATCH_LIMIT ? `Tümünü seç (ilk ${BATCH_LIMIT})` : 'Tümünü seç'}
@@ -161,7 +161,7 @@ export function ApprovalsScreen() {
                         >
                           <PanelRight aria-hidden="true" className="size-4" />
                         </Link>
-                        <label className="flex items-center gap-1 text-meta text-ink-muted">
+                        <label className="flex items-center gap-1 text-meta">
                           <input
                             type="number"
                             inputMode="numeric"
@@ -188,7 +188,7 @@ export function ApprovalsScreen() {
           <section aria-label="Daimi görev değişiklikleri" className="min-w-0">
             <SectionLabel>Daimi görev değişiklikleri</SectionLabel>
             {duties.isError ? (
-              <p role="alert" className="text-body text-status-rejected-ink">Daimi görev onayları alınamadı.</p>
+              <p role="alert" className="text-body text-danger">Daimi görev onayları alınamadı.</p>
             ) : !duties.data?.length ? (
               <EmptyLine text="Bekleyen değişiklik yok." />
             ) : (
@@ -211,15 +211,15 @@ export function ApprovalsScreen() {
                 })}
               </ul>
             )}
-            {duty.isError && <p role="alert" className="mt-2 text-meta text-status-rejected-ink">{duty.error.message}</p>}
+            {duty.isError && <FormError className="mt-2">{duty.error.message}</FormError>}
           </section>
         </div>
       )}
 
       {count > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:bottom-6 lg:left-60">
+        <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:right-(--shell-gap) lg:bottom-6 lg:left-(--sidebar-w)">
           <div className="mx-auto w-full max-w-xl">
-            {review.isError && !rejecting && <p role="alert" className="mb-2 rounded-control bg-surface px-3 py-2 text-meta text-status-rejected-ink">{review.error.message}</p>}
+            {review.isError && !rejecting && <FormError className="mb-2 rounded-control bg-surface px-3 py-2">{review.error.message}</FormError>}
             <ActionBar
               floating
               note={tooMany

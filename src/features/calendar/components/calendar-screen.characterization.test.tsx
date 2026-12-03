@@ -129,7 +129,8 @@ describe('calendar for a manager', () => {
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
     await press('Sınav ekle')
     for (const label of ['Tarih', 'Başlangıç', 'Bitiş']) {
-      expect([...byLabel(label).classList]).toEqual(expect.arrayContaining(['h-11', 'lg:not-any-pointer-coarse:h-9', 'text-base', 'not-any-pointer-coarse:text-sm']))
+      // The shared field control (design-system/field.tsx): control height token, 16 px text on any touch pointer.
+      expect([...byLabel(label).classList]).toEqual(expect.arrayContaining(['h-(--control-h)', 'any-pointer-coarse:text-base']))
     }
   })
 

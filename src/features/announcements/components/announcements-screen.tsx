@@ -3,12 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, fieldTextarea, FormError, ListSkeleton, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { useUnreadAnnouncementIds } from '@/features/announcements/queries/use-announcement-notifications'
 import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
 import type { AnnouncementDto } from '@/features/announcements/types'
@@ -73,8 +70,8 @@ function FocusAnnouncement({ announcement, href }: { announcement: AnnouncementD
   return (
     <Link href={href} data-part="focus-announcement" className="group block rounded-control outline-offset-4">
       <h2 title={announcement.title} className="text-focus-title text-balance wrap-anywhere text-ink group-hover:underline group-hover:underline-offset-3">{announcement.title}</h2>
-      <p className="mt-2 line-clamp-2 text-body wrap-anywhere text-ink">{announcement.content}</p>
-      <p className="mt-2 text-meta text-ink-muted">{announcement.author.name}, {formatMomentDay(announcement.createdAt, 'short')}</p>
+      <p className="mt-2 line-clamp-2 text-body wrap-anywhere">{announcement.content}</p>
+      <p className="mt-2 text-meta">{announcement.author.name}, {formatMomentDay(announcement.createdAt, 'short')}</p>
     </Link>
   )
 }
@@ -108,15 +105,13 @@ function NewAnnouncement({ open, onOpenChange, department }: { open: boolean; on
       actions={{ primary: { label: 'Yayınla', pending: publish.isPending, onClick: () => publish.mutateAsync().catch(() => undefined) } }}
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="announcement-title" className="text-meta text-ink-muted">Başlık</Label>
-          <Input id="announcement-title" enterKeyHint="next" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="announcement-content" className="text-meta text-ink-muted">İçerik</Label>
-          <Textarea id="announcement-content" value={content} onChange={(event) => setContent(event.target.value)} rows={5} maxLength={10_000} />
-        </div>
-        {publish.isError && <p role="alert" className="text-meta text-ink">{publish.error.message}</p>}
+        <Field id="announcement-title" label="Başlık">
+          {(control) => <input {...control} enterKeyHint="next" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={160} className={fieldControl} />}
+        </Field>
+        <Field id="announcement-content" label="İçerik">
+          {(control) => <textarea {...control} value={content} onChange={(event) => setContent(event.target.value)} rows={5} maxLength={10_000} className={fieldTextarea} />}
+        </Field>
+        {publish.isError && <FormError>{publish.error.message}</FormError>}
       </div>
     </DecisionDialog>
   )

@@ -62,7 +62,7 @@ function RejectStep({ task, recordLink, onSent }: { task: TaskRecordDto; recordL
         <div className="flex flex-col gap-1">
           <h1 className="text-focus-title text-ink">Neden reddediyorsunuz?</h1>
           <p className="text-body text-ink-muted wrap-anywhere">{task.description}</p>
-          <p className="text-meta text-ink-muted">Gerekçeniz temsilciye gider, temsilci başka birini atar.</p>
+          <p className="text-meta">Gerekçeniz temsilciye gider, temsilci başka birini atar.</p>
         </div>
         <RejectReasonField id="task-reject-reason" value={reason} onChange={setReason} disabled={answer.isPending} error={answer.isError ? answer.error.message : undefined} autoFocus />
       </div>

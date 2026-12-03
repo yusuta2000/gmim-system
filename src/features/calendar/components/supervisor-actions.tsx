@@ -6,12 +6,11 @@ import { Check, ChevronDown, MoreHorizontal } from 'lucide-react'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Select, SelectContent, SelectEmpty, SelectGroup, SelectGroupLabel, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { toast } from 'sonner'
-import { DecisionDialog, Menu } from '@/components/design-system'
+import { DecisionDialog, fieldControl, Menu } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { peopleKeys } from '@/features/people/queries/people-keys'
 import { availabilityLabel, rankCandidates, type SupervisionSlot } from '@/features/calendar/availability'
-import { controlClass } from '@/features/calendar/components/exam-form'
 import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, CalendarSupervisor } from '@/features/calendar/types'
@@ -68,7 +67,7 @@ function CandidateItem({ person, reason }: { person: PersonOption; reason: strin
   return (
     <SelectItem value={person.id} label={person.name} aria-labelledby={`${id}-name`} aria-describedby={`${id}-reason`} className={itemClass}>
       <span id={`${id}-name`} className="col-start-1 text-body text-ink">{person.name}</span>
-      <span id={`${id}-reason`} className="col-start-1 text-meta text-ink-muted">{reason}</span>
+      <span id={`${id}-reason`} className="col-start-1 text-meta">{reason}</span>
       <SelectItemIndicator className="col-start-2 row-span-2 row-start-1 text-ink"><Check aria-hidden="true" className="size-4" /></SelectItemIndicator>
     </SelectItem>
   )
@@ -103,9 +102,9 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
         trigger.current?.focus()
       }}
     >
-      <FieldLabel className="text-meta font-medium text-ink">{label}</FieldLabel>
+      <FieldLabel className="text-label">{label}</FieldLabel>
       {ariaLabel && <span id={nameId} hidden>{ariaLabel}</span>}
-      {(availabilityMessage || hint) && <FieldDescription className="text-meta text-ink-muted">{availabilityMessage || hint}</FieldDescription>}
+      {(availabilityMessage || hint) && <FieldDescription className="text-meta">{availabilityMessage || hint}</FieldDescription>}
       <Select
         value={value}
         onValueChange={onValueChange}
@@ -114,23 +113,23 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
         open={isOpen}
         onOpenChange={setOpen}
       >
-        <SelectTrigger ref={trigger} aria-labelledby={ariaLabel ? nameId : undefined} className={cn(controlClass, 'flex items-center justify-between gap-2 text-left')}>
+        <SelectTrigger ref={trigger} aria-labelledby={ariaLabel ? nameId : undefined} className={cn(fieldControl, 'flex items-center justify-between gap-2 text-left')}>
           <SelectValue className="truncate data-placeholder:text-ink-muted" />
           <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
         </SelectTrigger>
         <SelectContent className="z-50 flex w-(--anchor-width) max-h-(--available-height) flex-col rounded-panel border border-hairline bg-surface p-1 text-ink shadow-float">
-          <SelectInput aria-label="Kişi ara" placeholder="Kişi ara" className="mb-1 h-11 w-full shrink-0 rounded-control border border-control-border bg-surface px-3 text-base text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dept lg:not-any-pointer-coarse:h-9" />
-          <SelectEmpty className="px-3 py-2 text-meta text-ink-muted">Kimse bulunamadı</SelectEmpty>
+          <SelectInput aria-label="Kişi ara" placeholder="Kişi ara" className={cn(fieldControl, 'mb-1 shrink-0')} />
+          <SelectEmpty className="px-3 py-2 text-meta">Kimse bulunamadı</SelectEmpty>
           <SelectList className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             {free.length > 0 && (
               <SelectGroup>
-                <SelectGroupLabel className="px-3 pt-2 pb-1 text-meta font-medium text-ink-muted">O saatte boş</SelectGroupLabel>
+                <SelectGroupLabel className="px-3 pt-2 pb-1 text-label">O saatte boş</SelectGroupLabel>
                 {free.map(({ person, availability }) => <CandidateItem key={person.id} person={person} reason={availabilityLabel(availability).replace(/^boş, /, '')} />)}
               </SelectGroup>
             )}
             {busy.length > 0 && (
               <SelectGroup>
-                <SelectGroupLabel className="px-3 pt-2 pb-1 text-meta font-medium text-ink-muted">Meşgul ya da aynı gün sınavı var</SelectGroupLabel>
+                <SelectGroupLabel className="px-3 pt-2 pb-1 text-label">Meşgul ya da aynı gün sınavı var</SelectGroupLabel>
                 {busy.map(({ person, availability }) => <CandidateItem key={person.id} person={person} reason={availabilityLabel(availability)} />)}
               </SelectGroup>
             )}

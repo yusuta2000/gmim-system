@@ -10,7 +10,8 @@ import { categoryKeys } from '@/features/management/categories/category-keys'
 import { availabilityLabel } from '@/features/calendar/availability'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { ExamEditAction } from '@/features/calendar/components/exam-edit'
-import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
+import { Field, fieldControl } from '@/components/design-system/field'
+import { post } from '@/features/calendar/components/exam-form'
 import { refreshExam } from '@/features/calendar/components/exam-refresh'
 import { CandidatePicker, useRankedCandidates } from '@/features/calendar/components/supervisor-actions'
 import type { CalendarExam } from '@/features/calendar/types'
@@ -86,7 +87,7 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
           <SectionLabel>Gözetmen ata</SectionLabel>
           <Field label="Puan baremi" hint="Atanacak gözetmenlere bu barem yazılır.">
             {(p) => (
-              <select {...p} value={categoryId} onChange={(event) => setChosenCategory(event.target.value)} className={controlClass}>
+              <select {...p} value={categoryId} onChange={(event) => setChosenCategory(event.target.value)} className={fieldControl}>
                 {!barem.options.length && <option value="">Barem bulunamadı</option>}
                 {barem.options.map((option) => <option key={option.id} value={option.id}>{option.name}, {option.points} puan{option.suggested ? ' (önerilen)' : ''}</option>)}
               </select>
@@ -99,12 +100,12 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
             </Button>
           </div>
           {/* Always in the page, so the first choice is announced too; empty, it takes back the gap above it. */}
-          <p aria-live="polite" className="-mt-2 text-meta text-ink-muted empty:-mt-4">{chosen && `${chosen.person.name}: ${availabilityLabel(chosen.availability)}.`}</p>
+          <p aria-live="polite" className="-mt-2 text-meta empty:-mt-4">{chosen && `${chosen.person.name}: ${availabilityLabel(chosen.availability)}.`}</p>
           <div className="flex flex-col items-start gap-1.5">
             <Button type="button" variant="secondary" disabled={assign.isPending || !categoryId} onClick={() => assign.mutate({ examId: exam.id, categoryId })}>
               {assign.isPending ? 'Gönderiliyor' : 'Uygun gözetmenleri ata'}
             </Button>
-            <p className="text-meta text-ink-muted">Sıradaki en düşük puanlı ve o saatte programı boş kişiler atanır.</p>
+            <p className="text-meta">Sıradaki en düşük puanlı ve o saatte programı boş kişiler atanır.</p>
           </div>
         </section>
       )}

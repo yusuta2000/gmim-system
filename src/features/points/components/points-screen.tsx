@@ -60,10 +60,10 @@ export function PointsScreen() {
 
       {next && (
         <section aria-label="Sıradaki kişi" className="mb-8 flex flex-col gap-1 lg:mb-10">
-          <h2 className="text-section-label text-ink-muted">Sıradaki kişi</h2>
-          <p className="mt-1 text-list-title font-semibold text-ink">{next.name}</p>
-          <p className="text-figure text-ink">{formatPoints(next.totalPoints)}</p>
-          <p className="mt-1 text-meta text-ink-muted">{RULE}</p>
+          <SectionLabel className="">Sıradaki kişi</SectionLabel>
+          <p className="mt-1 text-list-title">{next.name}</p>
+          <p className="text-figure">{formatPoints(next.totalPoints)}</p>
+          <p className="mt-1 text-meta">{RULE}</p>
         </section>
       )}
 

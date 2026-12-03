@@ -4,18 +4,20 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeftRight, Check, LoaderCircle } from 'lucide-react'
-import { Row } from '@/components/design-system'
+import { Field, fieldControl, Row } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { DEPARTMENT_COOKIE, departmentIn } from '@/app/portal-department'
 import { safeNextPath } from '@/lib/next-path'
 import { apiFetch } from '@/lib/api-client'
+import { cn } from '@/lib/utils'
 
 const departments = {
   GMIM: { short: 'GMİM', full: 'Gemi Makineleri İşletme Mühendisliği' },
   DUIM: { short: 'DUİM', full: 'Deniz Ulaştırma İşletme Mühendisliği' },
 } as const
 type Department = keyof typeof departments
+// Sign-in fields stay as tall as the sign-in button beside them.
+const loginControl = cn(fieldControl, 'h-11')
 
 // The old sign-in screen kept the choice in localStorage; it moves to the cookie once (D14).
 const OLD_KEY = 'gmim_selected_dept'
@@ -117,7 +119,6 @@ export default function PortalClient({ next, department: chosen, choosing = fals
   const other: Department = department === 'DUIM' ? 'GMIM' : 'DUIM'
   const emailMissing = missing === 'email' && !email
   const passwordMissing = missing === 'password' && !password
-  const passwordNote = passwordMissing ? 'login-password-error' : error ? 'login-error' : undefined
   const status = submitting ? 'Giriş yapılıyor.' : done ? 'Giriş başarılı. Ana Sayfa açılıyor.' : ''
 
   return (
@@ -163,7 +164,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
           {!department ? (
             <div className="login-form">
               <div className="login-rise" style={delay(200)}>
-                <h2 className="text-page-title text-ink">Bölümünüzü seçin</h2>
+                <h2 className="text-page-title">Bölümünüzü seçin</h2>
               </div>
               <ul className="login-rise" style={delay(240)}>
                 {(Object.keys(departments) as Department[]).map((code) => (
@@ -174,46 +175,47 @@ export default function PortalClient({ next, department: chosen, choosing = fals
           ) : (
             <form className="login-form" data-shake={shakes ? (shakes % 2 ? 'a' : 'b') : undefined} noValidate onSubmit={(event) => { event.preventDefault(); login() }}>
               <div className="login-rise flex flex-col gap-1.5" style={delay(200)}>
-                <h2 className="text-page-title text-ink">Giriş yapın</h2>
+                <h2 className="text-page-title">Giriş yapın</h2>
                 <p className="text-body text-ink-muted"><strong className="font-semibold text-ink">{departments[department].short}</strong> {departments[department].full}</p>
               </div>
-              <div className="login-rise flex flex-col gap-2" style={delay(240)}>
-                <label htmlFor="login-email" className="text-meta font-medium text-ink">E-posta</label>
-                <Input
-                  ref={emailRef}
-                  id="login-email"
-                  name="email"
-                  type="email"
-                  spellCheck={false}
-                  placeholder="ad@itu.edu.tr"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  autoComplete="username"
-                  readOnly={locked}
-                  aria-invalid={emailMissing || undefined}
-                  aria-describedby={emailMissing ? 'login-email-error' : undefined}
-                  required
-                />
-                {emailMissing && <p id="login-email-error" role="alert" className="text-meta text-status-rejected-ink">E-posta adresinizi yazın.</p>}
+              <div className="login-rise" style={delay(240)}>
+                <Field id="login-email" label="E-posta" error={emailMissing ? 'E-posta adresinizi yazın.' : undefined}>
+                  {(control) => (
+                    <input
+                      {...control}
+                      ref={emailRef}
+                      name="email"
+                      type="email"
+                      spellCheck={false}
+                      placeholder="ad@itu.edu.tr"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      autoComplete="username"
+                      readOnly={locked}
+                      required
+                      className={loginControl}
+                    />
+                  )}
+                </Field>
               </div>
-              <div className="login-rise flex flex-col gap-2" style={delay(275)}>
-                <label htmlFor="login-password" className="text-meta font-medium text-ink">Şifre</label>
-                <Input
-                  ref={passwordRef}
-                  id="login-password"
-                  name="password"
-                  type="password"
-                  enterKeyHint="go"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                  readOnly={locked}
-                  aria-invalid={passwordMissing || error ? true : undefined}
-                  aria-describedby={passwordNote}
-                  required
-                />
-                {passwordMissing && <p id="login-password-error" role="alert" className="text-meta text-status-rejected-ink">Şifrenizi yazın.</p>}
-                {error && <p id="login-error" role="alert" className="text-meta text-status-rejected-ink">{error}</p>}
+              <div className="login-rise" style={delay(275)}>
+                <Field id="login-password" label="Şifre" error={passwordMissing ? 'Şifrenizi yazın.' : error ?? undefined}>
+                  {(control) => (
+                    <input
+                      {...control}
+                      ref={passwordRef}
+                      name="password"
+                      type="password"
+                      enterKeyHint="go"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      autoComplete="current-password"
+                      readOnly={locked}
+                      required
+                      className={loginControl}
+                    />
+                  )}
+                </Field>
               </div>
               <p role="status" className="sr-only">{status}</p>
               <div className="login-rise mt-2 flex flex-col gap-2" style={delay(305)}>

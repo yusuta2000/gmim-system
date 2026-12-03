@@ -33,7 +33,7 @@ export function PasswordForm({ idPrefix, onDone }: { idPrefix: string; onDone?: 
       <div className="space-y-2">
         <Label htmlFor={`${idPrefix}-new-password`}>Yeni şifre</Label>
         <Input id={`${idPrefix}-new-password`} type="password" autoComplete="new-password" aria-describedby={`${idPrefix}-new-password-hint`} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
-        <p id={`${idPrefix}-new-password-hint`} className="text-meta text-ink-muted">En az 4 karakter.</p>
+        <p id={`${idPrefix}-new-password-hint`} className="text-meta">En az 4 karakter.</p>
       </div>
       <Button type="submit" disabled={changePassword.isPending || !currentPassword || newPassword.length < 4}>
         {changePassword.isPending ? 'Değiştiriliyor' : 'Şifreyi değiştir'}

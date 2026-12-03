@@ -2,10 +2,9 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, ErrorBlock, notify, PageHeader, RecordGrid, RecordSkeleton, SectionLabel } from '@/components/design-system'
+import { DecisionDialog, ErrorBlock, Field, fieldControl, FormError, notify, PageHeader, RecordGrid, RecordSkeleton, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { usePoints } from '@/features/points/queries/use-points'
@@ -87,15 +86,13 @@ export function PeriodsScreen() {
             }}
           >
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="period-confirm" className="text-meta text-ink-muted">Onaylamak için {expected} yazın</Label>
-                <Input id="period-confirm" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="period-password" className="text-meta text-ink-muted">Mevcut parolanız</Label>
-                <Input id="period-password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" />
-              </div>
-              {period.isError && <p role="alert" className="text-meta text-ink">{period.error.message}</p>}
+              <Field id="period-confirm" label={`Onaylamak için ${expected} yazın`}>
+                {(control) => <input {...control} value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} className={fieldControl} />}
+              </Field>
+              <Field id="period-password" label="Mevcut parolanız">
+                {(control) => <input {...control} type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} autoComplete="current-password" className={fieldControl} />}
+              </Field>
+              {period.isError && <FormError>{period.error.message}</FormError>}
             </div>
           </DecisionDialog>
         </>
@@ -117,8 +114,8 @@ function Choice({ id, value, title, description }: { id: string; value: Action; 
         <span className="hidden size-2 rounded-full bg-on-accent group-has-[[data-state=checked]]/choice:block lg:size-1.5" />
       </span>
       <Label htmlFor={id} className="flex min-w-0 flex-col items-start gap-1 font-normal">
-        <span className="text-list-title text-ink">{title}</span>
-        <span className="text-meta text-ink-muted">{description}</span>
+        <span className="text-list-title">{title}</span>
+        <span className="text-meta">{description}</span>
       </Label>
     </div>
   )

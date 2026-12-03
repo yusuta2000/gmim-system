@@ -3,11 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, EmptyLine, notify, RecordGrid, SectionLabel } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, Field, fieldTextarea, FormError, notify, RecordGrid, SectionLabel } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import type { AnnouncementDto } from '@/features/announcements/types'
 import { apiFetch } from '@/lib/api-client'
 import { formatDateTime, formatMomentDay, roleLabel, type Role } from '@/lib/format'
@@ -33,7 +31,7 @@ export function AnnouncementRecordBody({ announcement, department, headingLevel 
           rows={[]}
         />
         {/* A pasted address has no break points: it wraps anywhere instead of widening the page. */}
-        <p data-slot="announcement-body" data-wrap="anywhere" className="whitespace-pre-wrap text-body wrap-anywhere text-ink">{announcement.content}</p>
+        <p data-slot="announcement-body" data-wrap="anywhere" className="whitespace-pre-wrap text-body wrap-anywhere">{announcement.content}</p>
       </div>
       <section>
         <SectionLabel level={sectionLevel}>Yorumlar</SectionLabel>
@@ -43,10 +41,10 @@ export function AnnouncementRecordBody({ announcement, department, headingLevel 
           <ul>
             {announcement.comments.map((comment) => (
               <li key={comment.id} className="list-none border-b border-hairline py-3.5 last:border-transparent lg:py-2.5">
-                <p className="text-meta text-ink-muted">
+                <p className="text-meta">
                   <span className="text-ink">{comment.author.name}</span>, {roleLabel(comment.author.role as Role, department)}, {formatDateTime(comment.createdAt, 'relative')}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-body wrap-anywhere text-ink">{comment.content}</p>
+                <p className="mt-1 whitespace-pre-wrap text-body wrap-anywhere">{comment.content}</p>
               </li>
             ))}
           </ul>
@@ -78,9 +76,9 @@ function CommentForm({ announcementId, department }: { announcementId: string; d
         if (text && !add.isPending) add.mutate(text)
       }}
     >
-      <Label className="sr-only" htmlFor="announcement-comment">Yorumunuz</Label>
-      <Textarea id="announcement-comment" value={content} onChange={(event) => setContent(event.target.value)} rows={3} maxLength={2000} placeholder="Yorum yazın" />
-      {add.isError && <p role="alert" className="text-meta text-ink">{add.error.message}</p>}
+      <Field id="announcement-comment" label="Yorumunuz" hideLabel error={add.isError ? add.error.message : undefined}>
+        {(control) => <textarea {...control} value={content} onChange={(event) => setContent(event.target.value)} rows={3} maxLength={2000} placeholder="Yorum yazın" className={fieldTextarea} />}
+      </Field>
       <Button type="submit" variant="secondary" className="self-start" disabled={!text || add.isPending} aria-busy={add.isPending || undefined}>
         {add.isPending ? 'Gönderiliyor' : 'Yorum ekle'}
       </Button>
@@ -113,7 +111,7 @@ function DeleteAnnouncement({ announcement, department }: { announcement: Announ
         description={`“${announcement.title}” ve yorumları kalıcı olarak silinecek.`}
         actions={{ primary: { label: 'Sil', pending: remove.isPending, onClick: () => remove.mutateAsync().catch(() => undefined) }, danger: true }}
       >
-        {remove.isError ? <p role="alert" className="text-meta text-ink">{remove.error.message}</p> : null}
+        {remove.isError ? <FormError>{remove.error.message}</FormError> : null}
       </DecisionDialog>
     </>
   )

@@ -7,7 +7,8 @@ import { toast } from 'sonner'
 import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, SectionLabel } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { peopleKeys } from '@/features/people/queries/people-keys'
-import { controlClass, Field, post } from '@/features/calendar/components/exam-form'
+import { Field, fieldControl } from '@/components/design-system/field'
+import { post } from '@/features/calendar/components/exam-form'
 import { useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import type { WeeklyScheduleEntry } from '@/features/calendar/types'
 import { apiFetch } from '@/lib/api-client'
@@ -50,7 +51,7 @@ export function WeeklySchedule({ department, manager }: { department: string; ma
                     <span data-numeric="true" className="text-list-title tabular-nums">{entry.timeSlot.split(/\s*[-–]\s*/)[0]}</span>
                     <span className="flex min-w-0 flex-col gap-1">
                       <span title={entry.description} className="truncate text-list-title text-ink">{entry.description}</span>
-                      <span className="text-meta text-ink-muted [overflow-wrap:anywhere]">{manager ? `${entry.assistant.name}, ${formatTimeSlot(entry.timeSlot)}` : formatTimeSlot(entry.timeSlot)}</span>
+                      <span className="text-meta [overflow-wrap:anywhere]">{manager ? `${entry.assistant.name}, ${formatTimeSlot(entry.timeSlot)}` : formatTimeSlot(entry.timeSlot)}</span>
                     </span>
                   </span>
                   {manager && (
@@ -125,7 +126,7 @@ export function ScheduleForm({ department, open, onOpenChange }: { department: s
         <div className="lg:col-span-2">
           <Field label="Araştırma görevlisi" error={errors.assistantId ?? (people.isError ? 'Personel listesi alınamadı. Pencereyi kapatıp yeniden deneyin.' : undefined)}>
             {(p) => (
-              <select {...p} name="assistantId" defaultValue="" disabled={people.isPending} className={controlClass}>
+              <select {...p} name="assistantId" defaultValue="" disabled={people.isPending} className={fieldControl}>
                 <option value="">{people.isPending ? 'Yükleniyor' : 'Kişi seçin'}</option>
                 {options.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
               </select>
@@ -134,17 +135,17 @@ export function ScheduleForm({ department, open, onOpenChange }: { department: s
         </div>
         <Field label="Gün" error={errors.dayOfWeek}>
           {(p) => (
-            <select {...p} name="dayOfWeek" defaultValue="" className={controlClass}>
+            <select {...p} name="dayOfWeek" defaultValue="" className={fieldControl}>
               <option value="">Gün seçin</option>
               {Object.entries(DAY_NAMES).map(([key, day]) => <option key={key} value={key}>{day}</option>)}
             </select>
           )}
         </Field>
         <span aria-hidden="true" className="max-lg:hidden" />
-        <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" className={controlClass} />}</Field>
-        <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" className={controlClass} />}</Field>
+        <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" className={fieldControl} />}</Field>
+        <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" className={fieldControl} />}</Field>
         <div className="lg:col-span-2">
-          <Field label="Ders veya açıklama" error={errors.description}>{(p) => <input {...p} name="description" className={controlClass} />}</Field>
+          <Field label="Ders veya açıklama" error={errors.description}>{(p) => <input {...p} name="description" className={fieldControl} />}</Field>
         </div>
         <button type="submit" hidden />
       </form>

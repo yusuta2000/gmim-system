@@ -34,7 +34,7 @@ describe('absence compensation', () => {
     await renderScreen(<AbsenceScreen />, { role: 'admin' })
     const classes = [...byLabel<HTMLSelectElement>('Araştırma görevlisi').classList]
     expect(classes).not.toContain('md:text-sm')
-    expect(classes).toEqual(expect.arrayContaining(['text-base', 'not-any-pointer-coarse:text-sm']))
+    expect(classes).toEqual(expect.arrayContaining(['any-pointer-coarse:text-base']))
   })
 
   it('manager can pick only active people and cannot calculate before filling everything', async () => {

@@ -3,7 +3,7 @@
 import { useId, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader, SegmentedSwitch } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { CalendarMonth } from '@/features/calendar/components/calendar-month'
@@ -16,6 +16,8 @@ import type { PersonSummary } from '@/features/points/types'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+
+const DOMAINS = [{ key: 'exams', label: 'Sınavlar' }, { key: 'schedule', label: 'Haftalık program' }] as const
 
 // Takvim: the exams and tasks (a month, a week or a list, MonthGrid) and the weekly programme. An event opens its card
 // in place; the card leads to the record (`/calendar/exams/<id>`, or the Peek on a desktop mouse), where a manager
@@ -55,24 +57,18 @@ export function CalendarScreen() {
     <div>
       <PageHeader title="Takvim" actions={actions} />
 
-      <div role="group" aria-label="Takvim veri alanı" className="mb-6 inline-flex gap-1 rounded-control bg-surface-sunken p-1">
-        {([['exams', 'Sınavlar'], ['schedule', 'Haftalık program']] as const).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={domain === key}
-            onClick={() => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
-            className="pressable min-h-11 rounded-tag border border-transparent px-3 text-meta font-medium text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:border-hairline aria-pressed:bg-surface aria-pressed:text-ink lg:not-any-pointer-coarse:min-h-9"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedSwitch
+        label="Takvim veri alanı"
+        options={DOMAINS}
+        value={domain}
+        onChange={(key) => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
+        className="mb-6 inline-flex"
+      />
 
       {domain === 'exams' && canManage && (
         <div className="mb-6 flex flex-col gap-2">
           <div className="flex max-w-90 flex-col gap-1.5">
-            <label htmlFor={personField} className="text-meta text-ink-muted">Kimin takvimi</label>
+            <label htmlFor={personField} className="text-label">Kimin takvimi</label>
             <select
               id={personField}
               value={person ?? ''}
@@ -99,7 +95,7 @@ export function CalendarScreen() {
             {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
             {exams.data.length === 0 && <div className="mb-4"><EmptyLine text={canManage ? 'Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.' : 'Size atanmış bir sınav gözetmenliği yok.'} /></div>}
             {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} onReplace={replaceParams} />}
-            {schedule.isError && <p role="alert" className="mt-6 text-meta text-ink-muted">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
+            {schedule.isError && <p role="alert" className="mt-6 text-meta">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
           </>
         )
       ) : (
@@ -123,6 +119,6 @@ function PersonMonthSummary({ department, person, supervisions, taskCount }: { d
     summary.data?.totalPoints !== undefined ? `toplam ${summary.data.totalPoints} puan` : null,
   ].filter(Boolean)
   return parts.length > 0
-    ? <p aria-live="polite" className="text-body text-ink">{summary.data?.name ?? 'Seçilen kişi'}: {parts.join(', ')}.</p>
+    ? <p aria-live="polite" className="text-body">{summary.data?.name ?? 'Seçilen kişi'}: {parts.join(', ')}.</p>
     : null
 }

@@ -2,11 +2,10 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ActionBar, DecisionDialog, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
+import { ActionBar, DecisionDialog, Field, FormError, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
 
@@ -48,17 +47,16 @@ export function ImportScreen() {
 
       <section>
         <SectionLabel>Ana takip dosyası ile tam senkron</SectionLabel>
-        <p className="text-body text-ink">
+        <p className="text-body">
           15 sayfalık ana takip dosyasını seçin. Kişi sayfaları okunur ve önce yalnızca gösterilir; hiçbir şey değişmez.
         </p>
-        <p className="mt-2 text-body text-ink">
+        <p className="mt-2 text-body">
           Onayladığınızda {department} bölümünün mevcut tüm görevlerini siler ve Excel'dekilerle değiştirir. Arayüzden girilmiş ama Excel'de olmayan görevler kaybolur.
         </p>
-        <div className="mt-4 flex flex-col gap-1.5">
-          <Label htmlFor="wb-file" className="text-meta text-ink-muted">Ana takip XLSX dosyası</Label>
-          <Input key={fileKey} id="wb-file" type="file" accept=".xlsx" onChange={(event) => { setFile(event.target.files?.[0] || null); setPreview(null); previewMutation.reset() }} />
-        </div>
-        {previewMutation.isError && <p role="alert" className="mt-2 text-body text-ink">{previewMutation.error.message}</p>}
+        <Field id="wb-file" label="Ana takip XLSX dosyası" className="mt-4">
+          {(control) => <Input {...control} key={fileKey} type="file" accept=".xlsx" onChange={(event) => { setFile(event.target.files?.[0] || null); setPreview(null); previewMutation.reset() }} />}
+        </Field>
+        {previewMutation.isError && <FormError className="mt-2">{previewMutation.error.message}</FormError>}
         <Button type="button" variant="secondary" className="mt-4" disabled={!file || previewMutation.isPending} aria-busy={previewMutation.isPending || undefined} onClick={() => previewMutation.mutate()}>
           {previewMutation.isPending ? 'Önizleniyor' : 'Önizle'}
         </Button>
@@ -69,8 +67,8 @@ export function ImportScreen() {
           {blocked && (
             // One block in the focus card's tone: the sync cannot go on, and why.
             <section data-part="import-blocker" role="alert" aria-label="Senkron engellendi" className="mt-8 flex flex-col gap-1 rounded-panel bg-dept-soft p-4 lg:mt-10">
-              <h2 className="text-focus-title text-ink">Senkron engellendi</h2>
-              <p className="text-body text-ink wrap-anywhere">
+              <h2 className="text-focus-title">Senkron engellendi</h2>
+              <p className="text-body wrap-anywhere">
                 Şu kişilerin Excel sayfası eşleşmedi ama sistemde görevleri var; silinip geri yüklenemez: {preview.orphansWithTasks.join(', ')}. Excel sayfa adlarını kontrol edin.
               </p>
             </section>
@@ -114,7 +112,7 @@ export function ImportScreen() {
             description="Bölümün mevcut tüm görevleri silinir ve Excel'dekilerle değiştirilir. Bu işlem geri alınamaz."
             actions={{ danger: true, primary: { label: 'Tüm görevleri değiştir', pending: commitMutation.isPending, onClick: () => commitMutation.mutateAsync().catch(() => undefined) } }}
           >
-            {commitMutation.isError ? <p role="alert" className="text-meta text-ink">{commitMutation.error.message}</p> : null}
+            {commitMutation.isError ? <FormError>{commitMutation.error.message}</FormError> : null}
           </DecisionDialog>
         </>
       )}

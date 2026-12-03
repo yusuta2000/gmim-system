@@ -4,9 +4,8 @@ import { useRef, useState, type FormEvent } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal, X } from 'lucide-react'
-import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
@@ -17,8 +16,6 @@ import { istanbulDay, roleLabel, type Role } from '@/lib/format'
 import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
 
 type Message = { message: string }
-const label = 'text-meta font-medium text-ink'
-const fieldError = 'text-meta text-status-rejected-ink'
 
 // Personel (canvas M 15): one Row per person (the canvas's points column is left out: the management list stays
 // without points, see people/route.test.ts; the Peek shows them), the person's record opens beside the list (Peek), every account action
@@ -86,7 +83,7 @@ export function PeopleScreen() {
           )}
           <section aria-label="Araştırma görevlileri ve temsilciler" className="min-w-0">
             <SectionLabel>Araştırma görevlileri ve temsilciler</SectionLabel>
-            {rowError && <p role="alert" className={`mb-2 ${fieldError}`}>{rowError.message}</p>}
+            {rowError && <FormError className="mb-2">{rowError.message}</FormError>}
             {assistants.length === 0 ? (
               <EmptyLine text="Personel kaydı yok. Yeni araştırma görevlisi ekleyerek başlayın." />
             ) : (
@@ -128,7 +125,7 @@ export function PeopleScreen() {
         returnFocus={() => list.current}
         actions={{ danger: true, primary: { label: 'Kaldır', pending: removePerson.isPending, onClick: () => (removing ? removePerson.mutateAsync(removing.id).catch(() => undefined) : undefined) } }}
       >
-        {removePerson.isError ? <p role="alert" className={fieldError}>{removePerson.error.message}</p> : null}
+        {removePerson.isError ? <FormError>{removePerson.error.message}</FormError> : null}
       </DecisionDialog>
     </div>
   )
@@ -166,21 +163,16 @@ function AddPersonDialog({ open, onOpenChange, department, onAdded }: { open: bo
       actions={{ primary: { label: 'Kişiyi ekle', onClick: () => form.current?.requestSubmit(), pending: add.isPending } }}
     >
       <form ref={form} className="flex min-w-0 flex-col gap-4" onSubmit={submit} noValidate>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="person-name" className={label}>Ad soyad</label>
-          <Input id="person-name" name="name" required autoComplete="off" autoCapitalize="words" aria-invalid={errors.name ? true : undefined} aria-describedby={errors.name ? 'person-name-error' : undefined} />
-          {errors.name && <p id="person-name-error" role="alert" className={fieldError}>{errors.name}</p>}
-        </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="person-email" className={label}>E-posta</label>
-          <Input id="person-email" name="email" type="email" autoComplete="off" required aria-invalid={errors.email ? true : undefined} aria-describedby={errors.email ? 'person-email-error' : undefined} />
-          {errors.email && <p id="person-email-error" role="alert" className={fieldError}>{errors.email}</p>}
-        </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="person-password" className={label}>Geçici parola (isteğe bağlı)</label>
-          <Input id="person-password" name="password" type="password" autoComplete="new-password" minLength={4} />
-        </div>
-        {errors.form && <p role="alert" className={fieldError}>{errors.form}</p>}
+        <Field id="person-name" label="Ad soyad" error={errors.name}>
+          {(control) => <input {...control} name="name" required autoComplete="off" autoCapitalize="words" className={fieldControl} />}
+        </Field>
+        <Field id="person-email" label="E-posta" error={errors.email}>
+          {(control) => <input {...control} name="email" type="email" autoComplete="off" required className={fieldControl} />}
+        </Field>
+        <Field id="person-password" label="Geçici parola (isteğe bağlı)">
+          {(control) => <input {...control} name="password" type="password" autoComplete="new-password" minLength={4} className={fieldControl} />}
+        </Field>
+        {errors.form && <FormError>{errors.form}</FormError>}
       </form>
     </DecisionDialog>
   )
@@ -212,10 +204,10 @@ function PasswordDialog({ person, onClose }: { person: PersonDto | null; onClose
       description={`${person?.name ?? ''} için en az dört karakterli geçici parola belirleyin.`}
       actions={{ primary: { label: 'Parolayı sıfırla', onClick: () => form.current?.requestSubmit(), pending: reset.isPending } }}
     >
-      <form ref={form} className="flex flex-col gap-2" onSubmit={submit} noValidate>
-        <label htmlFor="reset-person-password" className={label}>Yeni parola</label>
-        <Input id="reset-person-password" name="password" type="password" autoComplete="new-password" minLength={4} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'reset-person-password-error' : undefined} />
-        {error && <p id="reset-person-password-error" role="alert" className={fieldError}>{error}</p>}
+      <form ref={form} onSubmit={submit} noValidate>
+        <Field id="reset-person-password" label="Yeni parola" error={error || undefined}>
+          {(control) => <input {...control} name="password" type="password" autoComplete="new-password" minLength={4} required className={fieldControl} />}
+        </Field>
       </form>
     </DecisionDialog>
   )
@@ -261,10 +253,10 @@ function DutiesDialog({ person, onClose, onChanged }: { person: PersonDto | null
       ) : (
         <EmptyLine text="Daimi görev yok." />
       )}
-      <form ref={form} className="flex flex-col gap-2" onSubmit={submit} noValidate>
-        <label htmlFor="duty-name" className={label}>Yeni görev adı</label>
-        <Input id="duty-name" name="dutyName" required aria-invalid={error ? true : undefined} aria-describedby={error ? 'duty-name-error' : undefined} />
-        {error && <p id="duty-name-error" role="alert" className={fieldError}>{error}</p>}
+      <form ref={form} onSubmit={submit} noValidate>
+        <Field id="duty-name" label="Yeni görev adı" error={error || undefined}>
+          {(control) => <input {...control} name="dutyName" required className={fieldControl} />}
+        </Field>
       </form>
     </DecisionDialog>
   )

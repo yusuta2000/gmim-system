@@ -2,11 +2,9 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, notify, PageHeader, Row } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, notify, PageHeader, Row } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { apiFetch } from '@/lib/api-client'
 import { formatPoints } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
@@ -73,19 +71,16 @@ function NewCategory({ open, onOpenChange, department }: { open: boolean; onOpen
       actions={{ primary: { label: 'Barem ekle', pending: create.isPending, onClick: () => create.mutateAsync().catch(() => undefined) } }}
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="category-name" className="text-meta text-ink-muted">Kategori adı</Label>
-          <Input id="category-name" enterKeyHint="next" value={name} onChange={(event) => setName(event.target.value)} maxLength={160} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="category-points" className="text-meta text-ink-muted">Puan</Label>
-          <Input id="category-points" type="number" inputMode="numeric" min={0} step={1} value={points} onChange={(event) => setPoints(event.target.value)} />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="category-description" className="text-meta text-ink-muted">Açıklama</Label>
-          <Input id="category-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} />
-        </div>
-        {create.isError && <p role="alert" className="text-meta text-ink">{create.error.message}</p>}
+        <Field id="category-name" label="Kategori adı">
+          {(control) => <input {...control} enterKeyHint="next" value={name} onChange={(event) => setName(event.target.value)} maxLength={160} className={fieldControl} />}
+        </Field>
+        <Field id="category-points" label="Puan">
+          {(control) => <input {...control} type="number" inputMode="numeric" min={0} step={1} value={points} onChange={(event) => setPoints(event.target.value)} className={fieldControl} />}
+        </Field>
+        <Field id="category-description" label="Açıklama">
+          {(control) => <input {...control} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} className={fieldControl} />}
+        </Field>
+        {create.isError && <FormError>{create.error.message}</FormError>}
       </div>
     </DecisionDialog>
   )

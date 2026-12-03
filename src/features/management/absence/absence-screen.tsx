@@ -2,11 +2,9 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ActionBar, DecisionDialog, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
+import { ActionBar, DecisionDialog, Field, fieldControl, FormError, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { usePoints } from '@/features/points/queries/use-points'
 import type { AbsenceRow } from '@/features/tasks/server/absence-compensation'
 import { apiFetch } from '@/lib/api-client'
@@ -80,34 +78,33 @@ export function AbsenceScreen() {
       />
 
       <section aria-label="Dönen kişi ve tarihler" className="grid min-w-0 gap-4 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-          <Label htmlFor="absence-person" className="text-meta text-ink-muted">Araştırma görevlisi</Label>
-          <select id="absence-person" value={assistantId} onChange={(event) => { setAssistantId(event.target.value); preview.reset() }} className="h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-base not-any-pointer-coarse:text-sm">
-            <option value="">Kişi seçin</option>
-            {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-          </select>
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor="absence-start" className="text-meta text-ink-muted">Gidiş tarihi</Label>
-          <Input id="absence-start" type="date" value={start} onChange={(event) => { setStart(event.target.value); preview.reset() }} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Label htmlFor="absence-end" className="text-meta text-ink-muted">Dönüş tarihi</Label>
-          <Input id="absence-end" type="date" value={end} onChange={(event) => { setEnd(event.target.value); preview.reset() }} />
-        </div>
-        <p className="text-meta text-ink-muted sm:col-span-2">{department} bölümü. Tarih aralığı gidiş ve dönüş günlerini kapsar.</p>
+        <Field id="absence-person" label="Araştırma görevlisi" className="sm:col-span-2">
+          {(control) => (
+            <select {...control} value={assistantId} onChange={(event) => { setAssistantId(event.target.value); preview.reset() }} className={fieldControl}>
+              <option value="">Kişi seçin</option>
+              {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </select>
+          )}
+        </Field>
+        <Field id="absence-start" label="Gidiş tarihi">
+          {(control) => <input {...control} type="date" value={start} onChange={(event) => { setStart(event.target.value); preview.reset() }} className={fieldControl} />}
+        </Field>
+        <Field id="absence-end" label="Dönüş tarihi">
+          {(control) => <input {...control} type="date" value={end} onChange={(event) => { setEnd(event.target.value); preview.reset() }} className={fieldControl} />}
+        </Field>
+        <p className="text-meta sm:col-span-2">{department} bölümü. Tarih aralığı gidiş ve dönüş günlerini kapsar.</p>
         <Button type="button" variant="secondary" className="self-start" disabled={!assistantId || !start || !end || preview.isPending} aria-busy={preview.isPending || undefined} onClick={() => preview.mutate(undefined)}>
           {preview.isPending && !data ? 'Hesaplanıyor' : 'Hesapla'}
         </Button>
       </section>
 
-      {preview.isError && <p role="alert" className="mt-6 text-body text-ink">Hesaplanamadı. {preview.error.message}</p>}
+      {preview.isError && <FormError className="mt-6">Hesaplanamadı. {preview.error.message}</FormError>}
 
       {data && (
         <>
           <section className="mt-8 lg:mt-10">
             <SectionLabel>Aralıkta kazanılan puanlar</SectionLabel>
-            <p className="mb-2 text-meta text-ink-muted">Onaylı görevler (gözetmenlik dahil) sayılır. İşaretsiz kişiler karşılaştırmaya girmez; gerekirse işareti değiştirin.</p>
+            <p className="mb-2 text-meta">Onaylı görevler (gözetmenlik dahil) sayılır. İşaretsiz kişiler karşılaştırmaya girmez; gerekirse işareti değiştirin.</p>
             <ul aria-label="Karşılaştırılan kişiler">
               {data.rows.map((row) => (
                 <Row
@@ -125,7 +122,7 @@ export function AbsenceScreen() {
 
           <div className="mt-8 lg:mt-10">
             {data.alreadyCompensated ? (
-              <p role="alert" className="text-body text-ink">Zaten eklenmiş. {data.assistant.name} için bu aralıkla çakışan bir telafi puanı zaten var.</p>
+              <p role="alert" className="text-body">Zaten eklenmiş. {data.assistant.name} için bu aralıkla çakışan bir telafi puanı zaten var.</p>
             ) : data.minimum ? (
               <>
                 <ActionBar
@@ -138,7 +135,7 @@ export function AbsenceScreen() {
                   title={`${data.assistant.name} hesabına ${data.minimum.points} puan eklensin mi?`}
                   actions={{ primary: { label: 'Puanı ekle', pending: commit.isPending, onClick: () => commit.mutateAsync(data).catch(() => undefined) } }}
                 >
-                  {commit.isError ? <p role="alert" className="text-meta text-ink">{commit.error.message}</p> : null}
+                  {commit.isError ? <FormError>{commit.error.message}</FormError> : null}
                 </DecisionDialog>
               </>
             ) : (

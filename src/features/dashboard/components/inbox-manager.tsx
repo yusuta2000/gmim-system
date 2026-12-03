@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { DecisionDialog, FocusCard, notify, PointRow, SectionLabel } from '@/components/design-system'
+import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } from '@/components/design-system'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
@@ -55,7 +55,7 @@ export function InboxManager({ data }: { data: Data }) {
               />
             ))}
           </ul>
-          <p className="mt-2 text-meta text-ink-muted">1 en düşük puandır; yeni görev ilk ona verilir.</p>
+          <p className="mt-2 text-meta">1 en düşük puandır; yeni görev ilk ona verilir.</p>
         </section>
       )}
     </>
@@ -135,7 +135,7 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
         moreLabel={`${moreCount} kayıt daha onay bekliyor`}
         muted={muted}
       />
-      {review.isError && !rejecting && <p role="alert" className="mt-3 text-meta text-status-rejected-ink">{review.error.message}</p>}
+      {review.isError && !rejecting && <FormError className="mt-3">{review.error.message}</FormError>}
       <DecisionDialog
         open={rejecting}
         onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}

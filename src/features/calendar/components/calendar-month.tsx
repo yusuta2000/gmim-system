@@ -87,7 +87,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
 
   return (
     <>
-      {tasksError && <p role="alert" className="mb-3 text-meta text-ink-muted">Görevler alınamadı; takvimde yalnız sınavlar görünüyor.</p>}
+      {tasksError && <p role="alert" className="mb-3 text-meta">Görevler alınamadı; takvimde yalnız sınavlar görünüyor.</p>}
       <MonthGrid
         month={month}
         events={events}

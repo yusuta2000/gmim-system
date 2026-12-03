@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBlock, RecordGrid, RecordSkeleton } from '@/components/design-system'
+import { ErrorBlock, RecordGrid, RecordSkeleton, Status } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
 import { RecordNavigation } from '@/components/entity/record-navigation'
@@ -54,7 +54,7 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
   const managerRows = manager
     ? [
         { label: 'Gözetmen sayısı', value: `${exam.supervisors.length} / ${exam.requiredSupervisors}` },
-        ...(gap > 0 ? [{ label: 'Eksik', value: <span className="font-medium text-status-pending-ink">{gap} gözetmen eksik</span> }] : []),
+        ...(gap > 0 ? [{ label: 'Eksik', value: <Status status="pending" variant="text" label={`${gap} gözetmen eksik`} /> }] : []),
         { label: 'Gözetmenler', value: supervisors.length ? supervisors : 'Henüz atanmadı' },
         ...(exam.declined.length ? [{ label: 'Reddedenler', value: exam.declined.map((person) => person.name).join(', ') }] : []),
       ]

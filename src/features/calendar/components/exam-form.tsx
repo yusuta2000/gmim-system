@@ -1,35 +1,18 @@
 'use client'
 
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { DecisionDialog } from '@/components/design-system'
+import { DecisionDialog, Field, fieldControl, fieldTextarea } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
 import type { CalendarExam, ExamUpdateResult } from '@/features/calendar/types'
 import { apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { cn } from '@/lib/utils'
 
 const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 // The weekday an exam is stored with, from its date ('YYYY-MM-DD' is a calendar day, read in UTC so it never shifts).
 export const dayNameOf = (date: string) => DAY_NAMES[new Date(`${date}T00:00:00Z`).getUTCDay()]
-
-export const controlClass = 'h-11 w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-base text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dept disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9'
-
-// One form field (spec 4.0): the label above, the control, a hint, and the error under it as an alert.
-export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (props: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
-  const id = useId()
-  const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label htmlFor={id} className="text-meta font-medium text-ink">{label}</label>
-      {hint && <p id={`${id}-hint`} className="text-meta text-ink-muted">{hint}</p>}
-      {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': described })}
-      {error && <p id={`${id}-error`} role="alert" className="text-meta text-danger">{error}</p>}
-    </div>
-  )
-}
 
 export const post = <T,>(url: string, body: unknown) => apiFetch<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
@@ -156,20 +139,18 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
       actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: isPending } }}
     >
       <form ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
-        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" defaultValue={exam?.courseCode} className={controlClass} />}</Field>
-        <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" defaultValue={exam?.courseName} className={controlClass} />}</Field>
-        <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={controlClass} />}</Field>
-        <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" defaultValue={exam?.classroom ?? ''} className={controlClass} />}</Field>
-        <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" defaultValue={exam?.date.slice(0, 10)} className={controlClass} />}</Field>
+        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" defaultValue={exam?.courseCode} className={fieldControl} />}</Field>
+        <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" defaultValue={exam?.courseName} className={fieldControl} />}</Field>
+        <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={fieldControl} />}</Field>
+        <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" defaultValue={exam?.classroom ?? ''} className={fieldControl} />}</Field>
+        <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" defaultValue={exam?.date.slice(0, 10)} className={fieldControl} />}</Field>
         <Field label="Gerekli gözetmen" hint={supervisorCount ? `Şu an ${supervisorCount} gözetmen var; bunun altına inilemez.` : undefined} error={errors.requiredSupervisors}>
-          {(p) => <input {...p} name="requiredSupervisors" type="number" inputMode="numeric" min={Math.max(1, supervisorCount)} max={20} defaultValue={exam?.requiredSupervisors ?? 1} className={controlClass} />}
+          {(p) => <input {...p} name="requiredSupervisors" type="number" inputMode="numeric" min={Math.max(1, supervisorCount)} max={20} defaultValue={exam?.requiredSupervisors ?? 1} className={fieldControl} />}
         </Field>
-        <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" defaultValue={start} className={controlClass} />}</Field>
-        <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" defaultValue={end} className={controlClass} />}</Field>
-        <div className="lg:col-span-2">
-          <Field label="Not (isteğe bağlı)">{(p) => <textarea {...p} name="notes" rows={3} defaultValue={exam?.notes ?? ''} className={cn(controlClass, 'h-auto py-2 lg:not-any-pointer-coarse:h-auto')} />}</Field>
-        </div>
-        {exam && <div role="status" className="text-meta text-ink-muted empty:hidden lg:col-span-2">{notifyNote}</div>}
+        <Field label="Başlangıç" error={errors.start}>{(p) => <input {...p} name="start" type="time" defaultValue={start} className={fieldControl} />}</Field>
+        <Field label="Bitiş" error={errors.end}>{(p) => <input {...p} name="end" type="time" defaultValue={end} className={fieldControl} />}</Field>
+        <Field label="Not (isteğe bağlı)" className="lg:col-span-2">{(p) => <textarea {...p} name="notes" rows={3} defaultValue={exam?.notes ?? ''} className={fieldTextarea} />}</Field>
+        {exam && <div role="status" className="text-meta empty:hidden lg:col-span-2">{notifyNote}</div>}
         {/* Enter in a field submits, as in any form. */}
         <button type="submit" hidden />
       </form>
