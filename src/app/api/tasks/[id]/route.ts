@@ -6,7 +6,7 @@ import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
-import { EXAM_TASK_SOURCE, examMarker, linkedExamId } from '@/features/calendar/server/exam-task'
+import { linkedExamId, linkedExamTasksWhere } from '@/features/calendar/server/exam-task'
 import { splitTaskNotes } from '@/features/tasks/task-notes'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { rankPeople } from '@/features/points/rank'
@@ -62,9 +62,8 @@ const notFound = () => NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 }
 
 // Old exam notifications carry the exam id; it resolves to the reader's own supervision task for that exam.
 function findOwnSupervisionTask(user: SessionUser, examId: string) {
-  const marker = examMarker(examId)
   return db.task.findFirst({
-    where: { assistantId: user.id, source: EXAM_TASK_SOURCE, OR: [{ notes: { equals: marker } }, { notes: { startsWith: `${marker}\n` } }] },
+    where: { ...linkedExamTasksWhere([examId]), assistantId: user.id },
     orderBy: { createdAt: 'desc' },
     select: taskRecordSelect,
   })

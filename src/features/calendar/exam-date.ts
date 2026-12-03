@@ -14,6 +14,17 @@ export function examDayName(date: Date) {
   return DAY_NAMES[date.getUTCDay()]
 }
 
+export function examWeekday(date: Date | string) {
+  const weekday = (typeof date === 'string' ? new Date(date) : date).getUTCDay()
+  return weekday === 0 ? 7 : weekday
+}
+
+export function examDayRange(date: Date) {
+  const start = new Date(date)
+  start.setUTCHours(0, 0, 0, 0)
+  return { gte: start, lt: new Date(start.getTime() + 24 * 60 * 60 * 1000) }
+}
+
 // '9 Aralık', as notifications write an exam day.
 export function examDateLabel(date: Date) {
   return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })

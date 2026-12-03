@@ -30,6 +30,10 @@ describe('availability for an exam slot', () => {
     expect(availability(target, 'elif', exams, schedules).state).toBe('free')
   })
 
+  it.each(['Pazartesi', 'constructor'])('checks lessons on the exam date when the saved day is %s', (day) => {
+    expect(availability({ ...target, day }, 'deniz', exams, schedules).state).toBe('lesson')
+  })
+
   it('warns about another exam the same day that does not overlap', () => {
     expect(availability(target, 'burak', exams, schedules).state).toBe('exam-same-day')
   })

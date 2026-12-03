@@ -74,7 +74,7 @@ import { GET as getExams, POST as createExam, DELETE as deleteExamRoute } from '
 import { GET as getSchedules, POST as createSchedule, DELETE as deleteSchedule } from '@/app/api/weekly-schedule/route'
 import { sendEmail } from '@/lib/email'
 import { POST as assignSupervisors } from '@/app/api/supervisor-assign/route'
-import { POST as addSupervisor } from '@/app/api/exam-supervisors/route'
+import { GET as getDuties, POST as addSupervisor } from '@/app/api/exam-supervisors/route'
 import { PATCH as patchExam } from '@/app/api/exams/[id]/route'
 import { POST as applyBarem } from '@/app/api/exams/[id]/barem/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
@@ -281,6 +281,57 @@ describe('exam and schedule routes', () => {
     const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
 
     expect(response.status).toBe(403)
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+  })
+
+  it('returns only candidate identifiers and times for same-day duties in the exam department', async () => {
+    task.findMany.mockResolvedValue([{
+      assistantId: assistant.id, description: 'Gözetmenlik: MAT 101', hoursWorked: '11:00-13:00', notes: null, category: null,
+    }])
+
+    const request = () => new Request('http://localhost/api/exam-supervisors?examId=exam-1')
+    const response = await getDuties(request())
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([{ assistantId: assistant.id, timeSlot: '11:00-13:00' }])
+
+    exam.findUnique.mockResolvedValue({ ...examRecord, department: 'DUIM' })
+    expect((await getDuties(request())).status).toBe(403)
+    requireSessionMock.mockResolvedValue(regularUser)
+    expect((await getDuties(request())).status).toBe(403)
+    expect(task.findMany).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips overlapping supervision from tasks and older calendar entries, and allows a duty starting at the end', async () => {
+    const legacy = { ...assistant, id: 'legacy', name: 'Legacy', totalPoints: 1 }
+    const afterExam = { ...assistant, id: 'after-exam', name: 'After exam', totalPoints: 2 }
+    researchAssistant.findMany.mockResolvedValue([assistant, legacy, afterExam])
+    const legacyExam = { ...examRecord, id: 'exam-2', date: new Date('2026-01-01T08:00:00Z'), timeSlot: '11:00-13:00', supervisors: [{ assistantId: legacy.id }] }
+    exam.findMany.mockImplementation(async ({ where }) => {
+      const matchesDate = where.date instanceof Date ? legacyExam.date.getTime() === where.date.getTime()
+        : legacyExam.date >= where.date.gte && legacyExam.date < where.date.lt
+      return matchesDate ? [legacyExam] : []
+    })
+    task.findMany.mockImplementation(async ({ where }) => where.date ? [
+      { assistantId: assistant.id, description: 'Gözetmenlik: MAT 101', hoursWorked: '11:00-13:00', notes: null, category: null },
+      { assistantId: afterExam.id, description: 'Gözetmenlik: MAT 102', hoursWorked: '12:00-14:00', notes: null, category: null },
+    ] : [])
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ assignments: [{ assistantId: afterExam.id, name: afterExam.name }] })
+  })
+
+  it.each(['Pazartesi', 'constructor'])('skips an overlapping lesson on the exam date when the saved day is %s', async (day) => {
+    exam.findUnique.mockResolvedValue({ ...examRecord, date: new Date('2026-01-01T00:15:00Z'), day })
+    weeklySchedule.findMany.mockImplementation(async ({ where }) => where.dayOfWeek === 4
+      ? [{ ...scheduleRecord, dayOfWeek: 4, timeSlot: '11:00-13:00' }]
+      : [])
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ assigned: 0 })
     expect(examSupervisor.create).not.toHaveBeenCalled()
   })
 
@@ -514,7 +565,7 @@ describe('exam and schedule routes', () => {
   })
 
   it('asks for confirmation when the person already has an exam that day, then assigns on confirm', async () => {
-    task.findMany.mockResolvedValue([{ assistantId: 'assistant-1', description: 'Gözetmenlik: FIZ101 - Fizik', hoursWorked: '13:00-15:00', notes: '[SINAV] exam-9', category: null }])
+    task.findMany.mockResolvedValue([{ assistantId: 'assistant-1', description: 'Gözetmenlik: FIZ101 - Fizik', hoursWorked: '11:00-13:00', notes: '[SINAV] exam-9', category: null }])
 
     const first = await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1', categoryId: 'cat-weekday' }))
     expect(first.status).toBe(409)

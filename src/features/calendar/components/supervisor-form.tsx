@@ -30,20 +30,19 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
   // A dekan can open the other department's exam: its people are the ones to assign.
   const department = exam.department ?? portal.department
   const queryClient = useQueryClient()
-  // Free or busy at this exam's time, free people first (spec 2026-12-03 §4).
-  const { ranked } = useRankedCandidates(exam, department)
+  const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
+  const candidates = useRankedCandidates(exam, department, gap > 0)
   const categories = useQuery({
     queryKey: categoryKeys.all,
     queryFn: () => apiFetch<(BaremCategory & { isActive: boolean })[]>('/api/categories'),
     select: (items) => items.filter((item) => item.isActive),
     staleTime: FRESH.long,
   })
-  const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
   const [candidate, setCandidate] = useState<string | null>(null)
   const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
   const [chosenCategory, setChosenCategory] = useState('')
   const categoryId = chosenCategory || (exam.categoryId && barem.options.some((option) => option.id === exam.categoryId) ? exam.categoryId : barem.suggestedId) || ''
-  const chosen = ranked.find((row) => row.person.id === candidate)
+  const chosen = candidates.ranked.find((row) => row.person.id === candidate)
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
   const refreshSupervisors = () => refreshExam(queryClient, 'supervisorAssigned', department, portal.department, exam.id)
@@ -94,8 +93,8 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
             )}
           </Field>
           <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-end">
-            <CandidatePicker label="Gözetmen" ariaLabel={`${exam.courseCode} için gözetmen seç`} ranked={ranked} value={candidate} onValueChange={setCandidate} />
-            <Button type="button" variant="secondary" className="self-start lg:self-end" disabled={!candidate || !categoryId || addSupervisor.isPending} onClick={() => candidate && addSupervisor.mutate({ examId: exam.id, assistantId: candidate, categoryId })}>
+            <CandidatePicker label="Gözetmen" ariaLabel={`${exam.courseCode} için gözetmen seç`} {...candidates} value={candidate} onValueChange={setCandidate} />
+            <Button type="button" variant="secondary" className="self-start lg:self-end" disabled={!chosen || !categoryId || addSupervisor.isPending} onClick={() => chosen && addSupervisor.mutate({ examId: exam.id, assistantId: chosen.person.id, categoryId })}>
               {addSupervisor.isPending && !confirmSupervisor ? 'Gönderiliyor' : 'Gözetmen ekle'}
             </Button>
           </div>

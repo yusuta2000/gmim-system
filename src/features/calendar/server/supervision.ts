@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
+import { examDayRange } from '@/features/calendar/exam-date'
 import { EXAM_TASK_SOURCE, examIdInNotes, examMarker } from './exam-task'
 
 export { examMarker } from './exam-task'
@@ -22,11 +23,8 @@ export type SameDayDuty = { assistantId: string; description: string; hoursWorke
 // `excludeExamId`: an edited exam's own duties are not "another exam that day".
 export async function sameDayExamDuties(client: Pick<Prisma.TransactionClient, 'task'>, exam: { date: Date; courseCode: string }, assistantIds: string[], options: { excludeExamId?: string } = {}): Promise<SameDayDuty[]> {
   if (!assistantIds.length) return []
-  const dayStart = new Date(exam.date)
-  dayStart.setUTCHours(0, 0, 0, 0)
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000)
   const tasks = await client.task.findMany({
-    where: { assistantId: { in: assistantIds }, status: { not: 'rejected' }, date: { gte: dayStart, lt: dayEnd } },
+    where: { assistantId: { in: assistantIds }, status: { not: 'rejected' }, date: examDayRange(exam.date) },
     select: { assistantId: true, description: true, hoursWorked: true, notes: true, category: { select: { name: true } } },
   })
   const code = normalizeTr(exam.courseCode).replace(/\s+/g, '')

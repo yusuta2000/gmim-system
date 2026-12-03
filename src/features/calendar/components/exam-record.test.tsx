@@ -26,7 +26,7 @@ const schedule = [
   { id: 'w-1', assistantId: 'u-emre', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'GMI 105 laboratuvar', assistant: { id: 'u-emre', name: 'Emre Aydın' } },
 ]
 const routes = (record: CalendarExam, extra: Record<string, unknown> = {}) => ({
-  [`GET /api/exams/${record.id}`]: record, 'GET /api/exams': [record], 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, ...extra,
+  [`GET /api/exams/${record.id}`]: record, 'GET /api/exams': [record], 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, 'GET /api/exam-supervisors': [], ...extra,
 })
 // The supervisor picker (ui-sdk Select): opened and chosen from like a person would, through role and name. The role helper
 // also returns hidden nodes, so every lookup is filtered by visibility.
@@ -98,6 +98,7 @@ describe('exam record for an Ar.Gör', () => {
     for (const label of ['Gözetmen ekle', 'Sınavı sil', 'Uygun gözetmenleri ata']) expect(findButton(label), label).toBeUndefined()
     expect(sent('GET', '/api/people')).toHaveLength(0)
     expect(sent('GET', '/api/categories')).toHaveLength(0)
+    expect(sent('GET', '/api/exam-supervisors')).toHaveLength(0)
   })
 
   it('warns about a clash with their weekly programme', async () => {
@@ -215,6 +216,40 @@ describe('exam record for a manager', () => {
     expect(optionNames()).toEqual(['Mehmet Kaplan', 'Ayşe Yıldız'])
     expect(reasonOf(optionNamed('Mehmet Kaplan'))).toBe('bu ay gözetmenlik yok')
     expect(reasonOf(optionNamed('Ayşe Yıldız'))).toBe('o saatte dersi var, bu ay gözetmenlik yok')
+  })
+
+  it('waits for same-day duties and marks an overlapping duty with no calendar exam as busy', async () => {
+    const record = exam({ timeSlot: '10:00-12:00' })
+    let loadDuties!: (rows: { assistantId: string; timeSlot: string }[]) => void
+    const duties = new Promise((resolve) => { loadDuties = resolve })
+    mockApi(routes(record, { 'GET /api/exam-supervisors': () => duties }))
+    await open(record, 'admin')
+
+    expect(pickerNamed('GMI 211 için gözetmen seç')).toHaveProperty('disabled', true)
+
+    loadDuties([{ assistantId: 'u-mehmet', timeSlot: '11:00-13:00' }])
+    await vi.waitFor(async () => {
+      await flush()
+      expect(pickerNamed('GMI 211 için gözetmen seç')).toHaveProperty('disabled', false)
+    })
+    await openPicker('GMI 211 için gözetmen seç')
+
+    expect(groupNames()).toEqual(['Meşgul ya da aynı gün sınavı var'])
+    expect(reasonOf(optionNamed('Mehmet Kaplan'))).toContain('o saatte başka sınavı var')
+  })
+
+  it('can retry a failed availability read before choosing a candidate', async () => {
+    let attempts = 0
+    mockApi(routes(EXAM_GMI_211, {
+      'GET /api/exam-supervisors': () => ++attempts === 1 ? json({ error: 'Gözetmen uygunluğu alınamadı' }, 500) : [],
+    }))
+    await open(EXAM_GMI_211, 'admin')
+
+    expect(pickerNamed('GMI 211 için gözetmen seç')).toHaveProperty('disabled', true)
+    await press('Uygunluğu tekrar yükle')
+    await openPicker('GMI 211 için gözetmen seç')
+
+    expect(optionNames()).toContain('Mehmet Kaplan')
   })
 
   it('filters the list by name as you type, and says so when nobody matches', async () => {

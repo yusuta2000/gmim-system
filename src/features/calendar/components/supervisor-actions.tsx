@@ -10,11 +10,12 @@ import { DecisionDialog, Menu } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { peopleKeys } from '@/features/people/queries/people-keys'
-import { availabilityLabel, rankCandidates } from '@/features/calendar/availability'
+import { availabilityLabel, rankCandidates, type SupervisionSlot } from '@/features/calendar/availability'
 import { controlClass } from '@/features/calendar/components/exam-form'
 import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, CalendarSupervisor } from '@/features/calendar/types'
+import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
 import { cn } from '@/lib/utils'
@@ -34,13 +35,26 @@ export function usePersonOptions(department: string, enabled = true) {
 export const supervisorCandidates = (people: PersonOption[] | undefined, exam: CalendarExam) =>
   (people ?? []).filter((person) => person.isActive && ['user', 'admin'].includes(person.role) && !exam.supervisors.some((item) => item.assistantId === person.id))
 
-// The candidates ranked by whether they are free at this exam's time (spec 2026-12-03 §4): the calendar's own exams and
-// weekly programme, so "Gözetmen ekle" and "Değiştir" offer the same list in the same order.
+// Adding and replacing a supervisor use the same ranking and wait for all of its inputs.
 export function useRankedCandidates(exam: CalendarExam, department: string, enabled = true) {
   const people = usePersonOptions(department, enabled)
   const exams = useCalendarExams(department)
   const schedule = useWeeklySchedule(department)
-  return { people, ranked: rankCandidates(supervisorCandidates(people.data, exam), exam, exams.data ?? [], schedule.data ?? []) }
+  const duties = useQuery({
+    queryKey: [...taskKeys.department(department), 'exam-supervisor-duties', exam.id, exam.date],
+    queryFn: () => apiFetch<SupervisionSlot[]>(`/api/exam-supervisors?examId=${encodeURIComponent(exam.id)}`),
+    staleTime: FRESH.short,
+    enabled,
+  })
+  if (!people.data || !exams.data || !schedule.data || !duties.data) {
+    const failed = [people, exams, schedule, duties].filter((query) => query.isError)
+    return {
+      ranked: [],
+      availabilityMessage: failed.length ? 'Gözetmen uygunluğu alınamadı.' : 'Gözetmen uygunluğu yükleniyor.',
+      retryAvailability: failed.length ? () => failed.forEach((query) => { void query.refetch() }) : undefined,
+    }
+  }
+  return { ranked: rankCandidates(supervisorCandidates(people.data, exam), exam, exams.data, schedule.data, duties.data) }
 }
 
 const itemClass = 'grid cursor-default grid-cols-[1fr_auto] items-center gap-x-3 rounded-control px-3 py-2 outline-none select-none data-highlighted:bg-surface-hover'
@@ -61,13 +75,15 @@ function CandidateItem({ person, reason }: { person: PersonOption; reason: strin
 }
 
 // Free people in one group, busy ones in another, each with why, and a search on top.
-export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel, hint }: {
+export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel, hint, availabilityMessage, retryAvailability }: {
   ranked: ReturnType<typeof rankCandidates<PersonOption>>
   value: string | null
   onValueChange: (value: string | null) => void
   label: string
   ariaLabel?: string
   hint?: string
+  availabilityMessage?: string
+  retryAvailability?: () => void
 }) {
   const free = ranked.filter((row) => row.availability.state === 'free')
   const busy = ranked.filter((row) => row.availability.state !== 'free')
@@ -89,11 +105,12 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
     >
       <FieldLabel className="text-meta font-medium text-ink">{label}</FieldLabel>
       {ariaLabel && <span id={nameId} hidden>{ariaLabel}</span>}
-      {hint && <FieldDescription className="text-meta text-ink-muted">{hint}</FieldDescription>}
+      {(availabilityMessage || hint) && <FieldDescription className="text-meta text-ink-muted">{availabilityMessage || hint}</FieldDescription>}
       <Select
         value={value}
         onValueChange={onValueChange}
         placeholder="Kişi seçin"
+        disabled={!!availabilityMessage}
         open={isOpen}
         onOpenChange={setOpen}
       >
@@ -120,6 +137,7 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
           </SelectList>
         </SelectContent>
       </Select>
+      {retryAvailability && <Button type="button" variant="secondary" className="self-start" onClick={retryAvailability}>Uygunluğu tekrar yükle</Button>}
     </Field>
   )
 }
@@ -137,7 +155,7 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
   const [replacing, setReplacing] = useState(false)
   const [toId, setToId] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<{ message: string } | null>(null)
-  const { people, ranked } = useRankedCandidates(exam, department, replacing || !!confirm)
+  const candidates = useRankedCandidates(exam, department, replacing || !!confirm)
 
   // The menu has closed by the time a dialog opens, so the dialog cannot tell where focus came from: hand it back to this
   // row's button, or (the row is gone after "Çıkar") to the next row's, or the page heading.
@@ -194,12 +212,12 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
         returnFocus={returnFocus}
         title="Gözetmeni değiştir"
         description={`${name} çıkarılır; seçilen kişi aynı baremle atanır.`}
-        actions={{ primary: { label: 'Değiştir', onClick: () => replace.mutateAsync(false).catch(() => undefined), pending: replace.isPending && !confirm, disabled: !toId } }}
+        actions={{ primary: { label: 'Değiştir', onClick: () => replace.mutateAsync(false).catch(() => undefined), pending: replace.isPending && !confirm, disabled: !candidates.ranked.some(({ person }) => person.id === toId) } }}
       >
         <CandidatePicker
           label="Yeni gözetmen"
-          hint={people.isSuccess && !ranked.length ? 'Atanabilecek başka kişi yok.' : undefined}
-          ranked={ranked}
+          hint={!candidates.ranked.length ? 'Atanabilecek başka kişi yok.' : undefined}
+          {...candidates}
           value={toId}
           onValueChange={setToId}
         />

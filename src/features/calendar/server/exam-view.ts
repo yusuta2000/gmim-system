@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { db } from '@/lib/db'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { isManager } from '@/lib/authorization/roles'
-import { EXAM_TASK_SOURCE, examMarker, linkedExamId, supervisionStatus } from './exam-task'
+import { linkedExamId, linkedExamTasksWhere, supervisionStatus } from './exam-task'
 
 const examSelect = {
   id: true,
@@ -36,7 +36,7 @@ export async function loadExamViews(where: Prisma.ExamWhereInput, user: SessionU
   const exams = await client.exam.findMany({ where, orderBy: { date: 'asc' }, select: examSelect })
   // Supervision tasks tell whether each supervisor accepted; duties from before acceptance existed count as accepted.
   const tasks = exams.length ? await client.task.findMany({
-    where: { source: EXAM_TASK_SOURCE, OR: exams.map((exam) => ({ notes: { startsWith: examMarker(exam.id) } })) },
+    where: linkedExamTasksWhere(exams.map((exam) => exam.id)),
     select: { assistantId: true, status: true, source: true, notes: true, categoryId: true, assistant: { select: { id: true, name: true } } },
   }) : []
   return exams.map((exam) => {

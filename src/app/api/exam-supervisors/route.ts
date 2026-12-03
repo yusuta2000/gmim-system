@@ -3,10 +3,12 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session';
+import type { SessionUser } from '@/lib/auth/session-repository';
+import { assertDepartmentAccess } from '@/lib/authorization/department';
 import { AuthorizationError } from '@/lib/authorization/errors';
 import { requireRole } from '@/lib/authorization/roles';
-import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayWarning } from '@/features/calendar/server/supervision';
-import { assertNoActiveExamDuty, findActiveExamDuties, findNewExamSupervisor, lockExamWithDepartmentAccess, removeSupervisor } from '@/features/calendar/server/exam-duties';
+import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayExamDuties, sameDayWarning } from '@/features/calendar/server/supervision';
+import { assertNoActiveExamDuty, findActiveExamDuties, findNewExamSupervisor, lockExamWithDepartmentAccess, removeSupervisor, supervisorCandidateWhere } from '@/features/calendar/server/exam-duties';
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
 
 const bodySchema = z.object({
@@ -15,6 +17,29 @@ const bodySchema = z.object({
   categoryId: z.string().min(1).optional(),
   confirm: z.boolean().optional(),
 });
+
+export async function GET(request: Request) {
+  try {
+    const user = await requireSession();
+    requireRole(user, ['admin', 'dekan', 'baskan']);
+    const examId = new URL(request.url).searchParams.get('examId');
+    if (!examId) return NextResponse.json({ error: 'BAD_REQUEST' }, { status: 400 });
+
+    const exam = await db.exam.findUnique({ where: { id: examId }, select: { id: true, department: true, date: true, courseCode: true } });
+    if (!exam) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 });
+    assertDepartmentAccess(user, exam.department as SessionUser['department']);
+
+    const candidates = await db.researchAssistant.findMany({ where: supervisorCandidateWhere(exam.department), select: { id: true } });
+    const duties = await sameDayExamDuties(db, exam, candidates.map(({ id }) => id), { excludeExamId: exam.id });
+    return NextResponse.json(duties.map(({ assistantId, hoursWorked }) => ({ assistantId, timeSlot: hoursWorked })));
+  } catch (error) {
+    if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
+    if (error instanceof AuthorizationError) return NextResponse.json({ error: error.code }, { status: 403 });
+
+    console.error('Error fetching supervisor availability:', error);
+    return NextResponse.json({ error: 'Gözetmen uygunluğu alınamadı' }, { status: 500 });
+  }
+}
 
 // Manager picks a specific supervisor for an exam; the duty waits for that person's acceptance.
 export async function POST(request: Request) {

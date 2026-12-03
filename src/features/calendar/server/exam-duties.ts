@@ -8,7 +8,7 @@ import { examBaremOptions } from '@/features/calendar/barem'
 import { examDateLabel, examDayName } from '@/features/calendar/exam-date'
 import { loadExamViews } from '@/features/calendar/server/exam-view'
 import { lockExamRow } from '@/features/calendar/server/exam-lock'
-import { EXAM_TASK_SOURCE, examMarker, linkedExamId } from '@/features/calendar/server/exam-task'
+import { linkedExamId, linkedExamTasksWhere } from '@/features/calendar/server/exam-task'
 import { sameDayExamDuties } from '@/features/calendar/server/supervision'
 import { applyPointCorrection, assertTaskPeriodOpen, deleteTaskRow } from '@/features/tasks/server/task-service'
 import { TaskServiceError } from '@/features/tasks/server/errors'
@@ -38,7 +38,7 @@ async function lockExamFor(tx: Tx, examId: string, user: SessionUser, expectedUp
   return exam
 }
 
-const supervisorCandidateWhere = (department: string) => ({ department, isActive: true, role: { in: ['user', 'admin'] } })
+export const supervisorCandidateWhere = (department: string) => ({ department, isActive: true, role: { in: ['user', 'admin'] } })
 const supervisorSelect = { id: true, name: true, email: true } as const
 
 export async function findNewExamSupervisor(tx: Tx, exam: LockedExam, assistantId: string) {
@@ -62,7 +62,7 @@ export async function findAutomaticSupervisorCandidates(tx: Tx, exam: LockedExam
     select: supervisorSelect,
   })
   const declined = await tx.task.findMany({
-    where: { source: EXAM_TASK_SOURCE, status: 'rejected', notes: { startsWith: examMarker(exam.id) } },
+    where: { ...linkedExamTasksWhere([exam.id]), status: 'rejected' },
     select: { assistantId: true },
   })
   const unavailable = new Set([...exam.supervisors, ...declined].map((row) => row.assistantId))
@@ -89,7 +89,7 @@ export type ExamDuty = Prisma.TaskGetPayload<{ select: typeof dutySelect }>
 // Live (not rejected) supervision duties of an exam: written by addSupervisor and carrying exactly this exam's marker.
 export async function findActiveExamDuties(tx: Tx, examId: string, assistantId?: string): Promise<ExamDuty[]> {
   const tasks = await tx.task.findMany({
-    where: { source: EXAM_TASK_SOURCE, notes: { startsWith: examMarker(examId) }, status: { not: 'rejected' }, ...(assistantId ? { assistantId } : {}) },
+    where: { ...linkedExamTasksWhere([examId]), status: { not: 'rejected' }, ...(assistantId ? { assistantId } : {}) },
     select: dutySelect,
   })
   return tasks.filter((task) => linkedExamId(task) === examId)

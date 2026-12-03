@@ -1,5 +1,7 @@
 import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { supervisorConflicts } from '@/features/calendar/availability';
+import { examDayRange, examWeekday } from '@/features/calendar/exam-date';
 import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
 import { assertNoActiveExamDuty, findAutomaticSupervisorCandidates, lockExamWithDepartmentAccess } from '@/features/calendar/server/exam-duties';
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
@@ -33,48 +35,28 @@ export async function POST(request: Request) {
         return NextResponse.json({ message: 'Bu sınav için yeterli gözetmen zaten atanmış', exam }, { status: 200 });
       }
 
-      const availableAssistants = await findAutomaticSupervisorCandidates(tx, exam);
-
-      // Check weekly schedule conflicts
-      const dayMap: Record<string, number> = {
-        'Pazartesi': 1, 'Salı': 2, 'Çarşamba': 3, 'Perşembe': 4, 'Cuma': 5, 'Cumartesi': 6, 'Pazar': 7,
-      };
-      const examDayNum = dayMap[exam.day] || 0;
-      const [examStart, examEnd] = parseTimeSlot(exam.timeSlot);
-
-      const eligibleAssistants: typeof availableAssistants = [];
-      for (const assistant of availableAssistants) {
-        if (examStart !== null && examEnd !== null && examDayNum > 0) {
-          const schedules = await tx.weeklySchedule.findMany({
-            where: { assistantId: assistant.id, dayOfWeek: examDayNum },
-          });
-          let hasConflict = false;
-          for (const sched of schedules) {
-            const [sStart, sEnd] = parseTimeSlot(sched.timeSlot);
-            if (sStart !== null && sEnd !== null) {
-              if (examStart < sEnd && examEnd > sStart) {
-                hasConflict = true;
-                break;
-              }
-            }
-          }
-          if (!hasConflict) {
-            eligibleAssistants.push(assistant);
-          }
-        } else {
-          eligibleAssistants.push(assistant);
-        }
-      }
-
-      // Skip people who already hold this course or an overlapping exam that day; others may take a second exam.
-      const duties = await sameDayExamDuties(tx, exam, eligibleAssistants.map((assistant) => assistant.id));
-      const blocked = new Set(duties
-        .filter((duty) => {
-          const [dStart, dEnd] = parseTimeSlot(duty.hoursWorked || '');
-          return duty.sameCourse || (examStart !== null && examEnd !== null && dStart !== null && dEnd !== null && examStart < dEnd && examEnd > dStart);
-        })
-        .map((duty) => duty.assistantId));
-      const toAssign = eligibleAssistants.filter((assistant) => !blocked.has(assistant.id)).slice(0, needed);
+      const candidates = await findAutomaticSupervisorCandidates(tx, exam);
+      const assistantIds = candidates.map(({ id }) => id);
+      const assistantFilter = { assistantId: { in: assistantIds } };
+      const [schedules, duties, otherExams] = assistantIds.length ? await Promise.all([
+        tx.weeklySchedule.findMany({
+          where: { ...assistantFilter, dayOfWeek: examWeekday(exam.date) },
+          select: { assistantId: true, dayOfWeek: true, timeSlot: true },
+        }),
+        sameDayExamDuties(tx, exam, assistantIds),
+        tx.exam.findMany({
+          where: { department: exam.department, date: examDayRange(exam.date), id: { not: exam.id }, supervisors: { some: assistantFilter } },
+          select: { timeSlot: true, supervisors: { where: assistantFilter, select: { assistantId: true } } },
+        }),
+      ]) : [[], [], []];
+      const slots = [
+        ...duties.map(({ assistantId, hoursWorked }) => ({ assistantId, timeSlot: hoursWorked })),
+        ...otherExams.flatMap(({ timeSlot, supervisors }) => supervisors.map(({ assistantId }) => ({ assistantId, timeSlot }))),
+      ];
+      const sameCourse = new Set(duties.filter((duty) => duty.sameCourse).map((duty) => duty.assistantId));
+      const toAssign = candidates.map((assistant) => ({ assistant, ...supervisorConflicts(exam, assistant.id, schedules, slots) }))
+        .filter(({ assistant, lesson, overlappingExam }) => !lesson && !overlappingExam && !sameCourse.has(assistant.id))
+        .slice(0, needed);
 
       if (toAssign.length === 0) {
         return NextResponse.json({
@@ -87,15 +69,15 @@ export async function POST(request: Request) {
       if (categoryId && !category) {
         return NextResponse.json({ error: 'BAD_REQUEST', message: 'Seçilen barem bulunamadı' }, { status: 400 });
       }
-      const secondExam = toAssign.filter((assistant) => duties.some((duty) => duty.assistantId === assistant.id)).map((assistant) => assistant.name);
+      const secondExam = toAssign.filter(({ sameDay }) => sameDay).map(({ assistant }) => assistant.name);
 
       // All or nothing: supervisor rows, tasks and notifications are written in this transaction, so a failure for
       // one assignee leaves nobody half-assigned. Mail is scheduled only after the commit, and goes out one by one.
       const assignments: { assistantId: string; name: string }[] = [];
       const notifications: Awaited<ReturnType<typeof addSupervisor>>['notification'][] = [];
       const mails: Array<() => Promise<void>> = [];
-      for (const assistant of toAssign) await assertNoActiveExamDuty(tx, exam.id, assistant.id);
-      for (const assistant of toAssign) {
+      for (const { assistant } of toAssign) await assertNoActiveExamDuty(tx, exam.id, assistant.id);
+      for (const { assistant } of toAssign) {
         const { message, taskId, notification } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category, deferNotification: true });
         notifications.push(notification);
         mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
@@ -133,12 +115,4 @@ export async function POST(request: Request) {
     console.error('Error assigning supervisors:', error);
     return NextResponse.json({ error: 'Gözetmenler atanamadı' }, { status: 500 });
   }
-}
-
-function parseTimeSlot(timeSlot: string): [number | null, number | null] {
-  const match = timeSlot.match(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/);
-  if (!match) return [null, null];
-  const start = parseInt(match[1]) * 60 + parseInt(match[2]);
-  const end = parseInt(match[3]) * 60 + parseInt(match[4]);
-  return [start, end];
 }

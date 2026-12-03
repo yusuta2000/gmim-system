@@ -4,18 +4,19 @@ vi.mock('@/lib/db', () => ({ db: {} }))
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }))
 
 import type { Prisma } from '@prisma/client'
-import { removeSupervisor } from '@/features/calendar/server/exam-duties'
+import { findAutomaticSupervisorCandidates, removeSupervisor, type LockedExam } from '@/features/calendar/server/exam-duties'
+import { applyWhere } from '@/test/apply-where'
 
 // A transaction client whose task rows answer the duty query like the database would.
 function fakeTx(rows: Array<Record<string, unknown>>) {
   return {
     $queryRaw: vi.fn(async () => [{ exists: false }]),
     task: {
-      findMany: vi.fn(async (args: { where: { status: { not: string }; assistantId?: string; notes: { startsWith: string } } }) =>
-        rows.filter((row) => row.status !== args.where.status.not && row.assistantId === args.where.assistantId && String(row.notes).startsWith(args.where.notes.startsWith))),
+      findMany: vi.fn(async (args: { where: Record<string, unknown> }) =>
+        rows.filter((row) => applyWhere({}, 'task', row, args.where))),
       deleteMany: vi.fn(async () => ({ count: 1 })),
     },
-    researchAssistant: { update: vi.fn() },
+    researchAssistant: { update: vi.fn(), findMany: vi.fn() },
     examSupervisor: { deleteMany: vi.fn(async () => ({ count: 1 })) },
     notification: { create: vi.fn() },
   }
@@ -23,6 +24,30 @@ function fakeTx(rows: Array<Record<string, unknown>>) {
 const asTx = (tx: ReturnType<typeof fakeTx>) => tx as unknown as Prisma.TransactionClient
 const exam = { id: 'exam-1', courseCode: 'ERS 1', courseName: 'Engine Room Simulator' }
 const duty = (id: string, status: string, notes = '[SINAV] exam-1') => ({ id, assistantId: 'a1', status, points: 4, source: 'auto_assigned', notes, assistant: { department: 'GMIM' } })
+
+it('keeps an automatic candidate who declined a similarly named exam, while honoring the exact rejection', async () => {
+  const candidate = { id: 'a1', name: 'Ada', email: 'ada@example.test' }
+  const target = { ...exam, department: 'GMIM', supervisors: [] } as unknown as LockedExam
+  const otherRejection = duty('other', 'rejected', '[SINAV] exam-10\n\n[RET_SEBEBI]\nDersim var')
+  const ownRejection = duty('own', 'rejected', '[SINAV] exam-1\n\n[RET_SEBEBI]\nDersim var')
+
+  const other = fakeTx([otherRejection])
+  other.researchAssistant.findMany.mockResolvedValue([candidate])
+  expect(await findAutomaticSupervisorCandidates(asTx(other), target)).toEqual([candidate])
+
+  const own = fakeTx([ownRejection])
+  own.researchAssistant.findMany.mockResolvedValue([candidate])
+  expect(await findAutomaticSupervisorCandidates(asTx(own), target)).toEqual([])
+})
+
+it.each(['\r\n', ' ', '\t'])('keeps the existing exam link with separator %j', async (separator) => {
+  const candidate = { id: 'a1', name: 'Ada', email: 'ada@example.test' }
+  const target = { ...exam, department: 'GMIM', supervisors: [] } as unknown as LockedExam
+  const tx = fakeTx([duty('old-rejection', 'rejected', `[SINAV] exam-1${separator}Eski ret notu`)])
+  tx.researchAssistant.findMany.mockResolvedValue([candidate])
+
+  expect(await findAutomaticSupervisorCandidates(asTx(tx), target)).toEqual([])
+})
 
 describe('removeSupervisor (spec 3.0 tek aktif bağ, 3.3)', () => {
   let tx: ReturnType<typeof fakeTx>

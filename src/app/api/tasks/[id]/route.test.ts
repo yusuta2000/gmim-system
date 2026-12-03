@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { project, storedAssistant } from '@/test/prisma-projection'
+import { applyWhere } from '@/test/apply-where'
 
 vi.mock('@/lib/db', () => ({
   db: {
@@ -62,10 +63,8 @@ describe('GET /api/tasks/[id]', () => {
       const row = rows.get(args.where.id)
       return row ? project(row, args) : null
     })
-    tasks.findFirst.mockImplementation(async (args: { where: { assistantId: string; source?: string; OR: Array<{ notes: { equals?: string; startsWith?: string } }> }; select?: Record<string, unknown> }) => {
-      const row = [...rows.values()].find((candidate) => candidate.assistantId === args.where.assistantId
-        && (args.where.source === undefined || candidate.source === args.where.source)
-        && args.where.OR.some(({ notes }) => (notes.equals !== undefined && candidate.notes === notes.equals) || (notes.startsWith !== undefined && candidate.notes?.startsWith(notes.startsWith))))
+    tasks.findFirst.mockImplementation(async (args: { where: Record<string, unknown>; select?: Record<string, unknown> }) => {
+      const row = [...rows.values()].find((candidate) => applyWhere({}, 'task', candidate, args.where))
       return row ? project(row, args) : null
     })
     exams.findUnique.mockImplementation(async (args: { where: { id: string }; select?: Record<string, unknown> }) => (args.where.id === exam.id ? project(exam, args) : null))
@@ -183,6 +182,16 @@ describe('GET /api/tasks/[id]', () => {
     expect(status).toBe(200)
     expect(body.id).toBe('task-1')
     expect(tasks.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ assistantId: 'user-1' }) }))
+  })
+
+  it('resolves an old notification to the exact exam task with an appended rejection reason', async () => {
+    rows.clear()
+    rows.set('task-other-exam', taskRow({ id: 'task-other-exam', notes: '[SINAV] exam-10\n\n[RET_SEBEBI]\nBaşka ders' }))
+    rows.set('task-1', taskRow({ status: 'rejected', notes: '[SINAV] exam-1\n\n[RET_SEBEBI]\nDers çakışıyor' }))
+    session.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    const { status, body } = await get('exam-1')
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ id: 'task-1', rejectionReason: 'Ders çakışıyor' })
   })
 
   it('returns 404 for an exam id the user does not supervise', async () => {

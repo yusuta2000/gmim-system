@@ -1,9 +1,21 @@
-import type { Task } from '@prisma/client'
+import type { Prisma, Task } from '@prisma/client'
 
 export const EXAM_TASK_SOURCE = 'auto_assigned'
 
 export function examMarker(examId: string) {
   return `[SINAV] ${examId}`
+}
+
+// Rejections and corrections append lines. Keep older notes with spaces or Windows line endings readable.
+export function linkedExamTasksWhere(examIds: string[]): Prisma.TaskWhereInput {
+  const markers = examIds.map(examMarker)
+  return {
+    source: EXAM_TASK_SOURCE,
+    OR: [
+      { notes: { in: markers } },
+      ...markers.flatMap((marker) => ['\n', '\r', ' ', '\t'].map((separator) => ({ notes: { startsWith: marker + separator } }))),
+    ],
+  }
 }
 
 export function examIdInNotes(notes: string | null) {

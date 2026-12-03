@@ -16,7 +16,7 @@ const people = [
 ]
 const categories = [{ id: 'maslak-weekday', name: 'Maslak haftaiçi 1 sınav', points: 4, isActive: true }]
 const routes = (record: CalendarExam, extra: Record<string, unknown> = {}) => ({
-  [`GET /api/exams/${record.id}`]: record, 'GET /api/exams': [record], 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, ...extra,
+  [`GET /api/exams/${record.id}`]: record, 'GET /api/exams': [record], 'GET /api/weekly-schedule': [], 'GET /api/people': people, 'GET /api/categories': categories, 'GET /api/exam-supervisors': [], ...extra,
 })
 const open = (record: CalendarExam, role: 'user' | 'admin' | 'baskan' | 'dekan' = 'admin') =>
   renderScreen(<ExamRecordPage id={record.id} />, { role, path: `/calendar/exams/${record.id}` })

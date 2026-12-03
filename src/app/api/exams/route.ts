@@ -7,7 +7,7 @@ import { AuthorizationError } from '@/lib/authorization/errors';
 import { isManager, requireRole } from '@/lib/authorization/roles';
 import { z } from 'zod';
 import { createExamSchema, departmentSchema } from '@/features/calendar/schemas';
-import { EXAM_TASK_SOURCE, examMarker, linkedExamId } from '@/features/calendar/server/exam-task';
+import { linkedExamId, linkedExamTasksWhere } from '@/features/calendar/server/exam-task';
 import { loadExamViews } from '@/features/calendar/server/exam-view';
 import { lockExam } from '@/features/calendar/server/exam-duties';
 import { assertTaskPeriodOpen } from '@/features/tasks/server/task-service';
@@ -93,7 +93,7 @@ export async function DELETE(request: Request) {
       if (!exam) return null;
       assertDepartmentAccess(user, exam.department as SessionUser['department']);
       const tasks = await tx.task.findMany({
-        where: { source: EXAM_TASK_SOURCE, notes: { startsWith: examMarker(exam.id) } },
+        where: linkedExamTasksWhere([exam.id]),
         select: { id: true, assistantId: true, status: true, source: true, notes: true },
       });
       const linked = tasks.filter((task) => linkedExamId(task) === exam.id);
