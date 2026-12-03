@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { requireRole } from '@/lib/authorization/roles'
+import { examIdInNotes } from '@/features/calendar/server/exam-task'
 import { buildFixPlan, FIX_PLAN_SINCE } from '@/features/reports/fix-plan'
-import { isFixPlanOwner, loadExamSupervisionReport } from '@/features/reports/server/load-report'
+import { isFixPlanOwner, loadExamSupervisionSnapshot } from '@/features/reports/server/load-report'
 import { correctTaskPoints, deleteTask } from '@/features/tasks/server/task-service'
 import { TaskServiceError } from '@/features/tasks/server/errors'
 
@@ -23,22 +24,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'BAD_REQUEST', message: 'Düzeltilecek kayıt seçin' }, { status: 400 })
     }
 
-    const plan = buildFixPlan(await loadExamSupervisionReport(user.department), FIX_PLAN_SINCE)
+    const { report, taskVersions, examVersions } = await loadExamSupervisionSnapshot(user.department)
+    const plan = buildFixPlan(report, FIX_PLAN_SINCE)
     const selected = new Set(parsed.data.taskIds)
     const applied: string[] = []
     const skipped: { taskId: string; reason: string }[] = []
 
     for (const taskId of selected) {
       const action = plan.actions.find((item) => item.taskId === taskId)
-      if (!action) {
+      const expectedTask = taskVersions.get(taskId)
+      if (!action || !expectedTask) {
         skipped.push({ taskId, reason: 'Artık listede yok' })
         continue
       }
       try {
         if (action.fix.type === 'delete') {
-          await deleteTask({ taskId, requester: user })
+          await deleteTask({ taskId, requester: user, expectedTask })
         } else {
-          await correctTaskPoints({ taskId, requester: user, ...action.fix })
+          const examId = examIdInNotes(expectedTask.notes)
+          const expectedExam = examId ? examVersions.get(examId) : undefined
+          if (!expectedExam) throw new TaskServiceError('CONFLICT', 'Sınav bu arada değişmiş; liste yenilenmeli')
+          await correctTaskPoints({ taskId, requester: user, expectedTask, expectedExam, ...action.fix })
         }
         applied.push(taskId)
       } catch (error) {

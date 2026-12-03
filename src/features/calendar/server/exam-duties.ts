@@ -7,6 +7,7 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { examBaremOptions } from '@/features/calendar/barem'
 import { examDateLabel, examDayName } from '@/features/calendar/exam-date'
 import { loadExamViews } from '@/features/calendar/server/exam-view'
+import { lockExamRow } from '@/features/calendar/server/exam-lock'
 import { EXAM_TASK_SOURCE, examMarker, linkedExamId } from '@/features/calendar/server/exam-task'
 import { sameDayExamDuties } from '@/features/calendar/server/supervision'
 import { applyPointCorrection, assertTaskPeriodOpen, deleteTaskRow } from '@/features/tasks/server/task-service'
@@ -20,7 +21,7 @@ export type LockedExam = Prisma.ExamGetPayload<{ include: { supervisors: true } 
 
 // Locks the exam row until the transaction ends, then reads it with its supervisor rows; null when there is no such exam.
 export async function lockExam(tx: Tx, examId: string): Promise<LockedExam | null> {
-  await tx.$queryRaw`SELECT id FROM "Exam" WHERE id = ${examId} FOR UPDATE`
+  await lockExamRow(tx, examId)
   return tx.exam.findUnique({ where: { id: examId }, include: { supervisors: true } })
 }
 
@@ -75,6 +76,7 @@ const dutySelect = {
   assistantId: true,
   status: true,
   points: true,
+  updatedAt: true,
   source: true,
   notes: true,
   description: true,

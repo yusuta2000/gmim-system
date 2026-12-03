@@ -677,8 +677,9 @@ describe('exam and schedule routes', () => {
       ],
     }
     const person = (id: string, name: string) => ({ id, name, email: `${id}@example.com`, department: 'GMIM' })
+    const dutyUpdatedAt = new Date('2026-11-30T11:00:00.000Z')
     const duty = (id: string, assistantId: string, status: string, extra: Record<string, unknown> = {}) => ({
-      id, assistantId, status, points: 4, source: 'auto_assigned', notes: '[SINAV] exam-1', description: 'Gözetmenlik: ERS 1 - Engine Room Simulator',
+      id, assistantId, status, points: 4, source: 'auto_assigned', notes: '[SINAV] exam-1', description: 'Gözetmenlik: ERS 1 - Engine Room Simulator', updatedAt: dutyUpdatedAt,
       categoryId: 'cat-weekday', category: { name: 'Gözetmenlik (1 sınav)' }, assistant: person(assistantId, `Name ${assistantId}`), ...extra,
     })
     const duties = [
@@ -922,7 +923,10 @@ describe('exam and schedule routes', () => {
         expect(response.status).toBe(200)
         expect(await response.json()).toMatchObject({ applied: ['t-pending', 't-accepted'], skipped: [] })
         expect(lockCalls()).toHaveLength(1)
-        expect(task.updateMany).toHaveBeenCalledWith({ where: { id: 't-accepted', points: 4, status: 'approved' }, data: expect.objectContaining({ points: 5, categoryId: 'cat-weekend' }) })
+        expect(task.updateMany).toHaveBeenCalledWith({
+          where: { id: 't-accepted', points: 4, status: 'approved', categoryId: 'cat-weekday', notes: '[SINAV] exam-1', updatedAt: dutyUpdatedAt },
+          data: expect.objectContaining({ points: 5, categoryId: 'cat-weekend' }),
+        })
         expect(researchAssistant.update).toHaveBeenCalledTimes(1)
         expect(researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'assistant-2' }, data: { totalPoints: { increment: 1 } } })
         expect(notification.create).toHaveBeenCalledTimes(2)

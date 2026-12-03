@@ -96,6 +96,7 @@ const baseTask = {
   description: 'Task',
   points: 5,
   status: 'pending',
+  updatedAt: new Date('2026-12-03T12:00:00Z'),
   assistant: targetAssistant,
   category: null,
 }
@@ -160,7 +161,7 @@ describe('task routes', () => {
       orderBy: [{ date: 'desc' }, { id: 'desc' }],
     }))
     await expect(response.json()).resolves.toEqual({
-      items: [{ ...baseTask, notes: null, rejectionReason: null }],
+      items: [{ ...baseTask, updatedAt: baseTask.updatedAt.toISOString(), notes: null, rejectionReason: null }],
       page: 1,
       pageSize: 20,
       total: 1,

@@ -5,6 +5,7 @@ vi.mock('@/lib/db', () => {
     $transaction: vi.fn(),
     $queryRaw: vi.fn(),
     task: { findUnique: vi.fn(), updateMany: vi.fn() },
+    exam: { findUnique: vi.fn() },
     researchAssistant: { update: vi.fn() },
     notification: { create: vi.fn() },
   }
@@ -19,18 +20,22 @@ import { correctTaskPoints } from './task-service'
 const mock = db as unknown as {
   $queryRaw: ReturnType<typeof vi.fn>
   task: { findUnique: ReturnType<typeof vi.fn>; updateMany: ReturnType<typeof vi.fn> }
+  exam: { findUnique: ReturnType<typeof vi.fn> }
   researchAssistant: { update: ReturnType<typeof vi.fn> }
   notification: { create: ReturnType<typeof vi.fn> }
 }
 const requester = { id: 'tarik', role: 'admin' as const, department: 'GMIM' as const, name: 'Y.Tarık MUTLU' }
-const baseTask = { id: 't1', assistantId: 'a1', description: 'Gözetmenlik: MAT101E - Matematik I', points: 4, status: 'approved', notes: '[SINAV] exam-1', assistant: { department: 'GMIM' }, category: null }
-const input = { taskId: 't1', expectedPoints: 4, points: 2, categoryId: 'cat-pool', categoryName: 'Tuzla haftaiçi 1 sınav (havuz dersleri)', requester }
+const expectedTask = { updatedAt: new Date('2026-12-03T12:00:00Z'), categoryId: 'original', notes: '[SINAV] exam-1', points: 4, status: 'approved' }
+const expectedExam = { id: 'exam-1', updatedAt: new Date('2026-12-03T11:00:00Z') }
+const baseTask = { ...expectedTask, id: 't1', assistantId: 'a1', description: 'Gözetmenlik: MAT101E - Matematik I', source: 'auto_assigned', assistant: { department: 'GMIM' } }
+const input = { taskId: 't1', expectedTask, expectedExam, expectedPoints: 4, points: 2, categoryId: 'cat-pool', categoryName: 'Tuzla haftaiçi 1 sınav (havuz dersleri)', requester }
 
 describe('correctTaskPoints', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mock.$queryRaw.mockResolvedValue([{ exists: false }])
     mock.task.findUnique.mockResolvedValue(baseTask)
+    mock.exam.findUnique.mockResolvedValue(expectedExam)
     mock.task.updateMany.mockResolvedValue({ count: 1 })
   })
 
@@ -38,7 +43,7 @@ describe('correctTaskPoints', () => {
     await correctTaskPoints(input)
 
     expect(mock.task.updateMany).toHaveBeenCalledWith({
-      where: { id: 't1', points: 4, status: 'approved' },
+      where: { id: 't1', ...expectedTask },
       data: expect.objectContaining({ points: 2, categoryId: 'cat-pool', notes: expect.stringMatching(/^\[SINAV\] exam-1\n\nPuan düzeltmesi .*4 → 2 puan/) }),
     })
     expect(mock.researchAssistant.update).toHaveBeenCalledWith({ where: { id: 'a1' }, data: { totalPoints: { increment: -2 } } })
@@ -48,7 +53,7 @@ describe('correctTaskPoints', () => {
   it('does not touch the total of a task that was not accepted yet', async () => {
     mock.task.findUnique.mockResolvedValue({ ...baseTask, status: 'assigned' })
 
-    await correctTaskPoints(input)
+    await correctTaskPoints({ ...input, expectedTask: { ...expectedTask, status: 'assigned' } })
 
     expect(mock.task.updateMany).toHaveBeenCalled()
     expect(mock.researchAssistant.update).not.toHaveBeenCalled()
@@ -61,8 +66,29 @@ describe('correctTaskPoints', () => {
     expect(mock.task.updateMany).not.toHaveBeenCalled()
   })
 
+  it('skips an equal-points correction when the exam lock reveals a newer barem and note', async () => {
+    const after = { ...baseTask, categoryId: 'same-points', notes: `${baseTask.notes}\n\nBarem değişti` }
+    mock.task.findUnique.mockResolvedValueOnce(baseTask).mockResolvedValueOnce(after)
+
+    await expect(correctTaskPoints(input)).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(mock.task.updateMany).not.toHaveBeenCalled()
+    expect(mock.researchAssistant.update).not.toHaveBeenCalled()
+    expect(mock.notification.create).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { updatedAt: new Date('2026-12-03T12:05:00Z') },
+    null,
+  ])('skips an unchanged task when the exam suggestion is stale (%j)', async (exam) => {
+    mock.exam.findUnique.mockResolvedValue(exam)
+
+    await expect(correctTaskPoints(input)).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(mock.task.updateMany).not.toHaveBeenCalled()
+    expect(mock.notification.create).not.toHaveBeenCalled()
+  })
+
   it('refuses tasks of a closed period', async () => {
-    mock.$queryRaw.mockResolvedValueOnce([{ exists: true }]).mockResolvedValueOnce([{ status: 'closed' }])
+    mock.$queryRaw.mockResolvedValueOnce([{ id: 'exam-1' }]).mockResolvedValueOnce([{ exists: true }]).mockResolvedValueOnce([{ status: 'closed' }])
 
     await expect(correctTaskPoints(input)).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(mock.researchAssistant.update).not.toHaveBeenCalled()

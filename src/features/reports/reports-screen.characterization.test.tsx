@@ -217,6 +217,7 @@ describe('fix plan', () => {
     await press('Düzelt')
 
     expect(notified).toHaveBeenCalledWith('0 kayıt düzeltildi. Atlananlar: Dönemi kapanmış')
+    expect(sent('GET', '/api/reports/fix-plan')).toHaveLength(2)
   })
 
   it('shows the refusal in the dialog and says nothing was fixed', async () => {
