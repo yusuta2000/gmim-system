@@ -14,7 +14,7 @@ type PortalContextValue = {
 
 const PortalContext = createContext<PortalContextValue | null>(null)
 
-export function departmentFromUrl(user: SessionUser, value: string | null): Department {
+export function departmentFromUrl(user: Pick<SessionUser, 'role' | 'department'>, value: string | null): Department {
   if (user.role === 'dekan' && (value === 'GMIM' || value === 'DUIM')) return value
   return user.department
 }

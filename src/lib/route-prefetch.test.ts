@@ -45,13 +45,34 @@ describe('route prefetch', () => {
     expect(requested).toEqual(['/api/dashboard?department=GMIM', '/api/points?department=GMIM'])
   })
 
-  it('warms the first page of the task list under the key the tasks screen reads', async () => {
+  it('warms both default task sections for an Ar.Gör', async () => {
     stubFetch()
     const qc = client()
     await prefetchRoute(qc, '/tasks', userOf('user'), 'GMIM')
-    expect(qc.getQueryState(taskKeys.list('GMIM', { page: 1, pageSize: 20 }))?.status).toBe('success')
-    expect(requested).toContain('/api/tasks?department=GMIM&page=1&pageSize=20')
-    expect(requested).toContain('/api/categories')
+    expect(qc.getQueryState(taskKeys.list('GMIM', { page: 1, pageSize: 50, statuses: ['assigned'] }))?.status).toBe('success')
+    expect(qc.getQueryState(taskKeys.list('GMIM', { page: 1, pageSize: 20, statuses: ['pending', 'approved', 'rejected'] }))?.status).toBe('success')
+    expect(requested).toEqual([
+      '/api/tasks?department=GMIM&page=1&pageSize=50&status=assigned',
+      '/api/tasks?department=GMIM&page=1&pageSize=20&status=pending%2Capproved%2Crejected',
+      '/api/categories',
+    ])
+  })
+
+  it.each([
+    { role: 'user', person: {}, references: ['/api/categories'] },
+    { role: 'admin', person: { assistantId: 'u-ayse' }, references: ['/api/categories', '/api/people?department=GMIM&mode=options'] },
+  ] as const)('uses the task filters and page permitted for $role', async ({ role, person, references }) => {
+    stubFetch()
+    const qc = client()
+    await prefetchRoute(qc, '/tasks?status=pending&search=tutanak&assistantId=u-ayse&categoryId=cat-1&dateFrom=2026-11-01&dateTo=2026-11-30&page=2', userOf(role), 'GMIM')
+    expect(qc.getQueryState(taskKeys.list('GMIM', {
+      page: 2, pageSize: 20, statuses: ['pending'], search: 'tutanak', categoryId: 'cat-1', dateFrom: '2026-11-01', dateTo: '2026-11-30', ...person,
+    }))?.status).toBe('success')
+    const [listUrl, ...referenceUrls] = requested
+    expect(Object.fromEntries(new URL(listUrl, 'http://localhost').searchParams)).toEqual({
+      department: 'GMIM', page: '2', pageSize: '20', status: 'pending', search: 'tutanak', categoryId: 'cat-1', dateFrom: '2026-11-01', dateTo: '2026-11-30', ...person,
+    })
+    expect(referenceUrls).toEqual(references)
   })
 
   it('does not request manager-only data for an Ar.Gör', async () => {
@@ -60,6 +81,17 @@ describe('route prefetch', () => {
     for (const href of ['/tasks', '/calendar', '/people', '/management/approvals']) await prefetchRoute(qc, href, userOf('user'), 'GMIM')
     expect(requested.filter((url) => url.startsWith('/api/people') || url.startsWith('/api/approve-task') || url.startsWith('/api/pending-duty'))).toEqual([])
     expect(qc.getQueryState(peopleKeys.options('GMIM'))).toBeUndefined()
+  })
+
+  it.each([
+    { role: 'dekan', target: 'DUIM' },
+    { role: 'admin', target: 'GMIM' },
+  ] as const)('warms the task address department permitted for $role', async ({ role, target }) => {
+    stubFetch()
+    const qc = client()
+    await prefetchRoute(qc, '/tasks?department=DUIM&status=pending&page=2', userOf(role), 'GMIM')
+    expect(qc.getQueryState(taskKeys.list(target, { page: 2, pageSize: 20, statuses: ['pending'] }))?.status).toBe('success')
+    expect(requested).toContain(`/api/people?department=${target}&mode=options`)
   })
 
   it('warms the calendar, people options and baremler for a manager', async () => {

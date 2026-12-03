@@ -15,6 +15,7 @@ import { useDashboard } from '@/features/dashboard/queries/use-dashboard'
 import { usePoints } from '@/features/points/queries/use-points'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
 import { useTasks } from '@/features/tasks/queries/use-tasks'
+import type { TaskFilters } from '@/features/tasks/types'
 import { prefetchRoute } from '@/lib/route-prefetch'
 import { render, flush, type Rendered } from '@/test/render'
 import type { SessionUser } from '@/lib/auth/session-repository'
@@ -30,11 +31,12 @@ afterEach(async () => { await view?.unmount(); view = undefined; vi.unstubAllGlo
 function stubFetch() { vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 }))) }
 const stale = (qc: QueryClient, key: QueryKey) => (qc.getQueryCache().find({ queryKey: key, exact: true })!.options as { staleTime?: number }).staleTime
 const observed = (qc: QueryClient, key: QueryKey) => (qc.getQueryCache().find({ queryKey: key, exact: true })!.observers[0].options as { staleTime?: number }).staleTime
+const taskHistory: TaskFilters = { page: 1, pageSize: 20, statuses: ['approved', 'rejected'] }
 
 const policy: Array<[string, QueryKey, number]> = [
   ['approval tasks', approvalKeys.tasks('GMIM'), SHORT],
   ['approval duties', approvalKeys.duties('GMIM'), SHORT],
-  ['task list', taskKeys.list('GMIM', { page: 1, pageSize: 20 }), SHORT],
+  ['task history', taskKeys.list('GMIM', taskHistory), SHORT],
   ['calendar exams', calendarKeys.exams('GMIM'), SHORT],
   ['dashboard', dashboardKeys.department('GMIM'), SHORT],
   ['categories', categoryKeys.all, LONG],
@@ -45,7 +47,7 @@ const policy: Array<[string, QueryKey, number]> = [
 
 function Probe() {
   usePendingTasks('GMIM'); usePendingDuties('GMIM')
-  useTasks('GMIM', { page: 1, pageSize: 20 }); useCalendarExams('GMIM'); useDashboard('GMIM')
+  useTasks('GMIM', taskHistory); useCalendarExams('GMIM'); useDashboard('GMIM')
   useTaskReferenceData('GMIM', true); useAnnouncements('GMIM'); usePoints('GMIM')
   return null
 }

@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
+import { departmentFromUrl } from '@/components/app-shell/portal-context'
 import { fetchPendingDuties, fetchPendingTasks } from '@/features/approvals/queries/approval-queries'
 import { approvalKeys } from '@/features/approvals/queries/approval-keys'
 import { announcementKeys } from '@/features/announcements/queries/announcement-keys'
@@ -12,27 +13,30 @@ import { peopleKeys } from '@/features/people/queries/people-keys'
 import { fetchPeople } from '@/features/people/queries/use-people'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import { fetchPoints } from '@/features/points/queries/use-points'
-import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { fetchTasks } from '@/features/tasks/queries/use-tasks'
+import { taskListPlan } from '@/features/tasks/queries/task-list-plan'
 import { fetchCategories, fetchPeopleOptions } from '@/features/tasks/queries/use-task-reference-data'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { FRESH } from '@/lib/query-freshness'
 
 type Target = { queryKey: QueryKey; queryFn: () => Promise<unknown>; staleTime?: number }
-type Viewer = Pick<SessionUser, 'role'>
+type Viewer = Pick<SessionUser, 'role' | 'department'>
 
 const isManager = (viewer: Viewer) => viewer.role === 'admin' || viewer.role === 'baskan' || viewer.role === 'dekan'
 
 // Per route: the first-screen queries, under the same keys and with the same fetchers the screen uses.
 // An empty list means the screen reads nothing on arrival (or only on demand), so there is nothing to warm.
-const routes: Record<string, (department: string, viewer: Viewer) => Target[]> = {
+const routes: Record<string, (department: string, viewer: Viewer, searchParams: URLSearchParams) => Target[]> = {
   '/dashboard': (d) => [{ queryKey: dashboardKeys.department(d), queryFn: () => fetchDashboard(d), staleTime: FRESH.short }],
   '/points': (d) => [{ queryKey: pointsKeys.department(d), queryFn: () => fetchPoints(d), staleTime: FRESH.long }],
-  '/tasks': (d, v) => [
-    { queryKey: taskKeys.list(d, { page: 1, pageSize: 20 }), queryFn: () => fetchTasks(d, { page: 1, pageSize: 20 }), staleTime: FRESH.short },
-    { queryKey: categoryKeys.all, queryFn: fetchCategories, staleTime: FRESH.long },
-    ...(isManager(v) ? [{ queryKey: peopleKeys.options(d), queryFn: () => fetchPeopleOptions(d), staleTime: FRESH.long }] : []),
-  ],
+  '/tasks': (_currentDepartment, v, searchParams) => {
+    const d = departmentFromUrl(v, searchParams.get('department'))
+    const { manager, sections } = taskListPlan(d, v.role, searchParams)
+    return [
+      ...sections.map((section) => section.query),
+      { queryKey: categoryKeys.all, queryFn: fetchCategories, staleTime: FRESH.long },
+      ...(manager ? [{ queryKey: peopleKeys.options(d), queryFn: () => fetchPeopleOptions(d), staleTime: FRESH.long }] : []),
+    ]
+  },
   '/calendar': (d, v) => [
     { queryKey: calendarKeys.exams(d), queryFn: () => fetchCalendarExams(d), staleTime: FRESH.short },
     { queryKey: calendarKeys.schedule(d), queryFn: () => fetchWeeklySchedule(d) },
@@ -58,7 +62,9 @@ export const prefetchHrefs = Object.keys(routes)
 
 // Starts loading a screen's data before the click. Failures are ignored here: the screen asks again and shows its own error.
 export async function prefetchRoute(queryClient: QueryClient, href: string, viewer: Viewer, department: string): Promise<void> {
-  const pathname = href.split('?')[0]
-  const targets = routes[pathname]?.(department, viewer) ?? []
+  const [address] = href.split('#', 1)
+  const [pathname] = address.split('?', 1)
+  const searchParams = new URLSearchParams(address.slice(pathname.length))
+  const targets = routes[pathname]?.(department, viewer, searchParams) ?? []
   await Promise.all(targets.map((target) => queryClient.prefetchQuery({ ...target, staleTime: target.staleTime ?? FRESH.short })))
 }

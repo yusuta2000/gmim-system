@@ -1,11 +1,15 @@
 import { act, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { PortalContextProvider } from '@/components/app-shell/portal-context'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
+import { taskKeys } from '@/features/tasks/queries/task-keys'
+import { prefetchRoute } from '@/lib/route-prefetch'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
-import { alerts, byLabel, fill, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, type ApiCall } from '@/test/screen'
-import { click, flush, submit } from '@/test/render'
+import { alerts, byLabel, calls, fill, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, userOf, type ApiCall } from '@/test/screen'
+import { click, flush, render, submit } from '@/test/render'
 import type { TaskDto } from '@/features/tasks/types'
 
 const categories = [
@@ -30,6 +34,34 @@ const results = () => getByRole('region', { name: 'Görev kayıtları' })
 const rows = () => queryAllByRole('listitem', { within: results() })
 const sectionNames = () => queryAllByRole('heading', { within: results() }).map((h) => h.textContent)
 const desktop = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+
+describe('opening a prefetched task list', () => {
+  it.each([
+    { role: 'user', list: own, lists: 2, sections: ['Yanıt bekleyen', 'Diğer görevler'] },
+    { role: 'admin', list: everyone, lists: 3, sections: ['Onay bekleyen', 'Yanıt bekleyen', 'Son sonuçlananlar'] },
+  ] as const)('opens every $role section without another request while the data is fresh', async ({ role, list, lists, sections }) => {
+    mockApi(routes(list))
+    const user = userOf(role)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    nav.pathname = '/tasks'
+    await prefetchRoute(client, nav.pathname, user, user.department)
+    const ready = client.getQueryCache().findAll({ queryKey: taskKeys.lists() }).filter((query) => query.state.status === 'success')
+    const requestsBeforeOpening = calls.length
+
+    const view = await render(
+      <QueryClientProvider client={client}><PortalContextProvider user={user}><TasksScreen /></PortalContextProvider></QueryClientProvider>,
+    )
+    try {
+      await flush()
+      expect(sectionNames()).toEqual(sections)
+      expect(calls.slice(requestsBeforeOpening).map((call) => `${call.path}?${call.query}`)).toEqual([])
+      expect(ready).toHaveLength(lists)
+    } finally {
+      await view.unmount()
+      client.clear()
+    }
+  })
+})
 
 describe('tasks list for an Ar.Gör', () => {
   it('user sees only own sections: waiting first, then the rest', async () => {

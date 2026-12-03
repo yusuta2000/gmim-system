@@ -9,46 +9,20 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { TaskFormDialog } from '@/features/tasks/components/task-form'
-import { taskKeys } from '@/features/tasks/queries/task-keys'
+import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
-import { fetchTasks } from '@/features/tasks/queries/use-tasks'
-import type { TaskDto, TaskFilters, TaskStatus } from '@/features/tasks/types'
+import type { TaskDto, TaskStatus } from '@/features/tasks/types'
 import { formatDay, formatPoints, isWaiting, statusLabel, taskOrigin } from '@/lib/format'
-import { FRESH } from '@/lib/query-freshness'
 import { recordHref } from '@/lib/record-links'
 
 const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
   { value: '', label: 'Tüm durumlar' }, { value: 'pending', label: 'Onay bekliyor' }, { value: 'assigned', label: 'Yanıt bekliyor' }, { value: 'approved', label: 'Onaylandı' }, { value: 'rejected', label: 'Reddedildi' },
 ]
 
-// The list in sections (canvas T 07, M 02). Waiting work first and whole; the rest is the paged history.
-// A section's rows do not repeat its name as a tag (brief §9.9 K8).
-type Section = { key: string; label?: string; statuses: TaskStatus[]; paged: boolean; tagged: boolean }
-const ALL: TaskStatus[] = ['pending', 'assigned', 'approved', 'rejected']
-function sectionsFor(manager: boolean, picked: TaskStatus | undefined): Section[] {
-  if (picked) return [{ key: picked, statuses: [picked], paged: true, tagged: false }]
-  if (manager) {
-    return [
-      { key: 'pending', label: 'Onay bekleyen', statuses: ['pending'], paged: false, tagged: false },
-      { key: 'assigned', label: 'Yanıt bekleyen', statuses: ['assigned'], paged: false, tagged: false },
-      { key: 'done', label: 'Son sonuçlananlar', statuses: ['approved', 'rejected'], paged: true, tagged: true },
-    ]
-  }
-  return [
-    { key: 'assigned', label: 'Yanıt bekleyen', statuses: ['assigned'], paged: false, tagged: false },
-    { key: 'other', label: 'Diğer görevler', statuses: ALL.filter((status) => status !== 'assigned'), paged: true, tagged: true },
-  ]
-}
-
-// Waiting sections are short by nature; the cap keeps one request bounded (the API allows 50).
-const WAITING_SHOWN = 50
-
-type Draft = { search: string; status: string; assistantId: string; categoryId: string; dateFrom: string; dateTo: string }
 const FILTER_KEYS = ['search', 'status', 'assistantId', 'categoryId', 'dateFrom', 'dateTo'] as const
 
 export function TasksScreen() {
   const { user, department } = usePortalContext()
-  const manager = user.role !== 'user'
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -56,30 +30,8 @@ export function TasksScreen() {
   const [formOpen, setFormOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const page = Math.max(1, Number(searchParams.get('page')) || 1)
-  const current: Draft = {
-    search: searchParams.get('search') || '',
-    status: searchParams.get('status') || '',
-    assistantId: manager ? searchParams.get('assistantId') || '' : '',
-    categoryId: searchParams.get('categoryId') || '',
-    dateFrom: searchParams.get('dateFrom') || '',
-    dateTo: searchParams.get('dateTo') || '',
-  }
-  const picked = ALL.includes(current.status as TaskStatus) ? (current.status as TaskStatus) : undefined
-  const base: Omit<TaskFilters, 'page'> = {
-    search: current.search || undefined,
-    assistantId: current.assistantId || undefined,
-    categoryId: current.categoryId || undefined,
-    dateFrom: current.dateFrom || undefined,
-    dateTo: current.dateTo || undefined,
-  }
-  const sections = sectionsFor(manager, picked)
-  const results = useQueries({
-    queries: sections.map((section) => {
-      const filters: TaskFilters = { ...base, statuses: section.statuses, page: section.paged ? page : 1, pageSize: section.paged ? 20 : WAITING_SHOWN }
-      return { queryKey: taskKeys.list(department, filters), queryFn: () => fetchTasks(department, filters), staleTime: FRESH.short }
-    }),
-  })
+  const { manager, current, picked, sections } = taskListPlan(department, user.role, searchParams)
+  const results = useQueries({ queries: sections.map((section) => section.query) })
   const references = useTaskReferenceData(department, manager)
 
   // Filters live in the address, so Back and a shared link restore them. The dekan's department stays.
