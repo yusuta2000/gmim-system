@@ -2,9 +2,11 @@
 
 import Link from 'next/link'
 import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PanelRight, Pencil, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { EmptyLine } from '@/components/design-system/empty-line'
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -15,7 +17,7 @@ export type MonthGridEvent = {
   id: string
   // 'YYYY-MM-DD', a calendar day.
   date: string
-  // 'HH:MM'; endTime sizes the block in the week view (two hours when absent).
+  // 'HH:MM'; endTime sizes the block in the week view (two hours when absent). Empty for an all-day event.
   time: string
   endTime?: string
   // The short name a month cell has room for ("GEM 312E"); title is the full one ("GEM 312E Gemi Makineleri II").
@@ -25,7 +27,13 @@ export type MonthGridEvent = {
   // 'own' marks the viewer's own exam. missing is how many supervisors are still needed: only managers' data carries it.
   tone?: 'own' | 'default'
   missing?: number
+  // An exam (the default), a task (all day: tasks have a date, no time) or a lesson of the weekly programme.
+  kind?: 'exam' | 'task' | 'lesson'
+  allDay?: boolean
 }
+
+// What the card that opens on an event shows (spec 2026-12-03 §2): its details, and one way on to the whole record.
+export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string; icon: 'edit' | 'open' } }
 
 export type MonthGridProps = {
   month: MonthGridMonth
@@ -42,6 +50,9 @@ export type MonthGridProps = {
   // does), otherwise a button that calls onOpenEvent.
   eventHref?: (event: MonthGridEvent) => string
   onOpenEvent?: (event: MonthGridEvent, click: MouseEvent) => void
+  // When given, an event opens a card in place instead (Google Takvim's way): beside the event on a desktop layout, as
+  // a bottom sheet on the phone layout. The card's action leads to the record.
+  eventCard?: (event: MonthGridEvent) => MonthGridEventCard
 }
 
 const VIEWS: { key: MonthGridView; label: string }[] = [
@@ -80,6 +91,7 @@ function monthCells(month: MonthGridMonth): string[] {
 function byDay(events: MonthGridEvent[]) {
   const days = new Map<string, MonthGridEvent[]>()
   for (const event of events) days.set(event.date, [...(days.get(event.date) ?? []), event])
+  // All-day events (empty time) come first, as the top row of their day.
   for (const list of days.values()) list.sort((a, b) => a.time.localeCompare(b.time))
   return days
 }
@@ -87,8 +99,16 @@ function byDay(events: MonthGridEvent[]) {
 // The name under the code in a week block: the title without the code it starts with.
 const courseName = (event: MonthGridEvent) => (event.title?.startsWith(`${event.label} `) ? event.title.slice(event.label.length + 1) : event.title)
 const missingWords = (event: MonthGridEvent) => (event.missing ? `${event.missing} gözetmen eksik` : '')
-const longLabel = (event: MonthGridEvent) => [`${event.time} ${event.title ?? event.label}`, missingWords(event)].filter(Boolean).join(', ')
-const dayLabel = (day: string, count: number) => `${formatDay(day, 'weekday')}${count ? `, ${count} sınav` : ''}`
+const longLabel = (event: MonthGridEvent) => [event.allDay ? `Tüm gün ${event.title ?? event.label}` : `${event.time} ${event.title ?? event.label}`, missingWords(event)].filter(Boolean).join(', ')
+const KIND_WORDS = [['exam', 'sınav'], ['task', 'görev'], ['lesson', 'ders']] as const
+const dayLabel = (day: string, list: MonthGridEvent[]) => [
+  formatDay(day, 'weekday'),
+  ...KIND_WORDS.map(([kind, word]) => [list.filter((event) => (event.kind ?? 'exam') === kind).length, word] as const).filter(([n]) => n).map(([n, word]) => `${n} ${word}`),
+].join(', ')
+const blockTone = (event: MonthGridEvent) =>
+  event.kind === 'task' ? 'border border-hairline bg-surface text-ink hover:bg-surface-hover'
+    : event.kind === 'lesson' ? 'bg-surface-sunken text-ink-muted hover:bg-surface-hover'
+      : event.tone === 'own' ? 'bg-dept-soft text-dept-ink' : 'bg-surface-hover text-ink hover:bg-hairline'
 
 function chunk<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size))
@@ -106,7 +126,10 @@ export function MonthGrid(props: MonthGridProps) {
   // else the 1st.
   const [focusDay, setFocusDay] = useState<string | null>(null)
   const rovingDay = [focusDay, selectedDay, today].find((day) => inMonth(day, month)) ?? firstOf(month)
-  const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent }
+  // Which event's card is open, and on which layout ('desktop:<id>' or 'phone:<id>'): both layouts are drawn.
+  const [cardKey, setCardKey] = useState<string | null>(null)
+  const opens: Opens = { eventHref: props.eventHref, onOpenEvent: props.onOpenEvent, eventCard: props.eventCard, cardKey, setCardKey }
+  const phoneCard = props.eventCard && cardKey?.startsWith('phone:') ? events.find((event) => `phone:${event.id}` === cardKey) : undefined
 
   // Arrow keys move a day or a week, Home and End to the week's ends. With nothing in that direction the key is left to
   // the browser, so the page still scrolls.
@@ -157,7 +180,8 @@ export function MonthGrid(props: MonthGridProps) {
           {chunk(cells, 7).map((row) => (
             <div key={row[0]} role="row" className="grid grid-cols-7 justify-items-center">
               {row.map((day) => {
-                const count = days.get(day)?.length ?? 0
+                const list = days.get(day) ?? []
+                const count = list.length
                 const number = Number(day.slice(8))
                 if (!inMonth(day, month)) {
                   return <span key={day} role="gridcell" aria-hidden="true" data-numeric="true" className="flex h-11 w-full max-w-11 items-center justify-center text-body text-ink-subtle tabular-nums">{number}</span>
@@ -170,7 +194,7 @@ export function MonthGrid(props: MonthGridProps) {
                       data-day={day}
                       data-today={day === today || undefined}
                       tabIndex={day === rovingDay ? 0 : -1}
-                      aria-label={dayLabel(day, count)}
+                      aria-label={dayLabel(day, list)}
                       aria-pressed={selected}
                       onClick={() => pick(day)}
                       className={cn(
@@ -191,7 +215,7 @@ export function MonthGrid(props: MonthGridProps) {
         {selectedDay && (
           <section aria-label={formatDay(selectedDay, 'weekday')} className="mt-3 flex flex-col gap-2">
             <h3 className="text-section-label text-ink-muted">{formatDay(selectedDay, 'weekday')}</h3>
-            {selectedEvents.length ? <EventList events={selectedEvents} {...opens} /> : <EmptyLine text="Bu gün sınav yok." />}
+            {selectedEvents.length ? <EventList events={selectedEvents} layout="phone" {...opens} /> : <EmptyLine text="Bu gün kayıt yok." />}
           </section>
         )}
       </div>
@@ -242,7 +266,7 @@ export function MonthGrid(props: MonthGridProps) {
                           type="button"
                           data-day={day}
                           tabIndex={day === rovingDay ? 0 : -1}
-                          aria-label={dayLabel(day, list.length)}
+                          aria-label={dayLabel(day, list)}
                           aria-pressed={day === selectedDay}
                           onClick={() => pick(day)}
                           className={cn('h-6 min-w-6 self-start rounded-tag px-1 text-left text-meta font-medium text-ink hover:bg-surface-hover any-pointer-coarse:h-11 any-pointer-coarse:min-w-11', day === today && 'font-semibold text-dept-ink')}
@@ -253,8 +277,8 @@ export function MonthGrid(props: MonthGridProps) {
                         <span aria-hidden="true" data-numeric="true" className="inline-flex h-6 items-center self-start px-1 text-meta font-medium text-ink-subtle tabular-nums">{Number(day.slice(8))}</span>
                       )}
                       {list.slice(0, MAX_BLOCKS).map((event) => (
-                        <EventBlock key={event.id} event={event} {...opens}>
-                          <span data-numeric="true" className="tabular-nums">{event.time}</span>
+                        <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
+                          {!event.allDay && <span data-numeric="true" className="tabular-nums">{event.time}</span>}
                           <span className="min-w-0 truncate">{event.label}</span>
                           {!!event.missing && <span data-slot="missing" className="basis-full text-status-pending-ink">{event.missing} eksik</span>}
                         </EventBlock>
@@ -285,23 +309,37 @@ export function MonthGrid(props: MonthGridProps) {
               listDays.map((day) => (
                 <section key={day} aria-label={formatDay(day, 'weekday')} className="flex flex-col gap-2">
                   <h3 className="text-section-label text-ink-muted">{formatDay(day, 'weekday')}</h3>
-                  <EventList events={days.get(day)!} {...opens} />
+                  <EventList events={days.get(day)!} layout="desktop" {...opens} />
                 </section>
               ))
             ) : (
-              <EmptyLine text="Bu ay sınav yok." />
+              <EmptyLine text="Bu ay kayıt yok." />
             )}
           </div>
         )}
       </div>
+
+      {props.eventCard && (
+        <DecisionDialog
+          open={!!phoneCard}
+          onOpenChange={(open) => { if (!open) setCardKey(null) }}
+          title={phoneCard ? phoneCard.title ?? phoneCard.label : ''}
+        >
+          {phoneCard && <EventCardBody card={props.eventCard(phoneCard)} onLeave={() => setCardKey(null)} />}
+        </DecisionDialog>
+      )}
     </div>
   )
 }
 
-type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent'>
+type Opens = Pick<MonthGridProps, 'eventHref' | 'onOpenEvent' | 'eventCard'> & {
+  cardKey?: string | null
+  setCardKey?: (key: string | null) => void
+}
+type Layout = 'desktop' | 'phone'
 
-// The event's one target: a link to its record, or a button.
-function EventTarget({ event, eventHref, onOpenEvent, className, style, children }: Opens & { event: MonthGridEvent; className: string; style?: React.CSSProperties; children: ReactNode }) {
+// The event's one target: a button that opens its card, a link to its record, or a button.
+function EventTarget({ event, eventHref, onOpenEvent, eventCard, cardKey, setCardKey, layout, className, style, children }: Opens & { event: MonthGridEvent; layout: Layout; className: string; style?: React.CSSProperties; children: ReactNode }) {
   const common = {
     className,
     style,
@@ -309,12 +347,79 @@ function EventTarget({ event, eventHref, onOpenEvent, className, style, children
     'aria-label': longLabel(event),
     'data-part': 'event-block',
     'data-tone': event.tone ?? 'default',
-    onClick: (click: MouseEvent) => onOpenEvent?.(event, click),
+    'data-kind': event.kind ?? 'exam',
   }
-  return eventHref ? <Link href={eventHref(event)} scroll={false} {...common}>{children}</Link> : <button type="button" {...common}>{children}</button>
+  if (eventCard && setCardKey) {
+    const key = `${layout}:${event.id}`
+    if (layout === 'phone') return <button type="button" aria-haspopup="dialog" {...common} onClick={() => setCardKey(key)}>{children}</button>
+    return (
+      <Popover open={cardKey === key} onOpenChange={(open) => setCardKey(open ? key : null)}>
+        <PopoverTrigger asChild><button type="button" {...common}>{children}</button></PopoverTrigger>
+        <EventCardPopover event={event} card={eventCard(event)} />
+      </Popover>
+    )
+  }
+  const onClick = (click: MouseEvent) => onOpenEvent?.(event, click)
+  return eventHref ? <Link href={eventHref(event)} scroll={false} {...common} onClick={onClick}>{children}</Link> : <button type="button" {...common} onClick={onClick}>{children}</button>
 }
 
-function EventBlock({ event, children, style, positioned, ...opens }: Opens & { event: MonthGridEvent; children: ReactNode; style?: React.CSSProperties; positioned?: boolean }) {
+// Google Takvim's event card (spec 2026-12-03 §2): it grows out of the event, the actions sit at the top right, Escape
+// and a press outside close it and focus goes back to the event. Radix gives the placement, dismissal and focus return.
+function EventCardPopover({ event, card }: { event: MonthGridEvent; card: MonthGridEventCard }) {
+  const Icon = card.action?.icon === 'edit' ? Pencil : PanelRight
+  return (
+    <PopoverContent
+      role="dialog"
+      aria-label={event.title ?? event.label}
+      data-part="event-card"
+      side="right"
+      align="start"
+      sideOffset={8}
+      collisionPadding={16}
+      className="ds-event-card z-50 flex w-90 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-overlay border border-hairline bg-surface p-0 pb-5 text-body text-ink shadow-float outline-hidden"
+    >
+      <div className="flex justify-end gap-1 px-2 pt-2">
+        {card.action && (
+          // Going on to the record closes the card: the record opens beside the calendar or as its own page.
+          <PopoverClose asChild>
+            <Button asChild variant="ghost" size="icon" className="text-ink-muted hover:text-ink">
+              <Link href={card.action.href} scroll={false} aria-label={card.action.label} title={card.action.label}><Icon aria-hidden="true" /></Link>
+            </Button>
+          </PopoverClose>
+        )}
+        <PopoverClose asChild>
+          <Button type="button" variant="ghost" size="icon" aria-label="Kapat" title="Kapat" className="text-ink-muted hover:text-ink"><X aria-hidden="true" /></Button>
+        </PopoverClose>
+      </div>
+      <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 px-5">
+        <span aria-hidden="true" className={cn('mt-2 size-3 rounded-[3px]', swatch(event))} />
+        <div className="flex min-w-0 flex-col gap-3">
+          <h2 className="text-focus-title text-ink [overflow-wrap:anywhere]">{event.title ?? event.label}</h2>
+          {card.body}
+        </div>
+      </div>
+    </PopoverContent>
+  )
+}
+
+// The same card on the phone, inside the bottom sheet: the sheet's header carries the title and Kapat.
+function EventCardBody({ card, onLeave }: { card: MonthGridEventCard; onLeave: () => void }) {
+  return (
+    <div className="flex flex-col gap-5">
+      {card.body}
+      {card.action && (
+        <Button asChild variant="secondary" className="self-start">
+          <Link href={card.action.href} scroll={false} onClick={onLeave}>{card.action.label}</Link>
+        </Button>
+      )}
+    </div>
+  )
+}
+
+const swatch = (event: MonthGridEvent) =>
+  event.kind === 'task' ? 'border border-ink-muted' : event.kind === 'lesson' ? 'bg-hairline-strong' : event.tone === 'own' ? 'bg-dept' : 'bg-ink-muted'
+
+function EventBlock({ event, children, style, positioned, ...opens }: Opens & { event: MonthGridEvent; layout: Layout; children: ReactNode; style?: React.CSSProperties; positioned?: boolean }) {
   return (
     <EventTarget
       event={event}
@@ -323,7 +428,7 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
       className={cn(
         'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-tag px-2 py-0.5 text-left text-section-label font-medium any-pointer-coarse:min-h-11',
         positioned && 'absolute border border-canvas px-2 py-1',
-        event.tone === 'own' ? 'bg-dept-soft text-dept-ink' : 'bg-surface-hover text-ink hover:bg-hairline',
+        blockTone(event),
       )}
     >
       {children}
@@ -331,14 +436,16 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
   )
 }
 
-function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[] }) {
+function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[]; layout: Layout }) {
   return (
     <ul>
       {events.map((event) => (
         <li key={event.id} className="group/event list-none">
-          <EventTarget event={event} {...opens} className="-mx-3 block rounded-control px-3 text-left text-ink transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
+          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink transition-colors duration-150 hover:bg-surface-hover active:bg-surface-hover">
             <span className="grid grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/event:border-transparent lg:not-any-pointer-coarse:py-2.5">
-              <span data-numeric="true" className="text-list-title tabular-nums">{event.time}</span>
+              {event.allDay
+                ? <span className="text-meta text-ink-muted">Tüm gün</span>
+                : <span data-numeric="true" className="text-list-title tabular-nums">{event.time}</span>}
               <span className="flex min-w-0 flex-col gap-1">
                 <span title={event.title ?? event.label} className="truncate text-list-title">{event.title ?? event.label}</span>
                 {(event.place || !!event.missing) && (
@@ -360,6 +467,8 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[] }) {
 function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; days: Map<string, MonthGridEvent[]>; today: string }) {
   const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i)
   const height = `calc(${LAST_HOUR - FIRST_HOUR} * var(--week-hour))`
+  // Tasks have a day and no time: a row of their own above the hours, as in Google Takvim.
+  const allDay = week.some((day) => days.get(day)?.some((event) => event.allDay))
   return (
     <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:grid-cols-[56px_repeat(7,minmax(auto,1fr))] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]">
       <span aria-hidden="true" className="border-r border-b border-hairline" />
@@ -368,6 +477,20 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
           {formatWeekdayShort(day)} <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
         </span>
       ))}
+      {allDay && (
+        <>
+          <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal text-ink-muted">Tüm gün</span>
+          {week.map((day) => (
+            <div key={day} data-all-day={day} className="flex min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
+              {(days.get(day) ?? []).filter((event) => event.allDay).map((event) => (
+                <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
+                  <span className="min-w-0 truncate">{event.label}</span>
+                </EventBlock>
+              ))}
+            </div>
+          ))}
+        </>
+      )}
       <div aria-hidden="true" className="relative border-r border-b border-hairline" style={{ height }}>
         {hours.map((hour, i) => (
           <span
@@ -383,7 +506,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
       {week.map((day) => {
         const list = days.get(day) ?? []
         const lanes: number[] = []
-        const placed = list.map((event) => {
+        const placed = list.filter((event) => !event.allDay).map((event) => {
           const start = Math.max(minutes(event.time), FIRST_HOUR * 60)
           const end = Math.min(Math.max(event.endTime ? minutes(event.endTime) : minutes(event.time) + 120, start + 30), LAST_HOUR * 60)
           let lane = lanes.findIndex((busyUntil) => busyUntil <= start)
@@ -396,7 +519,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
           <div
             key={day}
             role="group"
-            aria-label={dayLabel(day, list.length)}
+            aria-label={dayLabel(day, list)}
             data-week-day={day}
             className="relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_var(--week-hour)] any-pointer-coarse:min-w-[calc(var(--week-lanes)*2.75rem+1px)]"
             style={{ height, '--week-lanes': Math.max(1, lanes.length) } as CSSProperties}
@@ -405,6 +528,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
               <EventBlock
                 key={event.id}
                 event={event}
+                layout="desktop"
                 {...opens}
                 positioned
                 style={{

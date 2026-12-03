@@ -47,5 +47,17 @@ export type WeeklyScheduleEntry = {
   assistant: { id: string; name: string }
 }
 
+// GET /api/calendar/tasks: a task on its day (spec 2026-12-03 §1).
+export type CalendarTask = {
+  id: string
+  date: string
+  description: string
+  status: 'pending' | 'assigned' | 'approved'
+  points: number
+  source: string
+  assistant: { id: string; name: string }
+  category: { id: string; name: string } | null
+}
+
 export type CalendarView = 'month' | 'week' | 'agenda'
 export type CalendarDomain = 'exams' | 'schedule'

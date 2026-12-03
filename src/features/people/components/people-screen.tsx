@@ -7,13 +7,13 @@ import { MoreHorizontal, X } from 'lucide-react'
 import { DecisionDialog, EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { usePortalContext } from '@/components/app-shell/portal-context'
+import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
-import { roleLabel, type Role } from '@/lib/format'
+import { istanbulDay, roleLabel, type Role } from '@/lib/format'
 import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
 
 type Message = { message: string }
@@ -58,7 +58,8 @@ export function PeopleScreen() {
 
   function actionsFor(person: PersonDto): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
-    const items: MenuItem[] = []
+    // Spec 2026-12-03 §3: the person's own calendar (exams, tasks, lessons), from the Takvim's person picker.
+    const items: MenuItem[] = [{ label: 'Takvimini gör', href: portalHref(`/calendar?date=${istanbulDay()}&person=${encodeURIComponent(person.id)}`, user, department) }]
     if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
     if (canChangeRole(user.role, person.role) && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
     if (manageable) items.push({ label: person.isActive ? 'Pasife al' : 'Aktif et', onSelect: () => toggleActive.mutate({ id: person.id, isActive: !person.isActive }) })

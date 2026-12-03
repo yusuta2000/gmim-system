@@ -68,7 +68,10 @@ describe('people screen', () => {
     await renderScreen(<PeopleScreen />, { role: 'admin' })
     await openMenu('Can Öztürk')
 
-    expect(menuEntries()).toEqual(['Parola sıfırla', 'Temsilci yap', 'Pasife al', 'Daimi görevler', 'Kaldır'])
+    expect(menuEntries()).toEqual(['Takvimini gör', 'Parola sıfırla', 'Temsilci yap', 'Pasife al', 'Daimi görevler', 'Kaldır'])
+    // Spec 2026-12-03 §3: the person's calendar opens on today with them picked.
+    const calendar = [...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === 'Takvimini gör')!
+    expect(calendar.closest('a, [href]')?.getAttribute('href') ?? calendar.getAttribute('href')).toMatch(/^\/calendar\?date=\d{4}-\d{2}-\d{2}&person=/)
     await choose('Kaldır')
     const dialog = getByRole('alertdialog')
     expect(dialog.textContent).toContain('Can Öztürk sistemden kaldırılsın mı?')
@@ -101,10 +104,10 @@ describe('people screen', () => {
     await close()
     await openMenu('İkinci Temsilci')
     // Decision 17: no password or passive for another Temsilci; decision 21 (loosened 2026-12-03): the role can come off.
-    expect(menuEntries()).toEqual(['Temsilciliği kaldır', 'Daimi görevler'])
+    expect(menuEntries()).toEqual(['Takvimini gör', 'Temsilciliği kaldır', 'Daimi görevler'])
     await close()
     await openMenu('Zeynep Arslan')
-    expect(menuEntries()).toEqual(['Daimi görevler'])
+    expect(menuEntries()).toEqual(['Takvimini gör', 'Daimi görevler'])
   })
 
   it('makes someone passive and says what the server answered', async () => {

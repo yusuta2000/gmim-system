@@ -92,7 +92,7 @@ describe('MonthGrid', () => {
     expect([...section.querySelectorAll('[data-part="event-block"]')].map((e) => e.getAttribute('title'))).toEqual(['09:30 MAT 103 Matematik I, 1 gözetmen eksik', '17:30 GEM 312E Gemi Makineleri II'])
     await view.unmount()
     view = await render(<MonthGrid {...props({ selectedDay: '2026-12-02' })} />)
-    expect(phone().querySelector('section')?.textContent).toContain('Bu gün sınav yok.')
+    expect(phone().querySelector('section')?.textContent).toContain('Bu gün kayıt yok.')
   })
 
   it('moves day focus with arrow keys', async () => {
@@ -188,7 +188,7 @@ describe('MonthGrid', () => {
     expect([...desktop().querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['8 Aralık Salı', '11 Aralık Cuma', '15 Aralık Salı'])
     await view.unmount()
     view = await render(<MonthGrid {...props({ view: 'list', month: { year: 2027, month: 2 } })} />)
-    expect(desktop().textContent).toContain('Bu ay sınav yok.')
+    expect(desktop().textContent).toContain('Bu ay kayıt yok.')
   })
 
   it('opens an event through its link', async () => {
@@ -196,5 +196,49 @@ describe('MonthGrid', () => {
     view = await render(<MonthGrid {...props({ eventHref: (e) => `/calendar/exams/${e.id}`, onOpenEvent })} />)
     const block = desktopCell('2026-12-08').querySelector('[data-part="event-block"]')!
     expect(block.getAttribute('href')).toBe('/calendar/exams/e2')
+  })
+
+  // Spec 2026-12-03: tasks are all-day events at the top of their day, and an event opens a card in place.
+  const task: MonthGridEvent = { id: 't1', date: '2026-12-11', time: '', allDay: true, kind: 'task', label: 'MÜDEK raporu', title: 'MÜDEK raporu' }
+  const card = (event: MonthGridEvent) => ({ body: <p>Ayrıntı {event.id}</p>, action: { label: 'Düzenle', href: `/calendar/exams/${event.id}`, icon: 'edit' as const } })
+
+  it('puts a task first in its day with no time and counts it as a task', async () => {
+    view = await render(<MonthGrid {...props({ events: [...events, task] })} />)
+    const blocks = [...desktopCell('2026-12-11').querySelectorAll('[data-part="event-block"]')]
+    expect(blocks.map((block) => block.getAttribute('data-kind'))).toEqual(['task', 'exam', 'exam'])
+    expect(blocks[0].textContent).toBe('MÜDEK raporu')
+    expect(blocks[0].getAttribute('aria-label')).toBe('Tüm gün MÜDEK raporu')
+    expect(desktopCell('2026-12-11').querySelector('[data-day]')!.getAttribute('aria-label')).toBe('11 Aralık Cuma, 2 sınav, 1 görev')
+    expect(phone().querySelector('section')!.textContent).toContain('Tüm gün')
+  })
+
+  it('shows tasks in an all-day row above the hours in the week view', async () => {
+    view = await render(<MonthGrid {...props({ events: [...events, task], view: 'week' })} />)
+    expect(desktop().querySelector('[data-all-day="2026-12-11"]')!.textContent).toBe('MÜDEK raporu')
+    expect(desktop().querySelector('[data-week-day="2026-12-11"]')!.querySelectorAll('[data-part="event-block"]')).toHaveLength(2)
+  })
+
+  it('opens the card beside the event, with its action and Kapat, and closes it with Escape', async () => {
+    view = await render(<MonthGrid {...props({ eventCard: card })} />)
+    const block = desktopCell('2026-12-08').querySelector<HTMLButtonElement>('[data-part="event-block"]')!
+    expect(block.tagName).toBe('BUTTON')
+    await click(block)
+    const opened = document.querySelector('[data-part="event-card"]')!
+    expect(opened.getAttribute('role')).toBe('dialog')
+    expect(opened.querySelector('h2')!.textContent).toBe('GMI 211 Termodinamik I')
+    expect(opened.textContent).toContain('Ayrıntı e2')
+    expect(opened.querySelector('a[aria-label="Düzenle"]')!.getAttribute('href')).toBe('/calendar/exams/e2')
+    expect(opened.querySelector('button[aria-label="Kapat"]')).not.toBeNull()
+    await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+    expect(document.querySelector('[data-part="event-card"][data-state="open"]')).toBeNull()
+  })
+
+  it('opens the same card as a sheet from the phone list', async () => {
+    view = await render(<MonthGrid {...props({ eventCard: card })} />)
+    await click(phone().querySelector('[data-part="event-block"]')!)
+    const sheet = document.querySelector('[role="dialog"]')!
+    expect(sheet.textContent).toContain('MAT 103 Matematik I')
+    expect(sheet.textContent).toContain('Ayrıntı e3')
+    expect(sheet.querySelector('a[href="/calendar/exams/e3"]')!.textContent).toBe('Düzenle')
   })
 })
