@@ -56,6 +56,22 @@ describe('Row', () => {
     expect(onSelectedChange).toHaveBeenCalledWith(true)
     await unmount()
   })
+  it('a queue row opens its record and keeps its box as a target of its own', async () => {
+    const onSelectedChange = vi.fn()
+    const { container, unmount } = await render(
+      <Row title="MÜDEK raporu" meta="Can Öztürk, 27 Kas" href="/management/approvals?kayit=task:t1" current selectable selected={false} onSelectedChange={onSelectedChange} />,
+    )
+    const link = container.querySelector('a')!
+    const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    expect(link.getAttribute('aria-current')).toBe('true')
+    expect(link.contains(checkbox)).toBe(false)
+    // The box is named by the row's title, so a screen reader hears what it picks.
+    expect(checkbox.closest('label')!.textContent).toBe('MÜDEK raporu')
+    await click(checkbox)
+    expect(onSelectedChange).toHaveBeenCalledWith(true)
+    await unmount()
+  })
+
   it('sets the right-hand value in tabular figures unless told it is not a number', () => {
     // Brief §9.1: tabular figures only in a column of numbers compared top to bottom.
     const numeric = draw(<Row title="Bölüm kurulu toplantı tutanağı" meta="27 Kas" value="2 puan" />)

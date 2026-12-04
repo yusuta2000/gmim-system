@@ -6,6 +6,7 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs } from '@/components/navigation/nav-config'
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { queueRecordOf } from '@/components/entity/queue-address'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 import { asDepartment, personnelRecordId } from '@/lib/record-links'
 
@@ -29,10 +30,20 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
   return item && { href: canonicalHref(path, params.toString()), label: item.label }
 }
 
+// One spelling per place, so a return address compares equal to the browser's: `peek` and a queue's `kayit` are written
+// raw at the end ("kayit=task:<id>"), and a `kayit` that names no record is left out (the queue drops it too).
 function canonicalHref(path: string, search: string) {
   const params = new URLSearchParams(search)
   const peek = parsePeek(params.get('peek'))
-  return peek ? peekHref(path, search, peek) : search ? `${path}?${search}` : path
+  const selected = queueRecordOf(search)
+  if (peek) params.delete('peek')
+  params.delete('kayit')
+  const query = [
+    params.toString(),
+    peek && `peek=${peek.kind}:${encodeURIComponent(peek.id)}`,
+    selected && `kayit=task:${encodeURIComponent(selected)}`,
+  ].filter(Boolean).join('&')
+  return query ? `${path}?${query}` : path
 }
 
 function browserHref() {

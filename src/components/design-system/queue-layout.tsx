@@ -1,0 +1,35 @@
+import type { ReactNode } from 'react'
+
+export type QueueLayoutProps = {
+  list: ReactNode
+  // The selected record; the screen leaves room in it for the record's related sections.
+  record: ReactNode
+  // The record region's name ("Seçili bildirim"), so a screen reader can jump between the two panes.
+  recordLabel: string
+  // The record's decision bar, pinned under the record pane and never scrolled away.
+  footer?: ReactNode
+}
+
+// A queue (gezinme modeli §1, ADR-0024): the list on the left (--queue-w), the selected record on the right. It fills the
+// inset panel under the page's head row, and each pane scrolls on its own, so the list never leaves the screen while a
+// long record is read. Only for a wide window and a mouse (useQueueSplit); the screen draws list and record as separate
+// pages otherwise.
+export function QueueLayout({ list, record, recordLabel, footer }: QueueLayoutProps) {
+  return (
+    <div data-part="queue-layout" className="-mx-8 -mt-6 -mb-8 grid h-(--queue-h) grid-cols-[var(--queue-w)_minmax(0,1fr)] border-t border-hairline">
+      <div data-slot="queue-list" className="min-h-0 overflow-y-auto overscroll-contain border-r border-hairline px-6 pt-4 pb-8">
+        {list}
+      </div>
+      <section data-slot="queue-record" aria-label={recordLabel} className="flex min-h-0 min-w-0 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 pt-6 pb-8">
+          <div className="max-w-(--read-w)">{record}</div>
+        </div>
+        {footer && (
+          <div data-part="record-footer" className="shrink-0 border-t border-hairline px-8 py-3">
+            <div className="max-w-(--read-w)">{footer}</div>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}

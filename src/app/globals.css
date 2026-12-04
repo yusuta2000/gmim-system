@@ -206,6 +206,9 @@
   --panel-head: 2.75rem;
   --sidebar-w: 15rem;
   --peek-w: 26.25rem;
+  /* A queue (ADR-0024): the list column, and both panes' height, the inset panel under its head row and hairlines. */
+  --queue-w: 25rem;
+  --queue-h: calc(100dvh - var(--shell-gap) * 2 - var(--panel-head) - 2px);
 
   color-scheme: light;
 }
