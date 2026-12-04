@@ -30,8 +30,8 @@ export async function GET(request: Request) {
     assertDepartmentAccess(user, exam.department as SessionUser['department']);
 
     const candidates = await db.researchAssistant.findMany({ where: supervisorCandidateWhere(exam.department), select: { id: true } });
-    const duties = await sameDayExamDuties(db, exam, candidates.map(({ id }) => id), { excludeExamId: exam.id });
-    return NextResponse.json(duties.map(({ assistantId, hoursWorked }) => ({ assistantId, timeSlot: hoursWorked })));
+    const duties = await sameDayExamDuties(db, exam, candidates.map(({ id }) => id));
+    return NextResponse.json(duties.map(({ assistantId, timeSlot }) => ({ assistantId, timeSlot })));
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 });
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.code }, { status: 403 });
@@ -178,7 +178,7 @@ export async function PUT(request: Request) {
       await assertNoActiveExamDuty(tx, exam.id, to.id);
 
       if (!confirm) {
-        const warning = await sameDayWarning(tx, exam, to, { excludeExamId: exam.id });
+        const warning = await sameDayWarning(tx, exam, to);
         if (warning) return NextResponse.json({ error: 'CONFIRM_REQUIRED', ...warning }, { status: 409 });
       }
 

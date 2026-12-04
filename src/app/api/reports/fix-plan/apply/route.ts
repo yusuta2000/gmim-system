@@ -9,9 +9,12 @@ import { isFixPlanOwner, loadExamSupervisionSnapshot } from '@/features/reports/
 import { correctTaskPoints, deleteTask } from '@/features/tasks/server/task-service'
 import { TaskServiceError } from '@/features/tasks/server/errors'
 
-const bodySchema = z.object({ taskIds: z.array(z.string().min(1)).min(1).max(300) })
+const bodySchema = z.object({ rows: z.array(z.object({
+  taskId: z.string().min(1),
+  impactToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+})).min(1).max(300) })
 
-// Applies the selected fix plan rows. The plan is recomputed here, so only rows that are still wrong are changed.
+// Use the current plan for all write values. A row must still have the effect its requester approved.
 export async function POST(request: Request) {
   try {
     const user = await requireSession()
@@ -19,27 +22,36 @@ export async function POST(request: Request) {
     if (!(await isFixPlanOwner(user.id))) {
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
-    const parsed = bodySchema.safeParse(await request.json())
+    const parsed = bodySchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) {
-      return NextResponse.json({ error: 'BAD_REQUEST', message: 'Düzeltilecek kayıt seçin' }, { status: 400 })
+      return NextResponse.json({ error: 'BAD_REQUEST', message: 'Listeyi yenileyip düzeltilecek kayıtları yeniden onaylayın' }, { status: 400 })
     }
 
     const { report, taskVersions, examVersions } = await loadExamSupervisionSnapshot(user.department)
     const plan = buildFixPlan(report, FIX_PLAN_SINCE)
-    const selected = new Set(parsed.data.taskIds)
+    const actions = new Map(plan.actions.map((action) => [action.taskId, action]))
+    const selected = new Map(parsed.data.rows.map((row) => [row.taskId, row.impactToken]))
     const applied: string[] = []
     const skipped: { taskId: string; reason: string }[] = []
 
-    for (const taskId of selected) {
-      const action = plan.actions.find((item) => item.taskId === taskId)
+    for (const [taskId, impactToken] of selected) {
+      const action = actions.get(taskId)
       const expectedTask = taskVersions.get(taskId)
       if (!action || !expectedTask) {
         skipped.push({ taskId, reason: 'Artık listede yok' })
         continue
       }
+      if (action.impactToken !== impactToken) {
+        skipped.push({ taskId, reason: 'Düzeltmenin etkisi değişmiş, yeniden onaylayın' })
+        continue
+      }
       try {
         if (action.fix.type === 'delete') {
-          await deleteTask({ taskId, requester: user, expectedTask })
+          const keptTask = taskVersions.get(action.fix.keptTaskId)
+          if (!keptTask) throw new TaskServiceError('CONFLICT', 'Kalacak görev artık bulunamıyor')
+          const examIds = new Set([examIdInNotes(expectedTask.notes), examIdInNotes(keptTask.notes)])
+          const exams = [...examIds].flatMap((id) => id && examVersions.has(id) ? [examVersions.get(id)!] : [])
+          await deleteTask({ taskId, requester: user, reportDuplicate: { task: expectedTask, keptTask, exams } })
         } else {
           const examId = examIdInNotes(expectedTask.notes)
           const expectedExam = examId ? examVersions.get(examId) : undefined

@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { RecordNavigation } from '@/components/entity/record-navigation'
+import { useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
@@ -18,16 +19,23 @@ import { recordHref } from '@/lib/record-links'
 export function TaskRecord({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const router = useRouter()
+  const navigation = useRecordNavigationSession()
+  const returnTo = useRecordReturn()
   const recordDepartment = user.role === 'dekan' ? department : undefined
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
 
   // An old exam notification links with the exam id; the API answers with the reader's own task.
   const resolvedId = record.data?.id
+  const replaceAddress = navigation?.replaceAddress
   useEffect(() => {
-    if (resolvedId && resolvedId !== id) router.replace(recordHref('task', resolvedId, recordDepartment))
-  }, [id, resolvedId, recordDepartment, router])
+    if (resolvedId && resolvedId !== id) {
+      const href = recordHref('task', resolvedId, recordDepartment)
+      if (!replaceAddress?.(href)) router.replace(href)
+    }
+  }, [id, resolvedId, recordDepartment, replaceAddress, router])
 
   const listHref = portalHref('/tasks', user, department)
+  const close = navigation ? () => navigation.close(listHref) : undefined
   const footer = !record.isSuccess ? null : awaitsOwnAnswer(record.data, user.id)
     ? <TaskTriage task={record.data} viewerId={user.id} />
     : user.role !== 'user' && awaitsReview(record.data) ? <TaskReview task={record.data} /> : null
@@ -37,7 +45,7 @@ export function TaskRecord({ id }: { id: string }) {
     if (record.isError) {
       const Heading = headingLevel === 2 ? 'h2' : 'h1'
       const missing = record.error instanceof ApiError && (record.error.status === 404 || record.error.status === 403)
-      if (missing) return <RecordMissing noun="Görev" backHref={listHref} backLabel="Görevlere dön" headingLevel={headingLevel} />
+      if (missing) return <RecordMissing noun="Görev" backHref={returnTo?.href ?? listHref} backLabel={returnTo?.label ?? 'Görevlere dön'} headingLevel={headingLevel} onBack={close} />
       return (
         <div className="flex flex-col gap-2">
           <Heading className="text-focus-title">Görev alınamadı</Heading>
@@ -48,7 +56,7 @@ export function TaskRecord({ id }: { id: string }) {
     return (
       <>
         <TaskRecordBody task={record.data} viewerId={user.id} headingLevel={headingLevel} />
-        {user.role !== 'user' && <TaskDelete task={record.data} afterDelete={() => router.push(listHref, { scroll: false })} />}
+        {user.role !== 'user' && <TaskDelete task={record.data} afterDelete={close ?? (() => router.push(listHref, { scroll: false }))} />}
       </>
     )
   }
@@ -58,7 +66,7 @@ export function TaskRecord({ id }: { id: string }) {
       list={<Suspense><TasksScreen /></Suspense>}
       backHref={listHref}
       backLabel="Görevler"
-      returnToPrevious
+      tracked
       title={record.data?.description}
       recordKey={`${id}:${record.data ? 'ready' : 'loading'}`}
       returnFocusHref={recordHref('task', id, recordDepartment)}

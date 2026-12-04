@@ -15,6 +15,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-duzeltme-gozetmenlik-gorev-gecmisi',
+    date: '2026-12-04',
+    type: 'minor',
+    title: 'Görev geçmişine ulaşın ve kaldığınız yerden devam edin',
+    summary: 'Bir kişinin önceki görevlerini Görevler’de arayabilirsiniz. Takvim, eski gözetmen atamalarını da uygunluk hesabına katıyor. Raporlar, onay sırasında gördüğünüz düzeltmeleri esas alıyor.',
+    added: [
+      'Personel’de ve Onaylar’daki kişi önizlemesinde “Tüm görevleri gör” bağlantısı.',
+      'Görev ve gözetmen seçimlerinde arama, seçili işareti ve klavyeyle seçim.',
+    ],
+    fixed: [
+      { before: 'Düzeltme önerisi siz onaylarken değişebiliyordu.', after: 'Etkisi değişen satır atlanır ve nedeni görünür. Diğer seçili satırlar uygulanır.' },
+      { before: 'Görevi oluşmamış eski bir atama aynı gün uyarısında eksik kalabiliyordu.', after: 'Eski atamalar da uygunlukta ve aynı gün uyarısında görünür.' },
+      { before: 'Kayıt kapandığında filtreli liste veya girilen onay puanı kaybolabiliyordu.', after: 'Açtığınız yere dönünce sayfa, filtreler, seçili görev ve girdiğiniz puan korunur.' },
+    ],
+    howTo: [
+      'Bir kişinin kaydında Son görevler’den “Tüm görevleri gör”e basın. Görevler’de açıklamayı arayın. Bir kaydı kapatınca aramaya dönebilirsiniz.',
+      'Raporlar’da atlanan satırları inceleyin. Güncel öneriyi uygulamak için satırı yeniden seçip onaylayın.',
+    ],
+  },
+  {
     id: '2026-12-04-personel-gorev-onizlemesi',
     date: '2026-12-04',
     type: 'minor',

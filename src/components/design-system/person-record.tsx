@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { PersonPointsBreakdown, PersonPointsSummary, type PersonBreakdownRow } from '@/components/design-system/person-points'
 import { Row, type RowProps } from '@/components/design-system/row'
@@ -6,7 +6,7 @@ import { SectionLabel } from '@/components/design-system/section-label'
 import { roleLabel } from '@/lib/format'
 
 export type { PersonBreakdownRow } from '@/components/design-system/person-points'
-export type PersonTaskRow = Pick<RowProps, 'title' | 'href' | 'scroll' | 'replace' | 'current' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'>
+export type PersonTaskRow = Pick<RowProps, 'title' | 'href' | 'scroll' | 'replace' | 'current' | 'linkProps' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'>
 export type PersonContactRow = { label: string; value: string }
 
 export type PersonRecordProps = {
@@ -23,6 +23,7 @@ export type PersonRecordProps = {
   // Hidden data is passed as undefined, never []; the props come only from fields the API returned to this viewer.
   breakdown?: PersonBreakdownRow[]
   recentTasks?: PersonTaskRow[]
+  recentTasksAction?: ReactNode
   upcomingSupervisions?: PersonTaskRow[]
   contact?: PersonContactRow[]
 }
@@ -30,7 +31,7 @@ export type PersonRecordProps = {
 const plainRole = roleLabel('user', 'GMIM')
 
 // Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
-export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, breakdown, recentTasks, upcomingSupervisions, contact }: PersonRecordProps) {
+export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, breakdown, recentTasks, recentTasksAction, upcomingSupervisions, contact }: PersonRecordProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
@@ -46,7 +47,7 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
         {breakdown && <div className="mt-5"><PersonPointsBreakdown rows={breakdown} totalPoints={points} level={sectionLevel} /></div>}
       </div>
 
-      {recentTasks && <RowSection level={sectionLevel} label="Son görevler" rows={recentTasks.slice(0, 5)} emptyText="Bu dönem görev yok." />}
+      {recentTasks && <RowSection level={sectionLevel} label="Son görevler" rows={recentTasks.slice(0, 5)} emptyText="Bu dönem görev yok." action={recentTasksAction} />}
       {upcomingSupervisions && <RowSection level={sectionLevel} label="Yaklaşan gözetmenlikler" rows={upcomingSupervisions} emptyText="Yaklaşan gözetmenlik yok." />}
 
       {contact && (
@@ -66,10 +67,15 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
   )
 }
 
-function RowSection({ level, label, rows, emptyText }: { level: 2 | 3; label: string; rows: PersonTaskRow[]; emptyText: string }) {
+function RowSection({ level, label, rows, emptyText, action }: { level: 2 | 3; label: string; rows: PersonTaskRow[]; emptyText: string; action?: ReactNode }) {
   return (
     <section aria-label={label}>
-      <SectionLabel level={level}>{label}</SectionLabel>
+      {action ? (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+          <SectionLabel level={level} className="">{label}</SectionLabel>
+          {action}
+        </div>
+      ) : <SectionLabel level={level}>{label}</SectionLabel>}
       {rows.length ? (
         <ul>
           {rows.map((row, index) => <Row key={`${index}-${row.title}`} {...row} />)}

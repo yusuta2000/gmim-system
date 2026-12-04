@@ -62,16 +62,16 @@ beforeEach(() => {
 afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); back.mockReset(); forgetPaths(); vi.unstubAllGlobals() })
 
 describe('task record', () => {
-  it('on a phone goes back to the inbox it was opened from', async () => {
+  it('a direct task address does not treat the previous inbox visit as an opening source', async () => {
     recordPath('/dashboard')
     recordPath('/tasks/task-1')
     fetchMock.mockResolvedValue(json(record))
     await show()
 
-    const link = view.container.querySelector('a[href="/dashboard"]')!
-    expect(link.textContent).toBe('Gelen kutusu')
+    const link = view.container.querySelector('a[href="/tasks"]')!
+    expect(link.textContent).toBe('Görevler')
     await click(link)
-    expect(back).toHaveBeenCalledOnce()
+    expect(back).not.toHaveBeenCalled()
   })
 
   it('on a phone goes to the task list from a direct address', async () => {

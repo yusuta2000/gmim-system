@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto'
 import type { Exam, Prisma } from '@prisma/client'
-import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
-import { examDateLabel, examDayName } from '@/features/calendar/exam-date'
+import { examDateLabel, examDayName, examDayRange } from '@/features/calendar/exam-date'
 import type { ApplyBaremResult, ExamBaremOffer } from '@/features/calendar/types'
 import { loadExamViews } from '@/features/calendar/server/exam-view'
 import { lockExamRow } from '@/features/calendar/server/exam-lock'
@@ -178,14 +177,22 @@ export async function editExam(tx: Tx, input: { examId: string; user: SessionUse
     })
   }
 
-  const dayChanged = next.date.getTime() !== exam.date.getTime()
+  const dayChanged = examDayRange(next.date).gte.getTime() !== examDayRange(exam.date).gte.getTime()
   const message = changeMessage(exam, next)
   const linkedPeople = new Map(duties.map((duty) => [duty.assistantId, { person: duty.assistant, taskId: duty.id }]))
   const mails: Array<() => Promise<void>> = []
+  let sameDay: string[] = []
   if (message) {
     const unlinkedIds = exam.supervisors.filter(({ assistantId }) => !linkedPeople.has(assistantId)).map(({ assistantId }) => assistantId)
     const legacy = await findLegacySupervisors(tx, exam, unlinkedIds)
     const recipients = [...linkedPeople.values(), ...legacy.map((person) => ({ person, taskId: null }))]
+    if (dayChanged) {
+      const people = [...duties.filter(({ assistant }) => assistant.department === exam.department).map(({ assistant }) => assistant), ...legacy]
+      const peopleById = new Map(people.map((person) => [person.id, person.name]))
+      const otherDuties = await sameDayExamDuties(tx, next, [...peopleById.keys()])
+      const busy = new Set(otherDuties.map(({ assistantId }) => assistantId))
+      sameDay = [...peopleById].filter(([id]) => busy.has(id)).map(([, name]) => name)
+    }
     if (recipients.length) {
       const title = 'Sınav Bilgisi Değişti'
       const department = asDepartment(exam.department)
@@ -209,8 +216,7 @@ export async function editExam(tx: Tx, input: { examId: string; user: SessionUse
     notified: mails.length,
     mails,
     barem: await baremOffer(tx, exam, next, duties),
-    // For sameDaySupervisors, after the commit: who already has another exam on the new day.
-    sameDayCheck: dayChanged && linkedPeople.size ? { exam: next, people: Array.from(linkedPeople.values(), ({ person }) => person) } : null,
+    sameDay,
   }
 }
 
@@ -224,15 +230,6 @@ async function findLegacySupervisors(tx: Tx, exam: LockedExam, assistantIds: str
   const legacyIds = assistantIds.filter((id) => !declined.has(id))
   if (!legacyIds.length) return []
   return tx.researchAssistant.findMany({ where: { id: { in: legacyIds }, department: exam.department }, select: supervisorSelect })
-}
-
-export type ExamEdit = Awaited<ReturnType<typeof editExam>>
-
-// Names of the edited exam's supervisors who have another exam duty on its new day (not blocking; shown to the manager).
-export async function sameDaySupervisors(check: ExamEdit['sameDayCheck']) {
-  if (!check) return []
-  const duties = await sameDayExamDuties(db, check.exam, check.people.map((person) => person.id), { excludeExamId: check.exam.id })
-  return check.people.filter((person) => duties.some((duty) => duty.assistantId === person.id)).map((person) => person.name)
 }
 
 async function baremOffer(tx: Tx, before: LockedExam, after: LockedExam, duties: ExamDuty[]): Promise<ExamBaremOffer | null> {

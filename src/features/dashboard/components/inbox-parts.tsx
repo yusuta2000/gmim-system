@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { EmptyLine, Row, SectionLabel } from '@/components/design-system'
-import { peekHref } from '@/components/entity/peek-address'
+import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { useRecordLinks } from '@/components/entity/record-navigation-context'
 import type { InboxUpdate } from '@/features/dashboard/types'
 import { formatDateTime, formatPoints, type Perspective } from '@/lib/format'
 
@@ -19,7 +20,10 @@ export const sectionGap = 'mt-8 lg:mt-10'
 
 export function RecentUpdates({ updates, perspective }: { updates: InboxUpdate[]; perspective: Perspective }) {
   const pathname = usePathname()
-  const search = useSearchParams().toString()
+  const params = useSearchParams()
+  const search = params.toString()
+  const replace = !!parsePeek(params.get('peek'))
+  const recordLink = useRecordLinks()
   return (
     <section className={sectionGap}>
       <SectionLabel>Son güncellemeler</SectionLabel>
@@ -29,11 +33,13 @@ export function RecentUpdates({ updates, perspective }: { updates: InboxUpdate[]
         <ul aria-label="Son güncellemeler" className="any-pointer-coarse:[&_a>span]:min-h-11">
           {updates.map((update) => {
             const when = formatDateTime(update.updatedAt, 'relative')
+            const { href, ...linkProps } = recordLink(peekHref(pathname, search, { kind: 'task', id: update.id }), `inbox:update:${update.id}`, replace ? 'replace' : 'open')
             return (
               <Row
                 key={update.id}
                 title={update.description}
-                href={peekHref(pathname, search, { kind: 'task', id: update.id })}
+                href={href}
+                linkProps={linkProps}
                 scroll={false}
                 status={update.status}
                 perspective={perspective}

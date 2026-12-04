@@ -1,0 +1,228 @@
+'use client'
+
+import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { pageHeading } from '@/components/design-system/decision-dialog'
+import { getNavigationItems, getPhoneTabs } from '@/components/navigation/nav-config'
+import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import type { PortalSessionUser } from '@/lib/auth/session-repository'
+import { asDepartment, personnelRecordId } from '@/lib/record-links'
+
+type Mode = 'open' | 'replace'
+type Location = { href: string; label: string }
+type Origin = Location & { entryId?: string; focusKey?: string; mainScroll?: number; windowScroll?: number }
+type Entry = { id: string; href: string; origin?: Origin }
+type Pending = { entry: Entry; restore?: Origin }
+type Draft = { selected: string[]; points: Record<string, string> }
+const emptyDraft: Draft = { selected: [], points: {} }
+
+function recognizedLocation(href: string, user: PortalSessionUser): Location | undefined {
+  const [path, search] = href.split('?')
+  const params = new URLSearchParams(search)
+  const department = params.get('department')
+  if (department && (!asDepartment(department) || (user.role !== 'dekan' && department !== user.department))) return
+  const items = [...getNavigationItems(user), ...getPhoneTabs(user)]
+  const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+$/.exec(path)?.[1]
+  const route = recordList ?? (personnelRecordId(path) ? '/people' : path)
+  const item = items.find((item) => item.href === route)
+  return item && { href: canonicalHref(path, params.toString()), label: item.label }
+}
+
+function canonicalHref(path: string, search: string) {
+  const params = new URLSearchParams(search)
+  const peek = parsePeek(params.get('peek'))
+  return peek ? peekHref(path, search, peek) : search ? `${path}?${search}` : path
+}
+
+function browserHref() {
+  return canonicalHref(window.location.pathname, new URLSearchParams(window.location.search).toString())
+}
+
+function entryId() {
+  return window.history.state?.portalRecordEntry as string | undefined
+}
+
+function markEntry(id: string) {
+  window.history.replaceState({ ...window.history.state, portalRecordEntry: id }, '')
+}
+
+function focusTarget(key?: string) {
+  return key && [...document.querySelectorAll<HTMLElement>('[data-record-focus]')]
+    .find((target) => target.dataset.recordFocus === key && !target.closest('[inert], [hidden], [aria-hidden="true"]'))
+    || pageHeading()
+}
+
+function restoreOrigin(origin: Origin) {
+  // The shell resets the main scroller on a pathname change. Restore after the destination has committed.
+  const frame = requestAnimationFrame(() => {
+    const main = document.querySelector<HTMLElement>('main')
+    if (main && origin.mainScroll !== undefined) main.scrollTop = origin.mainScroll
+    if (origin.windowScroll !== undefined && origin.windowScroll !== window.scrollY) window.scrollTo({ top: origin.windowScroll })
+    // Browser Back can reset focus after React commits. Keep any control the person has already reached.
+    const active = document.activeElement
+    if (active === document.body || active === main || active === pageHeading()) {
+      focusTarget(origin.focusKey)?.focus({ preventScroll: true })
+    }
+  })
+  return () => cancelAnimationFrame(frame)
+}
+
+type Navigation = {
+  origin?: Origin
+  open: (href: string, mode: Mode, focusKey?: string) => boolean
+  replaceAddress: (href: string) => boolean
+  close: (fallbackHref: string, useOrigin?: boolean) => void
+  draft: Draft
+  setDraft: (update: (draft: Draft) => Draft) => void
+}
+const NavigationContext = createContext<Navigation | null>(null)
+
+export function RecordNavigationSession({ children }: { children: React.ReactNode }) {
+  const { user } = usePortalContext()
+  return <NavigationSession key={`${user.id}:${user.role}:${user.department}`}>{children}</NavigationSession>
+}
+
+function NavigationSession({ children }: { children: React.ReactNode }) {
+  const { user, department } = usePortalContext()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  const router = useRouter()
+  const href = canonicalHref(pathname, search)
+  const entries = useRef(new Map<string, Entry>())
+  const pending = useRef<Pending | undefined>(undefined)
+  const current = useRef<Entry | undefined>(undefined)
+  const [active, setActive] = useState<Entry>()
+  const [approval, setApproval] = useState({ department, draft: emptyDraft })
+  // A department switch discards the approval draft before the new department can use it.
+  if (approval.department !== department) setApproval({ department, draft: emptyDraft })
+
+  useLayoutEffect(() => {
+    const intended = pending.current?.entry.href === href && browserHref() === href ? pending.current : undefined
+    if (intended) {
+      markEntry(intended.entry.id)
+      entries.current.set(intended.entry.id, intended.entry)
+    }
+    pending.current = undefined
+    const entry = entries.current.get(entryId() ?? '')
+    const outgoing = current.current?.origin
+    const returned = intended?.restore ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
+    current.current = entry?.href === href ? entry : undefined
+    setActive(current.current)
+    if (returned) {
+      queueMicrotask(() => focusTarget(returned.focusKey)?.focus({ preventScroll: true }))
+      return restoreOrigin(returned)
+    }
+  }, [href])
+
+  function open(to: string, mode: Mode, focusKey?: string) {
+    const source = recognizedLocation(href, user)
+    const destination = recognizedLocation(to, user)
+    if (!source || !destination || browserHref() !== source.href) return false
+    if (source.href === destination.href) return true
+    const existing = current.current
+    const sourceId = existing?.id ?? crypto.randomUUID()
+    const sourceEntry = existing ?? { id: sourceId, href: source.href }
+    const location = {
+      ...source,
+      entryId: sourceId,
+      focusKey,
+      mainScroll: document.querySelector('main')?.scrollTop,
+      windowScroll: window.scrollY,
+    }
+    const withoutPeek = parsePeek(new URLSearchParams(search).get('peek')) ? recognizedLocation(peekHref(pathname, search, null), user) : undefined
+    const origin = mode === 'open' ? location : existing?.origin ?? withoutPeek
+    entries.current.set(sourceId, sourceEntry)
+    markEntry(sourceId)
+    pending.current = { entry: { id: mode === 'open' ? crypto.randomUUID() : sourceId, href: destination.href, origin } }
+    if (mode === 'open') router.push(to, { scroll: false })
+    else router.replace(to, { scroll: false })
+    return true
+  }
+
+  function replaceAddress(to: string) {
+    const entry = current.current
+    const destination = recognizedLocation(to, user)
+    if (!entry?.origin || !destination) return false
+    if (destination.href === href || pending.current?.entry.href === destination.href) return true
+    pending.current = { entry: { ...entry, href: destination.href } }
+    router.replace(to, { scroll: false })
+    return true
+  }
+
+  const origin = active?.href === href && active.origin && recognizedLocation(active.origin.href, user) ? active.origin : undefined
+
+  function close(fallbackHref: string, useOrigin = true) {
+    const source = useOrigin ? origin : undefined
+    if (source?.entryId) {
+      router.back()
+      return
+    }
+    const target = source ?? recognizedLocation(fallbackHref, user)
+    if (!target) {
+      router.push(fallbackHref, { scroll: false })
+      return
+    }
+    pending.current = { entry: { id: active?.id ?? crypto.randomUUID(), href: target.href }, restore: target }
+    router.replace(target.href, { scroll: false })
+  }
+
+  return (
+    <NavigationContext.Provider value={{
+      origin, open, replaceAddress, close,
+      draft: approval.department === department ? approval.draft : emptyDraft,
+      setDraft: (update) => setApproval((state) => state.department === department ? { department, draft: update(state.draft) } : state),
+    }}>{children}</NavigationContext.Provider>
+  )
+}
+
+export function useRecordNavigationSession() {
+  return useContext(NavigationContext)
+}
+
+export function isPrimaryLink(event: MouseEvent<HTMLAnchorElement>) {
+  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
+export function useRecordLinks() {
+  const navigation = useRecordNavigationSession()
+  return (href: string, focusKey: string, mode: Mode = 'open') => ({
+    href,
+    'data-record-focus': focusKey,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey)) event.preventDefault()
+    },
+  })
+}
+
+export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open') {
+  return useRecordLinks()(href, focusKey, mode)
+}
+
+export function useRecordReturn() {
+  const navigation = useRecordNavigationSession()
+  const origin = navigation?.origin
+  return origin && {
+    href: origin.href,
+    label: origin.label,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      if (!isPrimaryLink(event)) return
+      event.preventDefault()
+      navigation.close(origin.href)
+    },
+  }
+}
+
+export function useApprovalDraft() {
+  const navigation = useRecordNavigationSession()
+  const [local, setLocal] = useState(emptyDraft)
+  const draft = navigation?.draft ?? local
+  const setDraft = navigation?.setDraft ?? setLocal
+  function clearDraft(ids: string[]) {
+    setDraft((current) => ({
+      selected: current.selected.filter((id) => !ids.includes(id)),
+      points: Object.fromEntries(Object.entries(current.points).filter(([id]) => !ids.includes(id))),
+    }))
+  }
+  return { draft, setDraft, clearDraft }
+}

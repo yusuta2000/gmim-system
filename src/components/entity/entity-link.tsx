@@ -6,7 +6,8 @@ import { HoverPreview, useDesktopPointer } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { EntityPreview } from '@/components/entity/entity-records'
 import { isPeekKind, peekHref } from '@/components/entity/peek-address'
-import { personnelRecordId, recordHref, type RecordKind } from '@/lib/record-links'
+import { isPrimaryLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { recordHref, type RecordKind } from '@/lib/record-links'
 
 export type EntityLinkProps = { kind: RecordKind; id: string; children: React.ReactNode }
 
@@ -19,21 +20,31 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const desktop = useDesktopPointer()
+  const navigation = useRecordNavigationSession()
   const href = recordHref(kind, id, portal?.user.role === 'dekan' ? portal.department : undefined)
   const peek = isPeekKind(kind) ? { kind, id } : null
+  const focusKey = `entity:${kind}:${id}`
 
   const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!desktop || !peek || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (!isPrimaryLink(event)) return
+    const selected = new URLSearchParams(search).has('peek')
+    const approvalPerson = pathname === '/management/approvals' && selected && kind === 'person'
+    if ((!desktop && !approvalPerson) || !peek) {
+      if (navigation?.open(href, 'open', focusKey)) event.preventDefault()
+      return
+    }
     event.preventDefault()
-    const href = peekHref(pathname, search, peek)
-    if (personnelRecordId(pathname) && new URLSearchParams(search).has('peek')) router.replace(href, { scroll: false })
-    else router.push(href, { scroll: false })
+    const previewHref = peekHref(pathname, search, peek)
+    if (navigation?.open(previewHref, selected ? 'replace' : 'open', focusKey)) return
+    if (selected) router.replace(previewHref, { scroll: false })
+    else router.push(previewHref, { scroll: false })
   }
 
   const link = (
     <Link
       href={href}
       onClick={open}
+      data-record-focus={focusKey}
       data-part="entity-link"
       // Inline in a sentence or a record row, the phone target still reaches 44 px without moving the text.
       className="text-ink underline-offset-3 hover:underline max-lg:-my-3 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"

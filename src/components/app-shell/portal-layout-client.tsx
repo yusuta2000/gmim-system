@@ -9,6 +9,7 @@ import { PortalSessionProvider } from '@/components/app-shell/portal-session'
 import { PortalToolbar } from '@/components/app-shell/portal-toolbar'
 import { recordPath } from '@/components/app-shell/previous-path'
 import { PeekHost } from '@/components/entity/peek-host'
+import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 
 export function PortalLayoutClient({ user, children }: { user: PortalSessionUser; children: ReactNode }) {
@@ -16,7 +17,7 @@ export function PortalLayoutClient({ user, children }: { user: PortalSessionUser
     <PortalQueryProvider>
       <PortalSessionProvider user={user}>
         <PortalContextProvider user={user}>
-          <PortalChrome>{children}</PortalChrome>
+          <RecordNavigationSession><PortalChrome>{children}</PortalChrome></RecordNavigationSession>
         </PortalContextProvider>
       </PortalSessionProvider>
     </PortalQueryProvider>

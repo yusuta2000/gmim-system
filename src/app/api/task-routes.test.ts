@@ -157,10 +157,10 @@ describe('task routes', () => {
 
     expect(response.status).toBe(200)
     expect(task.findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { assistantId: 'user-1' },
+      where: { assistant: { department: 'GMIM' }, assistantId: 'user-1' },
       skip: 0,
       take: 20,
-      orderBy: [{ date: 'desc' }, { id: 'desc' }],
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
     }))
     await expect(response.json()).resolves.toEqual({
       items: [{ ...baseTask, updatedAt: baseTask.updatedAt.toISOString(), notes: null, rejectionReason: null }],

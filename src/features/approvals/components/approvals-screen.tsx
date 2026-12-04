@@ -9,6 +9,7 @@ import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkelet
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
+import { useApprovalDraft, useRecordLinks } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { reviewTaskDecision } from '@/features/tasks/task-decision'
@@ -37,8 +38,8 @@ export function ApprovalsScreen() {
   const search = useSearchParams().toString()
   const tasks = usePendingTasks(department)
   const duties = usePendingDuties(department)
-  const [selected, setSelected] = useState<string[]>([])
-  const [pointDrafts, setPointDrafts] = useState<Record<string, string>>({})
+  const { draft: { selected, points: pointDrafts }, setDraft, clearDraft } = useApprovalDraft()
+  const recordLink = useRecordLinks()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   // Each decision the server confirmed, with the list version on screen then. Its rows stay out of that version until a
@@ -76,8 +77,8 @@ export function ApprovalsScreen() {
       }
       setRejecting(false)
       setReason('')
-      setSelected([])
-      setPointDrafts({})
+      clearDraft(ids)
+      setDraft((current) => ({ ...current, selected: [] }))
       await invalidateFor(queryClient, 'taskApproved', department)
     },
   })
@@ -105,7 +106,10 @@ export function ApprovalsScreen() {
     return () => clearTimeout(timer)
   }, [exit])
 
-  const toggle = (id: string, on: boolean) => setSelected((current) => (on ? [...current, id] : current.filter((value) => value !== id)))
+  const toggle = (id: string, on: boolean) => {
+    if (on) setDraft((current) => ({ ...current, selected: [...current.selected, id] }))
+    else clearDraft([id])
+  }
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
   const people = [...new Set(chosen.map((task) => task.assistant.name))]
   const count = chosen.length
@@ -132,7 +136,10 @@ export function ApprovalsScreen() {
                   <input
                     type="checkbox"
                     checked={allChosen}
-                    onChange={(event) => setSelected(event.currentTarget.checked ? list.slice(0, BATCH_LIMIT).map((task) => task.id) : [])}
+                    onChange={(event) => {
+                      if (event.currentTarget.checked) setDraft((current) => ({ ...current, selected: list.slice(0, BATCH_LIMIT).map((task) => task.id) }))
+                      else clearDraft(selected)
+                    }}
                     className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
                   />
                   <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded-control border border-control-border bg-surface text-on-accent group-has-checked/select:border-dept group-has-checked/select:bg-dept group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept lg:size-4">
@@ -154,7 +161,7 @@ export function ApprovalsScreen() {
                         <div className="flex items-center gap-0.5 lg:gap-1">
                         {/* The notes and hours are in the record: it opens beside the list (Peek), with its own decision. */}
                         <Link
-                          href={peekHref(pathname, search, { kind: 'task', id: task.id })}
+                          {...recordLink(peekHref(pathname, search, { kind: 'task', id: task.id }), `approval:${task.id}`, new URLSearchParams(search).has('peek') ? 'replace' : 'open')}
                           scroll={false}
                           aria-label={`${task.description} kaydını aç`}
                           className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:not-any-pointer-coarse:size-9"
@@ -171,7 +178,10 @@ export function ApprovalsScreen() {
                             aria-label={`${task.description} puanı`}
                             value={pointValue(task)}
                             disabled={review.isPending}
-                            onChange={(event) => setPointDrafts((drafts) => ({ ...drafts, [task.id]: event.target.value }))}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              setDraft((current) => ({ ...current, points: { ...current.points, [task.id]: value } }))
+                            }}
                             className="h-11 w-11 rounded-control border border-transparent bg-transparent px-1.5 text-right text-base not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9 lg:w-14 text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
                           />
                           <span>puan</span>

@@ -5,6 +5,7 @@ export type FocusCardProps = {
   // No title: nothing waits, and the card is one muted line instead.
   title?: string
   href?: string
+  linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }
   meta?: string
   // The big value: the day of the job ("11 Aralık Cuma").
   figure?: string
@@ -27,7 +28,7 @@ export type FocusCardProps = {
 // Canvas part OdakKarti, the inbox's one focus (brief §9.4): accent-soft ground, 12px corner, 16px padding; the title
 // (focus title, ink, opens the record), meta, the date as the key value (smaller than the title, so the title leads), time and place as meta, then Reddet and
 // Kabul et. Under the card a text link to the other waiting jobs. No label above the card.
-export function FocusCard({ title, href, meta, figure, detail, secondary, primary, moreCount = 0, moreHref, moreLabel, label = 'Yanıt bekleyen iş', emptyText = 'Yanıt bekleyen işiniz yok.', muted = false }: FocusCardProps) {
+export function FocusCard({ title, href, linkProps, meta, figure, detail, secondary, primary, moreCount = 0, moreHref, moreLabel, label = 'Yanıt bekleyen iş', emptyText = 'Yanıt bekleyen işiniz yok.', muted = false }: FocusCardProps) {
   if (!title) return <p data-part="focus-card" className="text-body text-ink-muted">{emptyText}</p>
 
   return (
@@ -37,7 +38,7 @@ export function FocusCard({ title, href, meta, figure, detail, secondary, primar
           {href ? (
             // Padding gives the title a 44px touch target; the negative margin keeps the text in place.
             // The padding sits on the link and the clamp on the text inside, so a fourth line never shows in the padding.
-            <Link href={href} title={title} className="block text-ink underline-offset-3 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:min-h-11 any-pointer-coarse:py-2.5">
+            <Link href={href} {...linkProps} title={title} className="block text-ink underline-offset-3 hover:underline any-pointer-coarse:-my-2.5 any-pointer-coarse:min-h-11 any-pointer-coarse:py-2.5">
               <span className="line-clamp-3 text-focus-title text-balance wrap-anywhere">{title}</span>
             </Link>
           ) : (

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/db', () => {
   const db = {
-    exam: { findUnique: vi.fn() },
-    researchAssistant: { findUnique: vi.fn(), update: vi.fn() },
+    exam: { findUnique: vi.fn(), findMany: vi.fn() },
+    researchAssistant: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     examSupervisor: { create: vi.fn(), deleteMany: vi.fn() },
     pointCategory: { findFirst: vi.fn(), findMany: vi.fn() },
     task: { findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), deleteMany: vi.fn() },
@@ -29,12 +29,13 @@ vi.mock('@/lib/auth/session', () => {
 import { db } from '@/lib/db'
 import { requireSession } from '@/lib/auth/session'
 import { sendEmail } from '@/lib/email'
-import { POST as addSupervisor, DELETE as removeSupervisor, PUT as replaceSupervisor } from '@/app/api/exam-supervisors/route'
+import { GET as getDuties, POST as addSupervisor, DELETE as removeSupervisor, PUT as replaceSupervisor } from '@/app/api/exam-supervisors/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { createFakeDb } from '@/test/apply-where'
 
 type Fn = ReturnType<typeof vi.fn>
-const exam = db.exam as unknown as { findUnique: Fn }
-const researchAssistant = db.researchAssistant as unknown as { findUnique: Fn; update: Fn }
+const exam = db.exam as unknown as { findUnique: Fn; findMany: Fn }
+const researchAssistant = db.researchAssistant as unknown as { findUnique: Fn; findMany: Fn; update: Fn }
 const examSupervisor = db.examSupervisor as unknown as { create: Fn; deleteMany: Fn }
 const task = db.task as unknown as { findFirst: Fn; findMany: Fn; create: Fn; deleteMany: Fn }
 const notification = db.notification as unknown as { create: Fn }
@@ -97,7 +98,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   queryRaw.mockResolvedValue([])
   exam.findUnique.mockResolvedValue(lockedExam)
+  exam.findMany.mockResolvedValue([])
   researchAssistant.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => person(where.id))
+  researchAssistant.findMany.mockResolvedValue([])
   task.deleteMany.mockResolvedValue({ count: 1 })
   examSupervisor.deleteMany.mockResolvedValue({ count: 1 })
   task.findFirst.mockResolvedValue({ number: 7 })
@@ -115,6 +118,83 @@ const noWrites = () => {
   expect(researchAssistant.update).not.toHaveBeenCalled()
   expect(notification.create).not.toHaveBeenCalled()
 }
+
+describe('GET /api/exam-supervisors', () => {
+  it.each(['assigned', 'approved'])('uses the exact live exam for a %s linked duty and scopes the other records', async (status) => {
+    const candidate = 'assistant-3'
+    const nextDay = new Date('2026-12-03T00:00:00.000Z')
+    const liveExam = { ...lockedExam, id: 'exam-10', timeSlot: '11:00-13:00' }
+    const fake = createFakeDb({
+      exam: [
+        lockedExam, liveExam,
+        { ...lockedExam, id: 'task-only', timeSlot: '16:00-17:00' },
+        { ...lockedExam, id: 'moved-away', date: nextDay },
+        { ...lockedExam, id: 'other-department', department: 'DUIM' },
+        { ...lockedExam, id: 'legacy', timeSlot: '14:00-15:00' },
+        { ...lockedExam, id: 'declined' },
+      ],
+      examSupervisor: [
+        { examId: liveExam.id, assistantId: candidate },
+        { examId: 'legacy', assistantId: candidate },
+        { examId: 'declined', assistantId: candidate },
+        { examId: 'other-department', assistantId: candidate },
+        { examId: 'legacy', assistantId: 'assistant-duim' },
+      ],
+      researchAssistant: [person(candidate), person('assistant-duim', { department: 'DUIM' }), person('assistant-inactive', { isActive: false })],
+      task: [
+        // Copied date and time are stale. The live exam controls both.
+        duty('live', candidate, status, { date: nextDay, hoursWorked: '06:00-08:00', notes: '[SINAV] exam-10\r\nEk not' }),
+        duty('active-task-only', candidate, status, { date: nextDay, hoursWorked: '06:00-08:00', notes: '[SINAV] task-only' }),
+        duty('own', candidate, 'approved', { date: lockedExam.date, hoursWorked: '05:00-06:00' }),
+        duty('other-day', candidate, 'approved', { date: lockedExam.date, notes: '[SINAV] moved-away' }),
+        duty('other-department', candidate, 'approved', { date: lockedExam.date, notes: '[SINAV] other-department' }),
+        duty('declined', candidate, 'rejected', { date: lockedExam.date, notes: '[SINAV] declined' }),
+        duty('orphan', candidate, 'approved', { date: lockedExam.date, hoursWorked: '07:00-08:00', notes: '[SINAV] missing' }),
+        duty('ordinary', candidate, 'approved', { date: lockedExam.date, source: 'external', description: 'Toplantı', categoryId: null }),
+        duty('external-supervision', candidate, 'approved', { date: lockedExam.date, hoursWorked: '09:00-10:00', source: 'external' }),
+        duty('non-candidate', 'assistant-inactive', 'approved', { date: lockedExam.date, hoursWorked: '03:00-04:00', notes: null }),
+      ],
+    })
+    exam.findUnique.mockImplementation(fake.exam.findUnique)
+    exam.findMany.mockImplementation(fake.exam.findMany)
+    researchAssistant.findMany.mockImplementation(fake.researchAssistant.findMany)
+    task.findMany.mockImplementation(fake.task.findMany)
+    const request = () => new Request('http://localhost/api/exam-supervisors?examId=exam-1')
+    const response = await getDuties(request())
+
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body).toEqual(expect.arrayContaining([
+      { assistantId: candidate, timeSlot: '07:00-08:00' },
+      { assistantId: candidate, timeSlot: '09:00-10:00' },
+      { assistantId: candidate, timeSlot: '11:00-13:00' },
+      { assistantId: candidate, timeSlot: '14:00-15:00' },
+      { assistantId: candidate, timeSlot: '16:00-17:00' },
+    ]))
+    expect(body).toHaveLength(5)
+    requireSessionMock.mockResolvedValue(regularUser)
+    expect((await getDuties(request())).status).toBe(403)
+    requireSessionMock.mockResolvedValue(otherAdmin)
+    expect((await getDuties(request())).status).toBe(403)
+  })
+
+  it('does not link an ordinary task to this exam by the exam marker in its note', async () => {
+    const candidate = 'assistant-3'
+    const fake = createFakeDb({
+      exam: [lockedExam],
+      examSupervisor: [],
+      researchAssistant: [person(candidate)],
+      task: [duty('manual', candidate, 'approved', { source: 'manual', date: lockedExam.date, hoursWorked: '15:00-16:00', notes: '[SINAV] exam-1' })],
+    })
+    exam.findUnique.mockImplementation(fake.exam.findUnique)
+    exam.findMany.mockImplementation(fake.exam.findMany)
+    researchAssistant.findMany.mockImplementation(fake.researchAssistant.findMany)
+    task.findMany.mockImplementation(fake.task.findMany)
+
+    const response = await getDuties(new Request('http://localhost/api/exam-supervisors?examId=exam-1'))
+    expect(await response.json()).toEqual([{ assistantId: candidate, timeSlot: '15:00-16:00' }])
+  })
+})
 
 describe('POST /api/exam-supervisors', () => {
   const add = () => addSupervisor(new Request('http://localhost/api/exam-supervisors', {
@@ -137,7 +217,7 @@ describe('POST /api/exam-supervisors', () => {
     serveTasks([])
     const tx = {
       ...db,
-      exam: { findUnique: vi.fn().mockResolvedValue({ ...lockedExam, requiredSupervisors: 3 }) },
+      exam: { findUnique: vi.fn().mockResolvedValue({ ...lockedExam, requiredSupervisors: 3 }), findMany: vi.fn().mockResolvedValue([]) },
       task: { ...task, findMany: vi.fn().mockResolvedValue([duties[2]]) },
     }
     vi.mocked(db.$transaction).mockImplementationOnce(async (fn) => fn(tx as unknown as typeof db))
@@ -153,6 +233,31 @@ describe('POST /api/exam-supervisors', () => {
     expect(task.create).not.toHaveBeenCalled()
     expect(notification.create).not.toHaveBeenCalled()
     expect(sendEmail).not.toHaveBeenCalled()
+    expect(sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('asks before adding a person with only a same-day legacy supervisor assignment', async () => {
+    exam.findUnique.mockResolvedValue({ ...lockedExam, requiredSupervisors: 3, timeSlot: '10:00-12:00' })
+    exam.findMany.mockResolvedValue([{
+      ...lockedExam, id: 'exam-10', timeSlot: '11:00-13:00', courseCode: 'ERS 2',
+      supervisors: [{ examId: 'exam-10', assistantId: 'assistant-3' }],
+    }])
+    const assign = (confirm?: boolean) => addSupervisor(new Request('http://localhost/api/exam-supervisors', {
+      method: 'POST', body: JSON.stringify({ examId: 'exam-1', assistantId: 'assistant-3', confirm }),
+    }))
+
+    const first = await assign()
+    expect(first.status).toBe(409)
+    expect(await first.json()).toMatchObject({ error: 'CONFIRM_REQUIRED', message: expect.stringContaining('11:00-13:00') })
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+    expect(task.create).not.toHaveBeenCalled()
+    expect(notification.create).not.toHaveBeenCalled()
+
+    expect((await assign(true)).status).toBe(201)
+    expect(examSupervisor.create).toHaveBeenCalledTimes(1)
+    expect(task.create).toHaveBeenCalledTimes(1)
+    expect(notification.create).toHaveBeenCalledTimes(1)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
   })
 
   it('rejects a second active duty even without a supervisor row', async () => {
@@ -382,6 +487,27 @@ describe('PUT /api/exam-supervisors', () => {
     expect(examSupervisor.create).toHaveBeenCalledWith({ data: { examId: 'exam-1', assistantId: 'assistant-4' } })
   })
 
+  it('warns once for a legacy assignment with a linked duty and only writes the confirmed replacement', async () => {
+    exam.findMany.mockResolvedValue([{
+      ...lockedExam, id: 'exam-10', timeSlot: '11:00-13:00', courseCode: 'ERS 2',
+      supervisors: [{ examId: 'exam-10', assistantId: 'assistant-3' }],
+    }])
+    serveTasks([...duties, duty('t-linked', 'assistant-3', 'approved', { notes: '[SINAV] exam-10', hoursWorked: '08:00-10:00' })])
+
+    const first = await replace(swap)
+    expect(first.status).toBe(409)
+    expect(await first.json()).toMatchObject({ error: 'CONFIRM_REQUIRED', message: expect.stringMatching(/2\. sınavı.*11:00-13:00/) })
+    noWrites()
+    noAddition()
+    expect(sendEmail).not.toHaveBeenCalled()
+
+    expect((await replace({ ...swap, confirm: true })).status).toBe(200)
+    expect(examSupervisor.create).toHaveBeenCalledTimes(1)
+    expect(task.create).toHaveBeenCalledTimes(1)
+    expect(notification.create).toHaveBeenCalledTimes(2)
+    expect(sendEmail).toHaveBeenCalledTimes(2)
+  })
+
   it('swaps on a full exam and mails both people after commit', async () => {
     ;(db.$transaction as unknown as Fn).mockImplementationOnce(async (fn: (tx: typeof db) => unknown) => {
       const outcome = await fn(db)
@@ -420,7 +546,7 @@ describe('PUT /api/exam-supervisors', () => {
     // A separate transaction client: any write that goes to `db` instead of this `tx` is a write outside the transaction.
     const makeTx = () => ({
       $queryRaw: vi.fn().mockResolvedValue([]),
-      exam: { findUnique: vi.fn().mockResolvedValue(lockedExam) },
+      exam: { findUnique: vi.fn().mockResolvedValue(lockedExam), findMany: vi.fn().mockResolvedValue([]) },
       researchAssistant: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => person(where.id)), update: vi.fn() },
       examSupervisor: { create: vi.fn(), deleteMany: vi.fn().mockResolvedValue({ count: 1 }) },
       pointCategory: { findFirst: vi.fn().mockResolvedValue({ id: 'cat-weekday', name: 'Gözetmenlik (1 sınav)', points: 4 }) },

@@ -2,11 +2,11 @@
 
 import { useId, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, MoreHorizontal } from 'lucide-react'
-import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
-import { Select, SelectContent, SelectEmpty, SelectGroup, SelectGroupLabel, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { ChevronDown, MoreHorizontal } from 'lucide-react'
+import { SelectGroup, SelectGroupLabel } from '@ui-sdk/react/select'
 import { toast } from 'sonner'
 import { DecisionDialog, fieldControl, Menu } from '@/components/design-system'
+import { keepPropertySelectEscape, PropertyItem, PropertySelect } from '@/components/design-system/property-select'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { Button } from '@/components/ui/button'
 import { peopleKeys } from '@/features/people/queries/people-keys'
@@ -56,23 +56,6 @@ export function useRankedCandidates(exam: CalendarExam, department: string, enab
   return { ranked: rankCandidates(supervisorCandidates(people.data, exam), exam, exams.data, schedule.data, duties.data) }
 }
 
-const itemClass = 'grid cursor-default grid-cols-[1fr_auto] items-center gap-x-3 rounded-control px-3 py-2 outline-none select-none data-highlighted:bg-surface-hover'
-
-// An Escape pressed while a candidate list is open (focus in its search or on its open trigger) belongs to that list.
-const listEscape = (event: KeyboardEvent) => !!(event.target as Element | null)?.closest?.('[data-slot="select-content"], [data-slot="select-trigger"][data-open]')
-
-function CandidateItem({ person, reason }: { person: PersonOption; reason: string }) {
-  // Select has no description part for an item: the name names it, the reason describes it.
-  const id = useId()
-  return (
-    <SelectItem value={person.id} label={person.name} aria-labelledby={`${id}-name`} aria-describedby={`${id}-reason`} className={itemClass}>
-      <span id={`${id}-name`} className="col-start-1 text-body text-ink">{person.name}</span>
-      <span id={`${id}-reason`} className="col-start-1 text-meta">{reason}</span>
-      <SelectItemIndicator className="col-start-2 row-span-2 row-start-1 text-ink"><Check aria-hidden="true" className="size-4" /></SelectItemIndicator>
-    </SelectItem>
-  )
-}
-
 // Free people in one group, busy ones in another, each with why, and a search on top.
 export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel, hint, availabilityMessage, retryAvailability }: {
   ranked: ReturnType<typeof rankCandidates<PersonOption>>
@@ -86,58 +69,41 @@ export function CandidatePicker({ ranked, value, onValueChange, label, ariaLabel
 }) {
   const free = ranked.filter((row) => row.availability.state === 'free')
   const busy = ranked.filter((row) => row.availability.state !== 'free')
-  const [isOpen, setOpen] = useState(false)
-  const trigger = useRef<HTMLButtonElement>(null)
-  // The field's label names the trigger with aria-labelledby, which beats aria-label: a longer name goes the same way.
-  const nameId = useId()
+  const id = useId()
+  const hintId = `${id}-hint`
   return (
-    <Field
-      className="flex min-w-0 flex-1 flex-col gap-1.5"
-      // One Escape closes one layer. The record around the list listens on the document, before the list does (ui-sdk
-      // opens after it), so the list takes Escape here, in the bubble below the document, and marks it handled.
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !isOpen) return
-        event.preventDefault()
-        setOpen(false)
-        trigger.current?.focus()
-      }}
-    >
-      <FieldLabel className="text-label">{label}</FieldLabel>
-      {ariaLabel && <span id={nameId} hidden>{ariaLabel}</span>}
-      {(availabilityMessage || hint) && <FieldDescription className="text-meta">{availabilityMessage || hint}</FieldDescription>}
-      <Select
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <label htmlFor={id} className="text-label">{label}</label>
+      <p id={hintId} role="status" className="text-meta empty:sr-only">{availabilityMessage || hint}</p>
+      <PropertySelect
+        id={id}
+        label={ariaLabel ?? label}
+        describedBy={availabilityMessage || hint ? hintId : undefined}
         value={value}
         onValueChange={onValueChange}
         placeholder="Kişi seçin"
         disabled={!!availabilityMessage}
-        open={isOpen}
-        onOpenChange={setOpen}
+        searchLabel="Kişi ara"
+        empty="Kimse bulunamadı"
+        className="w-(--anchor-width)"
+        triggerClassName={cn(fieldControl, 'flex items-center justify-between gap-2 text-left')}
+        suffix={<ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />}
       >
-        <SelectTrigger ref={trigger} aria-labelledby={ariaLabel ? nameId : undefined} className={cn(fieldControl, 'flex items-center justify-between gap-2 text-left')}>
-          <SelectValue className="truncate data-placeholder:text-ink-muted" />
-          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
-        </SelectTrigger>
-        <SelectContent className="z-50 flex w-(--anchor-width) max-h-(--available-height) flex-col rounded-panel border border-hairline bg-surface p-1 text-ink shadow-float">
-          <SelectInput aria-label="Kişi ara" placeholder="Kişi ara" className={cn(fieldControl, 'mb-1 shrink-0')} />
-          <SelectEmpty className="px-3 py-2 text-meta">Kimse bulunamadı</SelectEmpty>
-          <SelectList className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            {free.length > 0 && (
-              <SelectGroup>
-                <SelectGroupLabel className="px-3 pt-2 pb-1 text-label">O saatte boş</SelectGroupLabel>
-                {free.map(({ person, availability }) => <CandidateItem key={person.id} person={person} reason={availabilityLabel(availability).replace(/^boş, /, '')} />)}
-              </SelectGroup>
-            )}
-            {busy.length > 0 && (
-              <SelectGroup>
-                <SelectGroupLabel className="px-3 pt-2 pb-1 text-label">Meşgul ya da aynı gün sınavı var</SelectGroupLabel>
-                {busy.map(({ person, availability }) => <CandidateItem key={person.id} person={person} reason={availabilityLabel(availability)} />)}
-              </SelectGroup>
-            )}
-          </SelectList>
-        </SelectContent>
-      </Select>
+        {free.length > 0 && (
+          <SelectGroup>
+            <SelectGroupLabel className="px-3 pt-2 pb-1 text-label">O saatte boş</SelectGroupLabel>
+            {free.map(({ person, availability }) => <PropertyItem key={person.id} value={person.id} name={person.name} hint={availabilityLabel(availability).replace(/^boş, /, '')} />)}
+          </SelectGroup>
+        )}
+        {busy.length > 0 && (
+          <SelectGroup>
+            <SelectGroupLabel className="px-3 pt-2 pb-1 text-label">Meşgul ya da aynı gün sınavı var</SelectGroupLabel>
+            {busy.map(({ person, availability }) => <PropertyItem key={person.id} value={person.id} name={person.name} hint={availabilityLabel(availability)} />)}
+          </SelectGroup>
+        )}
+      </PropertySelect>
       {retryAvailability && <Button type="button" variant="secondary" className="self-start" onClick={retryAvailability}>Uygunluğu tekrar yükle</Button>}
-    </Field>
+    </div>
   )
 }
 
@@ -206,8 +172,7 @@ export function SupervisorRowMenu({ exam, row }: { exam: CalendarExam; row: Cale
       <DecisionDialog
         open={replacing}
         onOpenChange={(next) => { setReplacing(next); if (!next) setToId(null) }}
-        // Radix hears Escape before the list does: an Escape from the open list is the list's, the next one the dialog's.
-        onEscapeKeyDown={(event) => { if (listEscape(event)) event.preventDefault() }}
+        onEscapeKeyDown={keepPropertySelectEscape}
         returnFocus={returnFocus}
         title="Gözetmeni değiştir"
         description={`${name} çıkarılır; seçilen kişi aynı baremle atanır.`}

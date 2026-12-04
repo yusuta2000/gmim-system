@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ActionBar, DecisionDialog, Field, fieldTextarea, FormError, notify, RecordActions, RecordGrid, RecordMenu, timeRange, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
+import { useApprovalDraft } from '@/components/entity/record-navigation-context'
 import { answerTask, reviewTaskDecision, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import type { TaskStatus } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
@@ -221,6 +222,7 @@ export function awaitsReview(task: TaskRecordDto): boolean {
 
 export function TaskReview({ task }: { task: TaskRecordDto }) {
   const { department } = usePortalContext()
+  const { clearDraft } = useApprovalDraft()
   const queryClient = useQueryClient()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
@@ -228,6 +230,7 @@ export function TaskReview({ task }: { task: TaskRecordDto }) {
     mutationFn: (action: 'approve' | 'reject') => reviewTaskDecision({ taskId: task.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) }),
     onSuccess: (result, action) => {
       notify(taskDecisionNotice(action, result, task.id, 'Kayıt reddedildi.'))
+      clearDraft(result.tasks.map(({ id }) => id))
       setRejecting(false)
       setReason('')
       return invalidateFor(queryClient, 'taskApproved', department)

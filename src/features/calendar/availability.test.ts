@@ -18,30 +18,37 @@ const exams = [
   onExam('november', '2026-11-20T00:00:00.000Z', 'Cuma', '09:00-11:00', ['cem', 'cem2']),
 ]
 const schedules = [lesson('deniz', 2, '12:30-13:30'), lesson('ayse', 2, '08:00-09:00'), lesson('elif', 3, '13:00-15:00')]
+const duties = [{ assistantId: 'ayse', timeSlot: '14:00-16:00' }, { assistantId: 'burak', timeSlot: '09:00-11:00' }]
 
 describe('availability for an exam slot', () => {
   it('is busy with another exam that overlaps the time', () => {
-    expect(availability(target, 'ayse', exams, schedules).state).toBe('exam-overlap')
+    expect(availability(target, 'ayse', exams, schedules, duties).state).toBe('exam-overlap')
   })
 
   it('is busy with a lesson at that weekday and time', () => {
-    expect(availability(target, 'deniz', exams, schedules).state).toBe('lesson')
+    expect(availability(target, 'deniz', exams, schedules, duties).state).toBe('lesson')
     // A lesson on another weekday does not count.
-    expect(availability(target, 'elif', exams, schedules).state).toBe('free')
+    expect(availability(target, 'elif', exams, schedules, duties).state).toBe('free')
   })
 
   it.each(['Pazartesi', 'constructor'])('checks lessons on the exam date when the saved day is %s', (day) => {
-    expect(availability({ ...target, day }, 'deniz', exams, schedules).state).toBe('lesson')
+    expect(availability({ ...target, day }, 'deniz', exams, schedules, duties).state).toBe('lesson')
   })
 
   it('warns about another exam the same day that does not overlap', () => {
-    expect(availability(target, 'burak', exams, schedules).state).toBe('exam-same-day')
+    expect(availability(target, 'burak', exams, schedules, duties).state).toBe('exam-same-day')
+  })
+
+  it('uses supplied same-day duties and keeps the calendar month count', () => {
+    expect(availability(target, 'ayse', exams, schedules, [])).toEqual({ state: 'free', monthCount: 1 })
+    expect(availability(target, 'ayse', exams, schedules, [{ assistantId: 'ayse', timeSlot: '15:00-16:00' }]))
+      .toEqual({ state: 'exam-same-day', monthCount: 1 })
   })
 
   it('counts the supervisions of the exam month, not other months', () => {
-    expect(availability(target, 'burak', exams, schedules).monthCount).toBe(2)
-    expect(availability(target, 'cem', exams, schedules).monthCount).toBe(1)
-    expect(availability(target, 'nobody', exams, schedules)).toEqual({ state: 'free', monthCount: 0 })
+    expect(availability(target, 'burak', exams, schedules, duties).monthCount).toBe(2)
+    expect(availability(target, 'cem', exams, schedules, duties).monthCount).toBe(1)
+    expect(availability(target, 'nobody', exams, schedules, duties)).toEqual({ state: 'free', monthCount: 0 })
   })
 
   it('says it in plain words', () => {
@@ -53,6 +60,6 @@ describe('availability for an exam slot', () => {
 
   it('puts free people first, then fewer supervisions, then by name', () => {
     const people = ['ayse', 'deniz', 'burak', 'cem', 'elif', 'zeki'].map((id) => ({ id, name: id }))
-    expect(rankCandidates(people, target, exams, schedules).map(({ person }) => person.id)).toEqual(['elif', 'zeki', 'cem', 'burak', 'deniz', 'ayse'])
+    expect(rankCandidates(people, target, exams, schedules, duties).map(({ person }) => person.id)).toEqual(['elif', 'zeki', 'cem', 'burak', 'deniz', 'ayse'])
   })
 })

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { requireRole } from '@/lib/authorization/roles'
-import { buildFixPlan, FIX_PLAN_SINCE } from '@/features/reports/fix-plan'
-import { isFixPlanOwner, loadExamSupervisionReport } from '@/features/reports/server/load-report'
+import { buildFixPlan, FIX_PLAN_SINCE, type FixPlan } from '@/features/reports/fix-plan'
+import { isFixPlanOwner, loadExamSupervisionSnapshot } from '@/features/reports/server/load-report'
 
 // Personal, read-only fix plan; any other account gets 404 as if the page did not exist.
 export async function GET() {
@@ -13,7 +13,12 @@ export async function GET() {
     if (!(await isFixPlanOwner(user.id))) {
       return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     }
-    return NextResponse.json(buildFixPlan(await loadExamSupervisionReport(user.department), FIX_PLAN_SINCE))
+    const { report } = await loadExamSupervisionSnapshot(user.department)
+    const plan = buildFixPlan(report, FIX_PLAN_SINCE)
+    return NextResponse.json<FixPlan>({
+      ...plan,
+      actions: plan.actions.map((action) => action.fix.type === 'delete' ? { ...action, fix: { type: 'delete' } } : action),
+    })
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
       return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })

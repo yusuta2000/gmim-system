@@ -95,26 +95,29 @@ const KIND_LABEL: Record<string, string> = { duplicate: 'Çift kayıt', duplicat
 const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`)
 const pointsLabel = (value: number) => (value === 0 ? 'puan değişmez' : `${signed(value)} puan`)
 
-function actionDetail(action: FixAction) {
-  const does = action.fix.type === 'delete' ? 'Fazla görevi siler.' : `Görevin puanını ${action.fix.expectedPoints} puandan ${action.fix.points} puana, baremini "${action.fix.categoryName}" olarak düzeltir.`
-  return [`Sorun: ${action.problem}`, `Düğme ne yapar: ${does}`, 'Elle yapmak için:', ...action.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n')
-}
+const actionEffect = (action: FixAction) => action.fix.type === 'delete' ? 'Fazla görevi siler.' : `Görevin puanını ${action.fix.expectedPoints} puandan ${action.fix.points} puana, baremini "${action.fix.categoryName}" olarak düzeltir.`
+const actionDetail = (action: FixAction) => [`Sorun: ${action.problem}`, `Düğme ne yapar: ${actionEffect(action)}`, 'Elle yapmak için:', ...action.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n')
 
 // The selection pattern of Onaylar: selectable rows, one bar with the decision, a dialog that shows the effect first.
 function FixPlanView() {
-  const { department } = usePortalContext()
+  const { user: { department } } = usePortalContext()
   const queryClient = useQueryClient()
   const [choices, setChoices] = useState<Map<string, boolean>>(new Map())
-  const [confirming, setConfirming] = useState(false)
+  const [confirmation, setConfirmation] = useState<FixAction[] | null>(null)
+  const [skipped, setSkipped] = useState<{ action: FixAction; reason: string }[]>([])
   const plan = useQuery({
     queryKey: reportKeys.fixPlan(),
     queryFn: () => apiFetch<FixPlan>('/api/reports/fix-plan'),
   })
   const apply = useMutation({
-    mutationFn: (taskIds: string[]) => apiFetch<{ message: string; skipped: { taskId: string; reason: string }[] }>('/api/reports/fix-plan/apply', { method: 'POST', json: { taskIds } }),
-    onSuccess: async (data) => {
-      setConfirming(false)
+    mutationFn: (confirmed: FixAction[]) => apiFetch<{ message: string; skipped: { taskId: string; reason: string }[] }>('/api/reports/fix-plan/apply', {
+      method: 'POST', json: { rows: confirmed.map(({ taskId, impactToken }) => ({ taskId, impactToken })) },
+    }),
+    onSuccess: async (data, confirmed) => {
+      setConfirmation(null)
       setChoices(new Map())
+      const reasons = new Map(data.skipped.map(({ taskId, reason }) => [taskId, reason]))
+      setSkipped(confirmed.flatMap((action) => reasons.has(action.taskId) ? [{ action, reason: reasons.get(action.taskId)! }] : []))
       // What was skipped is told with what was done, in one notice, after the server answered.
       notify(data.skipped.length ? `${data.message} Atlananlar: ${[...new Set(data.skipped.map((item) => item.reason))].join('; ')}` : data.message)
       await invalidateFor(queryClient, 'fixPlanApplied', department)
@@ -122,12 +125,12 @@ function FixPlanView() {
   })
 
   if (plan.isPending) return <ListSkeleton />
-  if (plan.isError) return <ErrorBlock message="Düzeltme planı alınamadı." onRetry={() => plan.refetch()} />
   const data = plan.data
+  if (!data) return <ErrorBlock message="Düzeltme planı alınamadı." onRetry={() => plan.refetch()} />
   // Rows that need a human check start unselected; a click overrides the default.
   const isChecked = (action: FixAction) => choices.get(action.taskId) ?? !action.needsReview
   const selected = data.actions.filter(isChecked)
-  const selectedPeople = [...selected.reduce((map, action) => map.set(action.assistantName, (map.get(action.assistantName) ?? 0) + action.pointChange), new Map<string, number>())]
+  const confirmedPeople = [...(confirmation ?? []).reduce((map, action) => map.set(action.assistantName, (map.get(action.assistantName) ?? 0) + action.pointChange), new Map<string, number>())]
   const toggle = (action: FixAction) => setChoices((current) => new Map(current).set(action.taskId, !isChecked(action)))
   const reviewCount = data.actions.filter((action) => action.needsReview).length
 
@@ -143,6 +146,14 @@ function FixPlanView() {
           {reviewCount > 0 && <> "Kontrol edin" etiketli {reviewCount} satır işaretsiz gelir: aynı ders iki farklı tarihle girilmiş, büyük olasılıkla aynı sınav ama emin olmak için bakmanız gerekir. Aynı sınavsa işaretleyin.</>}
         </p>
       </div>
+      {skipped.length > 0 && (
+        <section>
+          <SectionLabel>Atlanan kayıtlar ({skipped.length})</SectionLabel>
+          <ul>
+            {skipped.map(({ action, reason }) => <Row key={action.taskId} title={`${action.assistantName}, ${dateLabel(action.day)}`} meta={reason} detail={action.problem} />)}
+          </ul>
+        </section>
+      )}
       {data.actions.length === 0 ? (
         <EmptyLine text="Bu tarihten sonra düzeltilmesi gereken bir kayıt bulunmadı." />
       ) : (
@@ -178,24 +189,27 @@ function FixPlanView() {
             <div className="mt-6">
               <ActionBar
                 note={`${selected.length} kayıt seçili`}
-                primary={{ label: `Seçilenleri düzelt (${selected.length})`, disabled: !selected.length, onClick: () => setConfirming(true) }}
+                primary={{ label: `Seçilenleri düzelt (${selected.length})`, disabled: !selected.length, onClick: () => setConfirmation(selected) }}
               />
             </div>
           </section>
-          <DecisionDialog
-            open={confirming}
-            onOpenChange={(open) => { setConfirming(open); if (!open) apply.reset() }}
-            title={`${selected.length} kayıt düzeltilsin mi?`}
-            description="Kişilerin toplam puanı şöyle değişecek. Dönemi kapanmış veya bu arada değişmiş kayıtlar atlanır."
-            actions={{ danger: true, primary: { label: 'Düzelt', pending: apply.isPending, onClick: () => apply.mutateAsync(selected.map((action) => action.taskId)).catch(() => undefined) } }}
-          >
-            <ul className="flex flex-col gap-1.5 text-body">
-              {selectedPeople.map(([name, change]) => <li key={name} className="flex list-none justify-between gap-3"><span className="min-w-0 wrap-anywhere">{name}</span><span className="shrink-0 tabular-nums">{pointsLabel(change)}</span></li>)}
-            </ul>
-            {apply.isError && <FormError>{apply.error.message}</FormError>}
-          </DecisionDialog>
         </>
       )}
+      <DecisionDialog
+        open={confirmation !== null}
+        onOpenChange={(open) => { if (!open) { setConfirmation(null); apply.reset() } }}
+        title={`${confirmation?.length ?? 0} kayıt düzeltilsin mi?`}
+        description="Kişilerin toplam puanı aşağıdaki gibi değişecek. Dönemi kapanmış veya bu arada değişmiş kayıtlar atlanır."
+        actions={{ danger: true, primary: { label: 'Düzelt', pending: apply.isPending, onClick: () => { if (confirmation) void apply.mutateAsync(confirmation).catch(() => undefined) } } }}
+      >
+        <ul className="flex flex-col gap-1.5 text-body">
+          {confirmedPeople.map(([name, change]) => <li key={name} className="flex list-none justify-between gap-3"><span className="min-w-0 wrap-anywhere">{name}</span><span className="shrink-0 tabular-nums">{pointsLabel(change)}</span></li>)}
+        </ul>
+        <ul>
+          {confirmation?.map((action) => <Row key={action.taskId} title={`${action.assistantName}, ${dateLabel(action.day)}`} meta={action.problem} detail={actionEffect(action)} />)}
+        </ul>
+        {apply.isError && <FormError>{apply.error.message}</FormError>}
+      </DecisionDialog>
     </div>
   )
 }

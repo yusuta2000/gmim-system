@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { PeekHost } from '@/components/entity/peek-host'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
-import { getByRole, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
+import { click, flush, getByRole, mockApi, nav, pageText, press, renderScreen, sent, useScreenHistory } from '@/test/screen'
 
 const person = { id: 'can', name: 'Can Öztürk', totalPoints: 365, rank: 4, total: 10, role: 'user', breakdown: [],
   recentTasks: [{ id: 't1', description: 'Gemi Dizel Motorları gözetmenliği', date: '2026-12-10', status: 'approved', points: 5, source: 'external' }] }
@@ -16,6 +16,27 @@ function show(fine: boolean, assistant = task.assistant) {
 }
 
 describe('related tasks in the Personel record', () => {
+  it('replaces a second task preview so one browser Back restores the profile and its first opener', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    const second = { ...task, id: 't2', description: 'Tutanak' }
+    mockApi({ 'GET /api/people/can/summary': { ...person, recentTasks: [...person.recentTasks, second] }, 'GET /api/tasks/t1': task, 'GET /api/tasks/t2': second })
+    function Portal() {
+      useScreenHistory()
+      return <PeekHost><main><PersonnelRecordPage id="can" /></main></PeekHost>
+    }
+    await renderScreen(<Portal />, { role: 'admin', path: '/people/can' })
+    const recent = getByRole('region', { name: 'Son görevler' })
+    const opener = getByRole('link', { name: /Gemi Dizel Motorları/, within: recent })
+    await click(opener)
+    await flush()
+    expect(nav.search).toBe('peek=task:t1')
+    await click(getByRole('link', { name: /Tutanak/, within: recent }))
+    await flush()
+    expect(nav.replace).toHaveBeenCalledWith('/people/can?peek=task:t2', { scroll: false })
+    window.history.back()
+    await vi.waitFor(() => expect(nav.search).toBe(''))
+    expect(document.activeElement).toBe(opener)
+  })
   it('keeps the profile and opens the task in the desktop preview', async () => {
     await show(true)
 

@@ -240,13 +240,21 @@ function RecordSheet({ open = true, title, onClose, returnFocus, footer, childre
   )
 }
 
-function RecordPage({ backHref, backLabel, pageCrumb, footer, children }: RecordContainerProps) {
+function RecordPage({ backHref, backLabel, pageCrumb, onClose, recordKey, footer, children }: RecordContainerProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [instant] = useState(() => !userOpened())
   const [leaving, setLeaving] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const page = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!recordKey) return
+    const heading = page.current?.querySelector<HTMLElement>('h1:not(.sr-only), h2')
+    if (heading && !heading.hasAttribute('tabindex')) heading.tabIndex = -1
+    ;(heading ?? page.current)?.focus({ preventScroll: true })
+  }, [recordKey])
 
   // Back slides the page out to the right while the list loads (brief §2): navigation starts with the exit, so a slow
   // network shows the page leaving, not an empty screen. If the list has not arrived a second later the page comes back.
@@ -256,7 +264,8 @@ function RecordPage({ backHref, backLabel, pageCrumb, footer, children }: Record
     event.preventDefault()
     setLeaving(true)
     try {
-      if (cameFrom(pathname) === backHref) router.back()
+      if (onClose) onClose()
+      else if (cameFrom(pathname) === backHref) router.back()
       else router.push(backHref)
     } catch {
       setLeaving(false)
@@ -281,6 +290,8 @@ function RecordPage({ backHref, backLabel, pageCrumb, footer, children }: Record
   return (
     <>
       <div
+        ref={page}
+        tabIndex={recordKey ? -1 : undefined}
         data-part="record-page"
         data-state={state}
         data-instant={instant || undefined}

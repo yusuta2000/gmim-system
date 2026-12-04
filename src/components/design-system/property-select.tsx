@@ -1,22 +1,22 @@
 'use client'
 
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Check, type LucideIcon } from 'lucide-react'
-import { Select, SelectContent, SelectEmpty, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { createSelectController, Select, SelectContent, SelectEmpty, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue, type SelectOpenChangeReason } from '@ui-sdk/react/select'
 import { cn } from '@/lib/utils'
 
-// The new-task window's property row (ADR-0021): one look for its boxes, and its pickers open from the button they
-// belong to, as a bottom sheet on a small touch screen.
 export const propertyBox = 'h-(--control-h) max-w-full min-w-0 rounded-control border border-hairline bg-surface text-meta text-ink hover:bg-surface-hover any-pointer-coarse:text-base disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger'
 const pickerTrigger = cn(propertyBox, 'inline-flex items-center gap-1.5 pr-2.5 pl-2 whitespace-nowrap')
-// The list sits in the top layer (ui-sdk popups), so this only matches the neighbouring picker's value.
 export const pickerContent = 'z-50 flex max-h-[min(var(--available-height),22rem)] min-w-(--anchor-width) flex-col rounded-panel border border-hairline bg-surface p-1 text-ink shadow-float data-[presentation=sheet]:max-h-[75dvh] data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:px-2 data-[presentation=sheet]:pb-[calc(0.5rem+env(safe-area-inset-bottom))]'
-const pickerSearch = 'mb-1 h-(--control-h) w-full shrink-0 rounded-none border-0 border-b border-hairline bg-transparent px-2 text-meta text-ink outline-none placeholder:text-ink-muted any-pointer-coarse:text-base'
+const pickerSearch = 'mb-1 h-(--control-h) w-full shrink-0 rounded-none border-0 border-b border-hairline bg-transparent px-2 text-meta text-ink outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring placeholder:text-ink-muted any-pointer-coarse:text-base'
 const pickerItem = 'grid cursor-default grid-cols-[auto_1fr_auto_1rem] items-start gap-x-2 rounded-control px-2 py-1.5 text-meta outline-none select-none data-highlighted:bg-surface-hover any-pointer-coarse:py-2.5 any-pointer-coarse:text-base'
 // The list keeps its height in the sheet, where the content has no fixed height of its own.
 const pickerList = 'min-h-0 flex-auto overflow-y-auto overscroll-contain'
 
-const ItemCheck = () => <SelectItemIndicator><Check aria-hidden="true" className="size-4" /></SelectItemIndicator>
+// Radix sees Escape on the document in capture, ahead of the select's handlers.
+export function keepPropertySelectEscape(event: KeyboardEvent) {
+  if ((event.target as Element | null)?.closest?.('[data-property-select][data-open]')) event.preventDefault()
+}
 
 // One option: an optional lead (the rank), the name with an optional muted hint under it, a figure on the right. A long
 // name wraps (large text on a phone) and the lead and figure stay on its first line.
@@ -42,20 +42,20 @@ export function PropertyItem({ value, name, label = name, hint, lead, figure, de
       </span>
       <span aria-hidden="true" className="text-ink-muted tabular-nums">{figure}</span>
       {description && <span id={`${id}-description`} className="sr-only">{description}</span>}
-      <ItemCheck />
+      <SelectItemIndicator><Check aria-hidden="true" className="size-4" /></SelectItemIndicator>
     </SelectItem>
   )
 }
 
-// A property button with a searchable list: the person and the barem.
-export function PropertySelect({ id, label, icon: Icon, placeholder, value, onValueChange, onOpenChange, onOpenChangeComplete, name, error, disabled, searchLabel, empty, suffix, className, children }: {
+export function PropertySelect({ id, label, describedBy, icon: Icon, placeholder, value, onValueChange, onOpenChange, onOpenChangeComplete, name, error, disabled, searchLabel, empty, suffix, className, triggerClassName, children }: {
   id: string
   label: string
-  icon: LucideIcon
+  describedBy?: string
+  icon?: LucideIcon
   placeholder: string
   value: string | null
   onValueChange: (value: string | null) => void
-  onOpenChange?: (open: boolean, reason: string) => void
+  onOpenChange?: (open: boolean, reason: SelectOpenChangeReason) => void
   onOpenChangeComplete?: (open: boolean) => void
   name?: string
   error?: string
@@ -64,30 +64,59 @@ export function PropertySelect({ id, label, icon: Icon, placeholder, value, onVa
   empty: string
   suffix?: ReactNode
   className?: string
+  triggerClassName?: string
   children: ReactNode
 }) {
+  const [controller] = useState(() => createSelectController<string>())
+  const dismissedByEscape = useRef(false)
+  const content = useRef<HTMLDivElement>(null)
+  const onEscape = (event: ReactKeyboardEvent) => {
+    if (event.key !== 'Escape' || !controller.isOpen()) return
+    event.preventDefault()
+    dismissedByEscape.current = controller.close({ reason: 'escape-key', event: event.nativeEvent })
+  }
+
   return (
     <Select
+      controller={controller}
       presentation="auto"
       value={value}
       onValueChange={(next: string | null) => onValueChange(next)}
-      onOpenChange={onOpenChange && ((open: boolean, details: { reason: string }) => onOpenChange(open, details.reason))}
-      onOpenChangeComplete={onOpenChangeComplete}
+      onOpenChange={onOpenChange && ((open, details) => onOpenChange(open, details.reason))}
+      onOpenChangeComplete={(open) => {
+        // The sheet's scroll snap can finish at its closed position when reopening on touch.
+        const popup = content.current
+        const viewport = popup?.parentElement
+        if (open && popup?.dataset.presentation === 'sheet' && viewport?.dataset.slot === 'select-viewport') {
+          const bounds = popup.getBoundingClientRect()
+          const visual = window.visualViewport
+          const bottom = visual ? visual.height + visual.offsetTop : window.innerHeight
+          if (bounds.height && bounds.top >= bottom) viewport.scrollTop += bounds.bottom - bottom
+        }
+        if (!open && dismissedByEscape.current) {
+          dismissedByEscape.current = false
+          controller.focus()
+        }
+        onOpenChangeComplete?.(open)
+      }}
       name={name}
+      disabled={disabled}
+      placeholder={placeholder}
     >
       <SelectTrigger
         id={id}
+        data-property-select=""
+        onKeyDownCapture={onEscape}
         aria-label={label}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        disabled={disabled}
-        className={pickerTrigger}
+        aria-describedby={error ? `${id}-error` : describedBy}
+        className={triggerClassName ?? pickerTrigger}
       >
-        <Icon aria-hidden="true" strokeWidth={1.75} className="size-3.5 text-ink-muted" />
-        <SelectValue placeholder={placeholder} className="data-placeholder:text-ink-muted" />
+        {Icon && <Icon aria-hidden="true" strokeWidth={1.75} className="size-3.5 text-ink-muted" />}
+        <SelectValue className="truncate data-placeholder:text-ink-muted" />
         {suffix}
       </SelectTrigger>
-      <SelectContent className={cn(pickerContent, className)}>
+      <SelectContent ref={content} data-property-select="" onKeyDownCapture={onEscape} className={cn(pickerContent, className)}>
         <SelectInput aria-label={searchLabel} placeholder={searchLabel} className={pickerSearch} />
         <SelectEmpty className="px-2 py-1.5 text-meta text-ink-muted">{empty}</SelectEmpty>
         <SelectList className={pickerList}>{children}</SelectList>

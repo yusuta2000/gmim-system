@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { focusManager } from '@tanstack/react-query'
 
 const notified = vi.hoisted(() => vi.fn())
 vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
@@ -21,8 +22,8 @@ const report = {
 const plan = {
   since: '2026-11-01',
   actions: [
-    { taskId: 'p-1', assistantName: 'Emre Aydın', day: '2026-12-08', kind: 'duplicate', needsReview: false, problem: 'Aynı sınav iki kez girilmiş.', steps: ['Görevler ekranını açın', 'Fazla görevi silin'], pointChange: -4, fix: { type: 'delete' } },
-    { taskId: 'p-2', assistantName: 'Mehmet Kaplan', day: '2026-12-11', kind: 'duplicateDifferentDate', needsReview: true, problem: 'Aynı ders iki tarihle girilmiş.', steps: ['Görevleri karşılaştırın'], pointChange: -4, fix: { type: 'delete' } },
+    { taskId: 'p-1', impactToken: 'impact-1', assistantName: 'Emre Aydın', day: '2026-12-08', kind: 'duplicate', needsReview: false, problem: 'Aynı sınav iki kez girilmiş.', steps: ['Görevler ekranını açın', 'Fazla görevi silin'], pointChange: -4, fix: { type: 'delete' } },
+    { taskId: 'p-2', impactToken: 'impact-2', assistantName: 'Mehmet Kaplan', day: '2026-12-11', kind: 'duplicateDifferentDate', needsReview: true, problem: 'Aynı ders iki tarihle girilmiş.', steps: ['Görevleri karşılaştırın'], pointChange: -4, fix: { type: 'delete' } },
   ],
   people: [{ assistantName: 'Emre Aydın', pointChange: -4, actions: 1 }, { assistantName: 'Mehmet Kaplan', pointChange: -4, actions: 1 }],
 }
@@ -216,8 +217,35 @@ describe('fix plan', () => {
     expect(sent('POST', '/api/reports/fix-plan/apply')).toHaveLength(0)
     expect(notified).not.toHaveBeenCalled()
     await press('Düzelt')
-    expect(sent('POST', '/api/reports/fix-plan/apply')[0].body).toEqual({ taskIds: ['p-1'] })
+    expect(sent('POST', '/api/reports/fix-plan/apply')[0].body).toEqual({ rows: [{ taskId: 'p-1', impactToken: 'impact-1' }] })
     expect(notified).toHaveBeenCalledWith('1 kayıt düzeltildi')
+  })
+
+  it('keeps the approved effect and selection open when a background refresh replaces the plan', async () => {
+    let current = plan
+    mockApi(routes({
+      'GET /api/reports/fix-plan': () => current,
+      'POST /api/reports/fix-plan/apply': { message: '0 kayıt düzeltildi.', skipped: [{ taskId: 'p-1', reason: 'Artık listede yok' }] },
+    }))
+    await renderScreen(<ReportsScreen showFixPlan />, { role: 'admin' })
+    await openTab('Düzeltme planı')
+    await press(/^Seçilenleri düzelt/)
+
+    current = { ...plan, actions: [], people: [] }
+    try {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+      await flush()
+      await flush()
+      expect(sent('GET', '/api/reports/fix-plan')).toHaveLength(2)
+      expect(pageText()).toContain('Bu tarihten sonra düzeltilmesi gereken bir kayıt bulunmadı.')
+      expect(document.querySelector('[data-part="decision-dialog"]')?.textContent).toContain('-4 puan')
+
+      await press('Düzelt')
+      expect(sent('POST', '/api/reports/fix-plan/apply')[0].body).toEqual({ rows: [{ taskId: 'p-1', impactToken: 'impact-1' }] })
+    } finally {
+      focusManager.setFocused(undefined)
+    }
   })
 
   it('tells what was skipped in the same notice as what was done', async () => {

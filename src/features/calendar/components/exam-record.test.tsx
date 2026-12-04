@@ -218,13 +218,26 @@ describe('exam record for a manager', () => {
     // The summary's live region is there before the first choice, so that choice is announced too.
     const summary = document.querySelector('section[aria-label="Gözetmen ata"] [aria-live="polite"]')
     expect(summary?.textContent).toBe('')
-    await choosePerson('GMI 211 için gözetmen seç', 'Mehmet Kaplan')
-
-    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toBe('Mehmet Kaplan')
+    await openPicker('GMI 211 için gözetmen seç')
+    const search = pickerNamed('Kişi ara') as HTMLInputElement
+    await typeInto(search, 'kaplan')
+    await act(async () => {
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+    const trigger = pickerNamed('GMI 211 için gözetmen seç')
+    expect(trigger.textContent).toBe('Mehmet Kaplan')
     expect(openLists()).toHaveLength(0)
     expect(summary?.isConnected).toBe(true)
     expect(summary?.textContent).toBe('Mehmet Kaplan: boş, bu ay gözetmenlik yok.')
     expect(findButton('Gözetmen ekle')?.disabled).toBe(false)
+    await openPicker('GMI 211 için gözetmen seç')
+    const selected = optionNamed('Mehmet Kaplan')
+    expect(selected.getAttribute('aria-selected')).toBe('true')
+    const check = selected.querySelector('[data-slot="select-item-indicator"]')
+    expect(check?.querySelector('svg')).toBeTruthy()
+    await escape()
     await press('Gözetmen ekle')
 
     expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toBe('Kişi seçin')
@@ -252,6 +265,8 @@ describe('exam record for a manager', () => {
     await open(record, 'admin')
 
     expect(pickerNamed('GMI 211 için gözetmen seç')).toHaveProperty('disabled', true)
+    expect(queryAllByRole('status').find((status) => status.textContent === 'Gözetmen uygunluğu yükleniyor.')).toBeDefined()
+    expect(openLists()).toHaveLength(0)
 
     loadDuties([{ assistantId: 'u-mehmet', timeSlot: '11:00-13:00' }])
     await vi.waitFor(async () => {
@@ -295,7 +310,7 @@ describe('exam record for a manager', () => {
     expect(pageText()).toContain('Kimse bulunamadı')
   })
 
-  it('Escape in the Peek closes only the open list; the next Escape closes the Peek', async () => {
+  it.each(['Kişi ara', 'GMI 211 için gözetmen seç'])('Escape from %s in the Peek closes only the open list; the next Escape closes the Peek', async (from) => {
     mockApi(routes(EXAM_GMI_211))
     const onClose = vi.fn()
     await renderScreen(
@@ -306,6 +321,7 @@ describe('exam record for a manager', () => {
     )
     await openPicker('GMI 211 için gözetmen seç')
     expect(openLists()).toHaveLength(1)
+    pickerNamed(from).focus()
 
     await escape()
     expect(openLists()).toHaveLength(0)

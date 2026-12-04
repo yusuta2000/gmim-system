@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
+import { PeekHost } from '@/components/entity/peek-host'
+import { PortalContextProvider } from '@/components/app-shell/portal-context'
+import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { PAGE } from '@/test/copy'
 import { act } from 'react'
-import { alerts, byLabel, click, fill, flush, findButton, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
+import { alerts, byLabel, click, fill, flush, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, toast, userOf, useScreenHistory } from '@/test/screen'
 
 const mudek = { id: 'task-mudek', description: 'MÜDEK öz değerlendirme raporu tablo girişi', date: '2026-11-27T00:00:00.000Z', points: 4, hoursWorked: '3 saat', notes: 'Tablolar 2 ve 3', assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım' }, category: { id: 'cat-rapor', name: 'Rapor' } }
 const unscored = { id: 'task-erasmus', description: 'Erasmus+ başvurularının ön değerlendirmesi', date: '2026-11-26T00:00:00.000Z', points: 0, hoursWorked: null, notes: null, assistant: { id: 'u-elif', name: 'Elif Şahin' }, category: null }
@@ -28,6 +31,92 @@ async function typeReason(text: string) {
 }
 
 describe('approvals screen', () => {
+  it.each(['close', 'browser Back'])('returns from a DUİM task page on %s with its selection, zero-point draft and opening action focused', async (returnBy) => {
+    const source = '/management/approvals?department=DUIM'
+    const preview = `${source}&peek=task:${unscored.id}`
+    const target = `/tasks/${unscored.id}?department=DUIM`
+    mockApi({ ...routes([unscored]), [`GET /api/tasks/${unscored.id}`]: { ...unscored, status: 'pending', source: 'manual' } })
+    function Portal() {
+      useScreenHistory()
+      return <PeekHost><main>{nav.pathname.startsWith('/tasks/') ? <TaskRecord id={unscored.id} /> : <ApprovalsScreen />}</main></PeekHost>
+    }
+
+    await renderScreen(<Portal />, { role: 'dekan', path: '/management/approvals', search: 'department=DUIM' })
+    expect(byLabel(`${unscored.description} puanı`).value).toBe('')
+    await choose(unscored.description)
+    await fill(byLabel(`${unscored.description} puanı`), '0')
+    await click(getByRole('link', { name: `${unscored.description} kaydını aç` }))
+    await flush()
+    await flush()
+    expect(`${window.location.pathname}${window.location.search}`).toBe(preview)
+    await click(getByRole('link', { name: 'Görev sayfasını açın' }))
+    await flush()
+    await flush()
+    expect(`${window.location.pathname}${window.location.search}`).toBe(target)
+    if (returnBy === 'close') await click(getByRole('link', { name: 'Onaylar' }))
+    else window.history.back()
+    await vi.waitFor(() => expect(`${window.location.pathname}${window.location.search}`).toBe(source))
+    expect(byLabel(`${unscored.description} puanı`).value).toBe('0')
+    expect(findButton('1 kaydı onayla')?.disabled).toBe(false)
+    expect(document.activeElement).toBe(getByRole('link', { name: `${unscored.description} kaydını aç` }))
+  })
+
+  it('clears the approval draft on explicit deselection or a department change', async () => {
+    mockApi(routes([unscored]))
+    const user = userOf('dekan')
+    function Portal() {
+      useScreenHistory()
+      return <PortalContextProvider user={user}><PeekHost><main><ApprovalsScreen /></main></PeekHost></PortalContextProvider>
+    }
+    await renderScreen(<Portal />, { role: 'dekan', path: '/management/approvals', search: 'department=DUIM' })
+    const points = () => byLabel(`${unscored.description} puanı`)
+    await choose(unscored.description)
+    await fill(points(), '0')
+    await choose(unscored.description)
+    expect(points().value).toBe('')
+
+    await choose(unscored.description)
+    await fill(points(), '0')
+    await act(async () => { nav.replace('/management/approvals?department=GMIM') })
+    await flush()
+    expect(points().value).toBe('')
+    expect(findButton('1 kaydı onayla')).toBeUndefined()
+    await act(async () => { nav.replace('/management/approvals?department=DUIM') })
+    expect(points().value).toBe('')
+  })
+
+  it('replaces the task and person previews with the upcoming exam and returns to the approval in one Back', async () => {
+    const exam = { id: 'exam-upcoming', courseCode: 'DUIM 201', courseName: 'Seyir', date: '2026-12-10', timeSlot: '09:30', status: 'approved' }
+    mockApi({
+      ...routes([unscored]),
+      [`GET /api/tasks/${unscored.id}`]: { ...unscored, status: 'pending', source: 'manual' },
+      [`GET /api/people/${unscored.assistant.id}/summary`]: { ...unscored.assistant, department: 'DUIM', upcomingSupervisions: [exam] },
+      [`GET /api/exams/${exam.id}`]: { ...exam, supervisors: [], declined: [], requiredSupervisors: 1, day: 'Perşembe' },
+      'GET /api/people': [], 'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [],
+    })
+    function Portal() {
+      useScreenHistory()
+      return <PeekHost><main><ApprovalsScreen /></main></PeekHost>
+    }
+
+    const source = 'department=DUIM'
+    await renderScreen(<Portal />, { role: 'dekan', path: '/management/approvals', search: source })
+    await choose(unscored.description)
+    await fill(byLabel(`${unscored.description} puanı`), '0')
+    await click(getByRole('link', { name: `${unscored.description} kaydını aç` }))
+    await vi.waitFor(() => expect(nav.search).toBe(`${source}&peek=task:${unscored.id}`))
+    // The preview fetches its record after the address changes; wait for the content, not only the address.
+    await click(await vi.waitFor(() => getByRole('link', { name: unscored.assistant.name })))
+    await vi.waitFor(() => expect(nav.search).toBe(`${source}&peek=person:${unscored.assistant.id}`))
+    await click(await vi.waitFor(() => getByRole('link', { name: /DUIM 201 Seyir/ })))
+    await vi.waitFor(() => expect(nav.search).toBe(`${source}&peek=exam:${exam.id}`))
+    expect(nav.push).toHaveBeenCalledTimes(1)
+    window.history.back()
+    await vi.waitFor(() => expect(nav.search).toBe(source))
+    expect(byLabel(`${unscored.description} puanı`).value).toBe('0')
+    expect(document.activeElement).toBe(getByRole('link', { name: `${unscored.description} kaydını aç` }))
+  })
+
   it('manager sees each waiting task with who and when, and its points in place', async () => {
     mockApi(routes([mudek, unscored], [duty]))
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })

@@ -122,8 +122,51 @@ describe('new task window', () => {
     // Nobody is picked for the manager.
     expect(options().filter((option) => option.getAttribute('aria-selected') === 'true')).toHaveLength(0)
 
-    await typeInto(queryAllByRole('combobox', { name: 'Kişi ara' }).filter(visible)[0] as HTMLInputElement, 'bur')
+    const search = picker('Kişi ara') as HTMLInputElement
+    await typeInto(search, 'eşleşmeyen')
+    expect(optionNames()).toEqual([])
+    expect(document.body.textContent).toContain('Kimse bulunamadı')
+    await typeInto(search, 'bur')
     expect(optionNames()).toEqual(['Burak Demir'])
+    await act(async () => {
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+    expect(picker('Araştırma görevlisi').textContent).toContain('Burak Demir')
+
+    await pointerPress(picker('Araştırma görevlisi'))
+    await flush()
+    const selected = optionNamed('Burak Demir')
+    expect(selected.getAttribute('aria-selected')).toBe('true')
+    const check = selected.querySelector('[data-slot="select-item-indicator"]')
+    expect(check?.querySelector('svg')).toBeTruthy()
+  })
+
+  it.each(['Kişi ara', 'Araştırma görevlisi'])('Escape from %s closes only the person list and restores focus', async (from) => {
+    mockApi(routes)
+    await renderScreen(<NewTaskButton />, { role: 'admin' })
+    await press('Yeni görev')
+    const trigger = picker('Araştırma görevlisi')
+    await pointerPress(trigger)
+    await flush()
+    expect(options()).toHaveLength(3)
+
+    const escapeFrom = async (target: HTMLElement) => {
+      await act(async () => {
+        target.focus()
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      })
+      await flush()
+    }
+    await escapeFrom(picker(from))
+
+    expect(queryAllByRole('listbox').filter(visible)).toHaveLength(0)
+    expect(dialog('Yeni görev').filter(visible)).toHaveLength(1)
+    expect(document.activeElement).toBe(trigger)
+
+    await escapeFrom(trigger)
+    expect(dialog('Yeni görev').filter(visible)).toHaveLength(0)
   })
 
   // Until the ranking arrives the list would show in the wrong order and then jump, so the button waits for it.

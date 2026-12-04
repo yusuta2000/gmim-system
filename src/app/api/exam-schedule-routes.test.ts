@@ -79,6 +79,7 @@ import { PATCH as patchExam } from '@/app/api/exams/[id]/route'
 import { POST as applyBarem } from '@/app/api/exams/[id]/barem/route'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { hasPasswordKey, project, storedAssistant } from '@/test/prisma-projection'
+import { createFakeDb } from '@/test/apply-where'
 
 const exam = db.exam as unknown as {
   findMany: ReturnType<typeof vi.fn>
@@ -281,6 +282,8 @@ describe('exam and schedule routes', () => {
     const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
 
     expect(response.status).toBe(403)
+    requireSessionMock.mockResolvedValue(regularUser)
+    expect((await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))).status).toBe(403)
     expect(examSupervisor.create).not.toHaveBeenCalled()
   })
 
@@ -311,7 +314,7 @@ describe('exam and schedule routes', () => {
         : legacyExam.date >= where.date.gte && legacyExam.date < where.date.lt
       return matchesDate ? [legacyExam] : []
     })
-    task.findMany.mockImplementation(async ({ where }) => where.date ? [
+    task.findMany.mockImplementation(async ({ where }) => where.OR?.some((part: { date?: unknown }) => part.date) ? [
       { assistantId: assistant.id, description: 'Gözetmenlik: MAT 101', hoursWorked: '11:00-13:00', notes: null, category: null },
       { assistantId: afterExam.id, description: 'Gözetmenlik: MAT 102', hoursWorked: '12:00-14:00', notes: null, category: null },
     ] : [])
@@ -320,6 +323,25 @@ describe('exam and schedule routes', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ assignments: [{ assistantId: afterExam.id, name: afterExam.name }] })
+  })
+
+  it('skips a same-course legacy assignment outside the time slot and keeps points order among the eligible candidates', async () => {
+    const first = { ...assistant, id: 'first-eligible', totalPoints: 5 }
+    const second = { ...assistant, id: 'second-eligible', totalPoints: 9 }
+    const fake = createFakeDb({
+      exam: [examRecord, { ...examRecord, id: 'legacy', timeSlot: '12:00-14:00' }],
+      examSupervisor: [{ examId: 'legacy', assistantId: assistant.id }],
+      researchAssistant: [second, assistant, first],
+    })
+    exam.findMany.mockImplementation(fake.exam.findMany)
+    researchAssistant.findMany.mockImplementation(fake.researchAssistant.findMany)
+
+    const response = await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ assignments: [{ assistantId: first.id }] })
+    expect(examSupervisor.create).toHaveBeenCalledTimes(1)
+    expect(task.create).toHaveBeenCalledWith({ data: expect.objectContaining({ assistantId: first.id, status: 'assigned' }) })
   })
 
   it.each(['Pazartesi', 'constructor'])('skips an overlapping lesson on the exam date when the saved day is %s', async (day) => {
@@ -616,7 +638,7 @@ describe('exam and schedule routes', () => {
       ...db,
       task: {
         ...task,
-        findMany: vi.fn(async ({ where }) => where.date
+        findMany: vi.fn(async ({ where }) => where.OR?.some((part: { date?: unknown }) => part.date)
           ? [{ assistantId: assistant.id, description: 'ABC gözetmenlik', hoursWorked: null, notes: null, category: null }]
           : []),
       },
@@ -949,6 +971,44 @@ describe('exam and schedule routes', () => {
         const body = await (await patch({ date: '2026-12-09', expectedUpdatedAt: version })).json()
 
         expect(body.sameDay).toEqual(['Name assistant-2'])
+      })
+
+      it('reports linked and legacy supervisors once when another live exam has the new date', async () => {
+        const newDate = new Date('2026-12-09T00:00:00.000Z')
+        const ownTask = duty('accepted', 'assistant-2', 'approved', { date: newDate })
+        const legacy = { examId: 'exam-1', assistantId: 'assistant-4' }
+        const assistantRows = ['assistant-1', 'assistant-2', 'assistant-4'].map((id) => person(id, `Name ${id}`))
+        const fake = createFakeDb({
+          exam: [lockedExam, { ...lockedExam, id: 'exam-10', date: newDate }, { ...lockedExam, id: 'other-department', department: 'DUIM', date: newDate }],
+          examSupervisor: [
+            ...lockedExam.supervisors, legacy,
+            { examId: 'exam-10', assistantId: 'assistant-2' },
+            { examId: 'exam-10', assistantId: 'assistant-4' },
+            { examId: 'other-department', assistantId: 'assistant-1' },
+          ],
+          researchAssistant: assistantRows,
+          task: [
+            ownTask,
+            duty('own-pending', 'assistant-1', 'assigned', { date: newDate }),
+            duty('linked-other', 'assistant-2', 'assigned', { date: lockedExam.date, notes: '[SINAV] exam-10' }),
+            duty('linked-duim', 'assistant-1', 'assigned', { date: newDate, notes: '[SINAV] other-department' }),
+          ],
+        })
+        exam.findUnique.mockResolvedValue({ ...lockedExam, supervisors: [...lockedExam.supervisors, legacy], requiredSupervisors: 3 })
+        exam.findMany.mockImplementation(fake.exam.findMany)
+        task.findMany.mockImplementation(fake.task.findMany)
+        researchAssistant.findMany.mockImplementation(fake.researchAssistant.findMany)
+
+        const response = await patch({ date: '2026-12-09', expectedUpdatedAt: version })
+
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({ sameDay: ['Name assistant-2', 'Name assistant-4'], notified: 3 })
+        expect(task.updateMany).toHaveBeenCalledWith({
+          where: { id: { in: ['accepted', 'own-pending'] }, status: { not: 'rejected' } },
+          data: { description: 'Gözetmenlik: ERS 1 - Engine Room Simulator', hoursWorked: '16:30-17:00', date: newDate },
+        })
+        expect(researchAssistant.update).not.toHaveBeenCalled()
+        expect(notification.createMany).toHaveBeenCalledTimes(1)
       })
 
       it.each([['25:00-26:00', 400], ['10:00-09:00', 400], ['10:00-12:60', 400], ['0:00-23:59', 200]])(

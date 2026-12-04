@@ -42,10 +42,9 @@ const WORDS: Record<AvailabilityState, string> = {
 
 const day = (exam: Pick<CalendarExam, 'date'>) => exam.date.slice(0, 10)
 
-export function availability(exam: CalendarExam, personId: string, exams: CalendarExam[], schedules: WeeklyScheduleEntry[], duties: SupervisionSlot[] = []): Availability {
+export function availability(exam: CalendarExam, personId: string, exams: CalendarExam[], schedules: WeeklyScheduleEntry[], duties: SupervisionSlot[]): Availability {
   const theirs = exams.filter((other) => other.id !== exam.id && other.supervisors.some((row) => row.assistantId === personId))
-  const calendarDuties = theirs.filter((other) => day(other) === day(exam)).map((other) => ({ assistantId: personId, timeSlot: other.timeSlot }))
-  const { overlappingExam, lesson, sameDay } = supervisorConflicts(exam, personId, schedules, [...duties, ...calendarDuties])
+  const { overlappingExam, lesson, sameDay } = supervisorConflicts(exam, personId, schedules, duties)
   const state: AvailabilityState = overlappingExam
     ? 'exam-overlap'
     : lesson ? 'lesson' : sameDay ? 'exam-same-day' : 'free'
@@ -57,7 +56,7 @@ export function availabilityLabel({ state, monthCount }: Availability) {
 }
 
 // Free people first, then the ones with fewer supervisions this month (the fair choice), then by name.
-export function rankCandidates<P extends { id: string; name: string }>(people: P[], exam: CalendarExam, exams: CalendarExam[], schedules: WeeklyScheduleEntry[], duties: SupervisionSlot[] = []) {
+export function rankCandidates<P extends { id: string; name: string }>(people: P[], exam: CalendarExam, exams: CalendarExam[], schedules: WeeklyScheduleEntry[], duties: SupervisionSlot[]) {
   return people
     .map((person) => ({ person, availability: availability(exam, person.id, exams, schedules, duties) }))
     .sort((a, b) =>

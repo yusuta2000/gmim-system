@@ -361,7 +361,7 @@ const endpoints: Endpoint[] = [
     dataDepartment: 'requested',
     call: (d) => personSummary(`peer-${prefix(d)}`),
     allowed: {
-      ...fields('id', 'name', 'totalPoints', 'rank', 'total', 'role', 'isActive'),
+      ...fields('id', 'name', 'totalPoints', 'rank', 'total', 'role', 'isActive', 'department'),
       contact: CONTACT,
       breakdown: fields('name', 'points', 'count'),
       recentTasks: fields('id', 'description', 'status', 'date', 'points', 'source'),
@@ -425,7 +425,7 @@ const endpoints: Endpoint[] = [
     call: () => fixPlanGET(),
     allowed: {
       since: true,
-      actions: { ...fields('taskId', 'assistantName', 'day', 'kind', 'needsReview', 'problem', 'steps', 'pointChange'), fix: fields('type', 'expectedPoints', 'points', 'categoryId', 'categoryName') },
+      actions: { ...fields('taskId', 'impactToken', 'assistantName', 'day', 'kind', 'needsReview', 'problem', 'steps', 'pointChange'), fix: fields('type', 'expectedPoints', 'points', 'categoryId', 'categoryName') },
       people: fields('assistantName', 'pointChange', 'actions'),
     },
   },
@@ -654,6 +654,54 @@ describe('GET /api/tasks with several statuses (D3)', () => {
   it('refuses an unknown status in the list', async () => {
     sessionState.current = actors.find((actor) => actor.key === 'admin-gmim')!.user
     expect((await tasksGET(request('/api/tasks', 'GMIM', 'status=approved,done'))).status).toBe(400)
+  })
+})
+
+describe('authorized task history', () => {
+  it('uses the same chronology in a five-task summary and the paged, filtered history', async () => {
+    const count = visibilityTables.task.length
+    const base = visibilityTables.task.find(({ id }) => id === 'task-peer-duim')!
+    const history = Array.from({ length: 24 }, (_, i) => ({
+      ...base,
+      id: `history-${String(i + 1).padStart(2, '0')}`,
+      description: i === 5 ? 'Eski tutanak' : 'Geçmiş görev',
+      createdAt: new Date(Date.UTC(2026, 10, 10, 0, 24 - i)),
+    }))
+    // Two records share both timestamps, including a tie across the page boundary.
+    history[20].createdAt = history[19].createdAt
+    visibilityTables.task.push(...history, {
+      ...history[5], id: 'another-tutanak', assistantId: 'user-duim',
+    })
+    const filters = 'assistantId=peer-duim&status=approved&categoryId=cat-general&dateFrom=2026-11-10&dateTo=2026-11-10'
+    const list = async (query: string) => (await tasksGET(request('/api/tasks', 'DUIM', query))).json()
+    const ids = (rows: { id: string }[]) => rows.map(({ id }) => id)
+
+    try {
+      sessionState.current = actors.find(({ key }) => key === 'dekan')!.user
+      const summary = await (await personSummary('peer-duim')).json()
+      expect(summary.department).toBe('DUIM')
+      expect(ids(summary.recentTasks)).toEqual(['history-01', 'history-02', 'history-03', 'history-04', 'history-05'])
+      const first = await list(filters)
+      const second = await list(`${filters}&page=2`)
+      expect(ids(first.items).slice(0, 5)).toEqual(ids(summary.recentTasks))
+      expect(first.total).toBe(25)
+      expect(ids(first.items).at(-1)).toBe('history-21')
+      expect(ids(second.items)).toEqual(['history-20', 'history-22', 'history-23', 'history-24', 'task-peer-duim'])
+      expect(new Set([...ids(first.items), ...ids(second.items)]).size).toBe(25)
+      const found = await list(`${filters}&search=TUTANAK`)
+      expect(ids(found.items)).toEqual(['history-06'])
+      expect(found.total).toBe(1)
+
+      sessionState.current = actors.find(({ key }) => key === 'user-duim')!.user
+      const own = await list(`${filters}&search=TUTANAK`)
+      expect(ids(own.items)).toEqual(['another-tutanak'])
+      expect(own.total).toBe(1)
+      sessionState.current = actors.find(({ key }) => key === 'admin-gmim')!.user
+      expect((await personSummary('peer-duim')).status).toBe(403)
+      expect((await tasksGET(request('/api/tasks', 'DUIM', filters))).status).toBe(403)
+    } finally {
+      visibilityTables.task.length = count
+    }
   })
 })
 

@@ -7,6 +7,7 @@ import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } 
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { useApprovalDraft, useRecordLink } from '@/components/entity/record-navigation-context'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
@@ -101,6 +102,8 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
   const search = useSearchParams().toString()
   const queryClient = useQueryClient()
   const muted = usePeekOpen()
+  const { clearDraft } = useApprovalDraft()
+  const { href, ...linkProps } = useRecordLink(peekHref(pathname, search, { kind: 'task', id: focus.id }), `inbox:approval:${focus.id}`, muted ? 'replace' : 'open')
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const approvalsHref = portalHref('/management/approvals', user, department)
@@ -110,6 +113,7 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
     mutationFn: (action: 'approve' | 'reject') => reviewTaskDecision({ taskId: focus.id, action, ...(action === 'reject' ? { rejectionReason: reason.trim() } : {}) }),
     onSuccess: (result, action) => {
       notify(taskDecisionNotice(action, result, focus.id, 'Kayıt reddedildi.'))
+      clearDraft(result.tasks.map(({ id }) => id))
       setRejecting(false)
       setReason('')
       return invalidateFor(queryClient, 'taskApproved', department)
@@ -122,7 +126,8 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
       <FocusCard
         label="Onay bekleyen kayıt"
         title={focus.description}
-        href={peekHref(pathname, search, { kind: 'task', id: focus.id })}
+        href={href}
+        linkProps={linkProps}
         meta={focus.reviewerSetsPoints ? `${focus.assistant.name}, puanı siz belirleyin` : [focus.assistant.name, focus.category, formatPoints(focus.points)].filter(Boolean).join(', ')}
         figure={formatDay(focus.date, 'weekday')}
         secondary={focus.reviewerSetsPoints ? undefined : { label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending }}

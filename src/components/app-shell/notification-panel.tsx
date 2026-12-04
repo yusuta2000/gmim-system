@@ -10,6 +10,7 @@ import { groupNotifications, sentenceCase, type NotificationGroup } from '@/comp
 import { SHELL_GAP_PX } from '@/components/app-shell/shell-geometry'
 import { useDesktopPointer } from '@/components/design-system/use-desktop-pointer'
 import { parsePeek } from '@/components/entity/peek-address'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { NotificationItem } from '@/features/notifications/types'
 import { formatDateTime } from '@/lib/format'
@@ -135,6 +136,7 @@ function NotificationRow({ item, href, onPress }: {
   const [expanded, setExpanded] = useState(false)
   const [clipped, setClipped] = useState(false)
   const canCollapse = opensRecord(href, item.relatedId)
+  const recordLink = useRecordLink(href ?? '', `notification:${item.id}`)
   const unread = !item.isRead
 
   useEffect(() => {
@@ -174,7 +176,10 @@ function NotificationRow({ item, href, onPress }: {
 
   return (
     <li className="border-b border-hairline last:border-transparent">
-      {href ? <Link href={href} onClick={() => onPress(item)} className={target}>{body}</Link>
+      {href ? <Link href={href} data-record-focus={recordLink['data-record-focus']} onClick={(event) => {
+        if (item.type === 'exam_assigned') recordLink.onClick(event)
+        onPress(item)
+      }} className={target}>{body}</Link>
         : unread ? <button type="button" onClick={() => onPress(item)} className={target}>{body}</button>
         : <div className={row}>{body}</div>}
       {canCollapse && (clipped || expanded) && (

@@ -3,7 +3,7 @@ import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
 import { examDayRange } from '@/features/calendar/exam-date'
-import { EXAM_TASK_SOURCE, examIdInNotes, examMarker } from './exam-task'
+import { EXAM_TASK_SOURCE, linkedExamId, linkedExamTasksWhere, examMarker } from './exam-task'
 
 export { examMarker } from './exam-task'
 
@@ -17,35 +17,89 @@ export async function resolveExamCategory(client: Pick<Prisma.TransactionClient,
   return examBaremOptions(categories, exam).options[0] ?? null
 }
 
-export type SameDayDuty = { assistantId: string; description: string; hoursWorked: string | null; sameCourse: boolean }
+type SameDayDuty = { assistantId: string; description: string; timeSlot: string | null; sameCourse: boolean }
+type DutyTarget = Pick<SupervisionExam, 'id' | 'date' | 'courseCode'> & { department: string }
+type DutyReader = Pick<Prisma.TransactionClient, 'exam' | 'task'>
 
-// Exam duties the given people already have on the exam's date (pending or accepted), so a manager can be warned.
-// `excludeExamId`: an edited exam's own duties are not "another exam that day".
-export async function sameDayExamDuties(client: Pick<Prisma.TransactionClient, 'task'>, exam: { date: Date; courseCode: string }, assistantIds: string[], options: { excludeExamId?: string } = {}): Promise<SameDayDuty[]> {
+// Find same-day supervision using live exam dates and times, with task dates and times for duties without a live exam.
+export async function sameDayExamDuties(client: DutyReader, exam: DutyTarget, assistantIds: string[]): Promise<SameDayDuty[]> {
   if (!assistantIds.length) return []
-  const tasks = await client.task.findMany({
-    where: { assistantId: { in: assistantIds }, status: { not: 'rejected' }, date: examDayRange(exam.date) },
-    select: { assistantId: true, description: true, hoursWorked: true, notes: true, category: { select: { name: true } } },
+  const date = examDayRange(exam.date)
+  const assistantId = { in: assistantIds }
+  const exams = await client.exam.findMany({
+    where: { department: exam.department, date, id: { not: exam.id } },
+    select: { id: true, courseCode: true, courseName: true, timeSlot: true, supervisors: { where: { assistantId }, select: { assistantId: true } } },
   })
+  const examsById = new Map(exams.filter((other) => other.id !== exam.id).map((other) => [other.id, other]))
+  const examIds = [...examsById.keys()]
+  const tasks = await client.task.findMany({
+    where: {
+      assistantId,
+      assistant: { department: exam.department },
+      OR: [{ date, status: { not: 'rejected' } }, ...(examIds.length ? [linkedExamTasksWhere(examIds)] : [])],
+    },
+    select: { assistantId: true, description: true, hoursWorked: true, source: true, status: true, notes: true, category: { select: { name: true } } },
+  })
+  const otherIds = [...new Set(tasks.flatMap((task) => {
+    const id = linkedExamId(task)
+    return id && id !== exam.id && !examsById.has(id) ? [id] : []
+  }))]
+  // A linked exam missing from the day query may still exist on another day or in another department.
+  const elsewhere = new Set(otherIds.length
+    ? (await client.exam.findMany({ where: { id: { in: otherIds } }, select: { id: true } })).map(({ id }) => id)
+    : [])
   const code = normalizeTr(exam.courseCode).replace(/\s+/g, '')
-  return (tasks ?? [])
-    .filter((task) => !options.excludeExamId || examIdInNotes(task.notes) !== options.excludeExamId)
-    .filter((task) => examIdInNotes(task.notes) || isExamRelated(task.description) || isExamRelated(task.category?.name))
-    .map((task) => ({
-      assistantId: task.assistantId,
-      description: task.description,
-      hoursWorked: task.hoursWorked,
-      sameCourse: code.length >= 3 && (courseCodes(task.description).includes(code) || normalizeTr(task.description).replace(/\s+/g, '').includes(code)),
-    }))
+  const duties: SameDayDuty[] = []
+  const assigned = new Map<string, SameDayDuty>()
+  const rejected = new Set<string>()
+  for (const task of tasks) {
+    const examId = linkedExamId(task)
+    if (examId && (examId === exam.id || elsewhere.has(examId))) continue
+    const assignment = examId ? JSON.stringify([task.assistantId, examId]) : null
+    if (task.status === 'rejected') {
+      if (assignment) rejected.add(assignment)
+      continue
+    }
+    const other = examId ? examsById.get(examId) : undefined
+    if (other && assignment) {
+      assigned.set(assignment, examDuty(other, task.assistantId, code))
+    } else if (examId || isExamRelated(task.description) || isExamRelated(task.category?.name)) {
+      const { assistantId, description, hoursWorked } = task
+      const duty = {
+        assistantId,
+        description,
+        timeSlot: hoursWorked,
+        sameCourse: code.length >= 3 && (courseCodes(description).includes(code) || normalizeTr(description).replace(/\s+/g, '').includes(code)),
+      }
+      if (assignment) assigned.set(assignment, duty)
+      else duties.push(duty)
+    }
+  }
+  for (const other of examsById.values()) {
+    for (const { assistantId } of other.supervisors) {
+      const assignment = JSON.stringify([assistantId, other.id])
+      if (!assigned.has(assignment) && !rejected.has(assignment)) assigned.set(assignment, examDuty(other, assistantId, code))
+    }
+  }
+  return [...duties, ...assigned.values()]
+}
+
+function examDuty(exam: Pick<SupervisionExam, 'courseCode' | 'courseName' | 'timeSlot'>, assistantId: string, code: string): SameDayDuty {
+  return {
+    assistantId,
+    description: `Gözetmenlik: ${exam.courseCode} - ${exam.courseName}`,
+    timeSlot: exam.timeSlot,
+    sameCourse: Boolean(code) && normalizeTr(exam.courseCode).replace(/\s+/g, '') === code,
+  }
 }
 
 // The confirmation a manager sees before giving someone a second (or third) exam on the same day; null when there is none to give.
 // Same course twice is likely a double entry.
-export async function sameDayWarning(client: Pick<Prisma.TransactionClient, 'task'>, exam: { date: Date; courseCode: string }, assistant: { id: string; name: string }, options: { excludeExamId?: string } = {}) {
-  const duties = await sameDayExamDuties(client, exam, [assistant.id], options)
+export async function sameDayWarning(client: DutyReader, exam: DutyTarget, assistant: { id: string; name: string }) {
+  const duties = await sameDayExamDuties(client, exam, [assistant.id])
   if (!duties.length) return null
   const sameCourse = duties.find((duty) => duty.sameCourse)
-  const list = duties.map((duty) => `"${duty.description}"${duty.hoursWorked ? ` (${duty.hoursWorked})` : ''}`).join(', ')
+  const list = duties.map((duty) => `"${duty.description}"${duty.timeSlot ? ` (${duty.timeSlot})` : ''}`).join(', ')
   const message = sameCourse
     ? `${assistant.name} bu gün ${exam.courseCode} için zaten bir görev almış: "${sameCourse.description}". Aynı sınav iki kez puanlanabilir. Yine de atansın mı?`
     : `Bu, ${assistant.name} için bu günün ${duties.length + 1}. sınavı olacak (mevcut: ${list}). Yine de atansın mı?`

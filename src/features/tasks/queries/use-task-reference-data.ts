@@ -18,19 +18,19 @@ export function fetchCategories(): Promise<TaskCategoryOption[]> {
   return apiFetch<TaskCategoryOption[]>('/api/categories')
 }
 
-export function useTaskReferenceData(department: string, includeAssistants: boolean) {
+export function useTaskReferenceData(department: string, includeAssistants: boolean, selected?: { assistantId: string; categoryId: string }) {
   const assistants = useQuery({
     queryKey: peopleKeys.options(department),
     queryFn: () => fetchPeopleOptions(department),
     enabled: includeAssistants,
     staleTime: FRESH.long,
-    select: (items) => items.filter((item) => item.isActive && (item.role === 'user' || item.role === 'admin')),
+    select: (items) => items.filter((item) => item.id === selected?.assistantId || (item.isActive && (item.role === 'user' || item.role === 'admin'))),
   })
   const categories = useQuery({
     queryKey: categoryKeys.all,
     queryFn: fetchCategories,
     staleTime: FRESH.long,
-    select: (items) => items.filter((item) => item.isActive),
+    select: (items) => items.filter((item) => item.isActive || item.id === selected?.categoryId),
   })
   return { assistants, categories }
 }

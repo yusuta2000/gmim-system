@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/db', () => ({
   db: {
+    $transaction: (queries: Promise<unknown>[]) => Promise.all(queries),
     researchAssistant: { findMany: vi.fn(), findUnique: vi.fn() },
     exam: { findMany: vi.fn() },
     pointCategory: { findMany: vi.fn() },

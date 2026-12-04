@@ -7,6 +7,7 @@ import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/compo
 import type { PersonTaskRow } from '@/components/design-system'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek, peekHref, type Peek } from '@/components/entity/peek-address'
+import { useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
@@ -64,10 +65,11 @@ function recordTitle(peek: Peek, data: unknown): string | undefined {
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
 type PersonnelContext = { personId: string; backHref: string; onBack?: () => void }
+type PeekReturn = { href: string; onClose: () => void }
 
 // The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
 // under it (a task waiting for the reader's answer).
-export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
+export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext, close?: PeekReturn): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
   const query = useRecord(peek)
   const { userId } = usePortal()
   if (!peek) return { body: null }
@@ -76,7 +78,7 @@ export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext)
     const missing = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 403)
     return {
       body: missing
-        ? <EntityMissing peek={peek} personnel={personnel} />
+        ? <EntityMissing peek={peek} personnel={personnel} close={close} />
         : <ErrorBlock message="Kayıt alınamadı." onRetry={() => query.refetch()} />,
     }
   }
@@ -85,13 +87,13 @@ export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext)
   // The reader's own answer, or (D4) a manager's decision on a pending record. The API sends the approve consequence
   // only to managers, so awaitsReview never holds for an Ar.Gör.
   const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : task && awaitsReview(task) ? <TaskReview task={task} /> : undefined
-  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} inPersonnel={!!personnel} />, footer }
+  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} inPersonnel={!!personnel} close={close} />, footer }
 }
 
 const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
 
 // Kart 5. In the Peek the way out closes it (the same page without ?peek=); on a person's own page it is the points table.
-function EntityMissing({ peek, personnel }: { peek: Peek; personnel?: PersonnelContext }) {
+function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: PersonnelContext; close?: PeekReturn }) {
   const portal = useOptionalPortalContext()
   const pathname = usePathname()
   const search = useSearchParams().toString()
@@ -102,13 +104,13 @@ function EntityMissing({ peek, personnel }: { peek: Peek; personnel?: PersonnelC
   const back = inPeek || !portal
     ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
     : { href: portalHref('/points', portal.user, portal.department), label: 'Puan Tablosuna dön' }
-  return <RecordMissing noun={nouns[peek.kind]} backHref={back.href} backLabel={back.label} />
+  return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? back.href} backLabel={back.label} onBack={close?.onClose} />
 }
 
-function RecordBody({ peek, data, inPersonnel }: { peek: Peek; data: unknown; inPersonnel: boolean }) {
+function RecordBody({ peek, data, inPersonnel, close }: { peek: Peek; data: unknown; inPersonnel: boolean; close?: PeekReturn }) {
   if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} inPersonnel={inPersonnel} />
-  if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} />
-  return <TaskBody task={data as TaskRecordDto} />
+  if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
+  return <TaskBody task={data as TaskRecordDto} inPeek={!!close} />
 }
 
 function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonnel: boolean }) {
@@ -116,25 +118,41 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
   const pathname = usePathname()
   const params = useSearchParams()
   const search = params.toString()
+  const recordLink = useRecordLinks()
   const selected = inPersonnel ? parsePeek(params.get('peek')) : null
-  const personnelLink = (peek: Peek): Pick<PersonTaskRow, 'href' | 'scroll' | 'replace' | 'current'> => ({
-    href: peekHref(pathname, search, peek),
-    scroll: false,
-    replace: params.has('peek'),
-    current: selected?.kind === peek.kind && selected.id === peek.id,
+  const taskDepartment = linkDepartment ? person.department ?? linkDepartment : undefined
+  const historyParams = new URLSearchParams({ assistantId: person.id })
+  if (taskDepartment) historyParams.set('department', taskDepartment)
+  const historyLink = recordLink(`/tasks?${historyParams}`, `person-task-history:${person.id}`)
+  const canOpenHistory = manager && person.department && (linkDepartment || person.department === department)
+  const personnelLink = (peek: Peek): Pick<PersonTaskRow, 'href' | 'linkProps' | 'scroll' | 'replace' | 'current'> => {
+    const { href, ...linkProps } = recordLink(peekHref(pathname, search, peek), `personnel:${peek.kind}:${peek.id}`, selected ? 'replace' : 'open')
+    return {
+      href, linkProps, scroll: false, replace: !!selected,
+      current: selected?.kind === peek.kind && selected.id === peek.id,
+    }
+  }
+  const recentTasks: PersonTaskRow[] | undefined = person.recentTasks?.map((task) => {
+    const { href, ...linkProps } = recordLink(recordHref('task', task.id, taskDepartment), `person-task:${task.id}`)
+    return {
+      title: task.description,
+      ...(inPersonnel ? personnelLink({ kind: 'task', id: task.id }) : { href, linkProps }),
+      meta: formatDay(task.date, 'short'),
+      value: formatPoints(task.points),
+      status: task.status as Status,
+      perspective: 'manager',
+      origin: taskOrigin(task.source),
+    }
   })
-  const recentTasks: PersonTaskRow[] | undefined = person.recentTasks?.map((task) => ({
-    title: task.description,
-    ...(inPersonnel ? personnelLink({ kind: 'task', id: task.id }) : { href: recordHref('task', task.id, linkDepartment) }),
-    meta: formatDay(task.date, 'short'),
-    value: formatPoints(task.points),
-    status: task.status as Status,
-    perspective: 'manager',
-    origin: taskOrigin(task.source),
-  }))
+  // In a preview, the exam replaces the person in the same layer (spec E), so one Back still returns to the source.
+  const previewLink = (peek: Peek): Pick<PersonTaskRow, 'href' | 'linkProps' | 'scroll' | 'replace'> => {
+    const previewed = params.has('peek')
+    const { href, ...linkProps } = recordLink(peekHref(pathname, search, peek), `person-${peek.kind}:${peek.id}`, previewed ? 'replace' : 'open')
+    return { href, linkProps, scroll: false, replace: previewed }
+  }
   const upcomingSupervisions: PersonTaskRow[] | undefined = person.upcomingSupervisions?.map((exam) => ({
     title: examTitle(exam),
-    ...(inPersonnel ? personnelLink({ kind: 'exam', id: exam.id }) : { href: peekHref(pathname, search, { kind: 'exam', id: exam.id }) }),
+    ...(inPersonnel ? personnelLink({ kind: 'exam', id: exam.id }) : previewLink({ kind: 'exam', id: exam.id })),
     meta: `${formatDay(exam.date, 'short')}, ${exam.timeSlot}`,
     status: exam.status === 'pending' ? 'assigned' : 'approved',
     perspective: 'manager',
@@ -154,6 +172,11 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
       total={person.total}
       breakdown={person.breakdown?.map((row) => ({ label: row.name, count: row.count, points: row.points }))}
       recentTasks={recentTasks}
+      recentTasksAction={canOpenHistory ? (
+        <Link {...historyLink} className="inline-flex min-h-11 items-center text-meta text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8">
+          Tüm görevleri gör
+        </Link>
+      ) : undefined}
       upcomingSupervisions={upcomingSupervisions}
       contact={contact}
     />
@@ -168,24 +191,24 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
   )
 }
 
-function ExamBody({ exam }: { exam: CalendarExam }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
-  // The Peek draws the same record and manager tools as the exam's page; after a delete the Peek closes.
-  return <ExamRecordContent id={exam.id} onDeleted={() => router.push(peekHref(pathname, search, null), { scroll: false })} />
-}
-
-function TaskBody({ task }: { task: TaskRecordDto }) {
+function TaskBody({ task, inPeek }: { task: TaskRecordDto; inPeek: boolean }) {
   const { linkDepartment, userId } = usePortal()
+  const link = useRecordLink(recordHref('task', task.id, linkDepartment), `task-page:${task.id}`, inPeek ? 'replace' : 'open')
   return (
     <div className="flex flex-col gap-6">
       <TaskRecordBody task={task} viewerId={userId ?? ''} />
-      <Link href={recordHref('task', task.id, linkDepartment)} className="inline-flex min-h-11 items-center self-start text-body text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-0">
+      <Link {...link} className="inline-flex min-h-11 items-center self-start text-body text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-0">
         Görev sayfasını açın
       </Link>
     </div>
   )
+}
+
+function ExamBody({ exam, close }: { exam: CalendarExam; close?: PeekReturn }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  return <ExamRecordContent id={exam.id} onDeleted={close?.onClose ?? (() => router.replace(peekHref(pathname, search, null), { scroll: false }))} />
 }
 
 // The preview card over a linked name: the few facts the record leads with. Supplemental only (everything is also on

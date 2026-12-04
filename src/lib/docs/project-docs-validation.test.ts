@@ -79,6 +79,15 @@ describe('project documentation validation', () => {
     })).toContain('required_file_missing: AGENTS.md')
   })
 
+  it('scans the current working tree when a tracked code file has been moved', () => {
+    const fixture = createFixture()
+
+    expect(validateProjectDocs(fixture.root, {
+      trackedFiles: [...fixture.trackedFiles, 'src/old-location.ts'],
+      isIgnored: () => true,
+    })).toEqual([])
+  })
+
   it('reports missing log headings, broken links and secret-bearing docs safely', () => {
     const fixture = createFixture()
     write(fixture.root, 'docs/logbook/2026/2026-07-12-entry.md', '# Incomplete\n\n## Context\n')

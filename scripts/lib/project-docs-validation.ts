@@ -98,7 +98,7 @@ function validateMarkdownLinks(root: string, trackedFiles: string[], errors: str
 
 function validateTrackedSecrets(root: string, trackedFiles: string[], errors: string[]) {
   for (const path of trackedFiles) {
-    if (!TEXT_EXTENSIONS.has(extname(path).toLowerCase())) continue
+    if (!TEXT_EXTENSIONS.has(extname(path).toLowerCase()) || !existsSync(join(root, path))) continue
     const source = read(root, path)
 
     if (path !== '.env.example' && /postgres(?:ql)?:\/\/[^\s"'<>]+@[^\s"'<>]+/i.test(source)) {

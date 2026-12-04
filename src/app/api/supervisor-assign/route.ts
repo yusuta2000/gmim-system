@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { supervisorConflicts } from '@/features/calendar/availability';
-import { examDayRange, examWeekday } from '@/features/calendar/exam-date';
+import { examWeekday } from '@/features/calendar/exam-date';
 import { addSupervisor, mailSupervisor, resolveExamCategory, sameDayExamDuties } from '@/features/calendar/server/supervision';
 import { assertNoActiveExamDuty, findAutomaticSupervisorCandidates, lockExamWithDepartmentAccess } from '@/features/calendar/server/exam-duties';
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors';
@@ -38,23 +38,15 @@ export async function POST(request: Request) {
       const candidates = await findAutomaticSupervisorCandidates(tx, exam);
       const assistantIds = candidates.map(({ id }) => id);
       const assistantFilter = { assistantId: { in: assistantIds } };
-      const [schedules, duties, otherExams] = assistantIds.length ? await Promise.all([
+      const [schedules, duties] = assistantIds.length ? await Promise.all([
         tx.weeklySchedule.findMany({
           where: { ...assistantFilter, dayOfWeek: examWeekday(exam.date) },
           select: { assistantId: true, dayOfWeek: true, timeSlot: true },
         }),
         sameDayExamDuties(tx, exam, assistantIds),
-        tx.exam.findMany({
-          where: { department: exam.department, date: examDayRange(exam.date), id: { not: exam.id }, supervisors: { some: assistantFilter } },
-          select: { timeSlot: true, supervisors: { where: assistantFilter, select: { assistantId: true } } },
-        }),
-      ]) : [[], [], []];
-      const slots = [
-        ...duties.map(({ assistantId, hoursWorked }) => ({ assistantId, timeSlot: hoursWorked })),
-        ...otherExams.flatMap(({ timeSlot, supervisors }) => supervisors.map(({ assistantId }) => ({ assistantId, timeSlot }))),
-      ];
+      ]) : [[], []];
       const sameCourse = new Set(duties.filter((duty) => duty.sameCourse).map((duty) => duty.assistantId));
-      const toAssign = candidates.map((assistant) => ({ assistant, ...supervisorConflicts(exam, assistant.id, schedules, slots) }))
+      const toAssign = candidates.map((assistant) => ({ assistant, ...supervisorConflicts(exam, assistant.id, schedules, duties) }))
         .filter(({ assistant, lesson, overlappingExam }) => !lesson && !overlappingExam && !sameCourse.has(assistant.id))
         .slice(0, needed);
 

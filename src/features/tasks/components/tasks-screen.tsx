@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQueries } from '@tanstack/react-query'
 import { ListFilter, Search } from 'lucide-react'
@@ -9,6 +10,7 @@ import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleto
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { useRecordLink, useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
 import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
@@ -32,12 +34,14 @@ export function TasksScreen() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const desktop = useDesktopPointer()
+  const navigation = useRecordNavigationSession()
+  const returnTo = useRecordReturn()
   const [formOpen, setFormOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const { manager, current, picked, sections } = taskListPlan(department, user.role, searchParams)
   const results = useQueries({ queries: sections.map((section) => section.query) })
-  const references = useTaskReferenceData(department, manager)
+  const references = useTaskReferenceData(department, manager, current)
 
   // Filters live in the address, so Back and a shared link restore them. The dekan's department stays.
   function applyFilters(updates: Partial<Record<(typeof FILTER_KEYS)[number] | 'page', string>>) {
@@ -45,7 +49,8 @@ export function TasksScreen() {
     Object.entries(updates).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)))
     if (!('page' in updates)) next.delete('page')
     const query = next.toString()
-    router.replace(query ? `${pathname}?${query}` : pathname)
+    const href = query ? `${pathname}?${query}` : pathname
+    if (!navigation?.replaceAddress(href)) router.replace(href)
   }
   const clearFilters = () => applyFilters(Object.fromEntries(FILTER_KEYS.map((key) => [key, ''])))
 
@@ -61,6 +66,15 @@ export function TasksScreen() {
   const failed = results.find((result) => result.isError)
   const empty = !pending && !failed && results.every((result) => result.data?.items.length === 0)
   const recordDepartment = user.role === 'dekan' ? department : undefined
+  const taskFilters = new URLSearchParams()
+  for (const key of [...FILTER_KEYS, 'page']) {
+    const value = searchParams.get(key)
+    if (value) taskFilters.set(key, value)
+  }
+  function taskHref(id: string) {
+    const href = recordHref('task', id, recordDepartment)
+    return taskFilters.size ? `${href}${recordDepartment ? '&' : '?'}${taskFilters}` : href
+  }
 
   return (
     <div className="w-full min-w-0">
@@ -98,6 +112,11 @@ export function TasksScreen() {
         ) : undefined}
         actions={(
           <>
+            {pathname === '/tasks' && returnTo && (
+              <Link href={returnTo.href} onClick={returnTo.onClick} className="inline-flex min-h-11 items-center text-body text-dept-ink underline-offset-3 hover:underline lg:min-h-8">
+                {returnTo.label} ekranına dön
+              </Link>
+            )}
             {desktop === false && (
               <Button type="button" variant="secondary" onClick={() => setFiltersOpen(true)}>
                 <ListFilter aria-hidden="true" />{filterButtonLabel}
@@ -132,7 +151,7 @@ export function TasksScreen() {
                 {section.label && <SectionLabel>{section.label}</SectionLabel>}
                 <ul>
                   {data.items.map((task) => (
-                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} href={recordHref('task', task.id, recordDepartment)} />
+                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} href={taskHref(task.id)} replace={pathname !== '/tasks'} />
                   ))}
                 </ul>
                 {!section.paged && data.total > data.items.length && (
@@ -169,14 +188,16 @@ export function TasksScreen() {
   )
 }
 
-function TaskRow({ task, viewerId, manager, tagged, href }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean; href: string }) {
+function TaskRow({ task, viewerId, manager, tagged, href, replace }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean; href: string; replace: boolean }) {
+  const { href: target, ...linkProps } = useRecordLink(href, `task:${task.id}`, replace ? 'replace' : 'open')
   const own = task.assistantId === viewerId
   const waiting = isWaiting(task.status)
   const day = formatDay(task.date, waiting ? 'weekday' : 'short')
   return (
     <Row
       title={task.description}
-      href={href}
+      href={target}
+      linkProps={linkProps}
       meta={manager && !own ? `${task.assistant.name}, ${day}` : day}
       value={formatPoints(task.points)}
       status={tagged ? task.status : undefined}

@@ -6,6 +6,7 @@ import { MoreHorizontal, X } from 'lucide-react'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { useRecordLinks } from '@/components/entity/record-navigation-context'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
@@ -29,6 +30,7 @@ export function PeopleScreen() {
   const [removing, setRemoving] = useState<PersonDto | null>(null)
   const [dutiesFor, setDutiesFor] = useState<PersonDto | null>(null)
   const list = useRef<HTMLUListElement>(null)
+  const recordLink = useRecordLinks()
 
   const refresh = (event: InvalidationEvent) => invalidateFor(queryClient, event, department)
   const toggleActive = useMutation({
@@ -49,6 +51,7 @@ export function PeopleScreen() {
   const assistants = people.data?.filter((person) => ['admin', 'user'].includes(person.role)) ?? []
   const meta = (person: PersonDto) => [person.isActive ? null : 'Pasif', roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
   const open = (person: PersonDto) => personnelRecordHref(person.id, user.role === 'dekan' ? department : undefined)
+  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`)
 
   function actionsFor(person: PersonDto): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
@@ -75,7 +78,7 @@ export function PeopleScreen() {
           {managers.length > 0 && (
             <section aria-label="Bölüm yönetimi" className="min-w-0">
               <SectionLabel>Bölüm yönetimi</SectionLabel>
-              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} meta={meta(person)} wrapMeta />)}</ul>
+              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} linkProps={profileLink(person)} meta={meta(person)} wrapMeta />)}</ul>
             </section>
           )}
           <section aria-label="Araştırma görevlileri ve temsilciler" className="min-w-0">
@@ -90,6 +93,7 @@ export function PeopleScreen() {
                     key={person.id}
                     title={person.name}
                     href={open(person)}
+                    linkProps={profileLink(person)}
                     meta={meta(person)}
                     wrapMeta
                     aside={(

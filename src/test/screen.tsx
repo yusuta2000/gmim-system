@@ -1,4 +1,4 @@
-import { act } from 'react'
+import { act, useEffect, useState } from 'react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
@@ -69,6 +69,25 @@ export async function renderScreen(ui: React.ReactElement, options: { role?: Rol
   open.push(view)
   for (let i = 0; i < settle; i++) await flush()
   return view
+}
+
+// Run the screen router against jsdom's history for flows that cross route boundaries or use Back.
+export function useScreenHistory() {
+  const [, setAddress] = useState('')
+  useEffect(() => {
+    const start = nav.search ? `${nav.pathname}?${nav.search}` : nav.pathname
+    window.history.replaceState({}, '', start)
+    function sync() {
+      nav.pathname = window.location.pathname
+      nav.search = window.location.search.slice(1)
+      setAddress(`${nav.pathname}${window.location.search}`)
+    }
+    nav.push.mockImplementation((href: string) => { window.history.pushState({}, '', href); sync() })
+    nav.replace.mockImplementation((href: string) => { window.history.replaceState({}, '', href); sync() })
+    nav.back.mockImplementation(() => window.history.back())
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
 }
 
 // Dialogs render in a portal on the body, so queries go through the whole document.

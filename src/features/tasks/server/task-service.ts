@@ -1,8 +1,9 @@
-import type { Exam, Prisma, Task } from '@prisma/client'
+import type { Exam, PointCategory, Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { asDepartment, recordHref } from '@/lib/record-links'
-import { linkedExamId } from '@/features/calendar/server/exam-task'
+import { examIdInNotes, linkedExamId } from '@/features/calendar/server/exam-task'
+import { isExamRelated } from '@/features/calendar/barem'
 import { lockExamRow } from '@/features/calendar/server/exam-lock'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
@@ -15,6 +16,8 @@ import { reviewerSetsPoints } from '@/features/tasks/task-review'
 type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; category: true } }>
 type TaskTransaction = Prisma.TransactionClient
 export type TaskVersion = Pick<Task, 'status' | 'points' | 'categoryId' | 'notes' | 'updatedAt'>
+export type ReportTaskVersion = TaskVersion & Pick<Task, 'id' | 'assistantId' | 'date' | 'description' | 'source'> & { categoryName: string | null }
+type ExamVersion = Pick<Exam, 'id' | 'updatedAt'>
 // Task rows returned to the client carry only what the mails and checks below need; never password columns (ADR-0002).
 const responseAssistantSelect = { id: true, name: true, email: true, role: true, department: true } as const
 
@@ -47,15 +50,17 @@ function assertTaskVersion(task: TaskVersion, expected: TaskVersion) {
   }
 }
 
-async function readTaskUnderExamLock(tx: TaskTransaction, task: TaskWithAssistant, expectedExam?: Pick<Exam, 'id' | 'updatedAt'>) {
+async function assertExamVersion(tx: TaskTransaction, examId: string, expectedExam: ExamVersion) {
+  const exam = await tx.exam.findUnique({ where: { id: examId }, select: { updatedAt: true } })
+  if (expectedExam.id !== examId || !exam || exam.updatedAt.getTime() !== expectedExam.updatedAt.getTime()) throw staleTask()
+}
+
+async function readTaskUnderExamLock(tx: TaskTransaction, task: TaskWithAssistant, expectedExam?: ExamVersion) {
   const linkedId = linkedExamId(task)
   const examId = linkedId ?? expectedExam?.id
   if (!examId) return task
   await lockExamRow(tx, examId)
-  if (expectedExam) {
-    const exam = await tx.exam.findUnique({ where: { id: examId }, select: { updatedAt: true } })
-    if (expectedExam.id !== examId || !exam || exam.updatedAt.getTime() !== expectedExam.updatedAt.getTime()) throw staleTask()
-  }
+  if (expectedExam) await assertExamVersion(tx, examId, expectedExam)
   const current = await getTaskForMutation(tx, task.id)
   if (linkedExamId(current) !== linkedId || current.assistantId !== task.assistantId ||
       current.assistant.department !== task.assistant.department) throw staleTask()
@@ -413,19 +418,57 @@ export async function respondToTask(input: {
   return responded
 }
 
-export async function deleteTask(input: { taskId: string; requester: SessionUser; expectedTask?: TaskVersion }) {
+function assertReportTaskIdentity(task: TaskWithAssistant, expected: ReportTaskVersion, requester: SessionUser) {
+  if (task.id !== expected.id || task.assistantId !== expected.assistantId || task.assistant.department !== requester.department ||
+      task.source !== expected.source || task.description !== expected.description || task.date.getTime() !== expected.date.getTime()) throw staleTask()
+}
+
+function lockReportCategories(tx: TaskTransaction, firstId: string | null, secondId: string | null) {
+  return tx.$queryRaw<Pick<PointCategory, 'id' | 'name' | 'points' | 'isActive'>[]>`
+    SELECT id, name, points, "isActive" FROM "PointCategory"
+    WHERE id IN (${firstId}, ${secondId}) ORDER BY id FOR SHARE
+  `
+}
+
+type ReportDuplicate = { task: ReportTaskVersion; keptTask: ReportTaskVersion; exams: ExamVersion[] }
+
+async function readReportDuplicate(tx: TaskTransaction, duplicate: ReportDuplicate, requester: SessionUser) {
+  for (const exam of duplicate.exams.toSorted((a, b) => a.id.localeCompare(b.id))) {
+    await lockExamRow(tx, exam.id)
+    await assertExamVersion(tx, exam.id, exam)
+  }
+  // The retained task must keep matching until the deletion commits, including when either task is manually edited.
+  const { task: expected, keptTask } = duplicate
+  const categories = await lockReportCategories(tx, expected.categoryId, keptTask.categoryId)
+  await tx.$queryRaw`SELECT id FROM "Task" WHERE id IN (${expected.id}, ${keptTask.id}) ORDER BY id FOR UPDATE`
+  const task = await getTaskForMutation(tx, expected.id)
+  const kept = await tx.task.findUnique({ where: { id: keptTask.id }, include: { assistant: true, category: true } })
+  if (!kept) throw new TaskServiceError('CONFLICT', 'Kalacak görev artık bulunamıyor')
+
+  for (const [current, version] of [[task, expected], [kept, keptTask]] as const) {
+    assertReportTaskIdentity(current, version, requester)
+    assertTaskVersion(current, version)
+    const categoryName = categories.find((category) => category.id === current.categoryId)?.name ?? null
+    if (categoryName !== version.categoryName ||
+        !(examIdInNotes(current.notes) || isExamRelated(current.description) || isExamRelated(categoryName))) throw staleTask()
+  }
+  if (kept.assistantId !== task.assistantId) throw staleTask()
+  return { task, kept }
+}
+
+export async function deleteTask(input: { taskId: string; requester: SessionUser; reportDuplicate?: ReportDuplicate }) {
   if (!isManager(input.requester)) {
     throw new TaskServiceError('FORBIDDEN', 'FORBIDDEN')
   }
 
   await db.$transaction(async (tx) => {
-    const before = await getTaskForMutation(tx, input.taskId)
+    const report = input.reportDuplicate ? await readReportDuplicate(tx, input.reportDuplicate, input.requester) : null
+    const before = report?.task ?? await getTaskForMutation(tx, input.taskId)
     assertTaskDepartment(input.requester, before)
-    const task = await readTaskUnderExamLock(tx, before)
-    if (input.expectedTask) assertTaskVersion(task, input.expectedTask)
-    await assertTaskPeriodOpen(input.taskId, tx)
+    const task = report ? before : await readTaskUnderExamLock(tx, before)
+    await assertTaskPeriodOpen(task.id, tx)
 
-    const { pointsRemoved } = await deleteTaskRow(tx, task)
+    const { pointsRemoved } = await deleteTaskRow(tx, task, report ? linkedExamId(report.kept) : null)
 
     await tx.notification.create({
       data: {
@@ -442,7 +485,7 @@ export async function deleteTask(input: { taskId: string; requester: SessionUser
 // Deletes a task read earlier in this transaction (department and period already checked by the caller). The delete is
 // conditional on the status and points that were read, so a concurrent accept cannot leave the total wrong (spec 3.0).
 // A live supervision duty also frees its exam slot; an old rejected one does not, since the person may have been re-added.
-export async function deleteTaskRow(tx: TaskTransaction, task: Pick<Task, 'id' | 'assistantId' | 'status' | 'points' | 'source' | 'notes'>) {
+export async function deleteTaskRow(tx: TaskTransaction, task: Pick<Task, 'id' | 'assistantId' | 'status' | 'points' | 'source' | 'notes'>, keptExamId: string | null = null) {
   const deleted = await tx.task.deleteMany({ where: { id: task.id, status: task.status, points: task.points } })
   if (deleted.count !== 1) {
     throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
@@ -455,7 +498,7 @@ export async function deleteTaskRow(tx: TaskTransaction, task: Pick<Task, 'id' |
     })
   }
   const examId = linkedExamId(task)
-  if (examId && task.status !== 'rejected') {
+  if (examId && examId !== keptExamId && task.status !== 'rejected') {
     await tx.examSupervisor.deleteMany({ where: { examId, assistantId: task.assistantId } })
   }
   return { pointsRemoved }
@@ -464,11 +507,11 @@ export async function deleteTaskRow(tx: TaskTransaction, task: Pick<Task, 'id' |
 // Corrects the points/barem of a supervision task found wrong by the fix plan. Approved tasks move the person's total by the difference.
 export async function correctTaskPoints(input: {
   taskId: string
-  expectedTask: TaskVersion
-  expectedExam: Pick<Exam, 'id' | 'updatedAt'>
+  expectedTask: ReportTaskVersion
+  expectedExam: ExamVersion
   expectedPoints: number
   points: number
-  categoryId: string | null
+  categoryId: string
   categoryName: string
   requester: SessionUser & { name: string }
 }) {
@@ -478,11 +521,20 @@ export async function correctTaskPoints(input: {
 
   await db.$transaction(async (tx) => {
     const before = await getTaskForMutation(tx, input.taskId)
-    assertTaskDepartment(input.requester, before)
+    assertReportTaskIdentity(before, input.expectedTask, input.requester)
     assertTaskVersion(before, input.expectedTask)
     const task = await readTaskUnderExamLock(tx, before, input.expectedExam)
+    assertReportTaskIdentity(task, input.expectedTask, input.requester)
     await assertTaskPeriodOpen(input.taskId, tx)
-    await applyPointCorrection(tx, task, { ...input, requesterName: input.requester.name })
+
+    const categories = await lockReportCategories(tx, input.categoryId, task.categoryId)
+    const category = categories.find((item) => item.id === input.categoryId)
+    const previousName = categories.find((item) => item.id === task.categoryId)?.name ?? null
+    if (!category?.isActive || category.name !== input.categoryName || category.points !== input.points ||
+        previousName !== input.expectedTask.categoryName) {
+      throw new TaskServiceError('CONFLICT', 'Barem bu arada değişmiş, düzeltmeyi yeniden onaylayın')
+    }
+    await applyPointCorrection(tx, task, { expectedPoints: input.expectedPoints, points: category.points, categoryId: category.id, categoryName: category.name, requesterName: input.requester.name })
   })
 }
 

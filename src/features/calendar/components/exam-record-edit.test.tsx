@@ -4,7 +4,7 @@ import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, exam } from '@/test/fixtures'
 import { buttons, byLabel, fill, findButton, getByRole, headings, json, mockApi, nameOf, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
-import { click, flush, press as pointerPress } from '@/test/render'
+import { click, flush, press as pointerPress, type as typeInto } from '@/test/render'
 
 // Spec D (arayuz, §4): editing an exam and its supervisors in place. Server behaviour is covered by the route tests.
 const VERSION = '2026-12-01T09:00:00.000Z'
@@ -50,7 +50,7 @@ const openLists = () => queryAllByRole('listbox').filter(visible)
 // The one list on screen; none is a failure here, not a search of the whole page.
 const openList = () => { const [list] = openLists(); if (!list) throw new Error('No open list'); return list }
 const optionNamed = (name: string) => queryAllByRole('option', { name, within: openList() })[0]
-const optionNames = () => queryAllByRole('option', { within: openList() }).map(nameOf)
+const optionNames = () => queryAllByRole('option', { within: openList() }).filter(visible).map(nameOf)
 const reasonOf = (option: Element) => document.getElementById(option.getAttribute('aria-describedby') ?? '')?.textContent
 const dialogOpen = () => !!document.querySelector('[data-part="decision-dialog"]')
 async function openPicker(name: string) { await pointerPress(pickerNamed(name)); await flush() }
@@ -326,22 +326,37 @@ describe('replacing a supervisor', () => {
     await openPicker('Yeni gözetmen')
     expect(optionNames()).toEqual(['Mehmet Kaplan'])
     expect(reasonOf(optionNamed('Mehmet Kaplan'))).toBe('bu ay gözetmenlik yok')
-    await pointerPress(optionNamed('Mehmet Kaplan'))
+    const search = pickerNamed('Kişi ara') as HTMLInputElement
+    await typeInto(search, 'eşleşmeyen')
+    expect(optionNames()).toEqual([])
+    expect(pageText()).toContain('Kimse bulunamadı')
+    await typeInto(search, 'kaplan')
+    await act(async () => {
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
     await flush()
     expect(pickerNamed('Yeni gözetmen').textContent).toBe('Mehmet Kaplan')
+    await openPicker('Yeni gözetmen')
+    const selected = optionNamed('Mehmet Kaplan')
+    expect(selected.getAttribute('aria-selected')).toBe('true')
+    const check = selected.querySelector('[data-slot="select-item-indicator"]')
+    expect(check?.querySelector('svg')).toBeTruthy()
+    await escape()
     await submit('Değiştir')
 
     expect(sent('PUT', '/api/exam-supervisors')[0].body).toEqual({ examId: 'exam-211', fromAssistantId: 'u-emre', toAssistantId: 'u-mehmet' })
     expect(toast.success).toHaveBeenCalledWith('Gözetmen değiştirildi')
   })
 
-  it('Escape closes only the open list; the next Escape closes the dialog and focus goes back to the row menu', async () => {
+  it.each(['Kişi ara', 'Yeni gözetmen'])('Escape from %s closes only the list; the next Escape closes the dialog', async (from) => {
     mockApi(routes(editable()))
     await open(editable())
     await openMenu('Emre Aydın')
     await choose('Değiştir')
     await openPicker('Yeni gözetmen')
     expect(openLists()).toHaveLength(1)
+    pickerNamed(from).focus()
 
     await escape()
     expect(openLists()).toHaveLength(0)
@@ -426,6 +441,17 @@ describe('the tool dialogs hand focus back (spec E)', () => {
 })
 
 describe('replacing with nobody to pick', () => {
+  it('shows availability loading while the same-day duties are pending', async () => {
+    mockApi(routes(editable(), { 'GET /api/exam-supervisors': () => new Promise(() => {}) }))
+    await open(editable())
+    await openMenu('Emre Aydın')
+    await choose('Değiştir')
+
+    expect(queryAllByRole('status').find((status) => status.textContent === 'Gözetmen uygunluğu yükleniyor.')).toBeDefined()
+    expect(pickerNamed('Yeni gözetmen')).toHaveProperty('disabled', true)
+    expect(pageText()).not.toContain('Atanabilecek başka kişi yok.')
+  })
+
   it('says so instead of showing an empty list', async () => {
     mockApi(routes(editable(), { 'GET /api/people': [] }))
     await open(editable())

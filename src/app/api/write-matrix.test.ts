@@ -274,7 +274,7 @@ const endpoints: Endpoint[] = [
     // The selected id is not in the plan, so the owner's call is a no-op.
     name: 'reports/fix-plan/apply POST',
     access: (actor) => (actor.user.id === 'admin-gmim' ? 200 : 404), ok: 200, writesIn: 'home', writes: false,
-    call: () => fixPlanApplyPOST(send('POST', '/api/reports/fix-plan/apply', { taskIds: ['not-in-plan'] })),
+    call: () => fixPlanApplyPOST(send('POST', '/api/reports/fix-plan/apply', { rows: [{ taskId: 'not-in-plan', impactToken: 'a'.repeat(43) }] })),
   },
   {
     name: 'reset-password PUT',

@@ -7,7 +7,7 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager, requireRole } from '@/lib/authorization/roles'
 import { loadExamViews } from '@/features/calendar/server/exam-view'
-import { editExam, sameDaySupervisors } from '@/features/calendar/server/exam-duties'
+import { editExam } from '@/features/calendar/server/exam-duties'
 import { updateExamSchema } from '@/features/calendar/schemas'
 import { TaskServiceError, taskErrorStatus } from '@/features/tasks/server/errors'
 
@@ -52,7 +52,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // E-mail goes out after the response is sent, one by one.
     after(async () => { for (const send of edit.mails) await send() })
 
-    return NextResponse.json({ exam: edit.exam, notified: edit.notified, sameDay: await sameDaySupervisors(edit.sameDayCheck), barem: edit.barem })
+    return NextResponse.json({ exam: edit.exam, notified: edit.notified, sameDay: edit.sameDay, barem: edit.barem })
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })
     if (error instanceof AuthorizationError) return NextResponse.json({ error: error.code }, { status: 403 })

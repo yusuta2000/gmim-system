@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import Link from 'next/link'
 import { EntityLink } from '@/components/entity/entity-link'
 import { PeekHost } from '@/components/entity/peek-host'
-import { click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+import { useRecordLink } from '@/components/entity/record-navigation'
+import { TaskRecord } from '@/features/tasks/components/task-record-page'
+import { click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
 
 function pointer(fine: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: fine, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -14,16 +16,32 @@ const list = <ol aria-label="Puan listesi"><li>Can Öztürk</li></ol>
 const colleague = { id: 'p3', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10 }
 
 describe('PeekHost', () => {
+  it('replaces an old exam task address and preserves its opening screen and focus', async () => {
+    pointer(false)
+    const task = { id: 'actual-task', description: 'Sınav gözetmenliği', assistant: { id: 'user-1', name: 'Can Öztürk' }, status: 'approved', date: '2026-12-04', points: 4, source: 'auto_assigned' }
+    mockApi({ 'GET /api/tasks/old-exam': task, 'GET /api/tasks/actual-task': task })
+    function NotificationOpener() {
+      const link = useRecordLink('/tasks/old-exam', 'old-exam-notice')
+      return <Link {...link}>Gözetmenlik bildirimi</Link>
+    }
+    function Portal() {
+      useScreenHistory()
+      const id = nav.pathname.startsWith('/tasks/') ? nav.pathname.split('/').at(-1) : undefined
+      return <PeekHost><main>{id ? <TaskRecord id={id} /> : <NotificationOpener />}</main></PeekHost>
+    }
+    await renderScreen(<Portal />, { path: '/dashboard' })
+    await click(getByRole('link', { name: 'Gözetmenlik bildirimi' }))
+    await vi.waitFor(() => expect(nav.pathname).toBe('/tasks/actual-task'))
+    expect(nav.replace).toHaveBeenCalledWith('/tasks/actual-task', { scroll: false })
+    await click(getByRole('link', { name: 'Gelen kutusu' }))
+    await vi.waitFor(() => expect(nav.pathname).toBe('/dashboard'))
+    expect(document.activeElement).toBe(getByRole('link', { name: 'Gözetmenlik bildirimi' }))
+  })
   it('closes to the filtered list and returns focus to the link that opened it', async () => {
     pointer(true)
     mockApi({ 'GET /api/people/p3/summary': colleague })
-    const navigate = (href: string) => {
-      nav.search = new URL(href, 'http://localhost').search.slice(1)
-      return nav.search
-    }
     function FilteredList() {
-      const [, setSearch] = useState('status=assigned&search=final')
-      useEffect(() => { nav.push.mockImplementation((href: string) => setSearch(navigate(href))) }, [])
+      useScreenHistory()
       return <PeekHost><EntityLink kind="person" id="p3">Can Öztürk</EntityLink></PeekHost>
     }
     await renderScreen(<FilteredList />, { path: '/tasks', search: 'status=assigned&search=final' })
@@ -36,7 +54,7 @@ describe('PeekHost', () => {
     const panel = getByRole('complementary', { name: 'Kayıt: Can Öztürk' })
     expect(panel.contains(document.activeElement)).toBe(true)
     await press('Paneli kapat (Esc)')
-    expect(nav.search).toBe('status=assigned&search=final')
+    await vi.waitFor(() => expect(nav.search).toBe('status=assigned&search=final'))
     expect(queryAllByRole('complementary')).toEqual([])
     expect(document.activeElement).toBe(opener)
   })
@@ -53,7 +71,7 @@ describe('PeekHost', () => {
     expect(queryAllByRole('region', { name: 'İletişim', within: panel })).toEqual([])
 
     await press('Paneli kapat (Esc)')
-    expect(nav.push).toHaveBeenCalledWith('/points', { scroll: false })
+    expect(nav.replace).toHaveBeenCalledWith('/points', { scroll: false })
   })
 
   it('keeps the other parameters when it closes', async () => {
@@ -64,7 +82,7 @@ describe('PeekHost', () => {
     await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'dekan', path: '/calendar', search: 'department=DUIM&peek=exam:e1' })
     expect(getByRole('complementary', { name: 'Kayıt: GEM 312E Gemi Dinamiği' })).toBeTruthy()
     await press('Paneli kapat (Esc)')
-    expect(nav.push).toHaveBeenCalledWith('/calendar?department=DUIM', { scroll: false })
+    expect(nav.replace).toHaveBeenCalledWith('/calendar?department=DUIM', { scroll: false })
   })
 
   it('on a phone shows the record as the page, with a back link to the list', async () => {

@@ -36,6 +36,7 @@ export type PointsResponse = {
 export type PersonSummary = {
   id: string
   name: string
+  department?: 'GMIM' | 'DUIM'
   totalPoints?: number
   rank?: number | null
   total?: number

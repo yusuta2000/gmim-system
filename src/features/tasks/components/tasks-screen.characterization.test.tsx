@@ -241,6 +241,20 @@ describe('tasks list for a manager', () => {
 })
 
 describe('task filters', () => {
+  it('displays the selected archived person and barem when their history is empty', async () => {
+    desktop()
+    mockApi(routes(server([])))
+    await renderScreen(<TasksScreen />, {
+      role: 'admin', path: '/tasks', search: 'assistantId=u-eski&categoryId=cat-eski&search=tutanak',
+    })
+
+    await press('Filtrele (2)')
+    expect(byLabel<HTMLSelectElement>('Kişiye göre filtrele').selectedOptions[0]?.text).toBe('Hakan Eski')
+    expect(byLabel<HTMLSelectElement>('Kategoriye göre filtrele').selectedOptions[0]?.text).toBe('Eski barem')
+    expect(byLabel<HTMLInputElement>('Görevlerde ara').value).toBe('tutanak')
+    expect(pageText()).toContain('Filtrelere uyan görev yok')
+  })
+
   it('on the desktop the status is a row of tabs that shows the URL status and writes the picked one', async () => {
     desktop()
     mockApi(routes(own))

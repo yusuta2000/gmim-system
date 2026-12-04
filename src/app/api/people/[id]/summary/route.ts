@@ -8,6 +8,7 @@ import { rankPeople } from '@/features/points/rank'
 import { buildDetails } from '@/features/points/server/point-details'
 import { linkedExamTasksWhere, supervisionStatus } from '@/features/calendar/server/exam-task'
 import type { PersonSummary } from '@/features/points/types'
+import { recentTaskHistory } from '@/features/tasks/server/task-history'
 
 type Department = SessionUser['department']
 
@@ -63,9 +64,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     summary.breakdown = details.get(person.id)?.categories ?? []
     if (!manager) return NextResponse.json(summary)
 
-    const [recentTasks, upcomingSupervisions] = await Promise.all([recentTasksOf(person.id), upcomingSupervisionsOf(person.id)])
+    const [recentTasks, upcomingSupervisions] = await Promise.all([
+      department === user.department || user.role === 'dekan' ? recentTaskHistory(user, department, person.id) : [],
+      upcomingSupervisionsOf(person.id),
+    ])
     return NextResponse.json({
       ...summary,
+      department,
       role: person.role as PersonSummary['role'],
       isActive: person.isActive,
       contact: { email: person.email, phone: person.phone },
@@ -78,15 +83,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     console.error('Error fetching person summary', error)
     return NextResponse.json({ error: 'SERVER_ERROR' }, { status: 500 })
   }
-}
-
-function recentTasksOf(assistantId: string) {
-  return db.task.findMany({
-    where: { assistantId },
-    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
-    take: 5,
-    select: { id: true, description: true, status: true, date: true, points: true, source: true },
-  })
 }
 
 // Exams from today on where the person is a supervisor, with whether they accepted (as the calendar shows a manager).

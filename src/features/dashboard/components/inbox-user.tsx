@@ -13,6 +13,7 @@ import { answerTask, taskDecisionNotice, type TaskAnswer } from '@/features/task
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { recordHref } from '@/lib/record-links'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 
 type Data = Extract<DashboardData, { kind: 'assistant' }>
 
@@ -37,6 +38,7 @@ export function InboxUser({ data }: { data: Data }) {
 }
 
 function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; moreCount: number; moreHref: string }) {
+  const { href, ...linkProps } = useRecordLink(recordHref('task', focus.id), `inbox:${focus.id}`)
   const { department } = usePortalContext()
   const queryClient = useQueryClient()
   const [rejecting, setRejecting] = useState(false)
@@ -63,7 +65,8 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
     <>
       <FocusCard
         title={focus.description}
-        href={recordHref('task', focus.id)}
+        href={href}
+        linkProps={linkProps}
         meta={[focus.category, formatPoints(focus.points)].filter(Boolean).join(', ')}
         figure={formatDay(focus.date, 'weekday')}
         detail={[focus.timeSlot && formatTimeSlot(focus.timeSlot), focus.place].filter(Boolean).join(', ') || undefined}

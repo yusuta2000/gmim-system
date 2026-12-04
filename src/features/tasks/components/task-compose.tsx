@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { departmentName } from '@/components/navigation/nav-config'
 import { usePoints } from '@/features/points/queries/use-points'
 import { OWN_POINTS, REVIEWER_POINTS, today, useTaskForm } from '@/features/tasks/components/task-form'
-import { pickerContent, propertyBox, PropertyItem, PropertySelect } from '@/features/tasks/components/task-property-select'
+import { keepPropertySelectEscape, pickerContent, propertyBox, PropertyItem, PropertySelect } from '@/components/design-system/property-select'
 import { cn } from '@/lib/utils'
 
 // The sidebar's pencil (ADR-0016 madde 5): opens the new-task window. Contract for the shell: no props, icon-only,
@@ -105,6 +105,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
           data-part="task-compose"
           data-sheet=""
           aria-describedby={undefined}
+          onEscapeKeyDown={keepPropertySelectEscape}
           {...focus}
           className="ds-dialog fixed inset-x-0 bottom-(--keyboard-inset) z-50 flex max-h-[calc(100dvh-3rem-var(--keyboard-inset))] flex-col overflow-hidden rounded-t-panel bg-surface text-ink shadow-float outline-none lg:inset-x-auto lg:top-[12vh] lg:bottom-auto lg:left-1/2 lg:max-h-[calc(88dvh-3rem)] lg:w-[40rem] lg:max-w-[calc(100vw-3rem)] lg:-translate-x-1/2 lg:surface-float"
         >
