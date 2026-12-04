@@ -7,6 +7,7 @@ import { recordTasksHref, recordTasksOf, type RecordTasksView } from '@/componen
 import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import type { TaskRecordDto } from '@/features/tasks/components/task-record'
 import { usePeriodTasks } from '@/features/tasks/queries/use-tasks'
+import type { PeriodTaskQuery } from '@/features/tasks/types'
 import { formatDay, formatPoints, nameWithGenitive, taskOrigin, type Status } from '@/lib/format'
 import { recordHref } from '@/lib/record-links'
 
@@ -14,6 +15,14 @@ const PAGE_SIZE = 20
 // The first view needs every similar task, so it asks for one large page.
 const FIRST_VIEW_PAGE_SIZE = 50
 const SEARCH_DELAY_MS = 300
+
+// What the section asks for a notice and its view. The queue asks the same as soon as its list names the notice, so the
+// request does not wait for the record (görsel inceleme 8).
+export function noticeTasksQuery(notice: { id: string; assistant: { id: string } }, view: RecordTasksView): PeriodTaskQuery {
+  return view.open
+    ? { assistantId: notice.assistant.id, benzer: notice.id, page: view.page, pageSize: PAGE_SIZE, search: view.search || undefined }
+    : { assistantId: notice.assistant.id, benzer: notice.id, pageSize: FIRST_VIEW_PAGE_SIZE }
+}
 
 // The notified person's tasks of the term inside the queue record, those like the notice first (E1 bilet 05), so a
 // duplicate is seen before the decision. "Tümü" opens every task in place, in pages with a search (bilet 06); that view
@@ -25,9 +34,7 @@ export function NoticePeriodTasks({ notice, department, linkDepartment }: { noti
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const view = recordTasksOf(search)
-  const period = usePeriodTasks(notice.department ?? department, view.open
-    ? { assistantId: notice.assistant.id, benzer: notice.id, page: view.page, pageSize: PAGE_SIZE, search: view.search || undefined }
-    : { assistantId: notice.assistant.id, benzer: notice.id, pageSize: FIRST_VIEW_PAGE_SIZE })
+  const period = usePeriodTasks(notice.department ?? department, noticeTasksQuery(notice, view))
 
   const show = (next: RecordTasksView) => {
     const to = recordTasksHref(pathname, search, notice.id, next)
@@ -72,7 +79,8 @@ export function NoticePeriodTasks({ notice, department, linkDepartment }: { noti
           title: task.description,
           href,
           linkProps,
-          meta: `${task.category?.name ?? 'Barem yok'}, ${formatDay(task.date, 'short')}`,
+          // The day first: a narrow line is cut at its end, and the barem may go, the day may not.
+          meta: `${formatDay(task.date, 'short')}, ${task.category?.name ?? 'Barem yok'}`,
           value: formatPoints(task.points),
           status: task.status as Status,
           perspective: 'manager',

@@ -20,7 +20,8 @@ export function QueueLayout({ list, listFooter, record, recordLabel, footer }: Q
   return (
     <div data-part="queue-layout" className="-mx-8 -mt-6 -mb-8 grid h-(--queue-h) grid-cols-[var(--queue-w)_minmax(0,1fr)] border-t border-hairline">
       <div data-slot="queue-list" className="flex min-h-0 flex-col border-r border-hairline">
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-8">{list}</div>
+        {/* A queue is a wide window with a mouse: a row's title is one line, cut with "…" (DESIGN.md Satır). */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-8 **:data-[slot=title]:line-clamp-1">{list}</div>
         {listFooter && <div data-part="list-footer" className="shrink-0 border-t border-hairline px-6 py-3">{listFooter}</div>}
       </div>
       <section data-slot="queue-record" aria-label={recordLabel} className="flex min-h-0 min-w-0 flex-col">

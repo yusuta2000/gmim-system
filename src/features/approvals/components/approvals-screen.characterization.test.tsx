@@ -323,6 +323,26 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     expect(bulkBar()).toBeUndefined()
   })
 
+  it("one filled button: with rows chosen the bulk approval is the primary and the record bar's Onayla steps back, still there", async () => {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
+    const emphasis = (button?: HTMLButtonElement) => button?.getAttribute('data-emphasis')
+    expect(emphasis(inBar(recordBar(), 'Onayla'))).toBe('primary')
+
+    await choose(unscored.description)
+    await fill(pointsFields(unscored)[0], '3')
+    expect(emphasis(inBar(bulkBar(), '1 kaydı onayla'))).toBe('primary')
+    expect(emphasis(inBar(recordBar(), 'Onayla'))).toBe('secondary')
+    expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
+    expect(document.querySelectorAll('[data-emphasis="primary"]')).toHaveLength(1)
+
+    await choose(unscored.description)
+    expect(emphasis(inBar(recordBar(), 'Onayla'))).toBe('primary')
+  })
+
   it('after a decision the next notification is selected, else the previous, else the queue says it is empty', async () => {
     windowOf(1440, 'fine')
     const decided: string[] = []
@@ -902,7 +922,8 @@ describe("the person's tasks of the term in the queue record (E1 bilet 05)", () 
     // The mark is a word, not a colour alone, and only on the similar ones.
     expect(termRows().map((row) => row.querySelector('[data-slot="mark"]')?.textContent ?? null)).toEqual(['Benzer', 'Benzer', null, null, null])
     const first = termRows()[0]
-    expect(first.querySelector('[data-slot="meta"]')?.textContent).toBe('BenzerOnaylandı, Rapor, 25 Kas')
+    // The day before the barem: on a phone the line is cut at its end, and the day must stay (görsel inceleme 7).
+    expect(first.querySelector('[data-slot="meta"]')?.textContent).toBe('BenzerOnaylandı, 25 Kas, Rapor')
     expect(first.querySelector('[data-slot="value"]')?.textContent).toBe('2 puan')
     expect(termRows()[1].querySelector('[data-tag]')?.textContent).toBe('Onay bekliyor')
     expect(terms().textContent).toContain('Tümü (6)')
@@ -949,6 +970,31 @@ describe("the person's tasks of the term in the queue record (E1 bilet 05)", () 
     await vi.waitFor(() => expect(sent('GET', '/api/tasks')).not.toHaveLength(0))
     const query = sent('GET', '/api/tasks')[0].query
     expect(Object.fromEntries(query)).toMatchObject({ donem: 'acik', benzer: mudek.id, assistantId: mudek.assistant.id, department: 'GMIM' })
+  })
+
+  it("asks for the person's tasks as soon as the list names the notification, not after its record", async () => {
+    windowOf(390, 'coarse')
+    mockApi(queueRoutes({ [`GET /api/tasks/${unscored.id}`]: () => new Promise(() => {}) }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await click(rowLink(unscored.description))
+
+    await vi.waitFor(() => expect(sent('GET', '/api/tasks')).not.toHaveLength(0))
+    expect(Object.fromEntries(sent('GET', '/api/tasks')[0].query)).toMatchObject({ donem: 'acik', benzer: unscored.id, assistantId: unscored.assistant.id, department: 'GMIM' })
+    expect(sent('GET', `/api/tasks/${unscored.id}`)).toHaveLength(1)
+  })
+
+  it('while the tasks load the decision bar says so and Onayla stays usable', async () => {
+    let arrive: (value: unknown) => void = () => {}
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes({ 'GET /api/tasks': () => new Promise((resolve) => { arrive = resolve }) }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
+
+    expect(recordBar()?.textContent).toContain('Kişinin görevleri yükleniyor.')
+    expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
+    await act(async () => arrive(periodOf([termTask(28, false)])))
+    await vi.waitFor(() => expect(termRows()).toHaveLength(1))
+    expect(recordBar()?.textContent).not.toContain('yükleniyor')
   })
 
   it("the Dekan's DUİM notification asks in DUİM", async () => {

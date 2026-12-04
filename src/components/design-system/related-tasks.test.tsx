@@ -32,6 +32,14 @@ describe('RelatedTasks', () => {
     expect(draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={9} emptyText="Görev yok" />).querySelector('button')).toBeNull()
   })
 
+  it('a similar task says "Benzer" in words, not as a status: no status colour, so it is not read as "Onay bekliyor"', () => {
+    const host = draw(<RelatedTasks heading="Son görevler" rows={[task(1, true), task(2)]} total={2} compared emptyText="Görev yok" />)
+    const marks = [...host.querySelectorAll('[data-slot="mark"]')]
+    expect(marks.map((mark) => mark.textContent)).toEqual(['Benzer'])
+    expect(marks[0].hasAttribute('data-status')).toBe(false)
+    expect(marks[0].className).toContain('text-meta')
+  })
+
   it('open: every row given, a search, the pages and "Daralt"', () => {
     const open = { search: 'rapor', onSearch: () => {}, page: 2, pageCount: 3, onPage: () => {}, onCollapse: () => {} }
     const host = draw(<RelatedTasks heading="Son görevler" rows={[1, 2, 3, 4, 5, 6, 7].map((n) => task(n, n === 1))} total={45} compared emptyText="Görev yok" expanded={open} />)
@@ -41,6 +49,13 @@ describe('RelatedTasks', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(host.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('rapor')
     expect(host.querySelector('nav')?.textContent).toContain('Sayfa 2 / 3')
+  })
+
+  it('a typed search has its own clear button, in place of the browser\'s; an empty one has none', () => {
+    const open = { search: 'rapor', onSearch: () => {}, page: 1, pageCount: 1, onPage: () => {}, onCollapse: () => {} }
+    const clear = (host: HTMLElement) => host.querySelector('button[aria-label="Aramayı temizle"]')
+    expect(clear(draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={1} emptyText="Görev yok" expanded={open} />))?.getAttribute('type')).toBe('button')
+    expect(clear(draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={1} emptyText="Görev yok" expanded={{ ...open, search: '' }} />))).toBeNull()
   })
 
   it('open with a search that finds nothing says so', () => {

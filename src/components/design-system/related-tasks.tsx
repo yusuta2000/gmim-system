@@ -1,10 +1,9 @@
-import { useId } from 'react'
-import { Search } from 'lucide-react'
+import { useId, useRef } from 'react'
+import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { Row, type RowProps } from '@/components/design-system/row'
 import { SectionLabel } from '@/components/design-system/section-label'
-import { Status } from '@/components/design-system/status'
 import { fieldControl } from '@/components/design-system/field'
 
 export type RelatedTaskRow = Pick<RowProps, 'title' | 'href' | 'scroll' | 'replace' | 'linkProps' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'> & {
@@ -50,10 +49,11 @@ export function firstView<T extends { similar?: boolean }>(rows: T[], limit = FI
 }
 
 // Canvas part "İlişkili görev bölümü": a person's tasks beside a record (Onaylar's notice, E3's person). A section label
-// with "Tümü (N)" at its end, then plain rows: day, barem, points, status. A similar task says "Benzer" in words, in the
-// waiting status's colour, at the start of its meta line. Data and links come from the screen; the part knows no API.
+// with "Tümü (N)" at its end, then plain rows: day, barem, points, status. A similar task says "Benzer" in words at the
+// start of its meta line, in the meta's own colour: a status colour would read as a status ("Onay bekliyor"). Data and links come from the screen; the part knows no API.
 export function RelatedTasks({ heading, level = 2, rows, total, compared = false, emptyText, onExpand, expanded }: RelatedTasksProps) {
   const id = useId()
+  const searchField = useRef<HTMLInputElement>(null)
   const { shown, moreSimilar } = expanded ? { shown: rows, moreSimilar: 0 } : firstView(rows)
   const allLabel = `Tümü (${total})`
   // The toggle's text keeps the rows' right edge; its tint reaches past it like a row's (-mx-3).
@@ -70,15 +70,30 @@ export function RelatedTasks({ heading, level = 2, rows, total, compared = false
         {expanded && (
           <div className="relative mb-2 min-w-0">
             <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+            {/* The browser's own clear button is hidden (its colour is the browser's, and Firefox has none); ours is a
+                real button, in the palette, that gives focus back to the field. */}
             <input
+              ref={searchField}
               aria-label="Görevlerde ara"
               type="search"
               enterKeyHint="search"
               value={expanded.search}
               onChange={(event) => expanded.onSearch(event.target.value)}
-              className={`${fieldControl} pl-9`}
+              className={`${fieldControl} pl-9 pr-(--control-h) [&::-webkit-search-cancel-button]:appearance-none`}
               placeholder="Açıklamada ara"
             />
+            {expanded.search && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Aramayı temizle"
+                className="absolute top-0 right-0 text-ink-muted hover:text-ink"
+                onClick={() => { expanded.onSearch(''); searchField.current?.focus() }}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            )}
           </div>
         )}
         {rows.length === 0 ? <EmptyLine text={expanded?.search ? 'Aramaya uyan görev yok' : emptyText} /> : (
@@ -86,7 +101,7 @@ export function RelatedTasks({ heading, level = 2, rows, total, compared = false
             {compared && !expanded && !rows.some((row) => row.similar) && <EmptyLine text="Benzer görev yok" />}
             <ul>
               {shown.map(({ similar, ...row }, index) => (
-                <Row key={`${index}-${row.href ?? row.title}`} {...row} mark={similar ? <Status status="pending" variant="text" label="Benzer" slot="mark" /> : undefined} />
+                <Row key={`${index}-${row.href ?? row.title}`} {...row} mark={similar ? <span data-slot="mark" className="shrink-0 text-meta">Benzer</span> : undefined} />
               ))}
             </ul>
             {moreSimilar > 0 && <p className="py-2 text-meta">{moreSimilar} benzer daha</p>}

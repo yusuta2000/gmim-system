@@ -8,12 +8,13 @@ import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkelet
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek } from '@/components/entity/peek-address'
-import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
+import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
-import { NoticePeriodTasks } from '@/features/approvals/components/notice-period-tasks'
+import { NoticePeriodTasks, noticeTasksQuery } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
+import { usePeriodTasks } from '@/features/tasks/queries/use-tasks'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { ApiError, apiFetch } from '@/lib/api-client'
@@ -104,6 +105,8 @@ export function ApprovalsScreen() {
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   const openTask = list.find((task) => task.id === openId)
+  // The person's tasks are asked beside the record, not after it: the list already names the person (görsel inceleme 8).
+  const openTasks = usePeriodTasks(department, noticeTasksQuery(openTask ?? { id: '', assistant: { id: '' } }, recordTasksOf(search)), !!openTask)
   // A person or an exam opened from the record offers the way back to this notification by its person's name.
   useRecordSourceLabel(openId && opened.data ? `${nameWithGenitive(opened.data.assistant.name)} bildirimi` : undefined)
   const review = useMutation({
@@ -209,9 +212,15 @@ export function ApprovalsScreen() {
   const count = chosen.length
 
   // The row's points draft, editable in the row, or for the open notification in its decision bar only: one value, one
-  // field on screen.
-  const pointsField = (task: PendingTask) => (
-                        <label className="flex items-center gap-1 text-meta">
+  // field on screen. Figure and unit sit in one box and read as one value ("2 puan"); in the bar the box is drawn and as
+  // tall as the buttons beside it. The open row says the value in the same box, so the column does not move.
+  const pointsBox = (place: 'row' | 'bar') => cn(
+    'flex shrink-0 items-center justify-end gap-1 rounded-control border px-2 text-meta',
+    place === 'bar' ? 'border-control-border bg-surface' : 'border-transparent hover:border-control-border has-focus-visible:border-control-border',
+  )
+  const pointsFigure = 'text-right text-base not-any-pointer-coarse:text-sm text-ink tabular-nums'
+  const pointsField = (task: PendingTask, place: 'row' | 'bar' = 'row') => (
+                        <label className={cn(pointsBox(place), 'has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-dept')}>
                           <input
                             type="number"
                             inputMode="numeric"
@@ -225,10 +234,19 @@ export function ApprovalsScreen() {
                               const value = event.target.value
                               setDraft((current) => ({ ...current, points: { ...current.points, [task.id]: value } }))
                             }}
-                            className="h-11 w-11 rounded-control border border-transparent bg-transparent px-1.5 text-right text-base not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9 lg:w-14 text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
+                            className={cn(
+                              pointsFigure,
+                              'w-[4ch] min-w-0 appearance-none border-0 bg-transparent p-0 outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+                              place === 'bar' ? 'h-[calc(var(--control-h)-2px)]' : 'h-11 lg:not-any-pointer-coarse:h-9',
+                            )}
                           />
                           <span>puan</span>
                         </label>
+  )
+  const pointsText = (task: PendingTask) => (
+    <span className={cn(pointsBox('row'), 'h-11 lg:not-any-pointer-coarse:h-9')}>
+      {pointValue(task) === '' ? 'Puan yok' : <><span className={cn(pointsFigure, 'w-[4ch]')}>{pointValue(task)}</span>{' '}<span>puan</span></>}
+    </span>
   )
   const linkDepartment = user.role === 'dekan' ? department : undefined
   const shownRecord = opened.data && !unusable ? opened.data : undefined
@@ -294,9 +312,7 @@ export function ApprovalsScreen() {
                       current={!!split && task.id === openId}
                       // The open notification's points are set in its bar; its row says the value (the aside stays, so
                       // the row keeps its link and focus when it becomes the open one).
-                      aside={task.id === barTask?.id ? (
-                        <span className="text-meta tabular-nums">{pointValue(task) === '' ? 'Puan yok' : formatPoints(Number(pointValue(task)))}</span>
-                      ) : pointsField(task)}
+                      aside={task.id === barTask?.id ? pointsText(task) : pointsField(task)}
                     />
                     )
                   })}
@@ -355,11 +371,18 @@ export function ApprovalsScreen() {
   const recordBar = barTask && shownRecord ? (
     <>
       {decide.isError && rejecting !== 'single' && decidedElsewhere !== barTask.id && <FormError className="mb-2">{decide.error.message}</FormError>}
-      <div className="flex min-w-0 items-center gap-3">
-        {pointsField(barTask)}
+      {/* Bottom-aligned: on a phone the note stands above the buttons, and the points box keeps the buttons' line. */}
+      <div className="flex min-w-0 items-end gap-3">
+        {pointsField(barTask, 'bar')}
         <div className="min-w-0 flex-1">
           <ActionBar
-            note={openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), barTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`}
+            // With rows chosen in the queue, their bulk approval is the screen's one filled button (DESIGN.md).
+            muted={!!split && count > 0}
+            // The tasks are a look for a duplicate, not a condition: Onayla stays usable while they load, and the bar says so.
+            note={[
+              openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), barTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`,
+              openTasks.isPending && 'Kişinin görevleri yükleniyor.',
+            ].filter(Boolean).join(' ')}
             secondary={{ label: 'Reddet', onClick: () => { decide.reset(); setRejecting('single') }, disabled: decide.isPending }}
             primary={{ label: 'Onayla', onClick: () => decide.mutateAsync({ action: 'approve', task: barTask }).catch(() => undefined), pending: decide.isPending && decide.variables?.action === 'approve', disabled: openPoints === '' }}
           />
