@@ -1,10 +1,11 @@
 import { Fragment } from 'react'
 import { EmptyLine } from '@/components/design-system/empty-line'
+import { PersonPointsBreakdown, PersonPointsSummary, type PersonBreakdownRow } from '@/components/design-system/person-points'
 import { Row, type RowProps } from '@/components/design-system/row'
 import { SectionLabel } from '@/components/design-system/section-label'
-import { formatPoints, roleLabel } from '@/lib/format'
+import { roleLabel } from '@/lib/format'
 
-export type PersonBreakdownRow = { label: string; count: number; points: number }
+export type { PersonBreakdownRow } from '@/components/design-system/person-points'
 export type PersonTaskRow = Pick<RowProps, 'title' | 'href' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'>
 export type PersonContactRow = { label: string; value: string }
 
@@ -26,12 +27,8 @@ export type PersonRecordProps = {
 }
 
 const plainRole = roleLabel('user', 'GMIM')
-// Name | count 48px | points 64px, shared by every breakdown row so the number columns line up.
-const breakdownColumns = 'grid grid-cols-[minmax(0,1fr)_48px_64px] items-baseline gap-x-3'
 
-// Canvas part KisiKaydi (brief §9.7): name (focus title), role, "8 puan, sıra 1 / 10" as the big value; then the
-// term's breakdown by barem with a Toplam row (600, one hairline above it, K6), the last five tasks, upcoming
-// supervisions and contact. Sections are separated by space (32px phone, 40px desktop), not lines.
+// Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
 export function PersonRecord({ name, role, points, rank, total, breakdown, recentTasks, upcomingSupervisions, contact }: PersonRecordProps) {
   return (
     <div data-part="person-record" className="flex min-w-0 flex-col gap-8 lg:gap-10">
@@ -41,39 +38,10 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
         <h2 tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</h2>
         {role && role !== plainRole && <span className="text-meta">{role}</span>}
         {points !== undefined && (
-          <span className="mt-3 text-figure">{rank ? `${formatPoints(points)}, sıra ${rank} / ${total}` : `${formatPoints(points)}, sırada değil`}</span>
+          <div className="mt-2"><PersonPointsSummary points={points} rank={rank} total={total} /></div>
         )}
+        {breakdown && <div className="mt-5"><PersonPointsBreakdown rows={breakdown} totalPoints={points} level={3} /></div>}
       </div>
-
-      {breakdown && breakdown.length === 0 && (
-        <section aria-label="Bu dönem">
-          <EmptyLine text="Bu dönem puan yok." />
-        </section>
-      )}
-      {breakdown && breakdown.length > 0 && (
-        <section aria-label="Bu dönem">
-          <div role="table" aria-label="Barem dökümü" className="flex flex-col">
-            <div role="row" className={`${breakdownColumns} border-b border-hairline pb-2 text-section-label`}>
-              <span role="columnheader">Bu dönem</span>
-              <span role="columnheader" className="text-right">Adet</span>
-              <span role="columnheader" className="text-right">Puan</span>
-            </div>
-            {breakdown.map((row) => (
-              <div key={row.label} role="row" className={`${breakdownColumns} border-b border-hairline py-3.5 text-body lg:py-2.5`}>
-                <span role="cell" className="min-w-0 wrap-anywhere">{row.label}</span>
-                <span role="cell" data-numeric="true" className="text-right text-ink-muted tabular-nums">{row.count}</span>
-                <span role="cell" data-numeric="true" className="text-right tabular-nums">{row.points}</span>
-              </div>
-            ))}
-            {/* K6: the last row's hairline is the one line above Toplam; Toplam and its points 600, the count muted. */}
-            <div role="row" data-total="true" className={`${breakdownColumns} pt-3.5 text-body text-ink lg:pt-2.5`}>
-              <span role="cell" data-strong="true" className="text-list-title">Toplam</span>
-              <span role="cell" data-numeric="true" className="text-right text-ink-muted tabular-nums">{breakdown.reduce((sum, row) => sum + row.count, 0)}</span>
-              <span role="cell" data-numeric="true" data-strong="true" className="text-right text-list-title tabular-nums">{breakdown.reduce((sum, row) => sum + row.points, 0)}</span>
-            </div>
-          </div>
-        </section>
-      )}
 
       {recentTasks && <RowSection label="Son görevler" rows={recentTasks.slice(0, 5)} emptyText="Bu dönem görev yok." />}
       {upcomingSupervisions && <RowSection label="Yaklaşan gözetmenlikler" rows={upcomingSupervisions} emptyText="Yaklaşan gözetmenlik yok." />}

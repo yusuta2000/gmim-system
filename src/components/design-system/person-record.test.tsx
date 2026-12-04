@@ -29,45 +29,45 @@ describe('PersonRecord', () => {
     // What an Ar.Gör. sees of someone else: name, points and rank only (ADR-0002).
     const other = draw(<PersonRecord {...person} />)
     expect(other.querySelector('h2')?.textContent).toBe('Emre Aydın')
-    expect(other.textContent).toContain('8 puan, sıra 1 / 10')
+    expect(other.textContent).toContain('8 puan')
+    expect(other.textContent).toContain('Görev sırası 1 / 10')
     expect(sectionNames(other)).toEqual([])
     expect(other.textContent).not.toContain('Bu dönem')
 
     // Their own record: the breakdown only.
-    expect(sectionNames(draw(<PersonRecord {...person} breakdown={breakdown} />))).toEqual(['Bu dönem'])
+    expect(sectionNames(draw(<PersonRecord {...person} breakdown={breakdown} />))).toEqual(['Onaylı görevler'])
 
     // A manager: everything, in the canvas order.
     const manager = draw(<PersonRecord {...person} role="Temsilci" breakdown={breakdown} recentTasks={recentTasks} upcomingSupervisions={upcomingSupervisions} contact={contact} />)
-    expect(sectionNames(manager)).toEqual(['Bu dönem', 'Son görevler', 'Yaklaşan gözetmenlikler', 'İletişim'])
+    expect(sectionNames(manager)).toEqual(['Onaylı görevler', 'Son görevler', 'Yaklaşan gözetmenlikler', 'İletişim'])
     expect(manager.textContent).toContain('Temsilci')
     expect(manager.textContent).toContain('emre.aydin@ornek.test')
   })
 
-  it('says the term has no points when the breakdown is empty, and hides it when not given', () => {
+  it('explains that there are no approved tasks when the breakdown is empty, and hides it when not given', () => {
     const empty = draw(<PersonRecord {...person} points={0} breakdown={[]} />)
-    const section = empty.querySelector('section[aria-label="Bu dönem"]')!
-    expect(section.textContent).toBe('Bu dönem puan yok.')
-    expect(section.querySelector('[role="table"]')).toBeNull()
+    const section = empty.querySelector('section[aria-label="Onaylı görevler"]')!
+    expect(section.textContent).toContain('Onaylı görev yok.')
+    expect(section.querySelector('table')).toBeNull()
     expect(empty.textContent).not.toContain('Toplam')
-    expect(draw(<PersonRecord {...person} />).querySelector('section[aria-label="Bu dönem"]')).toBeNull()
+    expect(draw(<PersonRecord {...person} breakdown={[]} />).textContent).toContain('Döküm toplamı ile toplam puan farklı olabilir.')
+    expect(draw(<PersonRecord {...person} />).querySelector('section[aria-label="Onaylı görevler"]')).toBeNull()
   })
 
   it('totals the breakdown in a last row with tabular points', () => {
     const host = draw(<PersonRecord {...person} breakdown={breakdown} />)
-    const rows = [...host.querySelectorAll('[role="row"]')]
+    const rows = [...host.querySelectorAll('tr')]
     expect(rows.map((r) => [...r.children].map((c) => c.textContent))).toEqual([
-      ['Bu dönem', 'Adet', 'Puan'],
+      ['Barem', 'Adet', 'Puan'],
       ['Gözetmenlik (mesai içi)', '1', '3'],
       ['Staj komisyonu', '1', '3'],
       ['Tutanak', '1', '2'],
-      ['Toplam', '3', '8'],
+      ['Döküm toplamı', '3', '8'],
     ])
-    const totalRow = rows.at(-1)!
-    expect(totalRow.getAttribute('data-total')).toBe('true')
-    // Canvas 12-kisi-kendi and K6: Toplam and its points are 600; the count stays muted regular like the rows above.
-    expect([...totalRow.children].map((c) => c.getAttribute('data-strong'))).toEqual(['true', null, 'true'])
-    expect(rows[1].children[2].getAttribute('data-numeric')).toBe('true')
-    expect(rows[1].children[0].hasAttribute('data-numeric')).toBe(false)
+    expect(host.querySelector('tfoot th[scope="row"]')?.textContent).toBe('Döküm toplamı')
+    expect(host.querySelector('tbody th[scope="row"]')?.textContent).toBe('Gözetmenlik (mesai içi)')
+    expect(host.textContent).not.toContain('farklı olabilir')
+    expect(draw(<PersonRecord {...person} points={10} breakdown={breakdown} />).textContent).toContain('Döküm toplamı ile toplam puan farklı olabilir.')
   })
 
   it('lists recent tasks as rows that open the task, at most five', () => {
@@ -85,7 +85,9 @@ describe('PersonRecord', () => {
 
   it('writes the points without a rank for someone who is not ranked, and no figure without points', () => {
     // A passive person (a manager's view) has points but no place in the order; the Dekan is shown to an Ar.Gör by name only.
-    expect(draw(<PersonRecord name="Pasif Kişi" points={5} rank={null} total={10} />).textContent).toContain('5 puan, sırada değil')
+    const passive = draw(<PersonRecord name="Pasif Kişi" points={5} rank={null} total={10} />)
+    expect(passive.textContent).toContain('5 puan')
+    expect(passive.textContent).toContain('Sırada değil')
     const nameOnly = draw(<PersonRecord name="Özcan Arslan" />)
     expect(nameOnly.querySelector('h2')?.textContent).toBe('Özcan Arslan')
     expect(nameOnly.textContent).not.toContain('puan')

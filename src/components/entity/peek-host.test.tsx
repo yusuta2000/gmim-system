@@ -49,7 +49,7 @@ describe('PeekHost', () => {
     // The list stays; the record is a landmark beside it, named after the record.
     expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
     const panel = getByRole('complementary', { name: 'Kayıt: Can Öztürk' })
-    expect(panel.textContent).toContain('10 puan, sıra 3 / 10')
+    expect(panel.textContent).toContain('Görev sırası 3 / 10')
     expect(queryAllByRole('region', { name: 'İletişim', within: panel })).toEqual([])
 
     await press('Paneli kapat (Esc)')

@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { cameFrom } from '@/components/app-shell/previous-path'
-import { PageHeader, SectionLabel } from '@/components/design-system'
+import { ErrorBlock, PageHeader, SectionLabel } from '@/components/design-system'
+import { PersonPointsBreakdown, PersonPointsSummary } from '@/components/design-system/person-points'
 import { HelpList } from '@/components/app-shell/page-help'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { departmentName, getNavigationItems, getPhoneTabs, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
@@ -14,7 +15,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PasswordForm } from '@/features/account/password-form'
 import { useLogout } from '@/features/account/use-logout'
 import { usePoints } from '@/features/points/queries/use-points'
-import type { PointPerson } from '@/features/points/types'
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { setThemeChoice, THEME_CHOICES, useThemeChoice } from '@/lib/theme'
 
@@ -23,6 +23,9 @@ export function AccountScreen() {
   const { user, department } = usePortalContext()
   const themeChoice = useThemeChoice()
   const logout = useLogout()
+  const hasPoints = user.role === 'user' || user.role === 'admin'
+  const points = usePoints(department, hasPoints)
+  const me = hasPoints ? points.data?.people.find((person) => person.isCurrentUser) : undefined
   const helpPages = [...getNavigationItems(user).map((item) => item.href), '/account']
     .flatMap((href) => { const help = pageHelpFor(href, user.role); return help ? [{ href, help }] : [] })
   // The help of the page the person came from goes first and starts open (T02).
@@ -33,27 +36,43 @@ export function AccountScreen() {
   return (
     <div>
       <BackLink />
-      <PageHeader title={user.name} meta={`${roleLabel(user.role)}, ${departmentName(user.department)}`} />
+      <PageHeader title="Hesap" />
       <div className="max-w-(--read-w)">
-        {/* Bölüm Başkanı and Dekan have no score; Ar.Gör and Temsilci are in the department's points list. */}
-        {(user.role === 'user' || user.role === 'admin') && <OwnPoints department={department} />}
-
-        <section aria-labelledby="account-password" className="mt-8 lg:mt-10">
-          <SectionLabel id="account-password">Şifre değiştir</SectionLabel>
-          <div className="max-w-sm"><PasswordForm idPrefix="account" /></div>
-        </section>
+        <p className="mb-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="text-list-title wrap-anywhere">{user.name}</span>
+          <span className="text-meta">{roleLabel(user.role)}, {departmentName(user.department)}</span>
+        </p>
+        {me && <PersonPointsSummary points={me.totalPoints} rank={me.rank} total={points.data?.rankedCount} />}
+        {hasPoints && points.isPending && (
+          <div role="status" aria-label="Puan bilginiz yükleniyor" aria-busy="true"><Skeleton className="h-7 w-48" /></div>
+        )}
+        {hasPoints && points.isError && <ErrorBlock message="Puan bilginiz alınamadı." onRetry={() => void points.refetch()} />}
 
         <section aria-labelledby="account-look" className="mt-8 lg:mt-10">
           <SectionLabel id="account-look">Görünüm</SectionLabel>
           <SegmentedSwitch label="Tema" options={THEME_CHOICES} value={themeChoice} onChange={setThemeChoice} className="w-fit" />
         </section>
 
+        <section aria-labelledby="account-password" className="mt-8 lg:mt-10">
+          <SectionLabel id="account-password">Şifre değiştir</SectionLabel>
+          <div className="max-w-sm"><PasswordForm idPrefix="account" /></div>
+        </section>
+
+        {me?.details && (
+          <div className="mt-8 lg:mt-10">
+            <PersonPointsBreakdown rows={me.details.categories.map(({ name, count, points }) => ({ label: name, count, points }))} totalPoints={me.totalPoints} level={2} />
+          </div>
+        )}
+
         <section aria-labelledby="account-help" className="mt-8 lg:mt-10">
           <SectionLabel id="account-help">Yardım</SectionLabel>
           <div>
             {helpPages.map(({ href, help }) => (
               <details key={href} open={href === openHref} className="group border-b border-hairline last:border-b-0">
-                <summary className="flex min-h-[var(--control-h)] cursor-pointer items-center py-2 text-list-title">{help.title}</summary>
+                <summary className="flex min-h-[var(--control-h)] cursor-pointer items-center justify-between gap-2 py-2 text-list-title">
+                  {help.title}
+                  <ChevronDown aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-muted group-open:rotate-180" />
+                </summary>
                 <div className="pb-4"><HelpList help={help} /></div>
               </details>
             ))}
@@ -82,68 +101,5 @@ function BackLink() {
       <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
       {label}
     </Link>
-  )
-}
-
-function OwnPoints({ department }: { department: 'GMIM' | 'DUIM' }) {
-  const points = usePoints(department)
-
-  if (points.isPending) {
-    return (
-      <div role="status" aria-label="Puan bilginiz yükleniyor" aria-busy="true">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="mt-6 h-32 w-full" />
-      </div>
-    )
-  }
-  if (points.isError) return <p className="text-body text-ink-muted">Puan bilginiz alınamadı.</p>
-
-  const me = points.data.people.find((person) => person.isCurrentUser)
-  if (!me) return null
-  return (
-    <>
-      <p className="text-key-value">
-        {me.totalPoints} puan{me.rank ? `, sıra ${me.rank} / ${points.data.rankedCount}` : ''}
-      </p>
-      {me.details && <Breakdown person={me} />}
-    </>
-  )
-}
-
-// ADR-0002: the API sends the barem breakdown only for the caller's own row (managers get everyone's; this page shows only their own).
-function Breakdown({ person }: { person: PointPerson }) {
-  const details = person.details!
-  if (details.categories.length === 0) return <p className="mt-6 text-body text-ink-muted">Henüz onaylı göreviniz yok.</p>
-  return (
-    <>
-      <table aria-label="Puan dökümü" className="mt-6 w-full border-collapse">
-        <thead>
-          <tr className="border-b border-hairline">
-            <th scope="col" className="py-2 text-left text-section-label">Onaylı görevler</th>
-            <th scope="col" className="w-16 py-2 text-right text-section-label">Adet</th>
-            <th scope="col" className="w-16 py-2 text-right text-section-label">Puan</th>
-          </tr>
-        </thead>
-        <tbody className="text-body">
-          {details.categories.map((category) => (
-            <tr key={category.name} className="border-b border-hairline">
-              <th scope="row" className="py-3 text-left text-body">{category.name}</th>
-              <td className="py-3 text-right tabular-nums text-ink-muted">{category.count}</td>
-              <td className="py-3 text-right tabular-nums">{category.points}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot className="text-list-title">
-          <tr>
-            <th scope="row" className="py-3 text-left text-list-title">Toplam</th>
-            <td className="py-3 text-right tabular-nums text-ink-muted">{details.approvedTaskCount}</td>
-            <td className="py-3 text-right tabular-nums">{details.approvedPoints}</td>
-          </tr>
-        </tfoot>
-      </table>
-      {details.approvedPoints !== person.totalPoints && (
-        <p className="mt-2 text-meta">Döküm tüm onaylı görevlerinizi kapsar; toplam puanınızdan farklı olabilir.</p>
-      )}
-    </>
   )
 }

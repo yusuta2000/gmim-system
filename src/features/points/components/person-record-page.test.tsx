@@ -25,14 +25,14 @@ const open = (summary: PersonSummary, role: 'user' | 'admin' | 'baskan' | 'dekan
   mockApi({ [`GET /api/people/${summary.id}/summary`]: summary })
   return renderScreen(<PersonRecordPage id={summary.id} />, { role, path: `/points/${summary.id}` })
 }
-const breakdownTable = () => queryAllByRole('table', { name: 'Barem dökümü' })
+const breakdownTable = () => queryAllByRole('table', { name: 'Onaylı görevler' })
 
 describe('person record', () => {
   it('user opening another person sees only name, points and rank', async () => {
     await open(colleague, 'user')
 
     expect(headings()).toContain('Mehmet Kaplan')
-    expect(pageText()).toContain('10 puan, sıra 2 / 10')
+    expect(pageText()).toContain('Görev sırası 2 / 10')
     expect(breakdownTable()).toEqual([])
     for (const hidden of ['Son görevler', 'Yaklaşan gözetmenlikler', 'E-posta']) expect(pageText(), hidden).not.toContain(hidden)
     expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')

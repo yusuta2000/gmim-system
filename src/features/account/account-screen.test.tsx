@@ -40,7 +40,8 @@ describe('account page', () => {
   it('shows the name, role and department', async () => {
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
-    expect(getByRole('heading', { name: 'Can Öztürk' }).tagName).toBe('H1')
+    expect(getByRole('heading', { name: 'Hesap' }).tagName).toBe('H1')
+    expect(pageText()).toContain('Can Öztürk')
     expect(pageText()).toContain('Araştırma Görevlisi, GMİM')
   })
 
@@ -48,14 +49,19 @@ describe('account page', () => {
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
 
-    expect(pageText()).toContain('10 puan, sıra 3 / 10')
-    const table = getByRole('table', { name: 'Puan dökümü' })
+    expect(pageText()).toContain('10 puan')
+    expect(pageText()).toContain('Görev sırası 3 / 10')
+    const table = getByRole('table', { name: 'Onaylı görevler' })
+    const theme = getByRole('group', { name: 'Tema' })
+    const password = byLabel('Mevcut şifre')
+    expect(theme.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(password.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const rows = [...table.querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
     expect(rows).toEqual([
-      ['Onaylı görevler', 'Adet', 'Puan'],
+      ['Barem', 'Adet', 'Puan'],
       ['Gözetmenlik, mesai dışı', '1', '5'],
       ['Tutanak', '1', '5'],
-      ['Toplam', '2', '10'],
+      ['Döküm toplamı', '2', '10'],
     ])
   })
 
@@ -65,14 +71,15 @@ describe('account page', () => {
     mockApi({ 'GET /api/points': response })
     await renderScreen(<AccountScreen />, { role: 'admin', path: '/account' })
 
-    expect(pageText()).toContain('13 puan, sıra 7 / 10')
+    expect(pageText()).toContain('13 puan')
+    expect(pageText()).toContain('Görev sırası 7 / 10')
     expect(queryAllByRole('table')).toHaveLength(1)
-    const rows = [...getByRole('table', { name: 'Puan dökümü' }).querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
+    const rows = [...getByRole('table', { name: 'Onaylı görevler' }).querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
     expect(rows).toEqual([
-      ['Onaylı görevler', 'Adet', 'Puan'],
+      ['Barem', 'Adet', 'Puan'],
       ['Gözetmenlik, mesai dışı', '1', '5'],
       ['Tutanak', '1', '8'],
-      ['Toplam', '2', '13'],
+      ['Döküm toplamı', '2', '13'],
     ])
     for (const other of ['Emre Aydın', 'Deniz Çelik', 'Can Öztürk']) expect(pageText()).not.toContain(other)
   })
@@ -87,10 +94,15 @@ describe('account page', () => {
   })
 
   it('says when the points could not be loaded, and the rest of the page still works', async () => {
-    mockApi({ 'GET /api/points': json({ error: 'SERVER_ERROR' }, 500) })
+    let recover = false
+    mockApi({ 'GET /api/points': () => recover ? pointsResponse('user') : json({ error: 'SERVER_ERROR' }, 500) })
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
-    expect(pageText()).toContain('Puan bilginiz alınamadı.')
+    expect(getByRole('alert').textContent).toContain('Puan bilginiz alınamadı.')
     expect(findButton('Şifreyi değiştir')).toBeTruthy()
+    recover = true
+    await press('Yeniden dene')
+    await flush()
+    expect(getByRole('table', { name: 'Onaylı görevler' })).toBeTruthy()
   })
 
   it('shows a loading status while the points arrive', async () => {

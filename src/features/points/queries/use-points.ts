@@ -10,6 +10,6 @@ export function fetchPoints(department: string): Promise<PointsResponse> {
   return apiFetch<PointsResponse>(`/api/points?department=${department}`)
 }
 
-export function usePoints(department: string) {
-  return useQuery({ queryKey: pointsKeys.department(department), queryFn: () => fetchPoints(department), staleTime: FRESH.long })
+export function usePoints(department: string, enabled = true) {
+  return useQuery({ queryKey: pointsKeys.department(department), queryFn: () => fetchPoints(department), staleTime: FRESH.long, enabled })
 }
