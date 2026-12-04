@@ -28,8 +28,9 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isPrimaryLink(event)) return
     const selected = new URLSearchParams(search).has('peek')
-    const approvalPerson = pathname === '/management/approvals' && selected && kind === 'person'
-    if ((!desktop && !approvalPerson) || !peek) {
+    // Onaylar has no Peek (a queue, ADR-0024): a name there opens its record page, and Back returns to the notification.
+    const queue = pathname === '/management/approvals'
+    if (!desktop || !peek || queue) {
       if (navigation?.open(href, 'open', focusKey)) event.preventDefault()
       return
     }

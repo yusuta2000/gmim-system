@@ -10,6 +10,8 @@ import { RecordNavigation } from '@/components/entity/record-navigation'
 import { RecordNavigationSession, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { personnelRecordId } from '@/lib/record-links'
 
+const QUEUE_PATH = '/management/approvals'
+
 export function PeekHost({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
   const content = <PortalPeek>{children}</PortalPeek>
@@ -22,7 +24,8 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  const peek = parsePeek(new URLSearchParams(search).get('peek'))
+  // Onaylar is a queue (ADR-0024): its record opens beside the list, never in a Peek.
+  const peek = pathname === QUEUE_PATH ? null : parsePeek(new URLSearchParams(search).get('peek'))
   const closeHref = peekHref(pathname, search, null)
   const personId = personnelRecordId(pathname)
   const open = !!peek

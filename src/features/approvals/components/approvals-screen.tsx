@@ -1,22 +1,25 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, PanelRight } from 'lucide-react'
-import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, Row, SectionLabel, notify } from '@/components/design-system'
+import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { peekHref } from '@/components/entity/peek-address'
-import { useApprovalDraft, useRecordLinks } from '@/components/entity/record-navigation-context'
+import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
+import { useApprovalDraft, useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
-import { RejectReasonField } from '@/features/tasks/components/task-record'
+import { awaitsReview, fetchTaskRecord, RejectReasonField, TaskRecordBody, TaskReview } from '@/features/tasks/components/task-record'
+import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { reviewTaskDecision } from '@/features/tasks/task-decision'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
-import { apiFetch } from '@/lib/api-client'
+import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints } from '@/lib/format'
+import { FRESH } from '@/lib/query-freshness'
 import { invalidateFor } from '@/lib/query-invalidation'
+import { recordHref } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 
 // The server decides at most this many in one request (one transaction).
@@ -31,11 +34,16 @@ const changeLabel: Record<string, string> = { add: 'Ekleme', delete: 'Silme' }
 // Onaylar (canvas M 03, M 11): pick the rows, then one decision for all of them in the bar at the foot. The points are
 // the row's own value, editable in place. Success is said only after the server wrote every one (invariant 11); no
 // "Geri al" (decision 11). A reject always says why (K25).
+// On a wide window with a mouse it is a queue (ADR-0024): the list on the left, the selected notification's record on
+// the right with today's single decision. The selection is `?kayit=task:<id>`, replaced, never pushed.
 export function ApprovalsScreen() {
-  const { department } = usePortalContext()
+  const { department, user } = usePortalContext()
   const queryClient = useQueryClient()
   const pathname = usePathname()
   const search = useSearchParams().toString()
+  const router = useRouter()
+  const navigation = useRecordNavigationSession()
+  const split = useQueueSplit()
   const tasks = usePendingTasks(department)
   const duties = usePendingDuties(department)
   const { draft: { selected, points: pointDrafts }, setDraft, clearDraft } = useApprovalDraft()
@@ -110,20 +118,50 @@ export function ApprovalsScreen() {
     if (on) setDraft((current) => ({ ...current, selected: [...current.selected, id] }))
     else clearDraft([id])
   }
+  // The queue's open record: the one the address names, else the first notification (shown, not written).
+  const requested = queueRecordOf(search)
+  const openId = split ? requested ?? list[0]?.id ?? null : null
+  const opened = useQuery({ queryKey: taskKeys.record(openId ?? ''), queryFn: () => fetchTaskRecord(openId!), staleTime: FRESH.short, enabled: !!openId })
+  const missing = opened.error instanceof ApiError && (opened.error.status === 404 || opened.error.status === 403)
+  const elsewhere = !!opened.data?.department && opened.data.department !== department
+  const unusable = hasQueueRecord(search) && (!requested || (requested === openId && (missing || elsewhere)))
+  const selectHref = (id: string | null) => queueRecordHref(pathname, search, id)
+  useEffect(() => {
+    if (!split || !unusable) return
+    // A record that is gone or in the other department: the first notification instead, in place of the address.
+    const to = queueRecordHref(pathname, search, null)
+    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
+  }, [split, unusable, pathname, search, navigation, router])
+  // Up and down walk the list like Linear's inbox; each step is a selection, so it replaces the address too.
+  const moveSelection = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-record-focus^="approval:"]')]
+    const at = links.indexOf(document.activeElement as HTMLAnchorElement)
+    const next = at < 0 ? undefined : links[at + (event.key === 'ArrowDown' ? 1 : -1)]
+    if (!next) return
+    event.preventDefault()
+    next.focus()
+    next.click()
+  }
+
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
   const people = [...new Set(chosen.map((task) => task.assistant.name))]
   const count = chosen.length
 
-  return (
-    <div ref={root} className={cn('w-full min-w-0', count > 0 && 'pb-32')}>
-      <PageHeader title="Onaylar" />
+  const linkDepartment = user.role === 'dekan' ? department : undefined
+  const shownRecord = opened.data && !unusable ? opened.data : undefined
+  const recordPane = !openId ? null : shownRecord ? (
+    <div className="flex flex-col gap-8">
+      {shownRecord.status !== 'pending' && <p role="status" className="text-meta">Bu bildirim işlendi.</p>}
+      <TaskRecordBody task={shownRecord} viewerId={user.id} />
+      {/* The person's tasks of this term come here, inside the notification's record (E1 bilet 05). */}
+    </div>
+  ) : opened.isError && !unusable ? (
+    <ErrorBlock message="Kayıt alınamadı." onRetry={() => opened.refetch()} />
+  ) : <RecordSkeleton />
 
-      {tasks.isPending || duties.isPending ? (
-        <ListSkeleton rows={4} />
-      ) : tasks.isError && duties.isError ? (
-        <ErrorBlock message="Onaylar alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
-      ) : (
-        <div className="flex flex-col gap-8 lg:gap-10">
+  const lists = (
+        <div className={cn('flex flex-col gap-8 lg:gap-10', split && count > 0 && 'pb-32')}>
           <section aria-label="Onay bekleyen kayıtlar" className="min-w-0">
             {tasks.isError ? (
               <p role="alert" className="text-body text-danger">Görev onayları alınamadı.</p>
@@ -147,8 +185,12 @@ export function ApprovalsScreen() {
                   </span>
                   {list.length > BATCH_LIMIT ? `Tümünü seç (ilk ${BATCH_LIMIT})` : 'Tümünü seç'}
                 </label>
-                <ul>
-                  {shown.map((task) => (
+                <ul onKeyDown={split ? moveSelection : undefined}>
+                  {shown.map((task) => {
+                    // In the queue the row itself selects (the record opens beside the list); elsewhere a link opens
+                    // the task's own page, with its own decision.
+                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, 'replace')
+                    return (
                     <Row
                       key={task.id}
                       leaving={exit?.ids.includes(task.id)}
@@ -157,17 +199,18 @@ export function ApprovalsScreen() {
                       selectable
                       selected={selected.includes(task.id)}
                       onSelectedChange={(on) => toggle(task.id, on)}
+                      {...(split ? { href, linkProps, replace: true, scroll: false, current: task.id === openId } : {})}
                       aside={(
                         <div className="flex items-center gap-0.5 lg:gap-1">
-                        {/* The notes and hours are in the record: it opens beside the list (Peek), with its own decision. */}
-                        <Link
-                          {...recordLink(peekHref(pathname, search, { kind: 'task', id: task.id }), `approval:${task.id}`, new URLSearchParams(search).has('peek') ? 'replace' : 'open')}
-                          scroll={false}
-                          aria-label={`${task.description} kaydını aç`}
-                          className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:not-any-pointer-coarse:size-9"
-                        >
-                          <PanelRight aria-hidden="true" className="size-4" />
-                        </Link>
+                        {!split && (
+                          <Link
+                            {...recordLink(recordHref('task', task.id, linkDepartment), `approval:${task.id}`)}
+                            aria-label={`${task.description} kaydını aç`}
+                            className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:not-any-pointer-coarse:size-9"
+                          >
+                            <PanelRight aria-hidden="true" className="size-4" />
+                          </Link>
+                        )}
                         <label className="flex items-center gap-1 text-meta">
                           <input
                             type="number"
@@ -189,7 +232,8 @@ export function ApprovalsScreen() {
                         </div>
                       )}
                     />
-                  ))}
+                    )
+                  })}
                 </ul>
               </>
             )}
@@ -224,7 +268,19 @@ export function ApprovalsScreen() {
             {duty.isError && <FormError className="mt-2">{duty.error.message}</FormError>}
           </section>
         </div>
-      )}
+  )
+
+  return (
+    <div ref={root} className={cn('w-full min-w-0', count > 0 && !split && 'pb-32')}>
+      <PageHeader title="Onaylar" />
+
+      {tasks.isPending || duties.isPending ? (
+        <ListSkeleton rows={4} />
+      ) : tasks.isError && duties.isError ? (
+        <ErrorBlock message="Onaylar alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
+      ) : split ? (
+        <QueueLayout list={lists} record={recordPane} recordLabel="Seçili bildirim" footer={shownRecord && awaitsReview(shownRecord) ? <TaskReview task={shownRecord} /> : undefined} />
+      ) : lists}
 
       {count > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:right-(--shell-gap) lg:bottom-6 lg:left-(--sidebar-w)">

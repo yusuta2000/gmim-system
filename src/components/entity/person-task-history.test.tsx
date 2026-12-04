@@ -18,10 +18,11 @@ describe('a person’s task history', () => {
     expect(link.getAttribute('href')).toBe('/tasks?assistantId=deniz&department=DUIM')
   })
 
-  it('offers the same filtered history from the Onaylar person preview', async () => {
+  // Onaylar has no Peek since it became a queue (ADR-0024); the preview elsewhere still offers the history.
+  it('offers the same filtered history from a manager’s person preview', async () => {
     mockApi({ 'GET /api/people/deniz/summary': person })
-    await renderScreen(<PeekHost><main>Onaylar</main></PeekHost>, {
-      role: 'admin', department: 'DUIM', path: '/management/approvals', search: 'peek=person:deniz',
+    await renderScreen(<PeekHost><main>Görevler</main></PeekHost>, {
+      role: 'admin', department: 'DUIM', path: '/tasks', search: 'peek=person:deniz',
     })
 
     expect(getByRole('link', historyLink).getAttribute('href')).toBe('/tasks?assistantId=deniz')
