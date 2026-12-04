@@ -623,7 +623,7 @@ describe('task routes', () => {
       ['temsilci@example.com'],
       expect.stringContaining('Onay bekleyen görev'),
       expect.stringContaining('Puanı temsilci belirleyecek'),
-      { link: '/tasks/task-1?department=GMIM' },
+      { link: '/management/approvals?department=GMIM&kayit=task:task-1' },
     )
   })
 
