@@ -119,9 +119,12 @@ const PAGE_HELP: Record<string, PageHelp> = {
   '/management/approvals': {
     title: 'Onaylar',
     items: [
-      'Ar.görlerin "Kayıt bildir" ile gönderdiği görevler burada onay bekler.',
+      'Ar.görlerin "Kayıt bildir" ile gönderdiği görevler burada onay bekler. Geniş ekranda solda liste, sağda seçtiğiniz bildirimin kaydı durur; listede ok tuşlarıyla gezebilirsiniz.',
+      'Kayıtta kişinin bu dönemki görevleri de listelenir; bildirime benzer görevler en üstte, "Benzer" yazısıyla görünür. "Tümü" bütün görevleri aynı kayıtta açar, açıklamaya göre arayabilirsiniz.',
+      'Kayıttaki kişiye, göreve ya da sınava basınca onun sayfası açılır; üstteki "‹ … bildirimi" ile aynı bildirime dönersiniz. Girdiğiniz puan ve seçimleriniz kalır.',
       'Puan kutusunda kişinin girdiği puan gelir; gerekirse değiştirin. "Puanı siz belirleyin" yazıyorsa puanı girmeden onaylanamaz.',
-      '"Onayla" puanı kişiye ekler ve e-posta gönderir; "Reddet" puan eklemeden kapatır.',
+      '"Onayla" puanı kişiye ekler ve e-posta gönderir; "Reddet" gerekçe ister, puan eklemeden kapatır. Birkaç bildirimi seçip alttaki çubuktan birlikte de karar verebilirsiniz.',
+      'Telefonda bildirime dokununca kaydı tam sayfa açılır; "‹ Onaylar" ile listeye dönersiniz.',
       'Daimi görev değişiklik talepleri de bu ekranda onaylanır.',
     ],
   },
