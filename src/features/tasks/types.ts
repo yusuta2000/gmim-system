@@ -32,6 +32,16 @@ export type TaskListResponse = {
   totalPages: number
 }
 
+// GET /api/tasks?donem=acik (E1 bilet 02): the person's tasks of the open term, those like the notice first.
+export type PeriodTaskQuery = { assistantId: string; benzer?: string; page?: number; pageSize?: number; search?: string }
+
+export type PeriodTaskListResponse = Omit<TaskListResponse, 'items'> & {
+  items: (TaskDto & { benzer: boolean })[]
+  // No open term in the department: the range is the 30 days before the notice, and nothing may say "bu dönem".
+  donemAcik: boolean
+  aralik: { from: string; to: string }
+}
+
 export type TaskFilters = {
   page: number
   pageSize?: number
