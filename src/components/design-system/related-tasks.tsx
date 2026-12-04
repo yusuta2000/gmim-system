@@ -56,9 +56,10 @@ export function RelatedTasks({ heading, level = 2, rows, total, compared = false
   const id = useId()
   const { shown, moreSimilar } = expanded ? { shown: rows, moreSimilar: 0 } : firstView(rows)
   const allLabel = `Tümü (${total})`
+  // The toggle's text keeps the rows' right edge; its tint reaches past it like a row's (-mx-3).
   const toggle = expanded
-    ? <Button variant="ghost" size="sm" aria-expanded="true" aria-controls={`${id}-rows`} onClick={expanded.onCollapse}>Daralt</Button>
-    : onExpand && <Button variant="ghost" size="sm" aria-expanded="false" aria-controls={`${id}-rows`} onClick={onExpand}>{allLabel}</Button>
+    ? <Button variant="ghost" size="sm" className="-mr-3" aria-expanded="true" aria-controls={`${id}-rows`} onClick={expanded.onCollapse}>Daralt</Button>
+    : onExpand && <Button variant="ghost" size="sm" className="-mr-3" aria-expanded="false" aria-controls={`${id}-rows`} onClick={onExpand}>{allLabel}</Button>
   return (
     <section aria-labelledby={id} data-part="related-tasks" className="min-w-0">
       <div className="mb-2 flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3">
