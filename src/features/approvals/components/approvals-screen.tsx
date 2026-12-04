@@ -12,6 +12,7 @@ import { parsePeek } from '@/components/entity/peek-address'
 import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
+import { NoticePeriodTasks } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
@@ -220,7 +221,7 @@ export function ApprovalsScreen() {
     <div className="flex flex-col gap-8">
       {shownRecord.status !== 'pending' && <p role="status" className="text-meta">Bu bildirim işlendi.</p>}
       <TaskRecordBody task={shownRecord} viewerId={user.id} />
-      {/* The person's tasks of this term come here, inside the notification's record (E1 bilet 05). */}
+      <NoticePeriodTasks notice={shownRecord} department={department} linkDepartment={linkDepartment} />
     </div>
   ) : opened.isError && !unusable ? (
     <ErrorBlock message="Kayıt alınamadı." onRetry={() => opened.refetch()} />

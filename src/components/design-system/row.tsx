@@ -14,6 +14,9 @@ export type RowProps = {
   current?: boolean
   linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }
   meta?: string
+  // A word at the start of the meta line, before the status (a similar task's "Benzer", drawn with Status): words, never
+  // colour alone. The caller gives it `data-slot="mark"`.
+  mark?: React.ReactNode
   // Longer text under the meta that wraps and is not cut (a problem, a reason); line breaks are kept. Plain text only: it sits inside the row's one target.
   detail?: string
   value?: string
@@ -45,7 +48,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, replace, current, linkProps, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
+export function Row({ title, href, scroll, replace, current, linkProps, meta, mark, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
   // The drawn box. In selection mode the real checkbox lies over the whole row (below), so the target is the row, never
@@ -76,8 +79,9 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, de
             {unread && <span className="sr-only">Okunmamış, </span>}
             {title}
           </span>
-          {(meta || status) && (
+          {(meta || status || mark) && (
             <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta @2xl/row:max-w-1/2 @2xl/row:justify-end">
+              {mark}
               {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
               <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>
                 {finished && <StatusText status={status!} perspective={perspective} origin={origin} />}
