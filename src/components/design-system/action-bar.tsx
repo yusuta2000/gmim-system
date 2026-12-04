@@ -19,6 +19,8 @@ export type ActionBarProps = {
   primary: Action
   // A bar that floats over content (selection on Onaylar): one shadowed surface, the only shadow in the system.
   floating?: boolean
+  // Another bar on screen owns the one filled button (Onaylar's bulk approval beside the open record's bar).
+  muted?: boolean
 }
 
 // One decision: an optional secondary choice and the primary one. Shared by ActionBar and FocusCard, so the "one filled
@@ -73,7 +75,7 @@ function ActionButton({ action, emphasis, danger = false, busy }: { action: Acti
 
 // Canvas part EylemCubugu: the Triage bar under a record and the selection bar on Onaylar. Phone: the muted note above,
 // buttons sharing the width. Desktop: note on the left, buttons on the right of one line.
-export function ActionBar({ note, secondary, primary, floating = false }: ActionBarProps) {
+export function ActionBar({ note, secondary, primary, floating = false, muted = false }: ActionBarProps) {
   return (
     <div
       data-part="action-bar"
@@ -85,7 +87,7 @@ export function ActionBar({ note, secondary, primary, floating = false }: Action
       )}
     >
       {note && <p className="min-w-0 text-meta wrap-anywhere short:flex-1 lg:flex-1">{note}</p>}
-      <ActionButtons secondary={secondary} primary={primary} className="shrink-0 short:ml-auto lg:ml-auto" />
+      <ActionButtons secondary={secondary} primary={primary} muted={muted} className="shrink-0 short:ml-auto lg:ml-auto" />
     </div>
   )
 }

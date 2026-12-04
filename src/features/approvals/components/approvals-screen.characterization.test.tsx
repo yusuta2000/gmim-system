@@ -323,6 +323,26 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     expect(bulkBar()).toBeUndefined()
   })
 
+  it("one filled button: with rows chosen the bulk approval is the primary and the record bar's Onayla steps back, still there", async () => {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
+    const emphasis = (button?: HTMLButtonElement) => button?.getAttribute('data-emphasis')
+    expect(emphasis(inBar(recordBar(), 'Onayla'))).toBe('primary')
+
+    await choose(unscored.description)
+    await fill(pointsFields(unscored)[0], '3')
+    expect(emphasis(inBar(bulkBar(), '1 kaydı onayla'))).toBe('primary')
+    expect(emphasis(inBar(recordBar(), 'Onayla'))).toBe('secondary')
+    expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
+    expect(document.querySelectorAll('[data-emphasis="primary"]')).toHaveLength(1)
+
+    await choose(unscored.description)
+    expect(emphasis(inBar(recordBar(), 'Onayla'))).toBe('primary')
+  })
+
   it('after a decision the next notification is selected, else the previous, else the queue says it is empty', async () => {
     windowOf(1440, 'fine')
     const decided: string[] = []

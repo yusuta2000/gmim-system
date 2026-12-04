@@ -359,6 +359,8 @@ export function ApprovalsScreen() {
         {pointsField(barTask)}
         <div className="min-w-0 flex-1">
           <ActionBar
+            // With rows chosen in the queue, their bulk approval is the screen's one filled button (DESIGN.md).
+            muted={!!split && count > 0}
             note={openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), barTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`}
             secondary={{ label: 'Reddet', onClick: () => { decide.reset(); setRejecting('single') }, disabled: decide.isPending }}
             primary={{ label: 'Onayla', onClick: () => decide.mutateAsync({ action: 'approve', task: barTask }).catch(() => undefined), pending: decide.isPending && decide.variables?.action === 'approve', disabled: openPoints === '' }}
