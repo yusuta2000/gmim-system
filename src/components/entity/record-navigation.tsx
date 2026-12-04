@@ -58,6 +58,9 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
           open={open}
           title={title}
           recordKey={recordKey}
+          // Opened from another screen (Onaylar's notification): the way back names it, beside the close button.
+          backHref={desktop ? origin?.href : undefined}
+          backLabel={desktop ? origin?.label : undefined}
           onClose={close ?? (() => router.push(backHref, { scroll: false }))}
           returnFocus={returnFocusHref ? () => [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].find((link) => link.getAttribute('href') === returnFocusHref) ?? null : undefined}
           footer={footer}
