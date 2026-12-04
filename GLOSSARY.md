@@ -26,6 +26,14 @@ Bir kişinin belirli bir sınava göre durumu. O saatteki ders veya gözetmenlik
 
 ## Arayüz
 
+**Puan özeti**
+
+Kişinin kayıtlı toplam puanı ve görevlendirme sırası. Hesap’ta ve kişi kaydında aynı biçimde gösterilir.
+
+**Döküm toplamı**
+
+Onaylı görevlerin sayısı ve puan toplamı. Kayıtlı toplam puandan farklı olabilir.
+
 **Metin rolü**
 
 Bir yazının ekrandaki görevi (sayfa başlığı, satır başlığı, gövde, meta, bölüm adı, alan etiketi). Rol yazının boyutunu, kalınlığını ve koyuluğunu birlikte belirler.

@@ -11,6 +11,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 - Production: `https://itudfportal.vercel.app`
 - İzole staging: `https://itudfportal-staging.vercel.app`
 - Staging ayrı Neon branch ve ayrı Vercel projesi kullanır.
+- GMİM staging demo profilleri 200–500 puana ve 58–150 toplam göreve yayılıyor. Ar.Gör ve Temsilci test hesaplarının ikisi de 400 puanda, sırasıyla 72 ve 132 onaylı görevli. [Ölçüm](../logbook/2026/2026-12-04-staging-gorev-yogunlugu.md).
 - Production üzerinde E2E hesabı veya test verisi oluşturulmaz.
 
 ## Tamamlanan ana yetenekler
@@ -38,6 +39,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Son doğrulama kanıtı
 
+- 2026-12-04 · Yerelde doğrulandı. Puan önizlemesi ve Hesap ortak puan özeti ve döküm kullanıyor, Hesap ayarları dökümün üstünde. Zil bildirimlerinde yatay kaydırma kalktı ve eşleşen onay bildirimi ilgili görevi açıyor. 180 Puan ve Hesap, 32 bildirim durumu ölçüldü. [Puan ve Hesap](../logbook/2026/2026-12-04-puan-onizlemesi-ve-hesap-incelemesi.md) · [Bildirim](../logbook/2026/2026-12-04-bildirim-paneli.md).
 - 2026-12-04 · Renk stili "Camgöbeği, tek aile", tam koyu tema ve Sistem/Açık/Koyu tema (ADR-0018). Koyu temada her rol kendi değerinde; aynı 80 ekranda koyu yazı rengi sayısı 289 → 380 (açıkla eşit), koyuda eksik renkli ekran 36 → 0, taşma 0; sarsma testi 7/7; 149 dosyada 2460 test, lint, tip, build, docs:check. [Kanıt](../logbook/2026/2026-12-04-renk-ve-koyu-tema.md).
 - 2026-12-04 · Yerelde doğrulandı. improve-ui tur 2 (ADR-0017): listeler masaüstünde tam genişlik ve tek satır, ana düğme her sayfada aynı yerde, kayıt paneli sayfayı itmiyor ve görünüm satırının altında açılıyor, kayıt değerleri tek stil ve eylemler panel başında, takvim kartı anında ve "Aç", sayfa boyu pencere boyunda. 148 dosyada 2445 test, tip, lint, build, docs:check; 90 satırlık önce/sonra ölçümü (axe 2 → 1, taşma 0) ve sarsma testi (7/7). [Kanıt](../logbook/2026/2026-12-04-improve-ui-tur2.md).
 - 2026-12-03 · Yerelde doğrulandı, main'e gönderildi. Arayüz Linear ölçülerine hizalandı (ADR-0012): metin rolü boyut + ağırlık + koyuluk taşır, üç koyuluk basamağı, değişken Inter, süre token'ları, masaüstü Peek animasyonsuz; tek Alan ve Durum modülü; 38 kullanılmayan `ui/` dosyası ve `framer-motion` silindi. 141 dosyada 2360 test, lint, tip kontrolü, build, docs:check ve 32 ekranlık önce/sonra ölçüm (axe 0) geçti. [Kanıt](../logbook/2026/2026-12-03-arayuz-derinlestirme.md).

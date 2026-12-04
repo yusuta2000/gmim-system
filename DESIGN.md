@@ -414,8 +414,13 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 
 - Tek dar sütun: masaüstünde en fazla 640 px, sola yaslı; telefonda tam genişlik.
 - Satır: sıra 32 px (14/400 muted, tabular, sağa yaslı) | ad (`list-title`, ink; Ar.Gör dışındaysa altında rol meta) | puan 64 px (16/600 tabular, sağa yaslı). Üstte "Sıradaki kişi" bloğu (ad, `figure` puan, meta "Yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur."); kutu değil, sade blok.
-- **Yönetici** bir kişiye tıklayınca (masaüstü Peek, telefon sağdan sayfa) kişi kaydı: ad, rol meta; "8 puan, sıra 1 / 10" büyük değer; "Bu dönem" barem dökümü (barem adı, adet, puan); "Son görevler" (son 5 görev, her biri görev kaydını açar); "Yaklaşan gözetmenlikler". İletişim bilgisi yalnız yöneticide.
+- **Yönetici** bir kişiye tıklayınca (masaüstü Peek, telefon sağdan sayfa) kişi kaydı açılır. Ad ve rolden sonra “8 puan” büyük değer, “Görev sırası 1 / 10” ikincil metindir. “Onaylı görevler” tablosunda barem, adet ve puan sütunları ile “Döküm toplamı” vardır. Son beş görev kendi kayıtlarını açar. Yaklaşan gözetmenlikler ve iletişim yalnız yöneticide.
 - **Ar.Gör** başkasına dokununca yalnız ad, puan, sıra; kendine dokununca kendi barem dökümü.
+
+### Hesap ve bildirimler
+
+- **Hesap** başında kimlik ve varsa puan özeti var. Görünüm ve şifre, onaylı görevler tablosundan önce gelir. Puan özeti ve tablo kişi kaydıyla ortaktır. Döküm toplamı kayıtlı toplam puandan farklıysa kapsam açıklanır (ADR-0019).
+- **Bildirimler** satırında başlık solda, tarih sağda, mesaj altta tam yazı genişliğinde. Okunmamış satırda nokta ve kalın başlık var. Liste dikey kayar, “Tümünü okundu olarak işaretle” listenin altında sabit kalır. Yetkili yöneticiye bağlı görev bildirimi Onaylar içinde ilgili kaydı açar (ADR-0020).
 
 ### Tables / lists
 

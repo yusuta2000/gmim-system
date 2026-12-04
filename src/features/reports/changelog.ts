@@ -15,6 +15,30 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-bildirimler',
+    date: '2026-12-04',
+    type: 'minor',
+    title: 'Bildirimleri rahat okuyun ve ilgili görevi açın',
+    summary: 'Tarih artık başlığın yanında, mesaj onun altında. Okunmamış bildirimler kalın başlıkla daha kolay seçiliyor.',
+    added: ['Onay bekleyen görevin bildirimi, görev bulunabiliyorsa Onaylar’da doğrudan o görevi açar.'],
+    fixed: [
+      { before: 'Bildirim listesinde yana kaydırma çubuğu çıkıyor ve görev adı kesiliyordu.', after: 'Liste dikey kayar. Mesaj daha geniş alana yayılır.' },
+    ],
+    howTo: ['Zile basın. Gerekirse uzun mesajı “Devamını oku” ile genişletin. Tüm liste için alttaki “Tümünü okundu olarak işaretle” düğmesini kullanın.'],
+  },
+  {
+    id: '2026-12-04-puan-onizlemesi-ve-hesap',
+    date: '2026-12-04',
+    type: 'minor',
+    title: 'Daha açık puan dökümü ve kolay erişilen hesap ayarları',
+    summary: 'Toplam puan, görev sırası ve onaylı görevlerin dökümü ayrı okunuyor. Görünüm ve şifre ayarları puan özetinin hemen altında.',
+    added: ['Hesap’taki yardım satırlarında açma işareti var. Puan bilgileriniz yüklenemezse “Yeniden dene”yi kullanabilirsiniz.'],
+    fixed: [
+      { before: 'Kişi önizlemesinde tüm onaylı görevler “Bu dönem” başlığıyla gösteriliyordu.', after: '“Onaylı görevler” başlığı kapsamı söylüyor. Döküm toplamı, toplam puandan ayrı gösteriliyor.' },
+    ],
+    howTo: ['Puan Tablosu’nda bir kişinin satırını açın veya hesap menüsünden “Hesap”a gidin. Kendi barem dökümünüzü ayarların altında bulabilirsiniz.'],
+  },
+  {
     id: '2026-12-04-renkler-ve-koyu-tema',
     date: '2026-12-04',
     type: 'minor',

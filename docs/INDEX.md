@@ -31,6 +31,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`decisions/TEMPLATE.md`](decisions/TEMPLATE.md) | ADR şablonu | Aktif | Kalıcı teknik/operasyonel karar alınırken |
 | [`runbooks/TEMPLATE.md`](runbooks/TEMPLATE.md) | Operasyon şablonu | Aktif | Tekrarlanabilir işlem belgelenirken |
 | [`staging-e2e.md`](runbooks/staging-e2e.md) | İzole rol testi ve reset operasyonu | Aktif | Her staging rol/veri testi öncesi |
+| [`staging görev yoğunluğu`](logbook/2026/2026-12-04-staging-gorev-yogunlugu.md) | 200–500 puanlı demo profilleri, görev sayıları ve doğrulama | Append-only | Puan ve Hesap yoğun veride değerlendirilecekken |
 | [`portal closeout logbook`](logbook/2026/2026-07-12-portal-program-closeout-and-staging.md) | P00–P08, mobil ve staging tarihsel kanıtı | Append-only | Tamamlanan program işleri araştırılırken |
 | [`dependency audit logbook`](logbook/2026/2026-07-12-dependency-audit.md) | Paket temizliği ve kalan risk sınıflandırması | Append-only | Dependency yükseltmesi/audit öncesi |
 | [`repository cleanup logbook`](logbook/2026/2026-07-12-repository-documentation-cleanup.md) | Doküman/secret/artifact geçiş kanıtı | Append-only | Bu geçiş ve kök sınıflandırması araştırılırken |
@@ -65,6 +66,10 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`renk ve koyu tema spec`](superpowers/specs/2026-12-04-renk-ve-koyu-tema-spec.md) | Renk stili A, koyu temanın tam token'ları, Sistem/Açık/Koyu tema; etki alanı, başarı ölçütü | Uygulandı | Renk, tema ya da koyu temaya dokunurken |
 | [`renk stili istişaresi`](superpowers/plans/2026-12-04-renk-stili-ve-koyu-tema-istisare.md) | Dört stil (A–D), koyu tema bulguları K1–K5, kararlar | Karar verildi | Renk stilini yeniden açarken |
 | [`renk ve koyu tema logbook`](logbook/2026/2026-12-04-renk-ve-koyu-tema.md) | Koyu ölçüm, Linear koyu çıta, uygulama, inceleme, önce/sonra kanıt | Append-only | Bu işin kanıtı araştırılırken |
+| [`puan önizlemesi ve Hesap incelemesi`](logbook/2026/2026-12-04-puan-onizlemesi-ve-hesap-incelemesi.md) | İki Hesap düzeni, ortak puan dökümü ve cihaz ölçümleri | Append-only | Puan özeti, kişi önizlemesi veya Hesap yerleşimine bakarken |
+| [`Puan ve Hesap spec`](superpowers/specs/2026-12-04-puan-hesap-duzeni.md) | Ortak puan görünümü, ayar önceliği ve doğrulama | Onaylı | Kişi kaydı veya Hesap ekranı değişirken |
+| [`Bildirim paneli spec`](superpowers/specs/2026-12-04-bildirim-paneli.md) | Okunabilir bildirim satırı ve ilgili görev hedefi | Onaylı | Zil, bildirim satırı veya kayıt hedefi değişirken |
+| [`Bildirim paneli kaydı`](logbook/2026/2026-12-04-bildirim-paneli.md) | Önce/sonra taşma, mesaj genişliği, rol ve bölüm kontrolleri | Append-only | Bildirim değişikliğinin kanıtı aranırken |
 | [`arayüz derinleştirme logbook`](logbook/2026/2026-12-03-arayuz-derinlestirme.md) | Linear ölçümü, önce/sonra ölçüm, review ve doğrulama kanıtı | Append-only | Bu işin kanıtı araştırılırken |
 | [`ui-sdk takvim geçişi logbook`](logbook/2026/2026-12-03-ui-sdk-takvim-gecisi.md) | Kurulum, üç parça, Codex incelemesi ve düzeltmeler | Append-only | ui-sdk geçişinin kanıtı araştırılırken |
 | [`telefon-masaüstü denetimi`](design/2026-12-01-telefon-masaustu-denetimi.md) | Kod taraması T01–T25, ekran ölçümü M1–M16 | Aktif | Telefon/masaüstü bulgusuna bakarken |
@@ -85,6 +90,8 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0016`](decisions/ADR-0016-yuzen-yuzey-ve-kenar-cubugu-basi.md) | Tek yüzen yüzey, kabuk ölçü token'ları, kenar çubuğu başı, yeni görev penceresi, bildirim listesi; kök neden | Accepted | Açılan katman, kabuk veya bildirim değiştirirken |
 | [`ADR-0017`](decisions/ADR-0017-liste-genisligi-panel-ve-kayit-gorunumu.md) | Liste tam genişlik, panel üstüne biner, kayıt değerleri tek stil, takvim kartı "Aç"; ADR-0009'un üç sorusu | Accepted | Liste genişliği, kayıt paneli veya takvim kartı değiştirirken |
 | [`ADR-0018`](decisions/ADR-0018-renk-stili-ve-koyu-tema.md) | Renk stili "Camgöbeği, tek aile", her rolün kendi koyu değeri, koyu katman sırası, tema Sistem/Açık/Koyu | Accepted | Renk token'ı, koyu tema ya da tema seçimine dokunurken |
+| [`ADR-0019`](decisions/ADR-0019-puan-ozeti-ve-hesap-sirasi.md) | Ortak puan özeti, kapsamı yazan döküm ve Hesap düzeni | Accepted | Puan özeti veya Hesap sırası değişirken |
+| [`ADR-0020`](decisions/ADR-0020-bildirim-satiri-ve-kayit-hedefi.md) | Bildirim metninin yerleşimi ve güvenli kayıt hedefi | Accepted | Bildirim satırı veya kayıt hedefi değişirken |
 | [`Linear referansı`](design/linear-referans/README.md) | Linear'dan ölçülen yazı, renk, hareket, sayfa iskeleti ve açılan katmanlar; ekran görüntüleri | Aktif | Linear'a göre tasarım kararı verirken |
 | [`görünürlük matrisi`](architecture/2026-11-30-gorunurluk-matrisi.md) | Rol × uç × ekran: kim neyi görür, ihlaller ve düzeltme yönü | Aktif | API yetki veya ekran görünürlüğü değiştirilirken |
 | [`rate-limit contract`](superpowers/specs/2026-07-12-rate-limit-release-contract.md) | Login/AI rate-limit kabul sözleşmesi | Aktif, bloke | Dayanıklı limiter tasarlanırken |
