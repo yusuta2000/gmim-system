@@ -184,7 +184,8 @@ describe('approvals on a phone or a narrow window: the list, the record as a pag
     await vi.waitFor(() => expect(document.activeElement).toBe(phoneRecord()!.querySelector('h1')))
     // The list is not on the record's page; the record holds the person's tasks and its own decision.
     expect(queryAllByRole('region', { name: 'Onay bekleyen kayıtlar' })).toEqual([])
-    expect(getByRole('region', { name: "Elif Şahin'in bu dönem görevleri" })).toBeTruthy()
+    // The person's tasks arrive after the record (their own request).
+    await vi.waitFor(() => expect(getByRole('region', { name: "Elif Şahin'in bu dönem görevleri" })).toBeTruthy())
     expect([...phoneBar()!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Reddet', 'Onayla'])
     expect(getByRole('link', { name: 'Onaylar' }).getAttribute('href')).toBe('/management/approvals')
   })
