@@ -17,7 +17,6 @@ export function PersonRecordPage({ id }: { id: string }) {
       list={<Suspense><PointsScreen /></Suspense>}
       backHref={portalHref('/points', user, department)}
       backLabel="Puan Tablosu"
-      tracked
       pageTitle="Puan Tablosu"
       title={record.title}
       recordKey={`${id}:${record.title ? 'ready' : 'loading'}`}

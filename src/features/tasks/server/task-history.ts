@@ -50,16 +50,14 @@ export function recentTaskHistory(actor: SessionUser, department: SessionUser['d
 }
 
 // The notice task is read with the history's own scope: an Ar.Gör reads only their own, a manager the department of
-// the record (the Dekan any). Anything else, or a person id that is not the notice's, is 404 and nothing is ranked.
+// the record (the Dekan either). Anything else, or a person id that is not the notice's, is 404 and nothing is ranked.
 async function readNotice(actor: SessionUser, query: TaskListQuery) {
-  const notice = await db.task.findUnique({
-    where: { id: query.benzer },
+  const departments: SessionUser['department'][] = actor.role === 'dekan' ? ['GMIM', 'DUIM'] : [actor.department]
+  const notice = await db.task.findFirst({
+    where: { id: query.benzer, OR: departments.map((department) => historyScope(actor, department, query.assistantId)) },
     select: { id: true, description: true, date: true, categoryId: true, createdAt: true, assistantId: true, assistant: { select: { department: true } } },
   })
-  const visible = notice && (isManager(actor)
-    ? actor.role === 'dekan' || notice.assistant.department === actor.department
-    : notice.assistantId === actor.id)
-  if (!notice || !visible || (query.assistantId && query.assistantId !== notice.assistantId)) {
+  if (!notice || (query.assistantId && query.assistantId !== notice.assistantId)) {
     throw new TaskServiceError('NOT_FOUND', 'Görev bulunamadı')
   }
   return notice
@@ -77,7 +75,7 @@ async function listPeriodTasks(actor: SessionUser, query: TaskListQuery) {
   })
   const range = periodRange({
     openPeriodStart: openPeriod?.startsAt ?? null,
-    noticeDay: notice ? notice.date.toISOString().slice(0, 10) : today,
+    noticeDay: notice ? istanbulDay(notice.date) : today,
     today,
   })
   const tasks = await db.task.findMany({

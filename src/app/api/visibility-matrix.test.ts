@@ -9,7 +9,8 @@ import { actors, contactOf, departmentOfId, secretValues, visibilityTables, type
 vi.mock('@/lib/db', async () => {
   const { createFakeDb } = await import('@/test/apply-where')
   const { visibilityTables: tables } = await import('@/test/visibility-fixtures')
-  return { db: createFakeDb(tables, { writes: [] }) }
+  // No open period: the dönem kipi reads the AcademicPeriod table.
+  return { db: createFakeDb({ ...tables, academicPeriod: [] }, { writes: [] }) }
 })
 
 const sessionState = vi.hoisted(() => ({ current: null as null | { id: string; name: string; role: string; department: string } }))
@@ -450,6 +451,42 @@ const endpoints: Endpoint[] = [
       const owners = body.items.map((task: { assistantId: string }) => task.assistantId)
       if (isManager(actor)) expect(owners).toContain(`peer-${prefix(d)}`)
       else expect(owners).toEqual(owners.map(() => actor.user.id))
+    },
+  },
+  // Dönem kipi (E1): a person's tasks in the period. An Ar.Gör naming a colleague still gets only their own.
+  {
+    name: 'tasks (donem=acik)',
+    access: 'everyone',
+    dataDepartment: 'requested',
+    call: (d) => tasksGET(request('/api/tasks', d, `donem=acik&assistantId=peer-${prefix(d)}`)),
+    allowed: {
+      items: { ...TASK, rejectionReason: true, benzer: true, assistant: fields('id', 'name', 'department', 'totalPoints', 'isActive'), category: fields('id', 'name', 'points') },
+      ...fields('page', 'pageSize', 'total', 'totalPages', 'donemAcik'),
+      aralik: fields('from', 'to'),
+    },
+    check: (body, actor, d) => {
+      const owners = body.items.map((task: { assistantId: string }) => task.assistantId)
+      expect(owners.length).toBeGreaterThan(0)
+      expect(owners).toEqual(owners.map(() => (isManager(actor) ? `peer-${prefix(d)}` : actor.user.id)))
+    },
+  },
+  {
+    // With a notice (`benzer`): the notice is read in the record's scope, so a task the caller may not see is 404
+    // (existence does not leak), whatever department is asked; the Dekan sees both.
+    name: 'tasks (donem=acik, benzer)',
+    access: (actor, d) => (!isManager(actor) ? 404 : actor.user.role === 'dekan' || d === actor.user.department ? 200 : 404),
+    dataDepartment: 'requested',
+    call: (d) => tasksGET(request('/api/tasks', d, `donem=acik&benzer=task-peer-pending-${prefix(d)}`)),
+    allowed: {
+      items: { ...TASK, rejectionReason: true, benzer: true, assistant: fields('id', 'name', 'department', 'totalPoints', 'isActive'), category: fields('id', 'name', 'points') },
+      ...fields('page', 'pageSize', 'total', 'totalPages', 'donemAcik'),
+      aralik: fields('from', 'to'),
+    },
+    check: (body, _actor, d) => {
+      const owners = body.items.map((task: { assistantId: string }) => task.assistantId)
+      expect(owners.length).toBeGreaterThan(0)
+      expect(owners).toEqual(owners.map(() => `peer-${prefix(d)}`))
+      expect(body.items.map((task: { id: string }) => task.id)).not.toContain(`task-peer-pending-${prefix(d)}`)
     },
   },
   {

@@ -30,3 +30,10 @@ describe('user page help', () => {
     expect(pageHelpFor('/account', 'admin')?.title).toBe('Hesap')
   })
 })
+
+describe('Onaylar help (E1 kuyruk)', () => {
+  it('explains the queue: list and record, similar tasks, "Tümü", going to a person and back, the phone page', () => {
+    const text = pageHelpFor('/management/approvals', 'admin')!.items.join(' ')
+    for (const part of ['solda liste', 'benzer', '"Tümü"', 'aynı bildirime dönersiniz', 'Telefonda', '"‹ Onaylar"']) expect(text, part).toContain(part)
+  })
+})

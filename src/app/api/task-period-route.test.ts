@@ -102,6 +102,29 @@ describe('donem=acik with benzer', () => {
     expect((await get('GMIM', `donem=acik&benzer=${NOTICE}&assistantId=peer-gmim`)).status).toBe(404)
   })
 
+  it("never shows an Ar.Gör a colleague's tasks by person id, without a notice", async () => {
+    as('user-gmim')
+    const response = await get('GMIM', 'donem=acik&assistantId=peer-gmim')
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.items.length).toBeGreaterThan(0)
+    expect(body.items.every((item: { assistantId: string }) => item.assistantId === 'user-gmim')).toBe(true)
+  })
+
+  it("counts the notice's day by the Istanbul calendar, not UTC", async () => {
+    // 4 December 00:30 in Istanbul is still 3 December in UTC: 30 days before is 4 November, not 3 November.
+    const notice = tables.current.task.find((row) => row.id === NOTICE)!
+    const saved = notice.date
+    notice.date = new Date('2026-12-03T21:30:00.000Z')
+    try {
+      as('admin-gmim')
+      const body = await (await get('GMIM', asked)).json()
+      expect(body.aralik).toEqual({ from: '2026-11-04', to: '2026-12-04' })
+    } finally {
+      notice.date = saved
+    }
+  })
+
   it("is 404 for the other department's Temsilci", async () => {
     as('admin-duim')
     expect((await get('DUIM', asked)).status).toBe(404)

@@ -184,7 +184,8 @@ describe('approvals on a phone or a narrow window: the list, the record as a pag
     await vi.waitFor(() => expect(document.activeElement).toBe(phoneRecord()!.querySelector('h1')))
     // The list is not on the record's page; the record holds the person's tasks and its own decision.
     expect(queryAllByRole('region', { name: 'Onay bekleyen kayıtlar' })).toEqual([])
-    expect(getByRole('region', { name: "Elif Şahin'in bu dönem görevleri" })).toBeTruthy()
+    // The person's tasks arrive after the record (their own request).
+    await vi.waitFor(() => expect(getByRole('region', { name: "Elif Şahin'in bu dönem görevleri" })).toBeTruthy())
     expect([...phoneBar()!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Reddet', 'Onayla'])
     expect(getByRole('link', { name: 'Onaylar' }).getAttribute('href')).toBe('/management/approvals')
   })
@@ -196,7 +197,8 @@ describe('approvals on a phone or a narrow window: the list, the record as a pag
     await choose(mudek.description)
     await click(rowLink(unscored.description))
     await vi.waitFor(() => expect(phoneRecordTitle()).toBe(unscored.description))
-    // The points are the row's draft, set in the record's bar.
+    // The points are the row's draft, set in the record's bar: the one field on the page.
+    expect(pointsFields(unscored)).toHaveLength(1)
     await fill(pointsFields(unscored)[0], '2')
 
     if (returnBy === 'the way back') await click(getByRole('link', { name: 'Onaylar' }))
@@ -274,28 +276,38 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     expect(sent('PUT', '/api/approve-task')[1].body).toEqual({ taskIds: [unscored.id], action: 'approve', points: { [unscored.id]: 3 } })
   })
 
-  it('the points draft is one value in the row and the bar, under one name', async () => {
+  it('the open notification has one points field, in its bar; its row shows the draft as text', async () => {
     windowOf(1440, 'fine')
     mockApi(queueRoutes())
     await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${unscored.id}` })
     await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
 
     // "Puanı siz belirleyin": the bar is there, and waits for points.
-    const [row, bar] = pointsFields(unscored)
+    const value = (description: string) => rowLink(description).closest('li')?.querySelector('[data-slot="aside"]')?.textContent
+    expect(pointsFields(unscored)).toHaveLength(1)
+    const [bar] = pointsFields(unscored)
     expect(record().contains(bar)).toBe(true)
+    expect(value(unscored.description)).toBe('Puan yok')
     expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(true)
-    await fill(bar, '5')
-    expect(row.value).toBe('5')
-    await fill(row, '6')
-    expect(pointsFields(unscored)[1].value).toBe('6')
+    await fill(bar, '6')
+    expect(value(unscored.description)).toBe('6 puan')
     expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
     expect(recordBar()?.textContent).toContain('Onaylanırsa 6 puan eklenir.')
+    // The other rows keep their own field.
+    expect(pointsFields(mudek)).toHaveLength(1)
+    expect(record().contains(pointsFields(mudek)[0])).toBe(false)
 
     // A notification with points: the bar's sentence follows the draft, from the server's total (20 after 4 points).
     await click(rowLink(mudek.description))
     await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
-    await fill(pointsFields(mudek)[1], '5')
+    await vi.waitFor(() => expect(record().contains(pointsFields(mudek)[0])).toBe(true))
+    expect(pointsFields(mudek)).toHaveLength(1)
+    await fill(pointsFields(mudek)[0], '5')
+    expect(value(mudek.description)).toBe('5 puan')
     expect(recordBar()?.textContent).toContain('Onaylanırsa 5 puan eklenir, Ayşe Yıldırım 21 puana çıkar.')
+    // The draft kept: the row it left has its field back, with the 6.
+    expect(pointsFields(unscored)[0].value).toBe('6')
   })
 
   it('a notification decided on its own leaves the bulk selection', async () => {
@@ -325,7 +337,8 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     })
     await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${unscored.id}` })
     await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
-    await fill(pointsFields(unscored)[1], '2')
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
+    await fill(pointsFields(unscored)[0], '2')
 
     await click(inBar(recordBar(), 'Onayla')!)
     await vi.waitFor(() => expect(address()).toBe(`/management/approvals?kayit=task:${third.id}`))
@@ -339,17 +352,59 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     expect(nav.push).not.toHaveBeenCalled()
   })
 
-  it('a notification someone else decided (409) says so in the bar and the list is asked again', async () => {
+  // Someone else decided the open notification first: the server answers 409, and from then on it is no longer pending.
+  const decidedElsewhere = (search: string) => {
+    let done = false
+    mockApi({
+      ...queueRoutes(),
+      'GET /api/approve-task': () => (done ? [unscored] : [mudek, unscored]),
+      [`GET /api/tasks/${mudek.id}`]: () => recordOf(mudek, done ? { status: 'approved', consequence: null } : {}),
+      'PUT /api/approve-task': () => { done = true; return json({ error: 'CONFLICT', message: 'Bu görev zaten işlenmiş' }, 409) },
+    })
+    return { search }
+  }
+
+  it.each([
+    ['the first notification, shown without kayit', ''],
+    ['a notification named by kayit', `kayit=task:${mudek.id}`],
+  ])('409 on %s: the list and the record are asked again, it stays open read-only and the error stays', async (_case, search) => {
     windowOf(1440, 'fine')
-    mockApi({ ...queueRoutes(), 'PUT /api/approve-task': json({ error: 'CONFLICT', message: 'Bu görev zaten işlenmiş' }, 409) })
-    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    decidedElsewhere(search)
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search })
     await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
-    const asked = sent('GET', '/api/approve-task').length
+    const askedList = sent('GET', '/api/approve-task').length
+    const askedRecord = sent('GET', `/api/tasks/${mudek.id}`).length
 
     await click(inBar(recordBar(), 'Onayla')!)
+    await vi.waitFor(() => expect(sent('GET', '/api/approve-task').length).toBeGreaterThan(askedList))
+    await vi.waitFor(() => expect(sent('GET', `/api/tasks/${mudek.id}`).length).toBeGreaterThan(askedRecord))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(1))
     await flush()
-    expect(record().querySelector('[data-part="record-footer"] [role="alert"]')?.textContent).toBe('Bu görev zaten işlenmiş')
-    await vi.waitFor(() => expect(sent('GET', '/api/approve-task').length).toBeGreaterThan(asked))
+
+    // The list dropped it, the record stays on it, read-only, saying someone else decided it.
+    expect(recordTitle()).toBe(mudek.description)
+    expect(address()).toBe(`/management/approvals?kayit=task:${mudek.id}`)
+    expect(record().textContent).toContain('Bu bildirim işlendi')
+    expect(queryAllByRole('button', { within: record() })).toEqual([])
+    expect(alerts()).toEqual(['Bu bildirimi sizden önce başka biri işledi.'])
+  })
+
+  it('409 on rejecting the open notification closes the reason dialog and says so in the record', async () => {
+    windowOf(1440, 'fine')
+    decidedElsewhere('')
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+
+    await click(inBar(recordBar(), 'Reddet')!)
+    await typeReason('Mükerrer')
+    await click(inDialog('Reddet'))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(1))
+    await flush()
+
+    expect(queryAllByRole('dialog')).toEqual([])
+    expect(recordTitle()).toBe(mudek.description)
+    expect(alerts()).toEqual(['Bu bildirimi sizden önce başka biri işledi.'])
+    expect(sent('PUT', '/api/approve-task')).toHaveLength(1)
   })
 
   it('rejecting the open notification asks why and sends only it', async () => {

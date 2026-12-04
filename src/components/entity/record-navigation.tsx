@@ -9,6 +9,8 @@ import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-c
 
 export { useRecordLink, useRecordReturn } from '@/components/entity/record-navigation-context'
 
+const QUEUE_PATH = '/management/approvals'
+
 type RecordNavigationProps = {
   list: React.ReactNode
   backHref: string
@@ -33,8 +35,11 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   const { user } = usePortalContext()
   const desktop = useDesktopPointer()
   const navigation = useRecordNavigationSession()
-  const origin = tracked ? navigation?.origin : undefined
-  const close = onClose ?? (tracked && navigation ? () => navigation.close(backHref) : undefined)
+  // A record opened from Onaylar's notification goes back to it (E1). On the other screens only a tracked record follows
+  // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.
+  const fromQueue = navigation?.origin && navigation.origin.href.split('?')[0] === QUEUE_PATH ? navigation.origin : undefined
+  const origin = tracked ? navigation?.origin : fromQueue
+  const close = onClose ?? ((tracked || fromQueue) && navigation ? () => navigation.close(backHref) : undefined)
 
   if (open && desktop === null && !phoneSheet) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
 
@@ -59,8 +64,8 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
           title={title}
           recordKey={recordKey}
           // Opened from another screen (Onaylar's notification): the way back names it, beside the close button.
-          backHref={desktop ? origin?.href : undefined}
-          backLabel={desktop ? origin?.label : undefined}
+          backHref={desktop ? fromQueue?.href : undefined}
+          backLabel={desktop ? fromQueue?.label : undefined}
           onClose={close ?? (() => router.push(backHref, { scroll: false }))}
           returnFocus={returnFocusHref ? () => [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].find((link) => link.getAttribute('href') === returnFocusHref) ?? null : undefined}
           footer={footer}
