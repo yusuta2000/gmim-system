@@ -137,7 +137,6 @@ export function ExamRecordPage({ id }: { id: string }) {
       list={<Suspense><CalendarScreen /></Suspense>}
       backHref={listHref}
       backLabel="Takvim"
-      tracked
       title={exam.data ? examTitle(exam.data) : undefined}
       recordKey={`${id}:${exam.data ? 'ready' : 'loading'}`}
     >
