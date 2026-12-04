@@ -285,7 +285,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 ## Layout
 
-- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; masaüstünde liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
+- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; masaüstünde liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. **Onaylar'da Peek yok (ADR-0024):** ≥ 1280 px ve ince imleçte kuyruk yerleşimi (solda ~400 px liste, sağda seçili bildirimin kaydı); altında ve dokunmatikte liste ile kayıt ayrı sayfalar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
 - **Sayfa başı:** `page-title` + isteğe bağlı tek satır açıklama + sağda en fazla bir ana eylem.
 - **Liste, kutusuz satır:** kayıtlar (görev, onay, kişi) doğrudan canvas üzerinde satırdır. Zemin rengi farklı alan (kutu) yalnız iki yerde: **odak kartı** ve **yüzen katmanlar** (Peek paneli, alttan sayfa, pencere, bildirim). Kart içinde kart yok.
 - **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında.
@@ -366,6 +366,9 @@ Kişi, görev, sınav, duyuru ve barem adları bağlantıdır ama **ink** renkli
 
 ### Peek card / Peek panel
 
+Onaylar bu kalıbı kullanmaz; kuyruk tipidir (ADR-0024, aşağıda "Onaylar kuyruğu"). Diğer ekranlarda Peek E4'e kadar kalır.
+
+
 - **Önizleme kartı** (masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart; tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
 - **Önizleme paneli:** ada tıklayınca sağdan 420 px panel (masaüstü) veya alttan çekmece (mobil, `vaul`); URL `?peek=<tür>:<id>`, Esc kapatır ve odağı ada döndürür, üstte "Sayfayı aç".
 - Yapım: `@ui-sdk/react` (sürüm sabit) popover/hover-card temeli, ADR-0004. Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
@@ -393,6 +396,13 @@ Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş 
 - **Tek değer stili (ADR-0017):** bütün değerler aynı rolde (`body`); "Ne zaman" ve "Nerede" yalnız sırada öndedir. Saat aralığı değerle aynı satırda ("10 Aralık Perşembe, 18:00–20:00"). Ek boşluk, kutu ve çizgi yok. Gözetmen sayısı "3 atandı · 2 gerekli".
 - Atayan adı ink; dokununca kişi kaydı.
 
+### Onaylar kuyruğu (ADR-0024)
+
+- **Yerleşim:** ≥ 1280 px ve ince imleçte solda ~400 px bildirim listesi, sağda seçili bildirimin kaydı (tasarım sistemi parçası "kuyruk yerleşimi"). Liste hiç kaybolmaz. Altında ve dokunmatikte liste → kayıt tam sayfa → "‹ Onaylar".
+- **Adres:** seçim `?kayit=task:<id>`; liste içinde seçim adresi değiştirir (geçmişe adım eklemez), kişi/görev/sınav kaydına geçiş adım ekler. Açılışta ilk bildirim seçili gösterilir, adrese yazılmaz. İşlenmiş bildirim salt okunur ve "Bu bildirim işlendi" notuyla açılır.
+- **Kayıt:** görev kaydı, altında "<Kişi>'nin bu dönem görevleri" (açık dönem yoksa "son görevleri") bölümü (parça "ilişkili görev bölümü"): benzerler önde ve "Benzer" sözcüğüyle işaretli, ilk görünüm 5 satır, fazlası "N benzer daha"; "Tümü (N)" aynı kayıtta 20'lik sayfa ve arama açar, durum adreste (`gorevler`, `sayfa`, `ara`).
+- **Karar çubuğu:** kaydın altında, kaydırılmayan yerde; yalnız açık bildirimi karara bağlar. Puanın tek kaynağı satırdaki taslak. Karardan sonra sıradaki bildirim, yoksa önceki; hiç yoksa "Onay bekleyen kayıt yok".
+
 ### Her ekranda tek odak
 
 | Ekran | Odak | Geri kalanı |
@@ -402,7 +412,7 @@ Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş 
 | Görevler | Üstte "Yanıt bekleyen" bölümü (yalnız varsa) | Diğer görevler sade satır |
 | Takvim | Seçili gün ve olayları | Ay ızgarası sakin |
 | Puanlar | "Sıradaki kişi" bloğu | Liste |
-| Onaylar | Altta seçim çubuğu ("3 kaydı onayla") | Satırlar sade |
+| Onaylar | Seçili bildirimin kaydı ve altındaki karar çubuğu (Reddet / Onayla) | Liste sade; toplu seçim çubuğu yalnız onay kutusu seçiliyken, listenin altında |
 | Duyurular | En yeni okunmamış duyuru (başlık 16/600, iki satır özet) | Diğerleri tek satır |
 
 ### Takvim
@@ -426,7 +436,7 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 
 ### Tables / lists
 
-Kıl çizgisi ayraç, başlık `surface-sunken` + `label`, satır üzeri `surface-hover`, satır sonunda tek "⋯" menüsü. Çoklu seçim (Onaylar) solda onay kutusu; seçim olunca altta sabit eylem çubuğu ("3 kaydı onayla", Reddet). Puan sütunu tabular ve sağa yaslı.
+Kıl çizgisi ayraç, başlık `surface-sunken` + `label`, satır üzeri `surface-hover`, satır sonunda tek "⋯" menüsü. Çoklu seçim (Onaylar) solda onay kutusu; seçim olunca listenin altında eylem çubuğu ("3 kaydı onayla", Reddet); masaüstü kuyrukta kaydın içinde değil (ADR-0024). Puan sütunu tabular ve sağa yaslı.
 
 ### Inputs
 
@@ -448,8 +458,8 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 | Varlık | Göründüğü yerler | Tıklayınca (panel) | "Sayfayı aç" |
 |---|---|---|---|
-| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Puan Tablosu, sınav gözetmenleri, Personel, bildirim | Kişi önizlemesi | Yönetici: Personel'de kişi paneli (`/people?peek=kisi:<id>`); Ar.Gör kendisi: Puan Tablosu'nda kendi satırı |
-| **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi önizlemesi | Görev önizlemesi + satır içi eylem | `/tasks?peek=gorev:<id>` |
+| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Puan Tablosu, sınav gözetmenleri, Personel, bildirim | Kişi önizlemesi (Onaylar'da: kişi kaydı sayfası, geri bağlantısı "‹ <Kişi>'nin bildirimi") | Yönetici: Personel'de kişi paneli (`/people?peek=kisi:<id>`); Ar.Gör kendisi: Puan Tablosu'nda kendi satırı |
+| **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi önizlemesi | Görev önizlemesi + satır içi eylem (Onaylar'da: listede `?kayit=task:<id>`, dönem görevlerinden görev kaydı sayfası) | `/tasks?peek=gorev:<id>` |
 | **Sınav** | Takvim, ana sayfa yaklaşan sınavlar, gözetmenlik görevi, Raporlar kontrol listesi | Sınav önizlemesi | `/calendar?domain=exams&peek=sinav:<id>` |
 | **Duyuru** | Duyurular, bildirim, ana sayfa | Duyuru önizlemesi | `/announcements?peek=duyuru:<id>` |
 | **Barem** | Görev satırı, Onaylar, atama penceresi | Barem önizlemesi | Yönetici: Puan Baremleri |

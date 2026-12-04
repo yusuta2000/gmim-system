@@ -15,6 +15,28 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-onaylar-kuyrugu',
+    date: '2026-12-04',
+    type: 'major',
+    title: 'Onaylar artık bir kuyruk: bildirim ve kişinin görevleri yan yana',
+    summary: 'Onaylar’da bildirim listesi solda, seçtiğiniz bildirim sağda açılır. Bildirimin içinde kişinin bu dönemki görevleri görünür; bildirime benzeyenler en üstte işaretlidir. Böylece “bu iş zaten girilmiş mi?” sorusunu ekrandan çıkmadan cevaplarsınız.',
+    added: [
+      'Bildirimde kişinin bu dönem görevleri; bildirime benzeyen görevler en üstte “Benzer” diye işaretli.',
+      '“Tümü” ile kişinin bütün dönem görevleri aynı yerde açılır; açıklamada arama ve sayfalar var.',
+      'Kişi, görev ya da sınav adına basıp kayda gidebilir, “‹ … bildirimi” ile aynı bildirime dönebilirsiniz.',
+      'Zil bildiriminden ve onay e-postasından gelince Onaylar o bildirim seçili açılır.',
+    ],
+    fixed: [
+      { before: 'Kişinin adına basınca bildirim ve Onayla düğmesi gözden kayboluyordu.', after: 'Bildirim ve Onayla / Reddet hep görünür kalır.' },
+      { before: 'Kişinin yalnız son 5 görevi görünüyordu.', after: 'Bu dönemki görevlerin tamamına aynı yerden ulaşılır.' },
+      { before: 'Karar verince sonraki bildirimi listede yeniden aramak gerekiyordu.', after: 'Karardan sonra sıradaki bildirim kendiliğinden seçilir.' },
+    ],
+    howTo: [
+      'Onaylar’ı açın, soldan bir bildirim seçin. Sağda kişinin görevlerine bakın; “Benzer” işaretli bir görev aynı işse bildirimi “Reddet” ile gerekçesine “mükerrer” yazarak reddedin.',
+      'Telefonda bildirime dokunun; bildirim tam sayfa açılır. “‹ Onaylar” ile listeye dönün.',
+    ],
+  },
+  {
     id: '2026-12-04-duzeltme-gozetmenlik-gorev-gecmisi',
     date: '2026-12-04',
     type: 'minor',
