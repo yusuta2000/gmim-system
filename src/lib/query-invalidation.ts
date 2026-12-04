@@ -77,8 +77,13 @@ type InvalidationNotification = Pick<NotificationItem, 'type' | 'relatedId' | 't
 
 export async function invalidateForNotifications(queryClient: QueryClient, items: InvalidationNotification[], department: string) {
   const types = new Set<string>()
+  const remotePendingDepartments = new Set<string>()
   const taskResponses = new Map<string, Set<string>>()
   for (const { type, relatedId, taskDepartment } of items) {
+    if (type === 'task_pending' && taskDepartment && taskDepartment !== department) {
+      remotePendingDepartments.add(taskDepartment)
+      continue
+    }
     if (!isTaskResponseNotification(type)) {
       types.add(type)
       continue
@@ -92,6 +97,8 @@ export async function invalidateForNotifications(queryClient: QueryClient, items
   const keys = [...types].flatMap((type) => staleForNotification[type]?.(department) ?? [])
   await Promise.all([
     ...keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    ...[...remotePendingDepartments].flatMap((taskDepartment) => staleForNotification.task_pending(taskDepartment)
+      .map((queryKey) => queryClient.invalidateQueries({ queryKey, refetchType: 'none' }))),
     ...[...taskResponses].flatMap(([taskDepartment, taskIds]) => {
       const refetchType = taskDepartment === department ? 'active' : 'none'
       return taskResponseKeys(taskDepartment, [...taskIds].map(taskKeys.record))

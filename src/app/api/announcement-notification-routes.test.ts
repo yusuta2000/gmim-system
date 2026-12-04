@@ -266,19 +266,37 @@ describe('announcement and notification routes', () => {
     expect(body.notifications).toEqual([{ ...own, taskDepartment: 'GMIM' }, other])
     expect(db.task.findMany).toHaveBeenCalledExactlyOnceWith({
       where: { id: { in: ['gmim-task', 'duim-task'] }, assistant: { department: 'GMIM' } },
-      select: { id: true, assistant: { select: { department: true } } },
+      select: { id: true, description: true, assistant: { select: { department: true } } },
     })
   })
 
   it('notifications GET does not resolve task response departments for an Ar.Gör', async () => {
     requireSessionMock.mockResolvedValue(regularUser)
     const responseNote = { id: 'n1', type: 'task_accepted', relatedId: 'task-1' }
-    notification.findMany.mockResolvedValue([responseNote])
+    const pendingNote = { id: 'n2', type: 'task_pending', relatedId: 'task-2' }
+    notification.findMany.mockResolvedValue([responseNote, pendingNote])
 
     const body = await (await getNotifications(new Request('http://localhost/api/notifications'))).json()
 
-    expect(body.notifications).toEqual([responseNote])
+    expect(body.notifications).toEqual([responseNote, pendingNote])
     expect(db.task.findMany).not.toHaveBeenCalled()
+  })
+
+  it('notifications GET shows the authorized pending task subject and keeps missing targets as list notifications', async () => {
+    requireSessionMock.mockResolvedValue(adminUser)
+    const pending = { id: 'n1', title: 'Onay Bekleyen Görev', type: 'task_pending', relatedId: 'own-task' }
+    const unavailable = { ...pending, id: 'n2', relatedId: 'outside-task' }
+    const permanent = { ...pending, id: 'n3', title: 'Daimi Görev Değişikliği Onayı', relatedId: null }
+    notification.findMany.mockResolvedValue([pending, unavailable, permanent])
+    vi.mocked(db.task.findMany).mockResolvedValue([{ id: 'own-task', description: 'Bölüm kurulu tutanağı', assistant: { department: 'GMIM' } }] as never)
+
+    const body = await (await getNotifications(new Request('http://localhost/api/notifications'))).json()
+
+    expect(body.notifications).toEqual([{ ...pending, taskDepartment: 'GMIM', taskTitle: 'Bölüm kurulu tutanağı' }, unavailable, permanent])
+    expect(db.task.findMany).toHaveBeenCalledExactlyOnceWith({
+      where: { id: { in: ['own-task', 'outside-task'] }, assistant: { department: 'GMIM' } },
+      select: { id: true, description: true, assistant: { select: { department: true } } },
+    })
   })
 
   it('notifications POST requires manager access to the target assistant department', async () => {

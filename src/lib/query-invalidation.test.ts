@@ -173,6 +173,19 @@ describe('bell-driven invalidation', () => {
     expect(client.getQueryState(approvalKeys.tasks('DUIM'))?.isInvalidated).toBe(true)
     expect(client.getQueryState(approvalKeys.tasks('GMIM'))?.isInvalidated).toBe(false)
   })
+
+  it('uses the verified task department when the dean is viewing the other department', async () => {
+    const client = new QueryClient()
+    for (const department of ['GMIM', 'DUIM']) {
+      client.setQueryData(approvalKeys.tasks(department), 'approval list')
+      client.setQueryData(dashboardKeys.department(department), 'inbox')
+    }
+    await invalidateForNotifications(client, [{ type: 'task_pending', relatedId: 'task-1', taskDepartment: 'DUIM' }], 'GMIM')
+    expect(client.getQueryState(approvalKeys.tasks('DUIM'))?.isInvalidated).toBe(true)
+    expect(client.getQueryState(dashboardKeys.department('DUIM'))?.isInvalidated).toBe(true)
+    expect(client.getQueryState(approvalKeys.tasks('GMIM'))?.isInvalidated).toBe(false)
+    expect(client.getQueryState(dashboardKeys.department('GMIM'))?.isInvalidated).toBe(false)
+  })
 })
 
 describe('newNotifications', () => {

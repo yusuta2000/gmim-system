@@ -9,7 +9,10 @@ import type { NotificationItem } from '@/features/notifications/types'
 let view: Rendered
 afterEach(async () => { await view?.unmount() })
 
-function Harness({ items = [] }: { items?: NotificationItem[] }) {
+function Harness({ items = [], hrefFor = (item) => (item.relatedId ? `/tasks/${item.relatedId}` : null) }: {
+  items?: NotificationItem[]
+  hrefFor?: (item: NotificationItem) => string | null
+}) {
   const [open, setOpen] = useState(false)
   return (
     <NotificationPanel
@@ -17,7 +20,7 @@ function Harness({ items = [] }: { items?: NotificationItem[] }) {
       open={open}
       onOpenChange={setOpen}
       state={{ kind: 'ready', items }}
-      hrefFor={(item) => (item.relatedId ? `/tasks/${item.relatedId}` : null)}
+      hrefFor={hrefFor}
       onPress={() => undefined}
       unreadCount={0}
       onMarkAllRead={() => undefined}
@@ -99,9 +102,63 @@ describe('NotificationPanel on desktop (ADR-0016 madde 3, 6)', () => {
       ['Daha önce', ['GMİM duyurusu']],
     ])
     expect(panel.textContent).not.toContain('Eski')
-    // A row that leads nowhere shows its whole message; a linked row cuts it and the record holds the rest.
-    expect(panel.querySelector('a[href="/tasks/task-1"] [data-slot="meta"]')?.textContent).toBe('a mesajı')
-    expect([...panel.querySelectorAll('[data-slot="detail"]')].map((d) => d.textContent)).toEqual(['b mesajı', 'c mesajı'])
+  })
+
+  it('shows the date with the title and keeps full messages for queues and rows without links', async () => {
+    desktop()
+    const createdAt = new Date().toISOString()
+    const message = 'Bu açıklama, bildirimde yer alan ayrıntıların tamamını içerir. '.repeat(8).trimEnd()
+    view = await render(<Harness items={[
+      { ...note('record', 'Görev Onaylandı', createdAt, 'task-1'), message },
+      { ...note('queue', 'Onay Bekleyen Görev', createdAt, 'unavailable', true), message },
+      { ...note('none', 'Şifre Bildirimi', createdAt), message },
+    ]} hrefFor={(item) => ({ record: '/tasks/task-1?department=DUIM', queue: '/management/approvals' })[item.id] ?? null} />)
+    await click(getByRole('button', { name: 'Bildirimler (1)' }))
+    await flush()
+
+    const panel = getByRole('dialog', { name: 'Bildirimler' })
+    const record = getByRole('link', { name: /Okunmamış, Görev onaylandı/, within: panel })
+    const queue = getByRole('link', { name: /Onay bekleyen görev/, within: panel })
+    const unlinked = getByRole('button', { name: /Okunmamış, Şifre bildirimi/, within: panel })
+    const title = record.querySelector('[data-slot="title"]')!
+    const date = record.querySelector('time')!
+    expect(date.dateTime).toBe(createdAt)
+    expect(date.parentElement).toBe(title.parentElement)
+    expect(title.className).toContain('font-semibold')
+    expect(queue.querySelector('[data-slot="title"]')?.className).not.toContain('font-semibold')
+    for (const row of [record, queue, unlinked]) {
+      const body = row.querySelector('[data-slot="detail"]')!
+      expect(body.textContent).toBe(message)
+      expect(body.classList.contains('line-clamp-2')).toBe(row === record)
+    }
+  })
+
+  it('shows the task name and the original status when the link opens its approval record', async () => {
+    desktop()
+    const item = {
+      ...note('pending', 'Onay Bekleyen Görev', new Date().toISOString(), 'task-1'),
+      taskTitle: 'GMI 211 sınav hazırlığı',
+    }
+    view = await render(<Harness items={[item]} hrefFor={() => '/management/approvals?department=GMIM&peek=task:task-1'} />)
+    await click(getByRole('button', { name: 'Bildirimler (1)' }))
+    await flush()
+
+    const record = getByRole('link', { name: /Okunmamış, GMI 211 sınav hazırlığı/ })
+    expect(record.querySelector('[data-slot="title"]')?.textContent).toBe('Okunmamış, GMI 211 sınav hazırlığı')
+    expect(record.textContent).toContain('Onay bekleyen görev')
+    expect(record.querySelector('[data-slot="detail"]')?.classList.contains('line-clamp-2')).toBe(true)
+  })
+
+  it('the read history can receive keyboard focus even when there are no links or actions', async () => {
+    desktop()
+    view = await render(<Harness items={[note('read', 'Hesap güncellendi', new Date().toISOString(), null, true)]} />)
+    await click(getByRole('button', { name: 'Bildirimler (1)' }))
+    await flush()
+
+    const list = getByRole('region', { name: 'Bildirim listesi' })
+    expect(list.tabIndex).toBe(0)
+    list.focus()
+    expect(document.activeElement).toBe(list)
   })
 
   it('shows the empty line when every notification is old and read', async () => {

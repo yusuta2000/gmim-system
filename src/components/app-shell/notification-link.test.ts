@@ -43,7 +43,14 @@ describe('notificationHref', () => {
 
   it('routes pending manager work to approvals', () => {
     expect(notificationHref(item('Onay Bekleyen Görev', 'task_pending'), 'admin')).toBe('/management/approvals')
-    expect(notificationHref(item('Daimi Görev Değişikliği Onayı'), 'baskan')).toBe('/management/approvals')
+    expect(notificationHref({ title: 'Daimi Görev Değişikliği Onayı', type: 'task_pending', relatedId: null }, 'baskan')).toBe('/management/approvals')
+  })
+
+  it('opens the matched pending task in approvals for its managers', () => {
+    const pending = { ...item('Onay Bekleyen Görev', 'task_pending'), taskDepartment: 'DUIM' as const }
+    expect(notificationHref(pending, 'admin')).toBe('/management/approvals?peek=task:related-1')
+    expect(notificationHref(pending, 'dekan')).toBe('/management/approvals?peek=task:related-1')
+    expect(notificationHref(pending, 'user')).toBe('/tasks')
   })
 
   it('does not invent a destination for informational account notices', () => {

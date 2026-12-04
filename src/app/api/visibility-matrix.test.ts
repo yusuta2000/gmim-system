@@ -319,11 +319,14 @@ const endpoints: Endpoint[] = [
     access: 'personal',
     dataDepartment: 'home',
     call: (d) => notificationsGET(request('/api/notifications', d)),
-    allowed: { notifications: { ...NOTIFICATION, assistant: NAME_REF, taskDepartment: true }, unreadCount: true },
+    allowed: { notifications: { ...NOTIFICATION, assistant: NAME_REF, taskDepartment: true, taskTitle: true }, unreadCount: true },
     check: (body, actor) => {
       expect(body.notifications.map((item: { assistantId: string }) => item.assistantId)).toEqual(body.notifications.map(() => actor.user.id))
       for (const item of body.notifications) {
-        if (!isManager(actor)) expect(item).not.toHaveProperty('taskDepartment')
+        if (!isManager(actor)) {
+          expect(item).not.toHaveProperty('taskDepartment')
+          expect(item).not.toHaveProperty('taskTitle')
+        }
         else if (item.taskDepartment && actor.user.role !== 'dekan') expect(item.taskDepartment).toBe(actor.user.department)
       }
     },

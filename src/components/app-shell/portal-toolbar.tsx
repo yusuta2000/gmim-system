@@ -148,7 +148,10 @@ export function PortalToolbar() {
           </Button>
         }
         state={notifications.isError ? { kind: 'error', retry: () => void notifications.refetch() } : notifications.data ? { kind: 'ready', items: notifications.data.notifications } : { kind: 'loading' }}
-        hrefFor={(item) => { const href = notificationHref(item, user.role); return href ? portalHref(href, user, department) : null }}
+        hrefFor={(item) => {
+          const href = notificationHref(item, user.role)
+          return href ? portalHref(href, user, item.type === 'task_pending' ? item.taskDepartment ?? department : department) : null
+        }}
         onPress={pressNotification}
         unreadCount={unreadCount}
         onMarkAllRead={() => markRead.mutate(undefined)}

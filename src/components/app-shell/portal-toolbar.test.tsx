@@ -259,6 +259,25 @@ describe('notification list', () => {
     expect(document.querySelector('[role="dialog"] a[href="/tasks/task-9?department=DUIM"]')).not.toBeNull()
   })
 
+  it('a dekan opens the pending task in its department and marks only that notification read', async () => {
+    ctx.user = { id: 'dekan-1', name: 'Özcan Dekan', role: 'dekan', department: 'GMIM' }
+    ctx.department = 'GMIM'
+    const pending = {
+      ...note('n1', 'Onay Bekleyen Görev', 'task_pending', 'task-9'),
+      taskDepartment: 'DUIM',
+      taskTitle: 'DUİM sınav hazırlığı',
+    }
+    serve([pending, note('n2', 'Yeni Duyuru', 'info', 'ann-1')])
+    await renderToolbar()
+    await openBell()
+
+    const link = [...document.querySelectorAll('[role="dialog"] a')].find((element) => element.textContent?.includes('DUİM sınav hazırlığı'))
+    expect(link?.getAttribute('href')).toBe('/management/approvals?peek=task:task-9&department=DUIM')
+    await click(link!)
+    await flush()
+    expect(puts()).toEqual([{ notificationId: 'n1' }])
+  })
+
   it('a notice without a destination is marked read by pressing its row', async () => {
     serve([note('n1', 'Şifreniz Sıfırlandı', 'warning', null)])
     await renderToolbar()
@@ -282,7 +301,7 @@ describe('notification list', () => {
     serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9'), note('n2', 'Yeni Duyuru', 'info', 'ann-1')])
     await renderToolbar()
     await openBell()
-    const all = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) => b.textContent === 'Tümünü okundu işaretle')!
+    const all = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((b) => b.textContent === 'Tümünü okundu olarak işaretle')!
     await click(all)
     await flush()
     expect(puts()).toEqual([{ markAllRead: true, assistantId: 'user-1' }])
@@ -293,7 +312,7 @@ describe('notification list', () => {
     await renderToolbar()
     await openBell()
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Yeni bildiriminiz yok.')
-    expect([...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent === 'Tümünü okundu işaretle')).toBe(false)
+    expect([...document.querySelectorAll('[role="dialog"] button')].some((b) => b.textContent === 'Tümünü okundu olarak işaretle')).toBe(false)
   })
 
   it('shows an error with a retry when the list cannot be read', async () => {

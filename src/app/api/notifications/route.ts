@@ -7,6 +7,10 @@ import { AuthorizationError } from '@/lib/authorization/errors';
 import { isManager, requireRole } from '@/lib/authorization/roles';
 import { isTaskResponseNotification } from '@/features/notifications/types';
 
+function hasTaskTarget(type: string) {
+  return type === 'task_pending' || isTaskResponseNotification(type);
+}
+
 export async function GET(request: Request) {
   try {
     const user = await requireSession();
@@ -30,7 +34,7 @@ export async function GET(request: Request) {
     });
 
     const taskIds = isManager(user)
-      ? [...new Set(notifications.flatMap(({ type, relatedId }) => isTaskResponseNotification(type) && relatedId ? [relatedId] : []))]
+      ? [...new Set(notifications.flatMap(({ type, relatedId }) => hasTaskTarget(type) && relatedId ? [relatedId] : []))]
       : [];
     if (!taskIds.length) return NextResponse.json({ notifications, unreadCount });
 
@@ -39,16 +43,21 @@ export async function GET(request: Request) {
         id: { in: taskIds },
         ...(user.role === 'dekan' ? {} : { assistant: { department: user.department } }),
       },
-      select: { id: true, assistant: { select: { department: true } } },
+      select: { id: true, description: true, assistant: { select: { department: true } } },
     });
-    const taskDepartments = new Map(tasks.map(({ id, assistant }) => [id, assistant.department]));
+    const tasksById = new Map(tasks.map((task) => [task.id, task]));
 
     return NextResponse.json({
       unreadCount,
       notifications: notifications.map((item) => {
-        if (!isTaskResponseNotification(item.type) || !item.relatedId) return item;
-        const taskDepartment = taskDepartments.get(item.relatedId);
-        return taskDepartment === 'GMIM' || taskDepartment === 'DUIM' ? { ...item, taskDepartment } : item;
+        if (!hasTaskTarget(item.type) || !item.relatedId) return item;
+        const task = tasksById.get(item.relatedId);
+        if (!task) return item;
+        const taskDepartment = task.assistant.department;
+        if (taskDepartment !== 'GMIM' && taskDepartment !== 'DUIM') return item;
+        return item.type === 'task_pending'
+          ? { ...item, taskDepartment, taskTitle: task.description }
+          : { ...item, taskDepartment };
       }),
     });
   } catch (error) {

@@ -8,6 +8,7 @@ export type NotificationItem = {
   isRead: boolean
   relatedId: string | null
   taskDepartment?: SessionUser['department']
+  taskTitle?: string
   createdAt: string
 }
 
