@@ -27,6 +27,7 @@ E1 Onaylar'ı bu tipe geçiren ilk iştir. Karar E1 dış göz incelemesinden so
 7. **Karar bugünkü tekli karar bileşeniyle** verilir; kaydın altında sabit durur. Toplu seçim ve toplu onay listede kalır.
 8. **Tasarım sistemi parçası: kuyruk yerleşimi.** Liste ve kayıt bölmesi tek parçadır (`QueueLayout`), E3'te Personel rehberinde yeniden kullanılır. Yan yana kuralı da parçanın yanında tek yerde yazılıdır (`useQueueSplit`).
 9. **Klavye.** Listede yukarı ve aşağı ok tuşları seçimi bir önceki ya da sonraki bildirime taşır; her adım bir seçimdir, adresi değiştirir.
+10. **Telefonda listeden kayda geçiş bir adımdır (push).** 1280 px altında ya da dokunmatikte satıra dokununca `?kayit=` geçmişe eklenerek yazılır ve kayıt tam sayfa açılır; "‹ Onaylar" ve tarayıcının geri tuşu aynı listeye döner (seçim, puan taslağı, toplu seçim korunur). Kayıt içindeki geçişler (Tümü, karar sonrası sonraki bildirim) yine replace'tir. Zil ya da e-postayla `?kayit=` ile gelinmişse "‹ Onaylar" listeyi kaydın yerine yazar (bilet 09).
 
 Bu ADR, Onaylar için şu maddelerin yerine geçer:
 - [ADR-0016](ADR-0016-yuzen-yuzey-ve-kenar-cubugu-basi.md) madde 2 (Peek'in liste yanında yüzmesi);
@@ -46,7 +47,7 @@ Diğer ekranlarda bu maddeler geçerli kalır.
 
 - Onaylar'da kayıt ve liste aynı anda görünür; karar düğmesi kişi ya da görev açılınca kaybolmaz.
 - Kuyruk satırında hem kayıt bağlantısı hem onay kutusu vardır. Kutu ayrı bir hedeftir; satırın geri kalanı kaydı seçer.
-- Dar pencerede bugün satırdaki bağlantı görevin kendi sayfasını açar. Telefonun "liste → kayıt tam sayfa" düzeni bilet 09'da gelir.
+- Dar pencerede ve dokunmatikte satır bildirimin kaydını tam sayfa açar (madde 10, bilet 09).
 - Bildirim ile kişinin dönem görevleri (bilet 05), "Tümü" (06), kişi ve sınav kaydına gidiş (07) kayıt bölmesinin içinde yer alır.
 
 ## Migration impact
