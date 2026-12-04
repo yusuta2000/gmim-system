@@ -17,9 +17,18 @@ export const taskListQuerySchema = z.object({
   categoryId: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
   dateFrom: z.preprocess(emptyToUndefined, dateString.optional()),
   dateTo: z.preprocess(emptyToUndefined, dateString.optional()),
+  // E1: the person's tasks of the open period; `benzer` (a task id) puts the tasks like that one first.
+  donem: z.preprocess(emptyToUndefined, z.enum(['acik']).optional()),
+  benzer: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
 }).refine((value) => !value.dateFrom || !value.dateTo || value.dateFrom <= value.dateTo, {
   message: 'Başlangıç tarihi bitiş tarihinden sonra olamaz',
   path: ['dateTo'],
+}).refine((value) => !value.benzer || value.donem, {
+  message: 'benzer yalnız donem=acik ile verilir',
+  path: ['benzer'],
+}).refine((value) => !value.donem || (!value.dateFrom && !value.dateTo), {
+  message: 'donem=acik tarih aralığıyla birlikte verilmez',
+  path: ['donem'],
 })
 
 export const createTaskSchema = z.object({
