@@ -5,6 +5,10 @@ import { isManager } from '@/lib/authorization/roles'
 import { db } from '@/lib/db'
 import type { TaskListQuery } from '@/features/tasks/schemas'
 import { splitTaskNotes } from '@/features/tasks/task-notes'
+import { arrangePeriodTasks, periodRange } from '@/features/tasks/period-tasks'
+import { getOpenPeriod } from '@/features/periods/server/period-service'
+import { TaskServiceError } from '@/features/tasks/server/errors'
+import { istanbulDay } from '@/lib/format'
 
 function historyScope(actor: SessionUser, department: SessionUser['department'], assistantId?: string): Prisma.TaskWhereInput {
   assertDepartmentAccess(actor, department)
@@ -45,7 +49,62 @@ export function recentTaskHistory(actor: SessionUser, department: SessionUser['d
   return db.task.findMany({ where: historyScope(actor, department, assistantId), orderBy, take: 5, select: recentTaskSelect })
 }
 
+// The notice task is read with the history's own scope: an Ar.Gör reads only their own, a manager the department of
+// the record (the Dekan any). Anything else, or a person id that is not the notice's, is 404 and nothing is ranked.
+async function readNotice(actor: SessionUser, query: TaskListQuery) {
+  const notice = await db.task.findUnique({
+    where: { id: query.benzer },
+    select: { id: true, description: true, date: true, categoryId: true, createdAt: true, assistantId: true, assistant: { select: { department: true } } },
+  })
+  const visible = notice && (isManager(actor)
+    ? actor.role === 'dekan' || notice.assistant.department === actor.department
+    : notice.assistantId === actor.id)
+  if (!notice || !visible || (query.assistantId && query.assistantId !== notice.assistantId)) {
+    throw new TaskServiceError('NOT_FOUND', 'Görev bulunamadı')
+  }
+  return notice
+}
+
+async function listPeriodTasks(actor: SessionUser, query: TaskListQuery) {
+  const notice = query.benzer ? await readNotice(actor, query) : null
+  const department = (notice?.assistant.department ?? query.department ?? actor.department) as SessionUser['department']
+  const scope = historyScope(actor, department, notice?.assistantId ?? query.assistantId)
+  const today = istanbulDay()
+  const openPeriod = await getOpenPeriod({ department }).catch((error) => {
+    // Some databases have no AcademicPeriod table yet (Prisma P2021): no open period.
+    if ((error as { code?: string }).code === 'P2021') return null
+    throw error
+  })
+  const range = periodRange({
+    openPeriodStart: openPeriod?.startsAt ?? null,
+    noticeDay: notice ? notice.date.toISOString().slice(0, 10) : today,
+    today,
+  })
+  const tasks = await db.task.findMany({
+    where: {
+      ...scope,
+      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+      ...(query.status ? { status: { in: query.status } } : {}),
+      ...(query.search ? { description: { contains: query.search, mode: 'insensitive' } } : {}),
+      date: { gte: new Date(`${range.from}T00:00:00.000Z`), lte: new Date(`${range.to}T23:59:59.999Z`) },
+    },
+    select: listTaskSelect,
+  })
+  const { page, pageSize } = query
+  const { items, total } = arrangePeriodTasks({ notice, tasks, page, pageSize })
+  return {
+    items: items.map((item) => ({ ...item, ...splitTaskNotes(item.notes) })),
+    page,
+    pageSize,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    donemAcik: openPeriod !== null,
+    aralik: range,
+  }
+}
+
 export async function listTaskHistory(actor: SessionUser, query: TaskListQuery) {
+  if (query.donem) return listPeriodTasks(actor, query)
   const where: Prisma.TaskWhereInput = {
     ...historyScope(actor, query.department ?? actor.department, query.assistantId),
     ...(query.categoryId ? { categoryId: query.categoryId } : {}),
