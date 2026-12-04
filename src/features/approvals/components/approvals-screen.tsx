@@ -208,7 +208,8 @@ export function ApprovalsScreen() {
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
   const count = chosen.length
 
-  // The row's points draft, editable in the row and in the queue's decision bar: one value under one name.
+  // The row's points draft, editable in the row, or for the open notification in its decision bar only: one value, one
+  // field on screen.
   const pointsField = (task: PendingTask) => (
                         <label className="flex items-center gap-1 text-meta">
                           <input
@@ -231,6 +232,8 @@ export function ApprovalsScreen() {
   )
   const linkDepartment = user.role === 'dekan' ? department : undefined
   const shownRecord = opened.data && !unusable ? opened.data : undefined
+  // The notification decided in the record's bar: the open one, while it waits in the list.
+  const barTask = openTask && shownRecord?.status === 'pending' ? openTask : undefined
   const recordPane = !openId ? (
     <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
   ) : shownRecord ? (
@@ -289,7 +292,11 @@ export function ApprovalsScreen() {
                       replace={!!split}
                       scroll={false}
                       current={!!split && task.id === openId}
-                      aside={pointsField(task)}
+                      // The open notification's points are set in its bar; its row says the value (the aside stays, so
+                      // the row keeps its link and focus when it becomes the open one).
+                      aside={task.id === barTask?.id ? (
+                        <span className="text-meta tabular-nums">{pointValue(task) === '' ? 'Puan yok' : formatPoints(Number(pointValue(task)))}</span>
+                      ) : pointsField(task)}
                     />
                     )
                   })}
@@ -344,17 +351,17 @@ export function ApprovalsScreen() {
     </>
   )
   // The open notification's decision under its record, while it waits in the list. Its points are its row's draft.
-  const openPoints = openTask ? pointValue(openTask) : ''
-  const recordBar = openTask && shownRecord?.status === 'pending' ? (
+  const openPoints = barTask ? pointValue(barTask) : ''
+  const recordBar = barTask && shownRecord ? (
     <>
-      {decide.isError && rejecting !== 'single' && decidedElsewhere !== openTask.id && <FormError className="mb-2">{decide.error.message}</FormError>}
+      {decide.isError && rejecting !== 'single' && decidedElsewhere !== barTask.id && <FormError className="mb-2">{decide.error.message}</FormError>}
       <div className="flex min-w-0 items-center gap-3">
-        {pointsField(openTask)}
+        {pointsField(barTask)}
         <div className="min-w-0 flex-1">
           <ActionBar
-            note={openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), openTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`}
+            note={openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), barTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`}
             secondary={{ label: 'Reddet', onClick: () => { decide.reset(); setRejecting('single') }, disabled: decide.isPending }}
-            primary={{ label: 'Onayla', onClick: () => decide.mutateAsync({ action: 'approve', task: openTask }).catch(() => undefined), pending: decide.isPending && decide.variables?.action === 'approve', disabled: openPoints === '' }}
+            primary={{ label: 'Onayla', onClick: () => decide.mutateAsync({ action: 'approve', task: barTask }).catch(() => undefined), pending: decide.isPending && decide.variables?.action === 'approve', disabled: openPoints === '' }}
           />
         </div>
       </div>

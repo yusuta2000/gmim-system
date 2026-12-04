@@ -196,7 +196,8 @@ describe('approvals on a phone or a narrow window: the list, the record as a pag
     await choose(mudek.description)
     await click(rowLink(unscored.description))
     await vi.waitFor(() => expect(phoneRecordTitle()).toBe(unscored.description))
-    // The points are the row's draft, set in the record's bar.
+    // The points are the row's draft, set in the record's bar: the one field on the page.
+    expect(pointsFields(unscored)).toHaveLength(1)
     await fill(pointsFields(unscored)[0], '2')
 
     if (returnBy === 'the way back') await click(getByRole('link', { name: 'Onaylar' }))
@@ -274,28 +275,38 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     expect(sent('PUT', '/api/approve-task')[1].body).toEqual({ taskIds: [unscored.id], action: 'approve', points: { [unscored.id]: 3 } })
   })
 
-  it('the points draft is one value in the row and the bar, under one name', async () => {
+  it('the open notification has one points field, in its bar; its row shows the draft as text', async () => {
     windowOf(1440, 'fine')
     mockApi(queueRoutes())
     await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${unscored.id}` })
     await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
 
     // "Puanı siz belirleyin": the bar is there, and waits for points.
-    const [row, bar] = pointsFields(unscored)
+    const value = (description: string) => rowLink(description).closest('li')?.querySelector('[data-slot="aside"]')?.textContent
+    expect(pointsFields(unscored)).toHaveLength(1)
+    const [bar] = pointsFields(unscored)
     expect(record().contains(bar)).toBe(true)
+    expect(value(unscored.description)).toBe('Puan yok')
     expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(true)
-    await fill(bar, '5')
-    expect(row.value).toBe('5')
-    await fill(row, '6')
-    expect(pointsFields(unscored)[1].value).toBe('6')
+    await fill(bar, '6')
+    expect(value(unscored.description)).toBe('6 puan')
     expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
     expect(recordBar()?.textContent).toContain('Onaylanırsa 6 puan eklenir.')
+    // The other rows keep their own field.
+    expect(pointsFields(mudek)).toHaveLength(1)
+    expect(record().contains(pointsFields(mudek)[0])).toBe(false)
 
     // A notification with points: the bar's sentence follows the draft, from the server's total (20 after 4 points).
     await click(rowLink(mudek.description))
     await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
-    await fill(pointsFields(mudek)[1], '5')
+    await vi.waitFor(() => expect(record().contains(pointsFields(mudek)[0])).toBe(true))
+    expect(pointsFields(mudek)).toHaveLength(1)
+    await fill(pointsFields(mudek)[0], '5')
+    expect(value(mudek.description)).toBe('5 puan')
     expect(recordBar()?.textContent).toContain('Onaylanırsa 5 puan eklenir, Ayşe Yıldırım 21 puana çıkar.')
+    // The draft kept: the row it left has its field back, with the 6.
+    expect(pointsFields(unscored)[0].value).toBe('6')
   })
 
   it('a notification decided on its own leaves the bulk selection', async () => {
@@ -325,7 +336,8 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     })
     await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${unscored.id}` })
     await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
-    await fill(pointsFields(unscored)[1], '2')
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
+    await fill(pointsFields(unscored)[0], '2')
 
     await click(inBar(recordBar(), 'Onayla')!)
     await vi.waitFor(() => expect(address()).toBe(`/management/approvals?kayit=task:${third.id}`))
