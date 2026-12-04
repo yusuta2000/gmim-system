@@ -8,6 +8,7 @@ import { Check, PanelRight } from 'lucide-react'
 import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { parsePeek } from '@/components/entity/peek-address'
 import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
@@ -133,6 +134,15 @@ export function ApprovalsScreen() {
     const to = queueRecordHref(pathname, search, null)
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [split, unusable, pathname, search, navigation, router])
+  // A notification link saved before the queue (?peek=task:<id>) names the same notification: turned into ?kayit= in place.
+  const savedPeek = parsePeek(new URLSearchParams(search).get('peek'))
+  useEffect(() => {
+    if (savedPeek?.kind !== 'task') return
+    const params = new URLSearchParams(search)
+    params.delete('peek')
+    const to = queueRecordHref(pathname, params.toString(), savedPeek.id)
+    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
+  }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   // Up and down walk the list like Linear's inbox; each step is a selection, so it replaces the address too.
   const moveSelection = (event: KeyboardEvent<HTMLUListElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return

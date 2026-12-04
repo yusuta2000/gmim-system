@@ -272,7 +272,7 @@ describe('notification list', () => {
     await openBell()
 
     const link = [...document.querySelectorAll('[role="dialog"] a')].find((element) => element.textContent?.includes('DUİM sınav hazırlığı'))
-    expect(link?.getAttribute('href')).toBe('/management/approvals?peek=task:task-9&department=DUIM')
+    expect(link?.getAttribute('href')).toBe('/management/approvals?kayit=task:task-9&department=DUIM')
     await click(link!)
     await flush()
     expect(puts()).toEqual([{ notificationId: 'n1' }])

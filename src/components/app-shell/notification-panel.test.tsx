@@ -139,7 +139,7 @@ describe('NotificationPanel on desktop (ADR-0016 madde 3, 6)', () => {
       ...note('pending', 'Onay Bekleyen Görev', new Date().toISOString(), 'task-1'),
       taskTitle: 'GMI 211 sınav hazırlığı',
     }
-    view = await render(<Harness items={[item]} hrefFor={() => '/management/approvals?department=GMIM&peek=task:task-1'} />)
+    view = await render(<Harness items={[item]} hrefFor={() => '/management/approvals?department=GMIM&kayit=task:task-1'} />)
     await click(getByRole('button', { name: 'Bildirimler (1)' }))
     await flush()
 

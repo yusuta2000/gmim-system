@@ -3,6 +3,7 @@ import { ApprovalsScreen } from '@/features/approvals/components/approvals-scree
 import { PeekHost } from '@/components/entity/peek-host'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
+import { notificationHref } from '@/components/app-shell/notification-link'
 import { PAGE } from '@/test/copy'
 import { act } from 'react'
 import { alerts, byLabel, click, fill, flush, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, toast, userOf, useScreenHistory } from '@/test/screen'
@@ -645,5 +646,43 @@ describe("the person's tasks of the term in the queue record (E1 bilet 05)", () 
     await vi.waitFor(() => expect(sent('GET', '/api/tasks')).not.toHaveLength(0))
     expect(sent('GET', '/api/tasks').every((call) => call.query.get('department') === 'DUIM')).toBe(true)
     expect(sent('GET', '/api/tasks')[0].query.get('benzer')).toBe(mudek.id)
+  })
+})
+
+describe('entering the queue from a bell notification or a mail (E1 bilet 08)', () => {
+  const bellHref = (relatedId: string) => notificationHref({ title: 'Onay Bekleyen Görev', type: 'task_pending', relatedId, taskDepartment: 'GMIM' }, 'admin')!
+
+  it('a bell link opens the notification it names, not the first one', async () => {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes())
+    const href = bellHref(unscored.id)
+    const [path, search] = href.split('?')
+    await renderScreen(<Queue />, { role: 'admin', path, search })
+
+    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    expect(rowLink(unscored.description).getAttribute('aria-current')).toBe('true')
+    expect(address()).toBe(href)
+  })
+
+  it('a bell link to a notification already decided opens it read-only', async () => {
+    windowOf(1440, 'fine')
+    const done = { ...mudek, id: 'task-done', description: 'Staj defteri ön kontrolü' }
+    mockApi(queueRoutes({ 'GET /api/tasks/task-done': recordOf(done, { status: 'approved', consequence: null }) }))
+    const [path, search] = bellHref(done.id).split('?')
+    await renderScreen(<Queue />, { role: 'admin', path, search })
+
+    await vi.waitFor(() => expect(recordTitle()).toBe(done.description))
+    expect(record().textContent).toContain('Bu bildirim işlendi')
+    expect(queryAllByRole('button', { within: record() })).toEqual([])
+  })
+
+  it('a notification link saved in the old ?peek=task: form becomes ?kayit= in place', async () => {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `department=GMIM&peek=task:${unscored.id}` })
+
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?department=GMIM&kayit=task:${unscored.id}`))
+    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    expect(nav.push).not.toHaveBeenCalled()
   })
 })
