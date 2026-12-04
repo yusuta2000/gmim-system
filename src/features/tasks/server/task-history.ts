@@ -77,7 +77,7 @@ async function listPeriodTasks(actor: SessionUser, query: TaskListQuery) {
   })
   const range = periodRange({
     openPeriodStart: openPeriod?.startsAt ?? null,
-    noticeDay: notice ? notice.date.toISOString().slice(0, 10) : today,
+    noticeDay: notice ? istanbulDay(notice.date) : today,
     today,
   })
   const tasks = await db.task.findMany({
