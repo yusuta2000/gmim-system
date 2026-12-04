@@ -12,9 +12,9 @@ import { parsePeek } from '@/components/entity/peek-address'
 import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
-import { awaitsReview, fetchTaskRecord, RejectReasonField, TaskRecordBody, TaskReview } from '@/features/tasks/components/task-record'
+import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { reviewTaskDecision } from '@/features/tasks/task-decision'
+import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints } from '@/lib/format'
@@ -49,7 +49,8 @@ export function ApprovalsScreen() {
   const duties = usePendingDuties(department)
   const { draft: { selected, points: pointDrafts }, setDraft, clearDraft } = useApprovalDraft()
   const recordLink = useRecordLinks()
-  const [rejecting, setRejecting] = useState(false)
+  // Which decision the reason dialog is for: the chosen rows (the bar at the foot) or the open record (the queue's bar).
+  const [rejecting, setRejecting] = useState<false | 'bulk' | 'single'>(false)
   const [reason, setReason] = useState('')
   // Each decision the server confirmed, with the list version on screen then. Its rows stay out of that version until a
   // newer list lands (a slow refresh); the newer list is the server's word.
@@ -68,6 +69,35 @@ export function ApprovalsScreen() {
   const tooMany = chosen.length > BATCH_LIMIT
   const total = chosen.reduce((sum, task) => sum + (Number(pointValue(task)) || 0), 0)
 
+  // The queue's open record: the one the address names, else the first notification (shown, not written).
+  const requested = queueRecordOf(search)
+  const openId = split ? requested ?? list[0]?.id ?? null : null
+  const opened = useQuery({ queryKey: taskKeys.record(openId ?? ''), queryFn: () => fetchTaskRecord(openId!), staleTime: FRESH.short, enabled: !!openId })
+  const missing = opened.error instanceof ApiError && (opened.error.status === 404 || opened.error.status === 403)
+  const elsewhere = !!opened.data?.department && opened.data.department !== department
+  const unusable = hasQueueRecord(search) && (!requested || (requested === openId && (missing || elsewhere)))
+  const selectHref = (id: string | null) => queueRecordHref(pathname, search, id)
+  // A selection is never a step in history: the address is replaced (ADR-0024).
+  const select = (id: string | null) => {
+    const to = selectHref(id)
+    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
+  }
+  useEffect(() => {
+    if (!split || !unusable) return
+    // A record that is gone or in the other department: the first notification instead, in place of the address.
+    const to = queueRecordHref(pathname, search, null)
+    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
+  }, [split, unusable, pathname, search, navigation, router])
+  // A notification link saved before the queue (?peek=task:<id>) names the same notification: turned into ?kayit= in place.
+  const savedPeek = parsePeek(new URLSearchParams(search).get('peek'))
+  useEffect(() => {
+    if (savedPeek?.kind !== 'task') return
+    const params = new URLSearchParams(search)
+    params.delete('peek')
+    const to = queueRecordHref(pathname, params.toString(), savedPeek.id)
+    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
+  }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
+  const openTask = list.find((task) => task.id === openId)
   const review = useMutation({
     mutationFn: (action: 'approve' | 'reject') => {
       const taskIds = chosen.map((task) => task.id)
@@ -77,20 +107,47 @@ export function ApprovalsScreen() {
     },
     onSuccess: async (data, action) => {
       notify(action === 'approve' ? `${data.count} kayıt onaylandı.` : `${data.count} kayıt reddedildi.`)
-      // Only now, with the server's answer, do the rows leave (invariant 11). A second decision mid-exit joins the first.
-      // A decision older than the list on screen has nothing left to hide.
-      const ids = data.tasks.map((task) => task.id)
-      if (ids.length > 0) {
-        setDecided((current) => [...current.filter((decision) => tasks.dataUpdatedAt <= decision.seen), { ids, seen: tasks.dataUpdatedAt }])
-        setExit((current) => ({ rows: current?.rows ?? shown, ids: [...(current?.ids ?? []), ...ids] }))
-      }
-      setRejecting(false)
-      setReason('')
-      clearDraft(ids)
       setDraft((current) => ({ ...current, selected: [] }))
-      await invalidateFor(queryClient, 'taskApproved', department)
+      await leave(data.tasks.map((task) => task.id))
     },
+    onError: askAgainOnConflict,
   })
+  // The open record alone, by today's single decision; the points are the row's draft (one value, two places).
+  const decide = useMutation({
+    mutationFn: ({ action, task }: { action: 'approve' | 'reject'; task: PendingTask }) => reviewTaskDecision(action === 'approve'
+      ? { taskId: task.id, action, points: Number(pointValue(task)) }
+      : { taskId: task.id, action, rejectionReason: reason.trim() }),
+    onSuccess: async (data, { action, task }) => {
+      notify(taskDecisionNotice(action, data, task.id, 'Kayıt reddedildi.'))
+      await leave(data.tasks.map(({ id }) => id))
+    },
+    onError: askAgainOnConflict,
+  })
+
+  // Only now, with the server's answer, do the rows leave (invariant 11). A second decision mid-exit joins the first.
+  // A decision older than the list on screen has nothing left to hide. A decided row leaves the selection too.
+  async function leave(ids: string[]) {
+    if (ids.length > 0) {
+      setDecided((current) => [...current.filter((decision) => tasks.dataUpdatedAt <= decision.seen), { ids, seen: tasks.dataUpdatedAt }])
+      setExit((current) => ({ rows: current?.rows ?? shown, ids: [...(current?.ids ?? []), ...ids] }))
+      // The queue moves on: the next notification in the same order, else the one before; none left, the empty queue.
+      // Without `kayit` the first is open, and the first left is the next already.
+      if (requested && openId && ids.includes(openId)) {
+        const at = list.findIndex((task) => task.id === openId)
+        const open = (task: PendingTask) => !ids.includes(task.id)
+        select((list.slice(at + 1).find(open) ?? list.slice(0, Math.max(at, 0)).reverse().find(open))?.id ?? null)
+      }
+    }
+    setRejecting(false)
+    setReason('')
+    clearDraft(ids)
+    await invalidateFor(queryClient, 'taskApproved', department)
+  }
+  // Two Temsilci can work at once: a notification the other already decided (409) is said in the bar, and the list is
+  // asked again so it drops out.
+  function askAgainOnConflict(error: Error) {
+    if (error instanceof ApiError && error.status === 409) void tasks.refetch()
+  }
   const duty = useMutation({
     mutationFn: ({ changeId, action }: { changeId: string; action: 'approve' | 'reject' }) => apiFetch<{ message: string }>('/api/pending-duty', { method: 'PUT', json: { changeId, action } }),
     onSuccess: async (_data, { action }) => {
@@ -119,29 +176,6 @@ export function ApprovalsScreen() {
     if (on) setDraft((current) => ({ ...current, selected: [...current.selected, id] }))
     else clearDraft([id])
   }
-  // The queue's open record: the one the address names, else the first notification (shown, not written).
-  const requested = queueRecordOf(search)
-  const openId = split ? requested ?? list[0]?.id ?? null : null
-  const opened = useQuery({ queryKey: taskKeys.record(openId ?? ''), queryFn: () => fetchTaskRecord(openId!), staleTime: FRESH.short, enabled: !!openId })
-  const missing = opened.error instanceof ApiError && (opened.error.status === 404 || opened.error.status === 403)
-  const elsewhere = !!opened.data?.department && opened.data.department !== department
-  const unusable = hasQueueRecord(search) && (!requested || (requested === openId && (missing || elsewhere)))
-  const selectHref = (id: string | null) => queueRecordHref(pathname, search, id)
-  useEffect(() => {
-    if (!split || !unusable) return
-    // A record that is gone or in the other department: the first notification instead, in place of the address.
-    const to = queueRecordHref(pathname, search, null)
-    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
-  }, [split, unusable, pathname, search, navigation, router])
-  // A notification link saved before the queue (?peek=task:<id>) names the same notification: turned into ?kayit= in place.
-  const savedPeek = parsePeek(new URLSearchParams(search).get('peek'))
-  useEffect(() => {
-    if (savedPeek?.kind !== 'task') return
-    const params = new URLSearchParams(search)
-    params.delete('peek')
-    const to = queueRecordHref(pathname, params.toString(), savedPeek.id)
-    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
-  }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   // Up and down walk the list like Linear's inbox; each step is a selection, so it replaces the address too.
   const moveSelection = (event: KeyboardEvent<HTMLUListElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -155,12 +189,34 @@ export function ApprovalsScreen() {
   }
 
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
-  const people = [...new Set(chosen.map((task) => task.assistant.name))]
   const count = chosen.length
 
+  // The row's points draft, editable in the row and in the queue's decision bar: one value under one name.
+  const pointsField = (task: PendingTask) => (
+                        <label className="flex items-center gap-1 text-meta">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={1000}
+                            step={1}
+                            aria-label={`${task.description} puanı`}
+                            value={pointValue(task)}
+                            disabled={review.isPending || decide.isPending}
+                            onChange={(event) => {
+                              const value = event.target.value
+                              setDraft((current) => ({ ...current, points: { ...current.points, [task.id]: value } }))
+                            }}
+                            className="h-11 w-11 rounded-control border border-transparent bg-transparent px-1.5 text-right text-base not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9 lg:w-14 text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
+                          />
+                          <span>puan</span>
+                        </label>
+  )
   const linkDepartment = user.role === 'dekan' ? department : undefined
   const shownRecord = opened.data && !unusable ? opened.data : undefined
-  const recordPane = !openId ? null : shownRecord ? (
+  const recordPane = !openId ? (
+    <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
+  ) : shownRecord ? (
     <div className="flex flex-col gap-8">
       {shownRecord.status !== 'pending' && <p role="status" className="text-meta">Bu bildirim işlendi.</p>}
       <TaskRecordBody task={shownRecord} viewerId={user.id} />
@@ -176,7 +232,8 @@ export function ApprovalsScreen() {
             {tasks.isError ? (
               <p role="alert" className="text-body text-danger">Görev onayları alınamadı.</p>
             ) : shown.length === 0 ? (
-              <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
+              // In the queue the empty record pane says it.
+              split && !openId ? null : <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
             ) : (
               <>
                 {/* The whole line is the target (44 px on a phone); the box is drawn like a Row's. */}
@@ -221,24 +278,7 @@ export function ApprovalsScreen() {
                             <PanelRight aria-hidden="true" className="size-4" />
                           </Link>
                         )}
-                        <label className="flex items-center gap-1 text-meta">
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            max={1000}
-                            step={1}
-                            aria-label={`${task.description} puanı`}
-                            value={pointValue(task)}
-                            disabled={review.isPending}
-                            onChange={(event) => {
-                              const value = event.target.value
-                              setDraft((current) => ({ ...current, points: { ...current.points, [task.id]: value } }))
-                            }}
-                            className="h-11 w-11 rounded-control border border-transparent bg-transparent px-1.5 text-right text-base not-any-pointer-coarse:text-sm lg:not-any-pointer-coarse:h-9 lg:w-14 text-ink tabular-nums hover:border-control-border focus-visible:border-control-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-dept"
-                          />
-                          <span>puan</span>
-                        </label>
+                        {pointsField(task)}
                         </div>
                       )}
                     />
@@ -280,6 +320,41 @@ export function ApprovalsScreen() {
         </div>
   )
 
+  // The chosen rows' one decision: floating at the foot of the page, or in the queue pinned under the list.
+  const bulkBar = (
+    <>
+      {review.isError && rejecting !== 'bulk' && <FormError className={cn('mb-2', !split && 'rounded-control bg-surface px-3 py-2')}>{review.error.message}</FormError>}
+      <ActionBar
+        floating={!split}
+        note={tooMany
+          ? `Bir seferde en fazla ${BATCH_LIMIT} kayıt onaylanabilir.`
+          : missingPoints ? 'Seçtiğiniz kayıtlardan birine puan verin.' : `${count} kayıt seçili, toplam ${formatPoints(total)}${list.length > BATCH_LIMIT && count === BATCH_LIMIT ? `. Bir seferde en fazla ${BATCH_LIMIT} kayıt.` : ''}`}
+        secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting('bulk') }, disabled: review.isPending || tooMany }}
+        primary={{ label: `${count} kaydı onayla`, onClick: () => review.mutateAsync('approve').catch(() => undefined), pending: review.isPending && review.variables === 'approve', disabled: missingPoints || tooMany }}
+      />
+    </>
+  )
+  // The open notification's decision under its record, while it waits in the list. Its points are its row's draft.
+  const openPoints = openTask ? pointValue(openTask) : ''
+  const recordBar = openTask && shownRecord?.status === 'pending' ? (
+    <>
+      {decide.isError && rejecting !== 'single' && <FormError className="mb-2">{decide.error.message}</FormError>}
+      <div className="flex min-w-0 items-center gap-3">
+        {pointsField(openTask)}
+        <div className="min-w-0 flex-1">
+          <ActionBar
+            note={openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), openTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`}
+            secondary={{ label: 'Reddet', onClick: () => { decide.reset(); setRejecting('single') }, disabled: decide.isPending }}
+            primary={{ label: 'Onayla', onClick: () => decide.mutateAsync({ action: 'approve', task: openTask }).catch(() => undefined), pending: decide.isPending && decide.variables?.action === 'approve', disabled: openPoints === '' }}
+          />
+        </div>
+      </div>
+    </>
+  ) : undefined
+  const rejected = rejecting === 'single' ? (openTask ? [openTask] : []) : chosen
+  const rejectPeople = [...new Set(rejected.map((task) => task.assistant.name))]
+  const rejectBusy = rejecting === 'single' ? decide : review
+
   return (
     <div ref={root} className={cn('w-full min-w-0', count > 0 && !split && 'pb-32')}>
       <PageHeader title="Onaylar" />
@@ -289,34 +364,38 @@ export function ApprovalsScreen() {
       ) : tasks.isError && duties.isError ? (
         <ErrorBlock message="Onaylar alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
       ) : split ? (
-        <QueueLayout list={lists} record={recordPane} recordLabel="Seçili bildirim" footer={shownRecord && awaitsReview(shownRecord) ? <TaskReview task={shownRecord} /> : undefined} />
+        <QueueLayout list={lists} listFooter={count > 0 ? bulkBar : undefined} record={recordPane} recordLabel="Seçili bildirim" footer={recordBar} />
       ) : lists}
 
-      {count > 0 && (
+      {count > 0 && !split && (
         <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:right-(--shell-gap) lg:bottom-6 lg:left-(--sidebar-w)">
           <div className="mx-auto w-full max-w-(--read-w)">
-            {review.isError && !rejecting && <FormError className="mb-2 rounded-control bg-surface px-3 py-2">{review.error.message}</FormError>}
-            <ActionBar
-              floating
-              note={tooMany
-                ? `Bir seferde en fazla ${BATCH_LIMIT} kayıt onaylanabilir.`
-                : missingPoints ? 'Seçtiğiniz kayıtlardan birine puan verin.' : `${count} kayıt seçili, toplam ${formatPoints(total)}${list.length > BATCH_LIMIT && count === BATCH_LIMIT ? `. Bir seferde en fazla ${BATCH_LIMIT} kayıt.` : ''}`}
-              secondary={{ label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending || tooMany }}
-              primary={{ label: `${count} kaydı onayla`, onClick: () => review.mutateAsync('approve').catch(() => undefined), pending: review.isPending && review.variables === 'approve', disabled: missingPoints || tooMany }}
-            />
+            {bulkBar}
           </div>
         </div>
       )}
 
       <DecisionDialog
-        open={rejecting}
-        onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}
+        open={!!rejecting}
+        onOpenChange={(open) => { if (!open) { setRejecting(false); setReason('') } }}
         title="Neden reddediyorsunuz?"
-        description={`Gerekçe bildirim olarak şu ${people.length > 1 ? 'kişilere' : 'kişiye'} gider: ${people.join(', ')}.`}
-        actions={{ primary: { label: count > 1 ? `${count} kaydı reddet` : 'Reddet', onClick: () => review.mutateAsync('reject').catch(() => undefined), pending: review.isPending && review.variables === 'reject', disabled: !reason.trim() } }}
+        description={`Gerekçe bildirim olarak şu ${rejectPeople.length > 1 ? 'kişilere' : 'kişiye'} gider: ${rejectPeople.join(', ')}.`}
+        actions={{ primary: {
+          label: rejected.length > 1 ? `${rejected.length} kaydı reddet` : 'Reddet',
+          onClick: () => (rejecting === 'single' && openTask ? decide.mutateAsync({ action: 'reject', task: openTask }) : review.mutateAsync('reject')).catch(() => undefined),
+          pending: rejectBusy.isPending && (rejecting === 'single' ? decide.variables?.action : review.variables) === 'reject',
+          disabled: !reason.trim(),
+        } }}
       >
-        <RejectReasonField id="approvals-reject-reason" placeholder="Örneğin: tutanak imzasız teslim edildi." value={reason} onChange={setReason} disabled={review.isPending} error={review.isError && rejecting ? review.error.message : undefined} />
+        <RejectReasonField id="approvals-reject-reason" placeholder="Örneğin: tutanak imzasız teslim edildi." value={reason} onChange={setReason} disabled={rejectBusy.isPending} error={rejectBusy.isError && rejecting ? rejectBusy.error?.message : undefined} />
       </DecisionDialog>
     </div>
   )
+}
+
+// What approving the open record does with the points on screen: the server's total before it, plus the draft. A
+// notification whose points the reviewer sets has no total from the server; it says only what is added.
+function decisionConsequence(task: TaskRecordDto, points: number): { kind: 'approve'; points: number; totalAfter: number } | null {
+  if (task.consequence?.kind !== 'approve') return null
+  return { kind: 'approve', points, totalAfter: task.consequence.totalAfter - task.consequence.points + points }
 }
