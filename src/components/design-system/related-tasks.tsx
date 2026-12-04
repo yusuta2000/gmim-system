@@ -1,8 +1,11 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
+import { Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { Row, type RowProps } from '@/components/design-system/row'
 import { SectionLabel } from '@/components/design-system/section-label'
 import { Status } from '@/components/design-system/status'
+import { fieldControl } from '@/components/design-system/field'
 
 export type RelatedTaskRow = Pick<RowProps, 'title' | 'href' | 'scroll' | 'replace' | 'linkProps' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'> & {
   // Like the notice the section is read beside (E1 "Benzer görev"): marked and shown first.
@@ -20,8 +23,20 @@ export type RelatedTasksProps = {
   compared?: boolean
   // Said in the list's place when there is no task at all ("Bu dönem görev yok").
   emptyText: string
-  // Makes "Tümü (N)" a control (a link or a button that opens every task); without it the count is plain text.
-  renderAll?: (label: string) => ReactNode
+  // Makes "Tümü (N)" a button that opens every task in place; without it the count is plain words.
+  onExpand?: () => void
+  // Every task is open: `rows` is one page, drawn whole, with a search in the description and the pages. The screen
+  // keeps this state (in the address) and fetches the page; "Daralt" calls onCollapse.
+  expanded?: RelatedTasksExpanded
+}
+
+export type RelatedTasksExpanded = {
+  search: string
+  onSearch: (search: string) => void
+  page: number
+  pageCount: number
+  onPage: (page: number) => void
+  onCollapse: () => void
 }
 
 export const FIRST_VIEW = 5
@@ -37,27 +52,56 @@ export function firstView<T extends { similar?: boolean }>(rows: T[], limit = FI
 // Canvas part "İlişkili görev bölümü": a person's tasks beside a record (Onaylar's notice, E3's person). A section label
 // with "Tümü (N)" at its end, then plain rows: day, barem, points, status. A similar task says "Benzer" in words, in the
 // waiting status's colour, at the start of its meta line. Data and links come from the screen; the part knows no API.
-export function RelatedTasks({ heading, level = 2, rows, total, compared = false, emptyText, renderAll }: RelatedTasksProps) {
+export function RelatedTasks({ heading, level = 2, rows, total, compared = false, emptyText, onExpand, expanded }: RelatedTasksProps) {
   const id = useId()
-  const { shown, moreSimilar } = firstView(rows)
+  const { shown, moreSimilar } = expanded ? { shown: rows, moreSimilar: 0 } : firstView(rows)
   const allLabel = `Tümü (${total})`
+  // The toggle's text keeps the rows' right edge; its tint reaches past it like a row's (-mx-3).
+  const toggle = expanded
+    ? <Button variant="ghost" size="sm" className="-mr-3" aria-expanded="true" aria-controls={`${id}-rows`} onClick={expanded.onCollapse}>Daralt</Button>
+    : onExpand && <Button variant="ghost" size="sm" className="-mr-3" aria-expanded="false" aria-controls={`${id}-rows`} onClick={onExpand}>{allLabel}</Button>
   return (
     <section aria-labelledby={id} data-part="related-tasks" className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+      <div className="mb-2 flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3">
         <SectionLabel level={level} id={id} className="">{heading}</SectionLabel>
-        {total > 0 && (renderAll ? renderAll(allLabel) : <span className="text-meta">{allLabel}</span>)}
+        {(expanded || total > 0) && (toggle || <span className="text-meta">{allLabel}</span>)}
       </div>
-      {rows.length === 0 ? <EmptyLine text={emptyText} /> : (
-        <>
-          {compared && !rows.some((row) => row.similar) && <EmptyLine text="Benzer görev yok" />}
-          <ul>
-            {shown.map(({ similar, ...row }, index) => (
-              <Row key={`${index}-${row.href ?? row.title}`} {...row} mark={similar ? <Status status="pending" variant="text" label="Benzer" slot="mark" /> : undefined} />
-            ))}
-          </ul>
-          {moreSimilar > 0 && <p className="py-2 text-meta">{moreSimilar} benzer daha</p>}
-        </>
-      )}
+      <div id={`${id}-rows`}>
+        {expanded && (
+          <div className="relative mb-2 min-w-0">
+            <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              aria-label="Görevlerde ara"
+              type="search"
+              enterKeyHint="search"
+              value={expanded.search}
+              onChange={(event) => expanded.onSearch(event.target.value)}
+              className={`${fieldControl} pl-9`}
+              placeholder="Açıklamada ara"
+            />
+          </div>
+        )}
+        {rows.length === 0 ? <EmptyLine text={expanded?.search ? 'Aramaya uyan görev yok' : emptyText} /> : (
+          <>
+            {compared && !expanded && !rows.some((row) => row.similar) && <EmptyLine text="Benzer görev yok" />}
+            <ul>
+              {shown.map(({ similar, ...row }, index) => (
+                <Row key={`${index}-${row.href ?? row.title}`} {...row} mark={similar ? <Status status="pending" variant="text" label="Benzer" slot="mark" /> : undefined} />
+              ))}
+            </ul>
+            {moreSimilar > 0 && <p className="py-2 text-meta">{moreSimilar} benzer daha</p>}
+          </>
+        )}
+        {expanded && expanded.pageCount > 1 && (
+          <nav aria-label="Görev sayfaları" className="flex items-center justify-between gap-3 pt-3">
+            <p className="text-meta">Sayfa {expanded.page} / {expanded.pageCount}</p>
+            <div className="flex gap-2">
+              <Button variant="secondary" disabled={expanded.page <= 1} onClick={() => expanded.onPage(expanded.page - 1)}>Önceki</Button>
+              <Button variant="secondary" disabled={expanded.page >= expanded.pageCount} onClick={() => expanded.onPage(expanded.page + 1)}>Sonraki</Button>
+            </div>
+          </nav>
+        )}
+      </div>
     </section>
   )
 }

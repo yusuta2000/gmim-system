@@ -24,8 +24,29 @@ describe('RelatedTasks', () => {
     expect(host.textContent).not.toContain('Benzer')
   })
 
-  it('a screen can make "Tümü (N)" its own control', () => {
-    const host = draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={9} emptyText="Görev yok" renderAll={(label) => <a href="?gorevler=ac">{label}</a>} />)
-    expect(host.querySelector('a[href="?gorevler=ac"]')?.textContent).toBe('Tümü (9)')
+  it('"Tümü (N)" is a closed disclosure when the screen can open it, plain words otherwise', () => {
+    const closed = draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={9} emptyText="Görev yok" onExpand={() => {}} />)
+    const button = closed.querySelector('button')!
+    expect(button.textContent).toBe('Tümü (9)')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect(draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={9} emptyText="Görev yok" />).querySelector('button')).toBeNull()
+  })
+
+  it('open: every row given, a search, the pages and "Daralt"', () => {
+    const open = { search: 'rapor', onSearch: () => {}, page: 2, pageCount: 3, onPage: () => {}, onCollapse: () => {} }
+    const host = draw(<RelatedTasks heading="Son görevler" rows={[1, 2, 3, 4, 5, 6, 7].map((n) => task(n, n === 1))} total={45} compared emptyText="Görev yok" expanded={open} />)
+    expect(titles(host)).toHaveLength(7)
+    const toggle = host.querySelector('button[aria-expanded]')!
+    expect(toggle.textContent).toBe('Daralt')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(host.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('rapor')
+    expect(host.querySelector('nav')?.textContent).toContain('Sayfa 2 / 3')
+  })
+
+  it('open with a search that finds nothing says so', () => {
+    const open = { search: 'xyz', onSearch: () => {}, page: 1, pageCount: 0, onPage: () => {}, onCollapse: () => {} }
+    const host = draw(<RelatedTasks heading="Son görevler" rows={[]} total={0} compared emptyText="Görev yok" expanded={open} />)
+    expect(host.textContent).toContain('Aramaya uyan görev yok')
+    expect(host.textContent).not.toContain('Benzer görev yok')
   })
 })
