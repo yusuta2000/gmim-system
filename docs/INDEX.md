@@ -106,6 +106,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`Gezinme modeli`](design/urun-temeli/gezinme-modeli.md) | 6 ekran tipi, nesne başına tek kayıt, 3 gezinme kuralı, ekran envanteri, görsel kalite kapısı | Onaylı (işlev) | Ekran yerleşimi ya da gezinme değişirken |
 | [`Ekran listesi`](design/urun-temeli/ekran-listesi.md) | E1–E7 ekran işleri ve Ş1–Ş3 şema paketi, sıra ve ölçütler | Onaylı | Sıradaki ekran spec'ine başlarken |
 | [`Ürün temeli kaydı`](logbook/2026/2026-12-04-urun-temeli.md) | Amaçtan ekran listesine: dokuz kararın kanıtı | Append-only | Ürün temelinin dayanağı aranırken |
+| [`E1 Onaylar kuyruğu kaydı`](logbook/2026/2026-12-04-e1-onaylar-kuyrugu.md) | Onaylar kuyruğu: biletler, T-5 önce/sonra, açık kalanlar | Append-only | Onaylar ya da E3 üzerinde çalışırken |
 | [`Görev penceresi kaydı`](logbook/2026/2026-12-04-gorev-penceresi.md) | Görev penceresi turu: prototip, 36 durum ölçümü, kod ve görsel inceleme | Append-only | Yeni görev / görev bildir penceresine dokunurken |
 | [`Görev penceresi spec’i`](superpowers/specs/2026-12-04-gorev-penceresi-spec.md) | Kişi listesinde sıra, tek Barem sorusu, hata yerleşimi, etki alanı | Onaylı | Görev penceresi değişirken |
 | [`ADR-0021`](decisions/ADR-0021-gorev-penceresi-sira-ve-puan-sorusu.md) | Görev penceresinde sıra kişi listesinde, puan tek soru | Accepted | Görev atama ve puan seçimi değişirken |
