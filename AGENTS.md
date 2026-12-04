@@ -80,6 +80,22 @@ Yerel geliştirme staging veritabanına (`e2e-staging` Neon branch'i) bağlanır
 
 Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`). Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. Tarayıcı özelliği, CSS, hız ve tarayıcı desteği kararlarında önce `modern-web-guidance`; bileşen davranışı (klavye, odak, açılır pencere) `ui-sdk`'dan. Gezinme Linear gibidir (ADR-0006 madde 6): her ad/kayıt tıklanabilir, yerinde önizleme açılır, yalnız görme yetkisi olan veri gösterilir.
 
+## Agent skills
+
+Spec, bilet ve uygulama Matt Pocock skill'leriyle yürür. Zincir: `wayfinder` (karar haritası) → `/to-spec` → `/to-tickets` → `/implement-spec`. Bunları Fatih yazar; model çağıramaz.
+
+### Bilet takibi
+
+Biletler `.scratch/<is>/issues/` altında yerel markdown dosyalarında, spec'ler git içinde `docs/specs/` altında. Bkz. `docs/agents/issue-tracker.md`.
+
+### Bilet etiketleri
+
+Beş varsayılan rol (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), bilet dosyasının `Status:` satırında. Bkz. `docs/agents/triage-labels.md`.
+
+### Alan belgeleri
+
+Tek bağlam: `GLOSSARY.md` kökte, ADR'ler `docs/decisions/` altında. Ayrıca `PRODUCT.md` ölçütleri ve `docs/design/urun-temeli/` okunur. Bkz. `docs/agents/domain.md`.
+
 ## Kim karar verir
 
 | Ajan verir, ADR'ye yazar, tek satırla bildirir | Fatih verir |
