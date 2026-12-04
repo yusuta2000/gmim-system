@@ -127,6 +127,12 @@ describe('GET /api/tasks/[id]', () => {
     expect((await get('task-duim')).status).toBe(200)
   })
 
+  it("says the task's department, so a queue can tell a record of the other department (E1)", async () => {
+    session.mockResolvedValue({ id: 'dekan-1', role: 'dekan', department: 'GMIM' })
+    expect((await get('task-1')).body.department).toBe('GMIM')
+    expect((await get('task-duim')).body.department).toBe('DUIM')
+  })
+
   it('returns 401 without a session', async () => {
     session.mockRejectedValue(new UnauthenticatedError())
     const { status, body } = await get('task-1')
