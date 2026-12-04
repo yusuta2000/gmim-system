@@ -10,6 +10,7 @@ import { groupNotifications, sentenceCase, type NotificationGroup } from '@/comp
 import { SHELL_GAP_PX } from '@/components/app-shell/shell-geometry'
 import { useDesktopPointer } from '@/components/design-system/use-desktop-pointer'
 import { parsePeek } from '@/components/entity/peek-address'
+import { queueRecordOf } from '@/components/entity/queue-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { NotificationItem } from '@/features/notifications/types'
@@ -124,6 +125,7 @@ function opensRecord(href: string | null, relatedId: string | null) {
   const [path, search] = href.split('?')
   return recordKinds.some((kind) => recordHref(kind, relatedId) === path)
     || parsePeek(new URLSearchParams(search).get('peek'))?.id === relatedId
+    || queueRecordOf(search ?? '') === relatedId
 }
 
 function NotificationRow({ item, href, onPress }: {

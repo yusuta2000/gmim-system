@@ -1,6 +1,7 @@
 import type { Exam, PointCategory, Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
+import { queueRecordHref } from '@/components/entity/queue-address'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import { examIdInNotes, linkedExamId } from '@/features/calendar/server/exam-task'
 import { isExamRelated } from '@/features/calendar/barem'
@@ -24,6 +25,12 @@ const responseAssistantSelect = { id: true, name: true, email: true, role: true,
 // Mail links carry only the task id and its department (decision 16); no names or points in the URL.
 function taskMailLink(task: { id: string; assistant: { department: string } }) {
   return recordHref('task', task.id, asDepartment(task.assistant.department))
+}
+
+// The temsilci's mail opens Onaylar on this notification (E1, ADR-0024), still only the id and the department.
+function approvalMailLink(task: { id: string; assistant: { department: string } }) {
+  const department = asDepartment(task.assistant.department)
+  return queueRecordHref('/management/approvals', department ? `department=${department}` : '', task.id)
 }
 
 async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId: string) {
@@ -202,7 +209,7 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       temsilciler.map((temsilci) => temsilci.email),
       `Onay bekleyen görev: ${created.assistant.name}`,
       `${created.assistant.name} onayınıza bir görev gönderdi.\n\nGörev: ${created.description}${created.hoursWorked ? `\nÇalışma süresi: ${created.hoursWorked}` : ''}\nPuan: ${points}\n\nPortalda Onaylar ekranından onaylayabilir veya reddedebilirsiniz.`,
-      { link: taskMailLink(created) },
+      { link: approvalMailLink(created) },
     )
   }
   return created

@@ -1,4 +1,4 @@
-import { peekHref } from '@/components/entity/peek-address'
+import { queueRecordHref } from '@/components/entity/queue-address'
 import type { NotificationItem } from '@/features/notifications/types'
 import { recordHref } from '@/lib/record-links'
 
@@ -23,7 +23,7 @@ export function notificationHref(item: NotificationLinkInput, role: string) {
   if (context.includes('daimi görev')) return manager ? '/management/approvals' : null
   if (context.includes('task_pending') || context.includes('onay bekleyen görev')) {
     if (!manager) return '/tasks'
-    return peekHref('/management/approvals', '', item.type === 'task_pending' && item.relatedId && item.taskDepartment ? { kind: 'task', id: item.relatedId } : null)
+    return queueRecordHref('/management/approvals', '', item.type === 'task_pending' && item.relatedId && item.taskDepartment ? item.relatedId : null)
   }
   if (context.includes('görev') || context.includes('task_')) return item.relatedId ? recordHref('task', item.relatedId) : '/tasks'
   if (manager && (context.includes('araş gör') || context.includes('personel'))) return '/people'

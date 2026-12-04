@@ -48,8 +48,8 @@ describe('notificationHref', () => {
 
   it('opens the matched pending task in approvals for its managers', () => {
     const pending = { ...item('Onay Bekleyen Görev', 'task_pending'), taskDepartment: 'DUIM' as const }
-    expect(notificationHref(pending, 'admin')).toBe('/management/approvals?peek=task:related-1')
-    expect(notificationHref(pending, 'dekan')).toBe('/management/approvals?peek=task:related-1')
+    expect(notificationHref(pending, 'admin')).toBe('/management/approvals?kayit=task:related-1')
+    expect(notificationHref(pending, 'dekan')).toBe('/management/approvals?kayit=task:related-1')
     expect(notificationHref(pending, 'user')).toBe('/tasks')
   })
 
