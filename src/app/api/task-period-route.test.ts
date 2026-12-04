@@ -22,6 +22,13 @@ vi.mock('@/lib/auth/session', () => {
   }
 })
 
+// `failure` stands in for a database whose AcademicPeriod table is missing (Prisma P2021) or broken in another way.
+const periodRead = vi.hoisted(() => ({ failure: null as null | Error }))
+vi.mock('@/features/periods/server/period-service', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/features/periods/server/period-service')>()
+  return { ...original, getOpenPeriod: async (input: Parameters<typeof original.getOpenPeriod>[0]) => { if (periodRead.failure) throw periodRead.failure; return original.getOpenPeriod(input) } }
+})
+
 import { GET } from '@/app/api/tasks/route'
 
 const as = (key: string) => { sessionState.current = actors.find((actor) => actor.key === key)!.user }
@@ -47,6 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-04T09:00:00.000Z'))
   tables.current.academicPeriod.length = 0
+  periodRead.failure = null
 })
 afterEach(() => vi.useRealTimers())
 
@@ -115,6 +123,25 @@ describe('donem=acik with benzer', () => {
   it('refuses benzer without donem=acik', async () => {
     as('admin-gmim')
     expect((await get('GMIM', `benzer=${NOTICE}&assistantId=peer-gmim`)).status).toBe(400)
+  })
+})
+
+describe('when the AcademicPeriod table is missing', () => {
+  it('counts it as no open period: 200, donemAcik false, 30 days before the notice', async () => {
+    periodRead.failure = Object.assign(new Error('The table `public.AcademicPeriod` does not exist'), { code: 'P2021' })
+    as('admin-gmim')
+    const response = await get('GMIM', asked)
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body.donemAcik).toBe(false)
+    expect(body.aralik).toEqual({ from: '2026-10-11', to: '2026-12-04' })
+  })
+
+  it('still fails on any other error', async () => {
+    periodRead.failure = Object.assign(new Error('connection lost'), { code: 'P1001' })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    as('admin-gmim')
+    expect((await get('GMIM', asked)).status).toBe(500)
   })
 })
 
