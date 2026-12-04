@@ -40,9 +40,10 @@ export async function fetchPeriodTasks(department: string, query: PeriodTaskQuer
   return apiFetch<PeriodTaskListResponse>(`/api/tasks?${params.toString()}`)
 }
 
-export function usePeriodTasks(department: string, query: PeriodTaskQuery) {
+export function usePeriodTasks(department: string, query: PeriodTaskQuery, enabled = true) {
   return useQuery({
     queryKey: taskKeys.period(department, query),
+    enabled,
     queryFn: () => fetchPeriodTasks(department, query),
     // A new page or search of the same notice keeps the rows on screen until it lands; another notice never shows these.
     placeholderData: (previous, previousQuery) => {

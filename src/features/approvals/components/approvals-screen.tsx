@@ -8,12 +8,13 @@ import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkelet
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek } from '@/components/entity/peek-address'
-import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
+import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
-import { NoticePeriodTasks } from '@/features/approvals/components/notice-period-tasks'
+import { NoticePeriodTasks, noticeTasksQuery } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
+import { usePeriodTasks } from '@/features/tasks/queries/use-tasks'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { ApiError, apiFetch } from '@/lib/api-client'
@@ -104,6 +105,8 @@ export function ApprovalsScreen() {
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   const openTask = list.find((task) => task.id === openId)
+  // The person's tasks are asked beside the record, not after it: the list already names the person (görsel inceleme 8).
+  const openTasks = usePeriodTasks(department, noticeTasksQuery(openTask ?? { id: '', assistant: { id: '' } }, recordTasksOf(search)), !!openTask)
   // A person or an exam opened from the record offers the way back to this notification by its person's name.
   useRecordSourceLabel(openId && opened.data ? `${nameWithGenitive(opened.data.assistant.name)} bildirimi` : undefined)
   const review = useMutation({
@@ -361,7 +364,11 @@ export function ApprovalsScreen() {
           <ActionBar
             // With rows chosen in the queue, their bulk approval is the screen's one filled button (DESIGN.md).
             muted={!!split && count > 0}
-            note={openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), barTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`}
+            // The tasks are a look for a duplicate, not a condition: Onayla stays usable while they load, and the bar says so.
+            note={[
+              openPoints === '' ? 'Onaylamak için puan verin.' : approveNote(decisionConsequence(shownRecord, Number(openPoints)), barTask.assistant.name) ?? `Onaylanırsa ${formatPoints(Number(openPoints))} eklenir.`,
+              openTasks.isPending && 'Kişinin görevleri yükleniyor.',
+            ].filter(Boolean).join(' ')}
             secondary={{ label: 'Reddet', onClick: () => { decide.reset(); setRejecting('single') }, disabled: decide.isPending }}
             primary={{ label: 'Onayla', onClick: () => decide.mutateAsync({ action: 'approve', task: barTask }).catch(() => undefined), pending: decide.isPending && decide.variables?.action === 'approve', disabled: openPoints === '' }}
           />

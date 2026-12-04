@@ -971,6 +971,31 @@ describe("the person's tasks of the term in the queue record (E1 bilet 05)", () 
     expect(Object.fromEntries(query)).toMatchObject({ donem: 'acik', benzer: mudek.id, assistantId: mudek.assistant.id, department: 'GMIM' })
   })
 
+  it("asks for the person's tasks as soon as the list names the notification, not after its record", async () => {
+    windowOf(390, 'coarse')
+    mockApi(queueRoutes({ [`GET /api/tasks/${unscored.id}`]: () => new Promise(() => {}) }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await click(rowLink(unscored.description))
+
+    await vi.waitFor(() => expect(sent('GET', '/api/tasks')).not.toHaveLength(0))
+    expect(Object.fromEntries(sent('GET', '/api/tasks')[0].query)).toMatchObject({ donem: 'acik', benzer: unscored.id, assistantId: unscored.assistant.id, department: 'GMIM' })
+    expect(sent('GET', `/api/tasks/${unscored.id}`)).toHaveLength(1)
+  })
+
+  it('while the tasks load the decision bar says so and Onayla stays usable', async () => {
+    let arrive: (value: unknown) => void = () => {}
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes({ 'GET /api/tasks': () => new Promise((resolve) => { arrive = resolve }) }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordBar()).not.toBeNull())
+
+    expect(recordBar()?.textContent).toContain('Kişinin görevleri yükleniyor.')
+    expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
+    await act(async () => arrive(periodOf([termTask(28, false)])))
+    await vi.waitFor(() => expect(termRows()).toHaveLength(1))
+    expect(recordBar()?.textContent).not.toContain('yükleniyor')
+  })
+
   it("the Dekan's DUİM notification asks in DUİM", async () => {
     windowOf(1440, 'fine')
     mockApi({ ...routes([mudek]), [`GET /api/tasks/${mudek.id}`]: recordOf(mudek, { department: 'DUIM' }) })
