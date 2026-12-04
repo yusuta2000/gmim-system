@@ -23,7 +23,7 @@ export const taskListQuerySchema = z.object({
 })
 
 export const createTaskSchema = z.object({
-  description: z.string().trim().min(3, 'Görev açıklaması en az 3 karakter olmalı').max(1000),
+  description: z.string().trim().min(3, 'Görev başlığı en az 3 harf olmalı.').max(1000),
   date: dateString,
   assistantId: z.string().trim().min(1).max(100),
   categoryId: z.string().trim().min(1).max(100).nullable().optional(),

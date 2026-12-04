@@ -11,13 +11,18 @@ import { apiFetch } from '@/lib/api-client'
 // Istanbul's calendar day, so a task reported after midnight is not dated yesterday.
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())
 
-export type TaskFormErrors = { assistantId?: string; description?: string; form?: string }
+export type TaskFormErrors = { assistantId?: string; description?: string; category?: string; points?: string; form?: string }
+
+// The barem choices that are not a barem: points typed by hand, or (reports only) left to the reviewer.
+export const OWN_POINTS = '__own'
+export const REVIEWER_POINTS = '__defer'
 
 // Creating a task, whatever draws the form. Three ways in: a manager assigns work (points when the person accepts),
 // anyone reports done work (points when approved), and a report can leave the points to the reviewer. The form's
-// controls are named assistantId, description, date, hoursWorked, points and notes; category, kind and the reviewer
-// choice live here. `submit` validates, focuses the first field with an error (#task-assistant, #task-description)
-// and posts; `onCreated` runs after the lists are refreshed and the notice is shown.
+// controls are named assistantId, description, date, hoursWorked, points and notes; the barem (a category, OWN_POINTS
+// or REVIEWER_POINTS) and kind live here. The points are one question (ADR-0021): with no barem chosen nothing is sent.
+// `submit` validates, focuses the first field with an error (#task-description, #task-assistant, #task-category,
+// #task-points) and posts; `onCreated` runs after the lists are refreshed and the notice is shown.
 export function useTaskForm(onCreated: () => void) {
   const { user, department } = usePortalContext()
   const manager = user.role !== 'user'
@@ -25,12 +30,17 @@ export function useTaskForm(onCreated: () => void) {
   const { assistants, categories } = useTaskReferenceData(department, manager)
   const [errors, setErrors] = useState<TaskFormErrors>({})
   const [categoryId, setCategoryId] = useState('')
-  const [kind, setKind] = useState<'assign' | 'report'>(manager ? 'assign' : 'report')
-  const [reviewerSetsPoints, setReviewerSetsPoints] = useState(false)
-  const deferPoints = kind === 'report' && reviewerSetsPoints
-  const selectedCategory = deferPoints ? undefined : categories.data?.find((category) => category.id === categoryId)
+  const [kind, setKindState] = useState<'assign' | 'report'>(manager ? 'assign' : 'report')
+  const deferPoints = kind === 'report' && categoryId === REVIEWER_POINTS
+  const ownPoints = categoryId === OWN_POINTS
+  const selectedCategory = categories.data?.find((category) => category.id === categoryId)
+  // Only a report can leave the points to the reviewer.
+  const setKind = (next: 'assign' | 'report') => {
+    setKindState(next)
+    if (next === 'assign' && categoryId === REVIEWER_POINTS) setCategoryId('')
+  }
 
-  const reset = () => { setErrors({}); setCategoryId(''); setKind(manager ? 'assign' : 'report'); setReviewerSetsPoints(false) }
+  const reset = () => { setErrors({}); setCategoryId(''); setKindState(manager ? 'assign' : 'report') }
   const createTask = useMutation({
     mutationFn: (payload: Record<string, unknown>) => apiFetch('/api/tasks', { method: 'POST', json: payload }),
     onSuccess: async (_data, payload) => {
@@ -47,12 +57,16 @@ export function useTaskForm(onCreated: () => void) {
     const description = String(data.get('description') || '').trim()
     const assistantId = manager ? String(data.get('assistantId') || '') : user.id
     const found: TaskFormErrors = {}
+    const typed = String(data.get('points') ?? '').trim()
+    if (description.length < 3) found.description = 'Görev başlığı en az 3 harf olmalı.'
     if (manager && !assistantId) found.assistantId = 'Bir kişi seçin.'
-    if (description.length < 3) found.description = 'Görev açıklaması en az 3 karakter olmalı.'
+    if (ownPoints && typed === '') found.points = 'Puanı yazın.'
+    else if (!ownPoints && !deferPoints && !selectedCategory) found.category = 'Barem seçin ya da barem dışı puanı yazın.'
     setErrors(found)
-    if (found.assistantId || found.description) {
+    const first = found.description ? '#task-description' : found.assistantId ? '#task-assistant' : found.category ? '#task-category' : found.points ? '#task-points' : null
+    if (first) {
       // The first field with an error takes focus, so its message is read out (Modern Web Guidance: forms).
-      form.querySelector<HTMLElement>(found.assistantId ? '#task-assistant' : '#task-description')?.focus()
+      form.querySelector<HTMLElement>(first)?.focus()
       return
     }
     createTask.mutate({
@@ -60,7 +74,7 @@ export function useTaskForm(onCreated: () => void) {
       date: data.get('date'),
       assistantId,
       categoryId: selectedCategory?.id || null,
-      points: deferPoints ? 0 : selectedCategory ? selectedCategory.points : Number(data.get('points') || 0),
+      points: selectedCategory ? selectedCategory.points : ownPoints ? Number(typed) : 0,
       hoursWorked: String(data.get('hoursWorked') || '').trim() || null,
       notes: String(data.get('notes') || '').trim() || null,
       kind,
@@ -69,7 +83,7 @@ export function useTaskForm(onCreated: () => void) {
 
   return {
     manager, department, assistants, categories, errors,
-    kind, setKind, categoryId, setCategoryId, reviewerSetsPoints, setReviewerSetsPoints, deferPoints, selectedCategory,
+    kind, setKind, categoryId, setCategoryId, ownPoints, selectedCategory,
     submit, reset, pending: createTask.isPending,
   }
 }

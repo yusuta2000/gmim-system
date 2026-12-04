@@ -8,8 +8,8 @@ import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { prefetchRoute } from '@/lib/route-prefetch'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
-import { alerts, byLabel, calls, fill, findButton, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, userOf, type ApiCall } from '@/test/screen'
-import { click, flush, render, submit } from '@/test/render'
+import { alerts, byLabel, calls, fill, findButton, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, userOf, type ApiCall } from '@/test/screen'
+import { click, flush, press as pointerPress, render, submit } from '@/test/render'
 import type { TaskDto } from '@/features/tasks/types'
 
 const categories = [
@@ -29,10 +29,21 @@ const server = (items: TaskDto[], page: Partial<ReturnType<typeof taskPage>> = {
 }
 const own = server([GEM_TASK, MINUTES_TASK])
 const everyone = server([GEM_TASK, OTHER_TASK, REJECTED_TASK])
-const routes = (list: unknown) => ({ 'GET /api/tasks': list, 'GET /api/categories': categories, 'GET /api/people': assistants })
+const ranking = { department: 'GMIM', canViewDetails: true, rankedCount: 1, people: [{ id: 'u-ayse', name: 'Ayşe Yıldırım', rank: 1, totalPoints: 3, isActive: true, role: 'user', isCurrentUser: false }] }
+const routes = (list: unknown) => ({ 'GET /api/tasks': list, 'GET /api/categories': categories, 'GET /api/people': assistants, 'GET /api/points': ranking })
 const results = () => getByRole('region', { name: 'Görev kayıtları' })
 const rows = () => queryAllByRole('listitem', { within: results() })
 const sectionNames = () => queryAllByRole('heading', { within: results() }).map((h) => h.textContent)
+// The new-task window's pickers (ui-sdk Select), chosen from through role and name; hidden nodes are skipped.
+const visible = (el: Element) => !el.closest('[hidden], [inert], [aria-hidden="true"]')
+const picker = (name: string) => queryAllByRole('combobox', { name }).filter(visible)[0]
+const optionNames = () => queryAllByRole('option', { within: queryAllByRole('listbox').filter(visible)[0] }).filter(visible).map(nameOf)
+async function choose(pickerName: string, option: string) {
+  await pointerPress(picker(pickerName))
+  await flush()
+  await pointerPress(queryAllByRole('option', { name: option }).filter(visible)[0])
+  await flush()
+}
 const desktop = () => vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
 
 describe('opening a prefetched task list', () => {
@@ -191,9 +202,10 @@ describe('tasks list for a manager', () => {
     await press('Görev oluştur')
 
     expect(queryAllByRole('dialog', { name: 'Yeni görev' })).toHaveLength(1)
-    await fill(byLabel('Araştırma görevlisi'), 'u-ayse')
-    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
-    await press('Oluştur')
+    await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
+    await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Bölüm kurulu toplantı tutanağı')
+    await choose('Barem', 'Tutanak')
+    await press('Görev ata')
 
     const [call] = sent('POST', '/api/tasks')
     expect(call.body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'u-ayse', kind: 'assign' })
@@ -209,15 +221,19 @@ describe('tasks list for a manager', () => {
     await press('Görev oluştur')
 
     // 1. Assign: points when the person accepts; no "reviewer sets the points" choice.
-    expect(byLabel<HTMLSelectElement>('İşlem türü').value).toBe('assign')
-    expect(pageText()).not.toContain('Puanı temsilci belirlesin')
+    expect(picker('İşlem türü').textContent).toBe('Görev ata')
+    await pointerPress(picker('Barem'))
+    await flush()
+    expect(optionNames()).not.toContain('Puanı temsilci belirlesin')
+    await pointerPress(queryAllByRole('option', { name: 'Barem dışı, puanı yaz' }).filter(visible)[0])
+    await flush()
     // 2. Report done work for someone, with points.
-    await fill(byLabel('Araştırma görevlisi'), 'u-ayse')
-    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Laboratuvar dersi saat çizelgesi')
-    await fill(byLabel<HTMLSelectElement>('İşlem türü'), 'report')
+    await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
+    await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Laboratuvar dersi saat çizelgesi')
+    await choose('İşlem türü', 'Kayıt bildir')
     await fill(byLabel<HTMLInputElement>('Puan'), '3')
     // 3. Report and leave the points to the reviewer.
-    await click(document.querySelector<HTMLInputElement>('input[type="checkbox"]')!)
+    await choose('Barem', 'Puanı temsilci belirlesin')
     await press('Onaya gönder')
 
     expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ kind: 'report', points: 0, categoryId: null, assistantId: 'u-ayse' })
@@ -382,7 +398,7 @@ describe('task form', () => {
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await press('Görev bildir')
     expect(byLabel('Çalışma süresi (isteğe bağlı)').getAttribute('autocomplete')).toBe('off')
-    expect([...byLabel<HTMLSelectElement>('Puan kategorisi').classList]).toContain('any-pointer-coarse:text-base')
+    expect([...picker('Barem').classList]).toContain('any-pointer-coarse:text-base')
   })
 
   it('user reports a task for themselves with the category points', async () => {
@@ -391,9 +407,9 @@ describe('task form', () => {
     await press('Görev bildir')
 
     expect(queryAllByRole('dialog', { name: 'Görev bildir' })).toHaveLength(1)
-    expect(() => byLabel('Araştırma görevlisi')).toThrow()
-    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
-    await fill(byLabel<HTMLSelectElement>('Puan kategorisi'), 'cat-tutanak')
+    expect(picker('Araştırma görevlisi')).toBeUndefined()
+    await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Bölüm kurulu toplantı tutanağı')
+    await choose('Barem', 'Tutanak')
     await press('Onaya gönder')
 
     expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'user-1', categoryId: 'cat-tutanak', points: 2, kind: 'report' })
@@ -403,14 +419,15 @@ describe('task form', () => {
     mockApi({ ...routes(own), 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await press('Görev bildir')
-    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'ab')
+    await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'ab')
+    await choose('Barem', 'Tutanak')
     await press('Onaya gönder')
 
-    const field = byLabel<HTMLTextAreaElement>('Görev açıklaması')
-    expect(alerts()).toEqual(['Görev açıklaması en az 3 karakter olmalı.'])
+    const field = byLabel<HTMLTextAreaElement>('Görev başlığı')
+    expect(alerts()).toEqual(['Görev başlığı en az 3 harf olmalı.'])
     expect(field.getAttribute('aria-invalid')).toBe('true')
-    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Görev açıklaması en az 3 karakter olmalı.')
-    expect(field.nextElementSibling?.textContent).toBe('Görev açıklaması en az 3 karakter olmalı.')
+    expect(document.getElementById(field.getAttribute('aria-describedby')!)?.textContent).toBe('Görev başlığı en az 3 harf olmalı.')
+    expect(field.nextElementSibling?.textContent).toBe('Görev başlığı en az 3 harf olmalı.')
     expect(document.activeElement).toBe(field)
     expect(sent('POST', '/api/tasks')).toHaveLength(0)
   })
@@ -419,8 +436,9 @@ describe('task form', () => {
     mockApi({ ...routes(everyone), 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press('Görev oluştur')
-    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
-    await press('Oluştur')
+    await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Bölüm kurulu toplantı tutanağı')
+    await choose('Barem', 'Tutanak')
+    await press('Görev ata')
 
     expect(alerts()).toEqual(['Bir kişi seçin.'])
     expect(sent('POST', '/api/tasks')).toHaveLength(0)
@@ -430,7 +448,8 @@ describe('task form', () => {
     mockApi({ ...routes(own), 'POST /api/tasks': json({ error: 'VALIDATION_ERROR', message: 'Bu dönem kapalı' }, 400) })
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await press('Görev bildir')
-    await fill(byLabel<HTMLTextAreaElement>('Görev açıklaması'), 'Bölüm kurulu toplantı tutanağı')
+    await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Bölüm kurulu toplantı tutanağı')
+    await choose('Barem', 'Tutanak')
     await press('Onaya gönder')
 
     expect(alerts()).toEqual(['Bu dönem kapalı'])
@@ -442,7 +461,8 @@ describe('task form', () => {
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })
     await press('Görev bildir')
 
-    const offered = [...byLabel<HTMLSelectElement>('Puan kategorisi').options].map((o) => o.textContent)
-    expect(offered).toEqual(['Kategori yok', 'Gözetmenlik, mesai dışı (5 puan)', 'Tutanak (2 puan)'])
+    await pointerPress(picker('Barem'))
+    await flush()
+    expect(optionNames()).toEqual(['Barem dışı, puanı yaz', 'Puanı temsilci belirlesin', 'Gözetmenlik, mesai dışı', 'Tutanak'])
   })
 })
