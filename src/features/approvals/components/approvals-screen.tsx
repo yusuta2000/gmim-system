@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, PanelRight } from 'lucide-react'
-import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
+import { Check } from 'lucide-react'
+import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek } from '@/components/entity/peek-address'
@@ -21,7 +20,6 @@ import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, nameWithGenitive } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { recordHref } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 
 // The server decides at most this many in one request (one transaction).
@@ -38,6 +36,8 @@ const changeLabel: Record<string, string> = { add: 'Ekleme', delete: 'Silme' }
 // "Geri al" (decision 11). A reject always says why (K25).
 // On a wide window with a mouse it is a queue (ADR-0024): the list on the left, the selected notification's record on
 // the right with today's single decision. The selection is `?kayit=task:<id>`, replaced, never pushed.
+// Narrower or by touch the list and the record are pages of their own: a row opens the record as a step in history
+// (pushed), and "‹ Onaylar" or the browser's Back returns to the list (E1 bilet 09).
 export function ApprovalsScreen() {
   const { department, user } = usePortalContext()
   const queryClient = useQueryClient()
@@ -72,7 +72,10 @@ export function ApprovalsScreen() {
 
   // The queue's open record: the one the address names, else the first notification (shown, not written).
   const requested = queueRecordOf(search)
-  const openId = split ? requested ?? list[0]?.id ?? null : null
+  const openId = split ? requested ?? list[0]?.id ?? null : requested
+  // The record as a page of its own, in place of the list.
+  const recordPage = split === false && !!requested
+  const listHref = queueRecordHref(pathname, search, null)
   const opened = useQuery({ queryKey: taskKeys.record(openId ?? ''), queryFn: () => fetchTaskRecord(openId!), staleTime: FRESH.short, enabled: !!openId })
   const missing = opened.error instanceof ApiError && (opened.error.status === 404 || opened.error.status === 403)
   const elsewhere = !!opened.data?.department && opened.data.department !== department
@@ -84,7 +87,7 @@ export function ApprovalsScreen() {
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }
   useEffect(() => {
-    if (!split || !unusable) return
+    if (split === null || !unusable) return
     // A record that is gone or in the other department: the first notification instead, in place of the address.
     const to = queueRecordHref(pathname, search, null)
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
@@ -222,7 +225,7 @@ export function ApprovalsScreen() {
   ) : shownRecord ? (
     <div className="flex flex-col gap-8">
       {shownRecord.status !== 'pending' && <p role="status" className="text-meta">Bu bildirim işlendi.</p>}
-      <TaskRecordBody task={shownRecord} viewerId={user.id} />
+      <TaskRecordBody task={shownRecord} viewerId={user.id} headingLevel={recordPage ? 1 : 2} />
       <NoticePeriodTasks notice={shownRecord} department={department} linkDepartment={linkDepartment} />
     </div>
   ) : opened.isError && !unusable ? (
@@ -257,9 +260,9 @@ export function ApprovalsScreen() {
                 </label>
                 <ul onKeyDown={split ? moveSelection : undefined}>
                   {shown.map((task) => {
-                    // In the queue the row itself selects (the record opens beside the list); elsewhere a link opens
-                    // the task's own page, with its own decision.
-                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, 'replace')
+                    // The row itself opens the notification: beside the list in the queue (a selection, replaced),
+                    // else as the record's own page (a step, pushed).
+                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, split ? 'replace' : 'open')
                     return (
                     <Row
                       key={task.id}
@@ -269,21 +272,12 @@ export function ApprovalsScreen() {
                       selectable
                       selected={selected.includes(task.id)}
                       onSelectedChange={(on) => toggle(task.id, on)}
-                      {...(split ? { href, linkProps, replace: true, scroll: false, current: task.id === openId } : {})}
-                      aside={(
-                        <div className="flex items-center gap-0.5 lg:gap-1">
-                        {!split && (
-                          <Link
-                            {...recordLink(recordHref('task', task.id, linkDepartment), `approval:${task.id}`)}
-                            aria-label={`${task.description} kaydını aç`}
-                            className="flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-dept lg:not-any-pointer-coarse:size-9"
-                          >
-                            <PanelRight aria-hidden="true" className="size-4" />
-                          </Link>
-                        )}
-                        {pointsField(task)}
-                        </div>
-                      )}
+                      href={href}
+                      linkProps={linkProps}
+                      replace={!!split}
+                      scroll={false}
+                      current={!!split && task.id === openId}
+                      aside={pointsField(task)}
                     />
                     )
                   })}
@@ -359,10 +353,25 @@ export function ApprovalsScreen() {
   const rejectBusy = rejecting === 'single' ? decide : review
 
   return (
-    <div ref={root} className={cn('w-full min-w-0', count > 0 && !split && 'pb-32')}>
-      <PageHeader title="Onaylar" />
+    <div ref={root} className={cn('w-full min-w-0', count > 0 && !split && !recordPage && 'pb-32')}>
+      {recordPage ? (
+        <RecordContainer
+          mode="page"
+          backHref={listHref}
+          backLabel="Onaylar"
+          // From the list, the step back in history (the list keeps its scroll and focus); from a bell or an e-mail link,
+          // the list in place of the record.
+          onClose={() => navigation ? navigation.close(listHref, navigation.origin?.href === listHref) : router.push(listHref, { scroll: false })}
+          recordKey={shownRecord ? openId ?? undefined : undefined}
+          footer={recordBar}
+        >
+          {recordPane}
+        </RecordContainer>
+      ) : <PageHeader title="Onaylar" />}
 
-      {tasks.isPending || duties.isPending ? (
+      {recordPage ? null : split === null && requested ? (
+        <RecordSkeleton />
+      ) : tasks.isPending || duties.isPending ? (
         <ListSkeleton rows={4} />
       ) : tasks.isError && duties.isError ? (
         <ErrorBlock message="Onaylar alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
@@ -370,7 +379,7 @@ export function ApprovalsScreen() {
         <QueueLayout list={lists} listFooter={count > 0 ? bulkBar : undefined} record={recordPane} recordLabel="Seçili bildirim" footer={recordBar} />
       ) : lists}
 
-      {count > 0 && !split && (
+      {count > 0 && !split && !recordPage && (
         <div className="fixed inset-x-0 bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)] z-30 px-4 lg:right-(--shell-gap) lg:bottom-6 lg:left-(--sidebar-w)">
           <div className="mx-auto w-full max-w-(--read-w)">
             {bulkBar}

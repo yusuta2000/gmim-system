@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
 import { PeekHost } from '@/components/entity/peek-host'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
-import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { PersonRecordPage } from '@/features/points/components/person-record-page'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import { notificationHref } from '@/components/app-shell/notification-link'
@@ -159,6 +158,92 @@ describe('approvals queue on a wide desktop (E1, ADR-0024)', () => {
     expect(queryAllByRole('region', { name: 'Seçili bildirim' })).toEqual([])
     expect(pendingRows()).toHaveLength(2)
     expect(sent('GET', `/api/tasks/${mudek.id}`)).toEqual([])
+  })
+})
+
+// Below the queue's width or with a finger the list and the record are pages of their own (E1 bilet 09, ADR-0024).
+const phoneRecord = () => document.querySelector<HTMLElement>('[data-part="record-page"]')
+const phoneRecordTitle = () => phoneRecord()?.querySelector('h1')?.textContent
+const phoneBar = () => document.querySelector<HTMLElement>('[data-part="record-footer"]')
+
+describe('approvals on a phone or a narrow window: the list, the record as a page, back (E1 bilet 09)', () => {
+  it.each([[390, 'coarse'], [1279, 'fine']] as const)('at %i px with a %s pointer the list opens first and a tap opens the record as a step of its own', async (width, pointer) => {
+    windowOf(width, pointer)
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    expect(pendingRows()).toHaveLength(2)
+    expect(phoneRecord()).toBeNull()
+    const before = window.history.length
+
+    await click(rowLink(unscored.description))
+    await vi.waitFor(() => expect(phoneRecordTitle()).toBe(unscored.description))
+    expect(address()).toBe(`/management/approvals?kayit=task:${unscored.id}`)
+    expect(nav.push).toHaveBeenCalledTimes(1)
+    expect(window.history.length).toBe(before + 1)
+    // Focus starts at the record's title, once it has arrived.
+    await vi.waitFor(() => expect(document.activeElement).toBe(phoneRecord()!.querySelector('h1')))
+    // The list is not on the record's page; the record holds the person's tasks and its own decision.
+    expect(queryAllByRole('region', { name: 'Onay bekleyen kayıtlar' })).toEqual([])
+    expect(getByRole('region', { name: "Elif Şahin'in bu dönem görevleri" })).toBeTruthy()
+    expect([...phoneBar()!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Reddet', 'Onayla'])
+    expect(getByRole('link', { name: 'Onaylar' }).getAttribute('href')).toBe('/management/approvals')
+  })
+
+  it.each(['the way back', 'browser Back'])('%s returns to the list with the points draft, the chosen rows and focus on the row', async (returnBy) => {
+    windowOf(390, 'coarse')
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await choose(mudek.description)
+    await click(rowLink(unscored.description))
+    await vi.waitFor(() => expect(phoneRecordTitle()).toBe(unscored.description))
+    // The points are the row's draft, set in the record's bar.
+    await fill(pointsFields(unscored)[0], '2')
+
+    if (returnBy === 'the way back') await click(getByRole('link', { name: 'Onaylar' }))
+    else window.history.back()
+    await vi.waitFor(() => expect(address()).toBe('/management/approvals'))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(2))
+    expect(phoneRecord()).toBeNull()
+    expect(pointsFields(unscored)[0].value).toBe('2')
+    expect((queryAllByRole('checkbox').find((box) => box.closest('label')?.textContent?.includes(mudek.description)) as HTMLInputElement).checked).toBe(true)
+    await vi.waitFor(() => expect(document.activeElement).toBe(rowLink(unscored.description)))
+  })
+
+  it('a bell or e-mail link with kayit opens the record directly; the way back replaces it with the list', async () => {
+    windowOf(390, 'coarse')
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${mudek.id}` })
+    await vi.waitFor(() => expect(phoneRecordTitle()).toBe(mudek.description))
+    expect(nav.replace).not.toHaveBeenCalled()
+
+    await click(getByRole('link', { name: 'Onaylar' }))
+    await vi.waitFor(() => expect(address()).toBe('/management/approvals'))
+    expect(nav.push).not.toHaveBeenCalled()
+    expect(nav.back).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(2))
+  })
+
+  it('a record that does not exist gives way to the list, replacing the address', async () => {
+    windowOf(390, 'coarse')
+    mockApi(queueRoutes({ 'GET /api/tasks/task-gone': json({ error: 'NOT_FOUND' }, 404) }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: 'kayit=task:task-gone' })
+    await vi.waitFor(() => expect(address()).toBe('/management/approvals'))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(2))
+    expect(phoneRecord()).toBeNull()
+  })
+
+  it("after a decision on the record's page the next notification opens in its place", async () => {
+    windowOf(390, 'coarse')
+    mockApi(queueRoutes({ 'PUT /api/approve-task': approved({ id: mudek.id, points: 4 }) }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await click(rowLink(mudek.description))
+    await vi.waitFor(() => expect(phoneRecordTitle()).toBe(mudek.description))
+    const pushes = nav.push.mock.calls.length
+
+    await click(inBar(phoneBar(), 'Onayla')!)
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?kayit=task:${unscored.id}`))
+    expect(nav.push.mock.calls.length).toBe(pushes)
+    await vi.waitFor(() => expect(phoneRecordTitle()).toBe(unscored.description))
   })
 })
 
@@ -341,30 +426,25 @@ describe('approvals queue: to a person or an exam and back to the same notificat
 })
 
 describe('approvals screen', () => {
-  it.each(['close', 'browser Back'])('returns from a DUİM task page on %s with its selection, zero-point draft and opening action focused', async (returnBy) => {
+  it.each(['close', 'browser Back'])('returns from a DUİM notification page on %s with its selection, zero-point draft and its row focused', async (returnBy) => {
     const source = '/management/approvals?department=DUIM'
-    const target = `/tasks/${unscored.id}?department=DUIM`
-    mockApi({ ...routes([unscored]), [`GET /api/tasks/${unscored.id}`]: { ...unscored, status: 'pending', source: 'manual' } })
-    function Portal() {
-      useScreenHistory()
-      return <PeekHost><main>{nav.pathname.startsWith('/tasks/') ? <TaskRecord id={unscored.id} /> : <ApprovalsScreen />}</main></PeekHost>
-    }
+    const target = `/management/approvals?department=DUIM&kayit=task:${unscored.id}`
+    mockApi({ ...routes([unscored]), [`GET /api/tasks/${unscored.id}`]: recordOf(unscored, { department: 'DUIM' }) })
 
-    await renderScreen(<Portal />, { role: 'dekan', path: '/management/approvals', search: 'department=DUIM' })
+    await renderScreen(<Queue />, { role: 'dekan', department: 'DUIM', path: '/management/approvals', search: 'department=DUIM' })
     expect(byLabel(`${unscored.description} puanı`).value).toBe('')
     await choose(unscored.description)
     await fill(byLabel(`${unscored.description} puanı`), '0')
-    // Below the queue's width the row's link opens the task's own page (no Peek on Onaylar, ADR-0024).
-    await click(getByRole('link', { name: `${unscored.description} kaydını aç` }))
-    await flush()
-    await flush()
-    expect(`${window.location.pathname}${window.location.search}`).toBe(target)
+    // Below the queue's width the row opens the notification as a page of its own (E1 bilet 09).
+    await click(rowLink(unscored.description))
+    await vi.waitFor(() => expect(address()).toBe(target))
     if (returnBy === 'close') await click(getByRole('link', { name: 'Onaylar' }))
     else window.history.back()
-    await vi.waitFor(() => expect(`${window.location.pathname}${window.location.search}`).toBe(source))
+    await vi.waitFor(() => expect(address()).toBe(source))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(1))
     expect(byLabel(`${unscored.description} puanı`).value).toBe('0')
     expect(findButton('1 kaydı onayla')?.disabled).toBe(false)
-    expect(document.activeElement).toBe(getByRole('link', { name: `${unscored.description} kaydını aç` }))
+    await vi.waitFor(() => expect(document.activeElement).toBe(rowLink(unscored.description)))
   })
 
   it('clears the approval draft on explicit deselection or a department change', async () => {
@@ -422,8 +502,8 @@ describe('approvals screen', () => {
     // K2: no status tag on an approval row; the section says they wait.
     expect(rows.some((row) => row.querySelector('[data-tag]'))).toBe(false)
     expect(byLabel(`${mudek.description} puanı`).value).toBe('4')
-    // Below the queue's width, notes and hours are one tap away, on the task's page.
-    expect(rows[0].querySelector(`a[aria-label="${mudek.description} kaydını aç"]`)?.getAttribute('href')).toBe('/tasks/task-mudek')
+    // Below the queue's width, notes and hours are one tap away, on the notification's own page.
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/?kayit=task:task-mudek')
     expect(pageText()).toContain('Staj komisyonu')
     expect(pageText()).toContain('Ekleme')
     // Nothing selected: no decision bar.
@@ -606,7 +686,6 @@ describe('approvals screen', () => {
     await renderScreen(<ApprovalsScreen />, { role: 'admin' })
     const all = queryAllByRole('checkbox').find((box) => box.closest('label')?.textContent === 'Tümünü seç')!
     expect([...all.closest('label')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-8')
-    expect([...getByRole('link', { name: `${mudek.description} kaydını aç` }).classList]).toContain('lg:not-any-pointer-coarse:size-9')
     expect([...byLabel(`${mudek.description} puanı`).classList]).toContain('lg:not-any-pointer-coarse:h-9')
   })
 
