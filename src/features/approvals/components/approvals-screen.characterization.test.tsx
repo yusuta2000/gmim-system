@@ -807,3 +807,101 @@ describe('entering the queue from a bell notification or a mail (E1 bilet 08)', 
     expect(nav.push).not.toHaveBeenCalled()
   })
 })
+
+describe('every task of the person in the same record (E1 bilet 06)', () => {
+  // 45 tasks of Ayşe's: two similar, then the newest. The fake server pages and searches like GET /api/tasks?donem=acik.
+  const task = (n: number) => ({
+    id: `p-${n}`, number: n, description: n % 3 === 0 ? `Rapor yazımı ${n}` : `Toplantı ${n}`, hoursWorked: null, date: '2026-11-20T00:00:00.000Z', points: 1,
+    status: 'approved', source: 'manual', notes: null, rejectionReason: null, assistantId: 'u-ayse', categoryId: null, createdAt: '2026-11-20T00:00:00.000Z',
+    assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım', department: 'GMIM', totalPoints: 20, isActive: true }, category: null, benzer: n <= 2,
+  })
+  const everyTask = Array.from({ length: 45 }, (_, i) => task(i + 1))
+  const periodRoute = (call: { query: URLSearchParams }) => {
+    const search = call.query.get('search')?.toLocaleLowerCase('tr') ?? ''
+    const found = everyTask.filter((row) => row.description.toLocaleLowerCase('tr').includes(search))
+    const page = Number(call.query.get('page') ?? 1)
+    const pageSize = Number(call.query.get('pageSize') ?? 20)
+    return periodOf(found.slice((page - 1) * pageSize, page * pageSize), { page, pageSize, total: found.length, totalPages: Math.ceil(found.length / pageSize) })
+  }
+  const terms = () => getByRole('region', { name: "Ayşe Yıldırım'ın bu dönem görevleri" })
+  const termRows = () => queryAllByRole('listitem', { within: terms() })
+  const lastPeriodQuery = () => Object.fromEntries(sent('GET', '/api/tasks').at(-1)!.query)
+  const toggle = () => queryAllByRole('button', { within: terms() }).find((button) => button.hasAttribute('aria-expanded')) as HTMLButtonElement
+  const notice = `kayit=task:${mudek.id}`
+
+  async function openQueue(search = '') {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes({ 'GET /api/tasks': periodRoute }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await vi.waitFor(() => expect(termRows().length).toBeGreaterThan(0))
+  }
+
+  it('"Tümü" opens pages of 20 with a search in the same record, the decision bar stays, "Daralt" closes it', async () => {
+    await openQueue()
+    expect(termRows()).toHaveLength(5)
+    expect(toggle().textContent).toBe('Tümü (45)')
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    const before = window.history.length
+
+    await click(toggle())
+    await vi.waitFor(() => expect(termRows()).toHaveLength(20))
+    expect(address()).toBe(`/management/approvals?gorevler=ac&${notice}`)
+    expect(lastPeriodQuery()).toMatchObject({ page: '1', pageSize: '20', benzer: mudek.id })
+    expect(toggle().textContent).toBe('Daralt')
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+    // Similar ones stay first.
+    expect(termRows().slice(0, 2).every((row) => row.querySelector('[data-slot="mark"]'))).toBe(true)
+    // The decision bar is still under the record, outside the part that scrolls.
+    const footer = record().querySelector('[data-part="record-footer"]')!
+    expect(queryAllByRole('button', { within: footer as HTMLElement }).map((button) => button.textContent)).toEqual(['Reddet', 'Onayla'])
+    expect(footer.contains(terms())).toBe(false)
+
+    await click(findButton('Sonraki')!)
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?gorevler=ac&sayfa=2&${notice}`))
+    await vi.waitFor(() => expect(terms().textContent).toContain('Sayfa 2 / 3'))
+    expect(lastPeriodQuery()).toMatchObject({ page: '2', pageSize: '20' })
+
+    await fill(byLabel('Görevlerde ara'), 'rapor')
+    // A new search starts at the first page.
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?gorevler=ac&ara=rapor&${notice}`))
+    await vi.waitFor(() => expect(termRows()).toHaveLength(15))
+    expect(lastPeriodQuery()).toMatchObject({ search: 'rapor', page: '1' })
+    expect(termRows().every((row) => row.textContent?.includes('Rapor yazımı'))).toBe(true)
+
+    await click(toggle())
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?${notice}`))
+    await vi.waitFor(() => expect(termRows()).toHaveLength(5))
+    expect(toggle().textContent).toBe('Tümü (45)')
+    // Opening, paging, searching and closing replace the address; none is a step back.
+    expect(window.history.length).toBe(before)
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  it('a task opens its own record and Back brings the notification, the page and the search back', async () => {
+    const source = `gorevler=ac&sayfa=2&ara=toplant%C4%B1&${notice}`
+    await openQueue(source)
+    await vi.waitFor(() => expect(terms().textContent).toContain('Sayfa 2 / 2'))
+    expect(byLabel('Görevlerde ara').value).toBe('toplantı')
+    const opened = termRows()[0].querySelector('a')!
+    const id = opened.getAttribute('href')!.split('/').at(-1)
+
+    await click(opened)
+    await vi.waitFor(() => expect(address()).toBe(`/tasks/${id}`))
+    expect(nav.push).toHaveBeenCalledTimes(1)
+    window.history.back()
+    await vi.waitFor(() => expect(nav.search).toBe(source))
+    await vi.waitFor(() => expect(terms().textContent).toContain('Sayfa 2 / 2'))
+    expect(recordTitle()).toBe(mudek.description)
+    expect(byLabel('Görevlerde ara').value).toBe('toplantı')
+    // The second page of the 30 "Toplantı" tasks.
+    expect(termRows()).toHaveLength(10)
+    expect(termRows().every((row) => row.textContent?.includes('Toplantı'))).toBe(true)
+  })
+
+  it('another notification starts with its tasks closed', async () => {
+    await openQueue(`gorevler=ac&sayfa=2&${notice}`)
+    await click(rowLink(unscored.description))
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?kayit=task:${unscored.id}`))
+  })
+})

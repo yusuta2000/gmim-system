@@ -44,6 +44,11 @@ export function usePeriodTasks(department: string, query: PeriodTaskQuery) {
   return useQuery({
     queryKey: taskKeys.period(department, query),
     queryFn: () => fetchPeriodTasks(department, query),
+    // A new page or search of the same notice keeps the rows on screen until it lands; another notice never shows these.
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey.at(-1) as PeriodTaskQuery | undefined
+      return before?.assistantId === query.assistantId && before?.benzer === query.benzer ? previous : undefined
+    },
     staleTime: FRESH.short,
   })
 }
