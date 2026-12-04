@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import type { TaskFilters, TaskListResponse } from '@/features/tasks/types'
+import type { PeriodTaskListResponse, PeriodTaskQuery, TaskFilters, TaskListResponse } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
 
@@ -28,6 +28,22 @@ export function useTasks(department: string, filters: TaskFilters) {
     queryKey: taskKeys.list(department, filters),
     queryFn: () => fetchTasks(department, filters),
     placeholderData: keepPreviousData,
+    staleTime: FRESH.short,
+  })
+}
+
+// For a Dekan the server reads the department from the notice; the screen still sends the one it shows.
+export async function fetchPeriodTasks(department: string, query: PeriodTaskQuery): Promise<PeriodTaskListResponse> {
+  const params = new URLSearchParams({ donem: 'acik', department, assistantId: query.assistantId, page: String(query.page ?? 1), pageSize: String(query.pageSize ?? 50) })
+  if (query.benzer) params.set('benzer', query.benzer)
+  if (query.search) params.set('search', query.search)
+  return apiFetch<PeriodTaskListResponse>(`/api/tasks?${params.toString()}`)
+}
+
+export function usePeriodTasks(department: string, query: PeriodTaskQuery) {
+  return useQuery({
+    queryKey: taskKeys.period(department, query),
+    queryFn: () => fetchPeriodTasks(department, query),
     staleTime: FRESH.short,
   })
 }

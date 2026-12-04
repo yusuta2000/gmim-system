@@ -14,7 +14,9 @@ const mudek = { id: 'task-mudek', description: 'MÜDEK öz değerlendirme raporu
 const unscored = { id: 'task-erasmus', description: 'Erasmus+ başvurularının ön değerlendirmesi', date: '2026-11-26T00:00:00.000Z', points: 0, hoursWorked: null, notes: null, assistant: { id: 'u-elif', name: 'Elif Şahin' }, category: null }
 const duty = { id: 'duty-1', changeType: 'add', dutyName: 'Staj komisyonu', assistant: { id: 'u-emre', name: 'Emre Aydın' } }
 
-const routes = (tasks: unknown, duties: unknown = []) => ({ 'GET /api/approve-task': tasks, 'GET /api/pending-duty': duties })
+// The queue record asks for the person's tasks of the term (bilet 05); none unless a test gives some.
+const periodOf = (items: unknown[] = [], extra: Record<string, unknown> = {}) => ({ items, page: 1, pageSize: 50, total: items.length, totalPages: 1, donemAcik: true, aralik: { from: '2026-09-15', to: '2026-12-04' }, ...extra })
+const routes = (tasks: unknown, duties: unknown = []) => ({ 'GET /api/approve-task': tasks, 'GET /api/pending-duty': duties, 'GET /api/tasks': periodOf() })
 const approved = (...tasks: { id: string; points: number }[]) => ({
   message: 'Görev onaylandı',
   count: tasks.length,
@@ -230,6 +232,7 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     mockApi({
       'GET /api/approve-task': () => [mudek, unscored, third].filter((task) => !decided.includes(task.id)),
       'GET /api/pending-duty': [],
+      'GET /api/tasks': periodOf(),
       [`GET /api/tasks/${mudek.id}`]: recordOf(mudek),
       [`GET /api/tasks/${unscored.id}`]: recordOf(unscored),
       [`GET /api/tasks/${third.id}`]: recordOf(third),
@@ -737,6 +740,92 @@ describe('approvals screen', () => {
 
     expect(pageText()).not.toContain('Onay bekleyen kayıt yok')
     expect(pageText()).not.toContain('alınamadı')
+  })
+})
+
+describe("the person's tasks of the term in the queue record (E1 bilet 05)", () => {
+  // A task of Ayşe's in the term on day `day` of November, similar or not.
+  const termTask = (day: number, benzer: boolean, extra: Record<string, unknown> = {}) => ({
+    id: `t-${day}`, number: day, description: `Görev ${day} Kasım`, hoursWorked: null, date: `2026-11-${String(day).padStart(2, '0')}T00:00:00.000Z`, points: 2,
+    status: 'approved', source: 'manual', notes: null, rejectionReason: null, assistantId: 'u-ayse', categoryId: 'cat-rapor', createdAt: '2026-11-01T00:00:00.000Z',
+    assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım', department: 'GMIM', totalPoints: 20, isActive: true }, category: { id: 'cat-rapor', name: 'Rapor', points: 2 }, benzer, ...extra,
+  })
+  const terms = () => getByRole('region', { name: "Ayşe Yıldırım'ın bu dönem görevleri" })
+  const termRows = () => queryAllByRole('listitem', { within: terms() })
+  async function openQueue(period: unknown) {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes({ 'GET /api/tasks': period }))
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+  }
+
+  it('shows the similar ones first and marked, then the newest up to five, each with day, barem, points and status', async () => {
+    const items = [termTask(25, true), termTask(3, true, { status: 'pending' }), termTask(28, false), termTask(20, false), termTask(18, false), termTask(10, false)]
+    await openQueue(periodOf(items))
+
+    await vi.waitFor(() => expect(termRows()).toHaveLength(5))
+    expect(termRows().map((row) => row.querySelector('[data-slot="title"]')?.textContent)).toEqual(['Görev 25 Kasım', 'Görev 3 Kasım', 'Görev 28 Kasım', 'Görev 20 Kasım', 'Görev 18 Kasım'])
+    // The mark is a word, not a colour alone, and only on the similar ones.
+    expect(termRows().map((row) => row.querySelector('[data-slot="mark"]')?.textContent ?? null)).toEqual(['Benzer', 'Benzer', null, null, null])
+    const first = termRows()[0]
+    expect(first.querySelector('[data-slot="meta"]')?.textContent).toBe('BenzerOnaylandı, Rapor, 25 Kas')
+    expect(first.querySelector('[data-slot="value"]')?.textContent).toBe('2 puan')
+    expect(termRows()[1].querySelector('[data-tag]')?.textContent).toBe('Onay bekliyor')
+    expect(terms().textContent).toContain('Tümü (6)')
+    expect(terms().textContent).not.toContain('Benzer görev yok')
+    // Each row opens the task's own record.
+    expect(termRows()[0].querySelector('a')?.getAttribute('href')).toContain('/tasks/t-25')
+  })
+
+  it('more than five similar: the first five and "N benzer daha"', async () => {
+    const items = [27, 26, 25, 24, 23, 22, 21].map((day) => termTask(day, true)).concat(termTask(28, false))
+    await openQueue(periodOf(items))
+
+    await vi.waitFor(() => expect(termRows()).toHaveLength(5))
+    expect(termRows().every((row) => row.querySelector('[data-slot="mark"]'))).toBe(true)
+    expect(terms().textContent).toContain('2 benzer daha')
+    expect(terms().textContent).toContain('Tümü (8)')
+  })
+
+  it('no similar task says so above the newest ones', async () => {
+    await openQueue(periodOf([termTask(28, false), termTask(20, false)]))
+
+    await vi.waitFor(() => expect(termRows()).toHaveLength(2))
+    expect(terms().textContent).toContain('Benzer görev yok')
+  })
+
+  it('no task in the term is one line', async () => {
+    await openQueue(periodOf([]))
+
+    await vi.waitFor(() => expect(terms().textContent).toContain('Bu dönem görev yok'))
+    expect(terms().textContent).not.toContain('Benzer görev yok')
+    expect(termRows()).toHaveLength(0)
+  })
+
+  it('without an open term the heading says "son görevleri", never "bu dönem"', async () => {
+    await openQueue(periodOf([termTask(28, true)], { donemAcik: false }))
+
+    const section = await vi.waitFor(() => getByRole('region', { name: "Ayşe Yıldırım'ın son görevleri" }))
+    expect(section.textContent).not.toMatch(/bu dönem/i)
+  })
+
+  it("asks for the notification's person, similar to it, in the term", async () => {
+    await openQueue(periodOf())
+
+    await vi.waitFor(() => expect(sent('GET', '/api/tasks')).not.toHaveLength(0))
+    const query = sent('GET', '/api/tasks')[0].query
+    expect(Object.fromEntries(query)).toMatchObject({ donem: 'acik', benzer: mudek.id, assistantId: mudek.assistant.id, department: 'GMIM' })
+  })
+
+  it("the Dekan's DUİM notification asks in DUİM", async () => {
+    windowOf(1440, 'fine')
+    mockApi({ ...routes([mudek]), [`GET /api/tasks/${mudek.id}`]: recordOf(mudek, { department: 'DUIM' }) })
+    await renderScreen(<Queue />, { role: 'dekan', department: 'DUIM', path: '/management/approvals', search: 'department=DUIM' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+
+    await vi.waitFor(() => expect(sent('GET', '/api/tasks')).not.toHaveLength(0))
+    expect(sent('GET', '/api/tasks').every((call) => call.query.get('department') === 'DUIM')).toBe(true)
+    expect(sent('GET', '/api/tasks')[0].query.get('benzer')).toBe(mudek.id)
   })
 })
 

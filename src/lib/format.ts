@@ -108,12 +108,12 @@ export function numberWithCase(n: number, grammaticalCase: 'from' | 'to'): strin
   return `${n}'${hard ? 't' : 'd'}${back ? 'a' : 'e'}n`
 }
 
-// A name in the possessive ("Burak'ın bildirimi"): the ending follows the name's last vowel, with n after a vowel.
-export function possessive(name: string): string {
-  const word = name.trim().split(/\s+/).at(-1)!.toLocaleLowerCase('tr')
+// A name's possessive by its last vowel ("Ayşe Yıldırım'ın görevleri", "Ayşe'nin"); a final vowel takes the buffer n.
+export function nameWithGenitive(name: string): string {
+  const word = name.trim().toLocaleLowerCase('tr')
   const vowel = word.match(/[aeıioöuü](?=[^aeıioöuü]*$)/)?.[0] ?? 'e'
-  const harmony: Record<string, string> = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }
-  return `${name.trim()}'${/[aeıioöuü]$/.test(word) ? 'n' : ''}${harmony[vowel]}n`
+  const ending = ({ a: 'ın', ı: 'ın', e: 'in', i: 'in', o: 'un', u: 'un', ö: 'ün', ü: 'ün' } as Record<string, string>)[vowel]
+  return `${name.trim()}'${/[aeıioöuü]$/.test(word) ? 'n' : ''}${ending}`
 }
 
 export type Role = 'user' | 'admin' | 'baskan' | 'dekan'
