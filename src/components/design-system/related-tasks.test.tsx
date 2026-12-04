@@ -51,6 +51,13 @@ describe('RelatedTasks', () => {
     expect(host.querySelector('nav')?.textContent).toContain('Sayfa 2 / 3')
   })
 
+  it('a typed search has its own clear button, in place of the browser\'s; an empty one has none', () => {
+    const open = { search: 'rapor', onSearch: () => {}, page: 1, pageCount: 1, onPage: () => {}, onCollapse: () => {} }
+    const clear = (host: HTMLElement) => host.querySelector('button[aria-label="Aramayı temizle"]')
+    expect(clear(draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={1} emptyText="Görev yok" expanded={open} />))?.getAttribute('type')).toBe('button')
+    expect(clear(draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={1} emptyText="Görev yok" expanded={{ ...open, search: '' }} />))).toBeNull()
+  })
+
   it('open with a search that finds nothing says so', () => {
     const open = { search: 'xyz', onSearch: () => {}, page: 1, pageCount: 0, onPage: () => {}, onCollapse: () => {} }
     const host = draw(<RelatedTasks heading="Son görevler" rows={[]} total={0} compared emptyText="Görev yok" expanded={open} />)
