@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, nameWithGenitive, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -112,5 +112,15 @@ describe('formatMomentDay', () => {
   it('reads the day in Istanbul time, so a late evening moment is the next day', () => {
     expect(formatMomentDay('2026-12-11T21:30:00Z', 'short')).toBe('12 Ara')
     expect(formatMomentDay('2026-11-30T09:00:00Z', 'long')).toBe('30 Kasım 2026 Pazartesi')
+  })
+  it("gives a name its possessive ending by its last vowel (Ayşe Yıldırım'ın, Ayşe'nin)", () => {
+    expect(nameWithGenitive('Ayşe Yıldırım')).toBe("Ayşe Yıldırım'ın")
+    expect(nameWithGenitive('Ayşe')).toBe("Ayşe'nin")
+    expect(nameWithGenitive('Emre Aydın')).toBe("Emre Aydın'ın")
+    expect(nameWithGenitive('Elif Şahin')).toBe("Elif Şahin'in")
+    expect(nameWithGenitive('Can Öztürk')).toBe("Can Öztürk'ün")
+    expect(nameWithGenitive('Mert Okutucu')).toBe("Mert Okutucu'nun")
+    expect(nameWithGenitive('Sinan Koç')).toBe("Sinan Koç'un")
+    expect(nameWithGenitive('ZEYNEP ARSLAN')).toBe("ZEYNEP ARSLAN'ın")
   })
 })
