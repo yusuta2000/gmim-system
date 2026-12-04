@@ -32,6 +32,8 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`runbooks/TEMPLATE.md`](runbooks/TEMPLATE.md) | Operasyon şablonu | Aktif | Tekrarlanabilir işlem belgelenirken |
 | [`staging-e2e.md`](runbooks/staging-e2e.md) | İzole rol testi ve reset operasyonu | Aktif | Her staging rol/veri testi öncesi |
 | [`staging görev yoğunluğu`](logbook/2026/2026-12-04-staging-gorev-yogunlugu.md) | 200–500 puanlı demo profilleri, görev sayıları ve doğrulama | Append-only | Puan ve Hesap yoğun veride değerlendirilecekken |
+| [`Personel’den görev ayrıntısı incelemesi`](logbook/2026/2026-12-04-personelden-gorev-ayrintisi-incelemesi.md) | Can Öztürk akışı, kayıt gezinmesi ve beş ekranlık staging ölçümü | Append-only | Kişi profilinden görev açma ve geri dönme ele alınırken |
+| [`Personel kişi kaydı spec’i`](superpowers/specs/2026-12-04-personel-kaydi-ve-gorev-onizlemesi.md) | Profil, görev önizlemesi, adres, rol ve odak davranışı | Onaylı | Personel’de kişi veya görev açılışına dokunurken |
 | [`portal closeout logbook`](logbook/2026/2026-07-12-portal-program-closeout-and-staging.md) | P00–P08, mobil ve staging tarihsel kanıtı | Append-only | Tamamlanan program işleri araştırılırken |
 | [`dependency audit logbook`](logbook/2026/2026-07-12-dependency-audit.md) | Paket temizliği ve kalan risk sınıflandırması | Append-only | Dependency yükseltmesi/audit öncesi |
 | [`repository cleanup logbook`](logbook/2026/2026-07-12-repository-documentation-cleanup.md) | Doküman/secret/artifact geçiş kanıtı | Append-only | Bu geçiş ve kök sınıflandırması araştırılırken |
@@ -92,6 +94,10 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0018`](decisions/ADR-0018-renk-stili-ve-koyu-tema.md) | Renk stili "Camgöbeği, tek aile", her rolün kendi koyu değeri, koyu katman sırası, tema Sistem/Açık/Koyu | Accepted | Renk token'ı, koyu tema ya da tema seçimine dokunurken |
 | [`ADR-0019`](decisions/ADR-0019-puan-ozeti-ve-hesap-sirasi.md) | Ortak puan özeti, kapsamı yazan döküm ve Hesap düzeni | Accepted | Puan özeti veya Hesap sırası değişirken |
 | [`ADR-0020`](decisions/ADR-0020-bildirim-satiri-ve-kayit-hedefi.md) | Bildirim metninin yerleşimi ve güvenli kayıt hedefi | Accepted | Bildirim satırı veya kayıt hedefi değişirken |
+| [`ADR-0022`](decisions/ADR-0022-personel-kaydi-ve-bagli-gorev.md) | Personel profilinin ana alanda açılması ve bağlı görevin yerinde önizlemesi | Accepted | Personel kaydı ve bağlı görev arasındaki gezinme değişirken |
+| [`Görev penceresi kaydı`](logbook/2026/2026-12-04-gorev-penceresi.md) | Görev penceresi turu: prototip, 36 durum ölçümü, kod ve görsel inceleme | Append-only | Yeni görev / görev bildir penceresine dokunurken |
+| [`Görev penceresi spec’i`](superpowers/specs/2026-12-04-gorev-penceresi-spec.md) | Kişi listesinde sıra, tek Barem sorusu, hata yerleşimi, etki alanı | Onaylı | Görev penceresi değişirken |
+| [`ADR-0021`](decisions/ADR-0021-gorev-penceresi-sira-ve-puan-sorusu.md) | Görev penceresinde sıra kişi listesinde, puan tek soru | Accepted | Görev atama ve puan seçimi değişirken |
 | [`Linear referansı`](design/linear-referans/README.md) | Linear'dan ölçülen yazı, renk, hareket, sayfa iskeleti ve açılan katmanlar; ekran görüntüleri | Aktif | Linear'a göre tasarım kararı verirken |
 | [`görünürlük matrisi`](architecture/2026-11-30-gorunurluk-matrisi.md) | Rol × uç × ekran: kim neyi görür, ihlaller ve düzeltme yönü | Aktif | API yetki veya ekran görünürlüğü değiştirilirken |
 | [`rate-limit contract`](superpowers/specs/2026-07-12-rate-limit-release-contract.md) | Login/AI rate-limit kabul sözleşmesi | Aktif, bloke | Dayanıklı limiter tasarlanırken |

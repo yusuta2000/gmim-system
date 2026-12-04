@@ -102,3 +102,18 @@ Linear'ın marka rengi (lavanta), lisanslı yazı tipi kesimleri ve logosu bize 
 - **Metin (L):** 0.978 · 0.874 · 0.649 · 0.509; ton 260 civarı, kroma ≤ 0.015.
 - **Durum renkleri koyuda da renkli:** eklendi yeşil `oklch(0.637 0.175 147)`, silindi kırmızı `oklch(0.655 0.201 23)`.
 - **Vurgu:** `#7170ff` (marka; taşınmaz).
+
+## Yeni kayıt penceresi "New issue" (2026-12-04, improve-ui görev penceresi turu)
+
+- **Kaynak ve alet:** Fatih'in Linear oturumu (Claude in Chrome), 1353×761 pencere, `getComputedStyle` + `getBoundingClientRect` + `document.getAnimations()`. Pencere açılıp boş hâlde Esc ile kapatıldı; kayıt açılmadı.
+- **Pencere (ölçülen):** 750 × 262 px (boş hâlde), köşe 21 px, beyaz, gölge üç katman (`0 9px 48px /8%`, `0 6px 24px /10%`, `0 1px 1px /4%`). Ekranın üst üçte birinde, ortada değil (y = 99).
+- **Baş satırı (ölçülen):** takım hapı "FAT" 24 px yüksek, 12/500, hap köşe, ikonlu; "›"; "New issue" 13/500. Sağda büyüt ve kapat 32×32.
+- **Başlık (ölçülen):** 18/600, satır 28.8 px, renk `lch(10)`; yer tutucu `lch(66)`. Kutusuz, odakta çizgi yok (yalnız imleç).
+- **Açıklama (ölçülen):** 15/450, satır 22.5 px, `lch(20)`; 76 px yer.
+- **Özellik düğmeleri (ölçülen):** Backlog · Priority · Assignee · Labels · "…" tek satır. Her biri 24 px yüksek, 12/500, `lch(40)`, hap köşe (9999 px), 6–8 px yan dolgu, kenarı çizgi değil gölge (`0 0 0 0.5px /8.8%` + iki hafif gölge). Aralık 6 px. Boşken özelliğin **adını** gösterir (Priority, Assignee); "yok" demez. Az kullanılanlar "…" altında.
+- **Kişi seçici (ölçülen):** düğmeye tıklayınca altında menü; en üstte arama kutusu "Assign to…" odakta, satırlar 32 px, ikon + ad + kısayol rakamı, seçili satırda ✓. Klavyeyle yazarak süzülür.
+- **Alt satır (ölçülen):** solda ek dosya 28×28; sağda "Create more" anahtarı (küçük, ~20×12 px, tahmin) ve "Create issue" 28 px, 12/500, hap. Çizgi ya da ayrı zemin yok; alt satır içerikle aynı yüzeyde.
+- **Hareket (ölçülen):** pencerenin açılışında 400 ms yaylı bir `linear(…)` eğrisi (Web Animations); düğme zemininde 150 ms `ease`.
+- **Ölçülmeyen:** telefon uygulamasındaki yeni kayıt ekranı, hata durumu (başlık boşken düğme pasif kalıyor mu), koyu tema.
+
+**Görüntüler:** `yeni-issue-1353.jpg`, `yeni-issue-kisi-secici-1353.jpg`.

@@ -15,6 +15,35 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-04-personel-gorev-onizlemesi',
+    date: '2026-12-04',
+    type: 'minor',
+    title: 'Personel’de görev ayrıntısına kişinin kaydından bakın',
+    summary: 'Bir kişinin adına tıklayınca kaydı ana alanda açılır. Son görevlerinden birini seçtiğinizde ayrıntı, kişinin kaydı üzerinde görünür.',
+    added: ['Masaüstünde görev sağda, telefonda alttan açılır.'],
+    fixed: [{ before: 'Kişinin görevine tıklayınca bölümün tüm görevleri açılıyordu.', after: 'Görev ayrıntısını kapatınca aynı kişinin seçtiğiniz görev satırına dönersiniz.' }],
+    howTo: ['Personel’de bir kişiyi açın. Son görevler’den bir satır seçin. Kapat düğmesi sizi aynı satıra döndürür.'],
+  },
+  {
+    id: '2026-12-04-gorev-penceresi',
+    date: '2026-12-04',
+    type: 'minor',
+    title: 'Görev atarken sıradaki kişiyi görün, puanı tek yerden seçin',
+    summary: 'Yeni görev penceresinde kişi listesi görevlendirme sırasına göre dizili; her kişinin yanında sırası ve puanı var. Puan artık tek “Barem” düğmesinden seçiliyor.',
+    added: [
+      'Kişi listesinde arama kutusu, sıra numarası ve toplam puan.',
+      '“Barem” listesinin başında “Barem dışı, puanı yaz” ve kayıt bildirirken “Puanı temsilci belirlesin” seçenekleri.',
+      'İşin türü (Görev ata / Kayıt bildir) pencerenin en üstünde seçiliyor.',
+    ],
+    fixed: [
+      { before: 'Barem seçilmeyip puan yazılmadığında görev fark edilmeden 0 puanla gidiyordu.', after: 'Barem ya da puan seçilmeden görev gönderilmiyor; ne eksikse söyleniyor. 0 puan isteyen “Barem dışı”nı seçip 0 yazar.' },
+      { before: 'Kişi listesi ne ada ne sıraya göre diziliydi; sıradakini görmek için Puan Tablosu’na bakmak gerekiyordu.', after: 'Liste sıraya göre; en üstteki kişi sıradaki kişi.' },
+      { before: 'Uyarı çıkınca pencere yukarı kayıyor, düğmeler yer değiştiriyordu.', after: 'Pencere yerinde kalıyor; uyarılar düğmelerin altında toplanıyor.' },
+      { before: 'Telefonda süre kutusu kesiliyor, “Bir tane daha” iki satıra bölünüyordu.', after: 'Kutular sığıyor; listeler telefonda alttan tam genişlikte açılıyor.' },
+    ],
+    howTo: ['Kalem düğmesine ya da Görevler’deki “Görev oluştur”a basın. “Kişi”yi açın, sıradaki kişiyi seçin; “Barem”den işin baremini seçin. Barem yoksa “Barem dışı, puanı yaz”ı seçip puanı yazın.'],
+  },
+  {
     id: '2026-12-04-bildirimler',
     date: '2026-12-04',
     type: 'minor',

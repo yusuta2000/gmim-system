@@ -30,6 +30,14 @@ Bir kişinin belirli bir sınava göre durumu. O saatteki ders veya gözetmenlik
 
 Kişinin kayıtlı toplam puanı ve görevlendirme sırası. Hesap’ta ve kişi kaydında aynı biçimde gösterilir.
 
+**Özellik seçicisi**
+
+Görev penceresinde kişi, barem ve iş türü için açılan liste. Düğmenin hemen altında açılır, telefonda alttan tam genişlik çıkar; uzun listede arama kutusu vardır.
+
+**Barem seçimi**
+
+Görevin puanının nereden geldiğini söyleyen tek seçim: bir barem, "Barem dışı" (puan elle yazılır) ya da kayıt bildirirken "Puanı temsilci belirlesin". Seçim yapılmadan görev gönderilmez.
+
 **Döküm toplamı**
 
 Onaylı görevlerin sayısı ve puan toplamı. Kayıtlı toplam puandan farklı olabilir.
@@ -57,6 +65,10 @@ Paragraf, form ve odak kartının en fazla uzanabildiği genişlik. Listeler, ta
 **Önizleme paneli**
 
 Masaüstünde bir kayda tıklanınca sağda yüzen panel. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır.
+
+**Kişi kaydından görev önizlemesi**
+
+Personel’de açık kişinin Son görevler bölümünden bakılan görev ayrıntısı. Kişi kaydı açık kalır ve ayrıntı kapandığında aynı satıra dönülür.
 
 **Kayıt başı eylemleri**
 

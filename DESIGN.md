@@ -372,7 +372,7 @@ Kişi, görev, sınav, duyuru ve barem adları bağlantıdır ama **ink** renkli
 
 ### Sıra şeridi (imza bileşeni)
 
-Sıradaki 3–5 kişi: sıra numarası (tabular), ad (entity link), puan, varsa "Siz". Eşit puanda eşitliğin nasıl bozulduğu altında tek cümle. Ana sayfada ilk 5, görev atama penceresinde kişi seçiminin üstünde. Puan Tablosu'nda aynı yön "Sıradaki kişi" bloğu ve satır listesiyle kurulur (aşağıda).
+Sıradaki 3–5 kişi: sıra numarası (tabular), ad (entity link), puan, varsa "Siz". Eşit puanda eşitliğin nasıl bozulduğu altında tek cümle. Ana sayfada ilk 5; görev atama penceresinde ayrı şerit yok, kişi listesinin kendisi sıraya göre dizilir (sıra, ad, puan; ADR-0021). Puan Tablosu'nda aynı yön "Sıradaki kişi" bloğu ve satır listesiyle kurulur (aşağıda).
 
 ### Gelen kutusu ve odak kartı (Ar.Gör, en üst öncelik, ADR-0006 madde 4 ve 8)
 
@@ -383,6 +383,8 @@ E-posta ve bildirimdeki bağlantı genel listeye değil **kaydın kendisine** gi
 E-posta da bu akışın parçası: konu satırı işi ve zamanı söyler ("Gözetmenlik: GEM 312E, 11 Ara Cum 17:30"), gövdede aynı bilgiler ve tek bağlantı "Görevi aç".
 
 ### Kayıt anatomisi (görev, sınav, kişi, duyuru)
+
+**Personel kişi kaydı (ADR-0022).** Personel’de kişi seçildiğinde profil ana içerik alanında, ortak kayıt biçimi ve okuma genişliğiyle açılır. Masaüstü başlığı Personel ve açık kişiyi gösterir. Son görevlerden biri seçildiğinde profil ve kaydırma konumu korunur. Görev ayrıntısı ince imleçte önizleme panelinde, dokunmatik yerleşimde alttan açılan yüzeyde görünür. Kapatma odağı seçili görev satırına verir.
 
 Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş satırı (geri bağlantısı "‹ Gelen kutusu" ya da Peek'te kapat düğmesi; yanında kaydın eylemleri: düzenle kalemi ve "•••" menüsü, silme menüde), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde Peek'in ya da içerik panelinin altında yapışkan: ikincil Reddet + ana Kabul et).
 
