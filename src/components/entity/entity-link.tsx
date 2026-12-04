@@ -6,7 +6,7 @@ import { HoverPreview, useDesktopPointer } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { EntityPreview } from '@/components/entity/entity-records'
 import { isPeekKind, peekHref } from '@/components/entity/peek-address'
-import { recordHref, type RecordKind } from '@/lib/record-links'
+import { personnelRecordId, recordHref, type RecordKind } from '@/lib/record-links'
 
 export type EntityLinkProps = { kind: RecordKind; id: string; children: React.ReactNode }
 
@@ -25,7 +25,9 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!desktop || !peek || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    router.push(peekHref(pathname, search, peek), { scroll: false })
+    const href = peekHref(pathname, search, peek)
+    if (personnelRecordId(pathname) && new URLSearchParams(search).has('peek')) router.replace(href, { scroll: false })
+    else router.push(href, { scroll: false })
   }
 
   const link = (

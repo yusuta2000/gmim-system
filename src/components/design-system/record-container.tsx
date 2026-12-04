@@ -6,17 +6,20 @@ import { ChevronLeft, MoreHorizontal, X } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { Menu as MenuRoot, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
+import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
 import { cameFrom } from '@/components/app-shell/previous-path'
 import { pageHeading } from './decision-dialog'
 import { phoneBarSlot } from './phone-bar'
 import { cn } from '@/lib/utils'
 import { menuItemClass } from './menu'
+import { useReducedMotion } from './use-reduced-motion'
 
 export type RecordContainerProps = {
-  // panel: the desktop Peek beside the list. page: the record as a whole page (phone, and any record address).
-  mode: 'panel' | 'page'
-  // Panel only: the record's title, in the panel's landmark name ("Kayıt: <title>").
+  mode: 'panel' | 'page' | 'sheet'
+  // The panel or sheet's accessible title.
   title?: string
+  // The name in a full record page's desktop breadcrumb.
+  pageCrumb?: string
   // Panel only. false plays the exit and then removes the panel; a screen may also simply stop rendering it.
   open?: boolean
   // Panel only. A new key (another row pressed while the panel is open) moves focus into the new record.
@@ -24,7 +27,7 @@ export type RecordContainerProps = {
   backHref?: string
   backLabel?: string
   onClose?: () => void
-  // Where focus goes when the opening row is gone by the time the panel closes. Default: the page heading.
+  // Explicit target for focus on close. Otherwise the opening row, then the page heading.
   returnFocus?: () => HTMLElement | null
   // A bar pinned under the record (the Triage ActionBar): at the panel's foot, or on the phone over the tab bar (over the
   // keyboard while it is open, and alone at the bottom of a short screen: globals.css, ADR-0009).
@@ -86,7 +89,9 @@ export function RecordMenu({ label, items, ref }: { label: string; items: Record
 // Canvas: the record container (brief §2). One part, two shapes: the Peek panel on desktop and the whole page on the
 // phone. The panel is not modal (Linear Peek): the list stays visible and usable, nothing is inert, Tab can leave.
 export function RecordContainer(props: RecordContainerProps) {
-  return props.mode === 'panel' ? <RecordPanel {...props} /> : <RecordPage {...props} />
+  if (props.mode === 'panel') return <RecordPanel {...props} />
+  if (props.mode === 'sheet') return <RecordSheet {...props} />
+  return <RecordPage {...props} />
 }
 
 // `inBar`: a record page on the phone shows its way back in the top bar's middle, where a list page shows its title.
@@ -144,7 +149,7 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
         // StrictMode's test unmount and remount (dev) runs this cleanup with the panel still open and in the page.
         if (openNow.current && el?.isConnected) return
         const kept = opener.current?.isConnected ? opener.current : null
-        ;(kept ?? fallback.current?.() ?? pageHeading())?.focus({ preventScroll: true })
+        ;(fallback.current?.() ?? kept ?? pageHeading())?.focus({ preventScroll: true })
       })
     }
     if (!open) giveBack()
@@ -213,7 +218,29 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
   )
 }
 
-function RecordPage({ backHref, backLabel, footer, children }: RecordContainerProps) {
+function RecordSheet({ open = true, title, onClose, returnFocus, footer, children }: RecordContainerProps) {
+  const reduced = useReducedMotion()
+  return (
+    <Drawer driver={reduced ? 'pointer' : 'auto'} open={open} onOpenChange={(next) => { if (!next) onClose?.() }}>
+      <DrawerBackdrop className="fixed inset-0 bg-scrim" />
+      <DrawerContent
+        data-part="record-sheet"
+        finalFocus={returnFocus}
+        className="flex max-h-[85dvh] flex-col rounded-t-panel bg-surface pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-body shadow-float outline-hidden"
+      >
+        <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-hairline-strong" />
+        <DrawerTitle className="sr-only">{title ?? 'Görev ayrıntısı'}</DrawerTitle>
+        <div className="flex shrink-0 justify-end px-5">
+          <DrawerClose className="-mr-3 min-h-11 px-3 text-list-title text-ink-muted hover:text-ink">Kapat</DrawerClose>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">{children}</div>
+        {footer && <div data-part="record-footer" className="shrink-0 border-t border-hairline px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">{footer}</div>}
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+function RecordPage({ backHref, backLabel, pageCrumb, footer, children }: RecordContainerProps) {
   const router = useRouter()
   const pathname = usePathname()
   const [instant] = useState(() => !userOpened())
@@ -262,8 +289,9 @@ function RecordPage({ backHref, backLabel, footer, children }: RecordContainerPr
       >
         {/* The head row: the way back and the record's actions. On a portrait phone the way back sits in the top bar, so the
             row dissolves (contents) and an empty actions slot takes no room. */}
-        <div data-slot="record-head" className="contents short:flex lg:flex min-w-0 items-center gap-2">
+        <div data-slot="record-head" className={cn('contents short:flex lg:flex min-w-0 items-center gap-2', pageCrumb !== undefined && 'max-lg:[&>a]:pr-0 lg:sticky lg:-top-6 lg:z-10 lg:-mx-8 lg:-mt-6 lg:h-(--panel-head) lg:shrink-0 lg:bg-canvas lg:px-8 lg:[&>a]:self-center')}>
           {backHref && <BackLink href={backHref} label={backLabel} onClick={back} inBar />}
+          {pageCrumb && <span aria-hidden="true" className="hidden truncate text-meta lg:inline">› {pageCrumb}</span>}
           <span ref={setSlot} data-slot="record-actions" className="ml-auto flex shrink-0 items-center gap-1 empty:hidden" />
         </div>
         <ActionsSlot.Provider value={slot}>{children}</ActionsSlot.Provider>

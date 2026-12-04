@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import type { PersonTaskRow } from '@/components/design-system'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { peekHref, type Peek } from '@/components/entity/peek-address'
+import { parsePeek, peekHref, type Peek } from '@/components/entity/peek-address'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
@@ -63,9 +63,11 @@ function recordTitle(peek: Peek, data: unknown): string | undefined {
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
+type PersonnelContext = { personId: string; backHref: string; onBack?: () => void }
+
 // The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
 // under it (a task waiting for the reader's answer).
-export function useEntityRecord(peek: Peek | null): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
+export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
   const query = useRecord(peek)
   const { userId } = usePortal()
   if (!peek) return { body: null }
@@ -74,44 +76,56 @@ export function useEntityRecord(peek: Peek | null): { title?: string; body: Reac
     const missing = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 403)
     return {
       body: missing
-        ? <EntityMissing peek={peek} />
+        ? <EntityMissing peek={peek} personnel={personnel} />
         : <ErrorBlock message="Kayıt alınamadı." onRetry={() => query.refetch()} />,
     }
   }
   const task = peek.kind === 'task' ? (query.data as TaskRecordDto) : null
+  if (task && personnel && task.assistant.id !== personnel.personId) return { body: <EntityMissing peek={peek} personnel={personnel} /> }
   // The reader's own answer, or (D4) a manager's decision on a pending record. The API sends the approve consequence
   // only to managers, so awaitsReview never holds for an Ar.Gör.
   const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : task && awaitsReview(task) ? <TaskReview task={task} /> : undefined
-  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} />, footer }
+  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} inPersonnel={!!personnel} />, footer }
 }
 
 const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
 
 // Kart 5. In the Peek the way out closes it (the same page without ?peek=); on a person's own page it is the points table.
-function EntityMissing({ peek }: { peek: Peek }) {
+function EntityMissing({ peek, personnel }: { peek: Peek; personnel?: PersonnelContext }) {
   const portal = useOptionalPortalContext()
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const inPeek = new URLSearchParams(search).has('peek')
+  if (personnel) {
+    return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? 1 : 2} onBack={personnel.onBack} />
+  }
   const back = inPeek || !portal
     ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
     : { href: portalHref('/points', portal.user, portal.department), label: 'Puan Tablosuna dön' }
   return <RecordMissing noun={nouns[peek.kind]} backHref={back.href} backLabel={back.label} />
 }
 
-function RecordBody({ peek, data }: { peek: Peek; data: unknown }) {
-  if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} />
+function RecordBody({ peek, data, inPersonnel }: { peek: Peek; data: unknown; inPersonnel: boolean }) {
+  if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} inPersonnel={inPersonnel} />
   if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} />
   return <TaskBody task={data as TaskRecordDto} />
 }
 
-function PersonBody({ person }: { person: PersonSummary }) {
+function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonnel: boolean }) {
   const { department, linkDepartment, manager, userId } = usePortal()
   const pathname = usePathname()
-  const search = useSearchParams().toString()
+  const params = useSearchParams()
+  const search = params.toString()
+  const selected = inPersonnel ? parsePeek(params.get('peek')) : null
+  const personnelLink = (peek: Peek): Pick<PersonTaskRow, 'href' | 'scroll' | 'replace' | 'current'> => ({
+    href: peekHref(pathname, search, peek),
+    scroll: false,
+    replace: params.has('peek'),
+    current: selected?.kind === peek.kind && selected.id === peek.id,
+  })
   const recentTasks: PersonTaskRow[] | undefined = person.recentTasks?.map((task) => ({
     title: task.description,
-    href: recordHref('task', task.id, linkDepartment),
+    ...(inPersonnel ? personnelLink({ kind: 'task', id: task.id }) : { href: recordHref('task', task.id, linkDepartment) }),
     meta: formatDay(task.date, 'short'),
     value: formatPoints(task.points),
     status: task.status as Status,
@@ -120,7 +134,7 @@ function PersonBody({ person }: { person: PersonSummary }) {
   }))
   const upcomingSupervisions: PersonTaskRow[] | undefined = person.upcomingSupervisions?.map((exam) => ({
     title: examTitle(exam),
-    href: peekHref(pathname, search, { kind: 'exam', id: exam.id }),
+    ...(inPersonnel ? personnelLink({ kind: 'exam', id: exam.id }) : { href: peekHref(pathname, search, { kind: 'exam', id: exam.id }) }),
     meta: `${formatDay(exam.date, 'short')}, ${exam.timeSlot}`,
     status: exam.status === 'pending' ? 'assigned' : 'approved',
     perspective: 'manager',
@@ -133,6 +147,7 @@ function PersonBody({ person }: { person: PersonSummary }) {
   const record = (
     <PersonRecord
       name={person.name}
+      headingLevel={inPersonnel ? 1 : 2}
       role={person.role && roleLabel(person.role, department)}
       points={person.totalPoints}
       rank={person.rank}

@@ -19,3 +19,12 @@ export function recordHref(kind: RecordKind, id: string, department?: RecordDepa
   const path = `${recordPath[kind]}/${encodeURIComponent(id)}`
   return department ? `${path}?department=${department}` : path
 }
+
+export function personnelRecordHref(id: string, department?: RecordDepartment): string {
+  const path = `/people/${encodeURIComponent(id)}`
+  return department ? `${path}?department=${department}` : path
+}
+
+export function personnelRecordId(pathname: string): string | undefined {
+  return /^\/people\/([A-Za-z0-9_-]+)$/.exec(pathname)?.[1]
+}

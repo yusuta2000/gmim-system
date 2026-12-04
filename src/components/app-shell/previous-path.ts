@@ -5,7 +5,8 @@ let previous: string | null = null
 
 export function recordPath(path: string) {
   if (path === current) return
-  previous = current
+  // Changing a filter or opening a Peek is still the same page.
+  if (path.split('?')[0] !== current?.split('?')[0]) previous = current
   current = path
 }
 

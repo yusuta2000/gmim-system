@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
@@ -14,6 +14,7 @@ import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/l
 import { cn } from '@/lib/utils'
 import { WIDE_LAYOUT } from './media'
 import { useDesktopPointer } from './use-desktop-pointer'
+import { useReducedMotion } from './use-reduced-motion'
 
 export type MonthGridMonth = { year: number; month: number }
 export type MonthGridView = 'month' | 'week' | 'list'
@@ -385,14 +386,6 @@ export function MonthGrid(props: MonthGridProps) {
     </div>
   )
 }
-
-const REDUCED = '(prefers-reduced-motion: reduce)'
-function subscribeReduced(onChange: () => void) {
-  const list = window.matchMedia?.(REDUCED)
-  list?.addEventListener('change', onChange)
-  return () => list?.removeEventListener('change', onChange)
-}
-const useReducedMotion = () => useSyncExternalStore(subscribeReduced, () => window.matchMedia?.(REDUCED).matches ?? false, () => false)
 
 // Hidden layouts are display: none (lg:hidden, hidden lg:flex), which checkVisibility sees.
 const onScreen = (el: HTMLElement) => el.isConnected && el.checkVisibility?.() !== false

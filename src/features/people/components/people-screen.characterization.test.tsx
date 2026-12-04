@@ -42,10 +42,10 @@ describe('people screen', () => {
     expect(sent('GET', '/api/people')[0].query.get('department')).toBe('GMIM')
   })
 
-  it("a person's name opens their record beside the list", async () => {
+  it('opens the person as the main Personel record', async () => {
     mockApi({ 'GET /api/people': list })
     await renderScreen(<PeopleScreen />, { role: 'admin', path: '/people' })
-    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/people?peek=person:user-1')
+    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/people/user-1')
   })
 
   it('names the Dekan as Dekan and Bölüm Başkanı in DUİM', async () => {

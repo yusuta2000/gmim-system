@@ -10,6 +10,8 @@ export type RowProps = {
   href?: string
   // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
   scroll?: boolean
+  replace?: boolean
+  current?: boolean
   meta?: string
   // Longer text under the meta that wraps and is not cut (a problem, a reason); line breaks are kept. Plain text only: it sits inside the row's one target.
   detail?: string
@@ -42,7 +44,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
 // element's title attribute.
-export function Row({ title, href, scroll, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
+export function Row({ title, href, scroll, replace, current, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
 
@@ -108,7 +110,7 @@ export function Row({ title, href, scroll, meta, detail, value, numericValue = t
       {body}
     </label>
   ) : href ? (
-    <Link href={href} scroll={scroll} onClick={onClick} className={target}>{body}</Link>
+    <Link href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} className={cn(target, current && 'bg-surface-selected hover:bg-surface-selected')}>{body}</Link>
   ) : onClick ? (
     <button type="button" onClick={onClick} className={cn(target, 'w-full text-left')}>{body}</button>
   ) : (

@@ -6,11 +6,12 @@ import { SectionLabel } from '@/components/design-system/section-label'
 import { roleLabel } from '@/lib/format'
 
 export type { PersonBreakdownRow } from '@/components/design-system/person-points'
-export type PersonTaskRow = Pick<RowProps, 'title' | 'href' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'>
+export type PersonTaskRow = Pick<RowProps, 'title' | 'href' | 'scroll' | 'replace' | 'current' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'>
 export type PersonContactRow = { label: string; value: string }
 
 export type PersonRecordProps = {
   name: string
+  headingLevel?: 1 | 2
   // The role as words (roleLabel); an Ar.Gör.'s role is not written.
   role?: string
   // No points: the reader may know only the name (the Dekan to an Ar.Gör.). No rank: the person is not in the order.
@@ -29,26 +30,28 @@ export type PersonRecordProps = {
 const plainRole = roleLabel('user', 'GMIM')
 
 // Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
-export function PersonRecord({ name, role, points, rank, total, breakdown, recentTasks, upcomingSupervisions, contact }: PersonRecordProps) {
+export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, breakdown, recentTasks, upcomingSupervisions, contact }: PersonRecordProps) {
+  const Heading = headingLevel === 1 ? 'h1' : 'h2'
+  const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
     <div data-part="person-record" className="flex min-w-0 flex-col gap-8 lg:gap-10">
       <div className="flex min-w-0 flex-col gap-1">
         {/* The record container moves focus here when the record opens (for a screen reader); not a control, so no ring,
             as on RecordGrid's heading. */}
-        <h2 tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</h2>
+        <Heading tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</Heading>
         {role && role !== plainRole && <span className="text-meta">{role}</span>}
         {points !== undefined && (
           <div className="mt-2"><PersonPointsSummary points={points} rank={rank} total={total} /></div>
         )}
-        {breakdown && <div className="mt-5"><PersonPointsBreakdown rows={breakdown} totalPoints={points} level={3} /></div>}
+        {breakdown && <div className="mt-5"><PersonPointsBreakdown rows={breakdown} totalPoints={points} level={sectionLevel} /></div>}
       </div>
 
-      {recentTasks && <RowSection label="Son görevler" rows={recentTasks.slice(0, 5)} emptyText="Bu dönem görev yok." />}
-      {upcomingSupervisions && <RowSection label="Yaklaşan gözetmenlikler" rows={upcomingSupervisions} emptyText="Yaklaşan gözetmenlik yok." />}
+      {recentTasks && <RowSection level={sectionLevel} label="Son görevler" rows={recentTasks.slice(0, 5)} emptyText="Bu dönem görev yok." />}
+      {upcomingSupervisions && <RowSection level={sectionLevel} label="Yaklaşan gözetmenlikler" rows={upcomingSupervisions} emptyText="Yaklaşan gözetmenlik yok." />}
 
       {contact && (
         <section aria-label="İletişim">
-          <SectionLabel level={3}>İletişim</SectionLabel>
+          <SectionLabel level={sectionLevel}>İletişim</SectionLabel>
           <dl className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3 lg:grid-cols-[112px_minmax(0,1fr)]">
             {contact.map((row) => (
               <Fragment key={row.label}>
@@ -63,10 +66,10 @@ export function PersonRecord({ name, role, points, rank, total, breakdown, recen
   )
 }
 
-function RowSection({ label, rows, emptyText }: { label: string; rows: PersonTaskRow[]; emptyText: string }) {
+function RowSection({ level, label, rows, emptyText }: { level: 2 | 3; label: string; rows: PersonTaskRow[]; emptyText: string }) {
   return (
     <section aria-label={label}>
-      <SectionLabel level={3}>{label}</SectionLabel>
+      <SectionLabel level={level}>{label}</SectionLabel>
       {rows.length ? (
         <ul>
           {rows.map((row, index) => <Row key={`${index}-${row.title}`} {...row} />)}

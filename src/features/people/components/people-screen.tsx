@@ -1,32 +1,29 @@
 'use client'
 
 import { useRef, useState, type FormEvent } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal, X } from 'lucide-react'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { peekHref } from '@/components/entity/peek-address'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay, roleLabel, type Role } from '@/lib/format'
 import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
+import { personnelRecordHref } from '@/lib/record-links'
 
 type Message = { message: string }
 
 // Personel (canvas M 15): one Row per person (the canvas's points column is left out: the management list stays
-// without points, see people/route.test.ts; the Peek shows them), the person's record opens beside the list (Peek), every account action
+// without points, see people/route.test.ts; the profile shows them), the person's record opens in the main area, every account action
 // sits in the row's "⋯" menu with Kaldır last, behind a danger dialog. Contact details are here because the screen and
 // its API are for managers only (ADR-0002).
 export function PeopleScreen() {
   const { department, user } = usePortalContext()
   const people = usePeople(department)
   const queryClient = useQueryClient()
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
   const [adding, setAdding] = useState(false)
   const [passwordFor, setPasswordFor] = useState<PersonDto | null>(null)
   const [removing, setRemoving] = useState<PersonDto | null>(null)
@@ -51,7 +48,7 @@ export function PeopleScreen() {
   const managers = people.data?.filter((person) => ['dekan', 'baskan'].includes(person.role)) ?? []
   const assistants = people.data?.filter((person) => ['admin', 'user'].includes(person.role)) ?? []
   const meta = (person: PersonDto) => [person.isActive ? null : 'Pasif', roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
-  const open = (person: PersonDto) => peekHref(pathname, search, { kind: 'person', id: person.id })
+  const open = (person: PersonDto) => personnelRecordHref(person.id, user.role === 'dekan' ? department : undefined)
 
   function actionsFor(person: PersonDto): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
@@ -78,7 +75,7 @@ export function PeopleScreen() {
           {managers.length > 0 && (
             <section aria-label="Bölüm yönetimi" className="min-w-0">
               <SectionLabel>Bölüm yönetimi</SectionLabel>
-              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} scroll={false} meta={meta(person)} wrapMeta />)}</ul>
+              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} meta={meta(person)} wrapMeta />)}</ul>
             </section>
           )}
           <section aria-label="Araştırma görevlileri ve temsilciler" className="min-w-0">
@@ -93,7 +90,6 @@ export function PeopleScreen() {
                     key={person.id}
                     title={person.name}
                     href={open(person)}
-                    scroll={false}
                     meta={meta(person)}
                     wrapMeta
                     aside={(

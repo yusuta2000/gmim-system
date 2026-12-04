@@ -16,20 +16,22 @@ type RecordNavigationProps = {
   recordKey?: string
   title?: string
   open?: boolean
+  phoneSheet?: boolean
+  onClose?: () => void
   returnFocusHref?: string
   footer?: React.ReactNode
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }
 
-export function RecordNavigation({ list, backHref, backLabel, returnToPrevious, pageTitle, recordKey, title, open = true, returnFocusHref, footer, children }: RecordNavigationProps) {
+export function RecordNavigation({ list, backHref, backLabel, returnToPrevious, pageTitle, recordKey, title, open = true, phoneSheet, onClose, returnFocusHref, footer, children }: RecordNavigationProps) {
   const { user } = usePortalContext()
   const router = useRouter()
   const pathname = usePathname()
   const desktop = useDesktopPointer()
 
-  if (open && desktop === null) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
+  if (open && desktop === null && !phoneSheet) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
 
-  if (open && !desktop) {
+  if (open && desktop === false && !phoneSheet) {
     // Only some direct record pages return to their previous portal location on a phone.
     const previous = returnToPrevious ? cameFrom(pathname) : null
     const previousList = previous ? getNavigationItems(user).find((item) => isCurrentPath(previous.split('?')[0], item.href)) : undefined
@@ -44,13 +46,13 @@ export function RecordNavigation({ list, backHref, backLabel, returnToPrevious, 
   return (
     <>
       {list}
-      {desktop && recordKey && (
+      {(desktop || (phoneSheet && desktop === false)) && recordKey && (
         <RecordContainer
-          mode="panel"
+          mode={desktop ? 'panel' : 'sheet'}
           open={open}
           title={title}
           recordKey={recordKey}
-          onClose={() => router.push(backHref, { scroll: false })}
+          onClose={onClose ?? (() => router.push(backHref, { scroll: false }))}
           returnFocus={returnFocusHref ? () => document.querySelector<HTMLAnchorElement>(`main a[href="${returnFocusHref}"]`) : undefined}
           footer={footer}
         >

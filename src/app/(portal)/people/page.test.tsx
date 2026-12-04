@@ -5,6 +5,7 @@ vi.mock('@/features/people/components/people-screen', () => ({ PeopleScreen: () 
 
 import { getSessionUser } from '@/lib/auth/session'
 import PeoplePage from '@/app/(portal)/people/page'
+import PersonPage from '@/app/(portal)/people/[id]/page'
 
 const sessionUser = getSessionUser as unknown as ReturnType<typeof vi.fn>
 
@@ -14,6 +15,16 @@ describe('personnel page is for managers only', () => {
   it('user is sent to the task list', async () => {
     sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
     await expect(PeoplePage()).rejects.toThrow('NEXT_REDIRECT /tasks')
+  })
+
+  it('an Ar.Gör cannot open a Personel profile by address', async () => {
+    sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    await expect(PersonPage({ params: Promise.resolve({ id: 'user-2' }) })).rejects.toThrow('NEXT_REDIRECT /tasks')
+  })
+
+  it('keeps the Dekan’s department when opening an old profile address', async () => {
+    sessionUser.mockResolvedValue({ id: 'dekan-1', role: 'dekan', department: 'GMIM' })
+    await expect(PeoplePage({ searchParams: Promise.resolve({ peek: 'person:p3', department: 'DUIM' }) })).rejects.toThrow('NEXT_REDIRECT /people/p3?department=DUIM')
   })
 
   it.each(['admin', 'baskan', 'dekan'])('%s gets the screen', async (role) => {
