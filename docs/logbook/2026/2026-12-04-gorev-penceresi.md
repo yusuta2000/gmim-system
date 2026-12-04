@@ -59,4 +59,7 @@ Görev penceresinde öneriyi elle çizme; projenin bileşeniyle kur ve aynı öl
 
 ## Addenda
 
-Yok.
+### 2026-12-04 — Açık kalan iki maddenin kontrolü
+
+- **Telefonda "kaydırılan alan odaklanamıyor" uyarısı:** işaretlenen öğe bizim kodumuz değil, ui-sdk'nin alttan açılan liste kabı (`select-viewport`). Yalnız arama kutusu olmayan iki seçenekli tür menüsünde çıkıyor; menü açıkken odak zaten seçeneğin üstünde ve oklarla geziliyor. Klavyeyle ulaşılamayan bir şey yok; yanlış alarm olarak kapatıldı, kod değişmedi.
+- **Takvim gözetmen listesi** (`local-artifacts/olcum/2026-12-04-takvim-gozetmen-secici/`, 1440 · 390 · 360-yazı130): üç boyutta da düğmenin üstüne açılıyor (altta yer yok); telefonda alttan sayfa olarak açılmıyor, sınav bilgisini örtüyor, büyük yazıda ekranın üst kenarına dayanıp 8 kişiden 3'ünü gösteriyor (gerisi kaydırınca). Taşma ve ad kesilmesi yok.
