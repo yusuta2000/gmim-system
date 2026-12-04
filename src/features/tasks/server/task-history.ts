@@ -70,7 +70,11 @@ async function listPeriodTasks(actor: SessionUser, query: TaskListQuery) {
   const department = (notice?.assistant.department ?? query.department ?? actor.department) as SessionUser['department']
   const scope = historyScope(actor, department, notice?.assistantId ?? query.assistantId)
   const today = istanbulDay()
-  const openPeriod = await getOpenPeriod({ department })
+  const openPeriod = await getOpenPeriod({ department }).catch((error) => {
+    // Some databases have no AcademicPeriod table yet (Prisma P2021): no open period.
+    if ((error as { code?: string }).code === 'P2021') return null
+    throw error
+  })
   const range = periodRange({
     openPeriodStart: openPeriod?.startsAt ?? null,
     noticeDay: notice ? notice.date.toISOString().slice(0, 10) : today,
