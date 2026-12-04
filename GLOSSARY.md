@@ -2,6 +2,46 @@
 
 Portalda sınav, görev ve puan kayıtları için kullanılan terimler.
 
+## Roller
+
+**Ar.Gör**
+
+Bölümün araştırma görevlisi. Angarya işleri yapar, her iş barem puanı getirir ve görevlendirme sırasında yer alır.
+
+**Temsilci**
+
+Ar.Gör'lerden biri; kendi işlerini yapıp puan almaya devam eder, ayrıca bölümdeki görevleri dağıtır ve bildirimleri onaylar. Temsilcilik işi puan getirmez.
+_Avoid_: admin, yönetici (yönetici Temsilci, Bölüm Başkanı ve Dekan'ın üçü birden)
+
+**Bölüm Başkanı**
+
+Dağıtımı denetleyen kişi: kimin ne aldığını ve puanların nereden geldiğini izler. Görevlendirme sırasında yer almaz.
+
+**Dekan**
+
+İki bölümün dağıtımını denetleyen kişi. Görevlendirme sırasında yer almaz.
+
+## Adalet
+
+**Görevlendirme sırası**
+
+Bir sonraki görevin kime verileceğini gösteren sıra. Puanı en düşük kişi başta durur ve yeni görev ilk ona verilir; en çok çalışan sondadır. Başarı sıralaması değildir: başta olmak "en az iş almış" demektir.
+_Avoid_: sıralama, "1. sıra", rank, "sıranın arkasına almak" (ters anlaşılır: sonda olmak daha az görev demektir)
+
+**Adalet ölçüsü**
+
+Dağıtımın adil olup olmadığına dönem puanıyla bakılır. Zor işler baremde daha çok puan getirdiği için ayrıca sayılmaz; görev sayısı yanında destek bilgidir.
+_Avoid_: iş yükü (belirsiz), görev sayısı (tek başına)
+
+**Eşit pay**
+
+Bir kişiye dönemde düşmesi gereken puan: bölümün dönem puanının, kişinin dönemde bulunduğu süreye göre bölünmüş payı. Kişinin **adalet ölçüsü** bu paydan sapmasıdır.
+
+**Yokluk**
+
+Kişinin bölümde olmadığı zaman: tarih ve saat aralığı, yer ve neden. Yöneticiler görür; kısa yokluk **eşit payı** değiştirmez, uzun yokluk (Yurtdışı Telafisi kuralı) değiştirir.
+_Avoid_: izin (resmî izinle karışır), müsait değil, okul dışı
+
 ## Gözetmenlik
 
 **Gözetmen ataması**
@@ -23,6 +63,30 @@ Sınav bilgisi değiştiğinde temsilciye sunulan öneri. Yeni baremi, etkilenen
 **Gözetmen uygunluğu**
 
 Bir kişinin belirli bir sınava göre durumu. O saatteki ders veya gözetmenlik çakışmasını ve aynı gündeki diğer gözetmenlikleri kapsar.
+
+**Düzeltme planı**
+
+Raporlar’da geçmiş gözetmenlik kayıtları için sunulan öneriler. Her öneri ilgili görevi, çift kayıt veya barem sorununu ve düzeltmenin puan etkisini gösterir.
+
+## Görevler
+
+**Görev geçmişi**
+
+Bir kişinin portalda kayıtlı ve bakan kişinin görmeye yetkili olduğu görevler. Açıklama, barem, tarih ve duruma göre aranabilir.
+
+**Bildirim (görev)**
+
+Ar.Gör'ün yaptığı bir işi portala girmesi. Görev, Temsilci onaylayana kadar *bildirildi* durumunda bekler.
+_Avoid_: talep (ayrı bir şey gibi okunur), kayıt bildir (düğme adı)
+
+**Geri çevirme**
+
+Kişinin kendisine sorulan ya da atanan işi almaması. Portalda ya da telefonda olabilir; telefondakini Temsilci kaydeder. Bir nedenle birlikte tutulur ve kişinin ret oranına sayılır.
+_Avoid_: ret (tek başına; onaylanmamayla karışır)
+
+**Onaylanmama**
+
+Temsilci'nin bir bildirimi kabul etmemesi, örneğin mükerrer olduğu için. Geri çevirme değildir; kişinin ret oranına sayılmaz.
 
 ## Arayüz
 

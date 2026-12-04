@@ -13,7 +13,7 @@ Denetim ([görünürlük matrisi](../architecture/2026-11-30-gorunurluk-matrisi.
 Roller: `user` = Ar.Gör; `admin` = Ar.Gör Temsilcisi; `baskan`, `dekan` = yönetici. "Yönetici" = admin/baskan/dekan.
 
 1. **Takvim / sınavlar:** Ar.Gör **yalnız kendisinin görevli olduğu sınavları** görür (kendi görevlendirmesi ve durumu dahil). Diğer sınavlar, gözetmen adları, kabul/ret durumları, reddedenler yalnız yöneticide.
-2. **Puan Tablosu:** herkes aktif kişilerin adı, toplam puanı ve sırasını görür. Ar.Gör kendi kategori dökümünü görür. Başkalarının dökümü, pasif kişiler ve Excel indirme yalnız yöneticide.
+2. **Puan Tablosu:** herkes aktif kişilerin adı, toplam puanı ve sırasını görür. Ar.Gör kendi kategori dökümünü görür. Başkalarının dökümü, pasif kişiler ve Excel indirme yalnız yöneticide. Eşit paydan sapma, görev sayısı ve son görev tarihi herkese açılır; yokluk ve geri çevirme yöneticide kalır: [ADR-0023](ADR-0023-adalet-gorunurlugu.md) (2026-12-04, henüz uygulanmadı).
 3. **İletişim bilgisi:** Ar.Gör başkalarının e-posta/telefonunu görmez; yalnız ad. İletişim bilgisi yalnız yöneticide.
 4. **Görevler:** Ar.Gör yalnız kendi görevlerini görür (zaten böyle).
 5. **Barem/puan ekleme:** Ar.Gör Temsilcisi (`admin`) ve üstü ekleyebilir; mevcut durum korunur.

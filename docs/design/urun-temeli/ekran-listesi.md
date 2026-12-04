@@ -1,0 +1,96 @@
+# Ekran yeniden tasarım listesi ve sırası (taslak)
+
+Durum: **onaylı** (Fatih, 2026-12-04). Ürün temeli haritasının son bileti ve varış noktası. Her satır ayrı bir spec ile yürür; uygulama bu haritanın dışında kalır.
+
+Dayandığı belgeler:
+- [amaçlar ve ölçütler](../../../PRODUCT.md#amaçlar-ve-ölçütler) (T1–S1);
+- [iş envanteri](isler.md);
+- [nesne haritası](nesne-haritasi.md);
+- [değişmezler](degismezler.md);
+- [gezinme modeli](gezinme-modeli.md), görsel kalite kapısı §8'de;
+- [ADR-0023](../../decisions/ADR-0023-adalet-gorunurlugu.md);
+- yürüyüş ölçümü: `local-artifacts/olcum/urun-temeli/bulgular.md`.
+
+Sıralama ölçütleri:
+1. **Ölçüt kazancı:** yürüyüşte tutmayan ölçütü tutar hâle getiriyor mu?
+2. **İşin sıklığı:** iş envanterine göre.
+3. **Şemaya bağımlılık:** veritabanı değişikliği gerektiren iş repo sahibini bekler, o yüzden ayrı hatta yürür.
+4. **Küçük ve geri alınabilir adım:** ADR-0003; her satır tek başına yayına çıkabilir.
+
+## 1. Şema gerektirmeyen ekran işleri (hemen başlayabilir)
+
+| Sıra | İş | Ekran tipi | Ölçüt (bugün → hedef) | Bağımlılık | Büyüklük |
+|---|---|---|---|---|---|
+| **E1** | **Onaylar kuyruk olur.** Bildirim kaydında kişinin bu dönem görevleri durur, benzer olan üstte. "Tümü" yerinde açılır. Kişi adından kişi kaydına geçilir, geri dönülür. Peek kalkar | Kuyruk | T2: 5/80 görev ve 2 ekran değişimi → 80/80 görev ve 0 ekran değişimi | Paralel oturumun D bölümü (görev geçmişinin ortak ve sayfalı okuması) | Orta |
+| **E2** | **Görevlendirme sırası.** Puan Tablosu'nun adı ve dili değişir. ADR-0023 sütunları gelir: paydan sapma, görev sayısı, son görev. Yazılı sıra kuralı durur. Yöneticiye ek sütunlar | Sıra | H1 2/3 → 3/3; D1 hayır → evet; Y8 dil uyumu | Eşit pay ilk sürümde dönem puanı ÷ aktif kişi sayısı; süre düzeltmesi Ş3 ile gelir | Küçük–orta |
+| **E3** | **Tek kişi kaydı ve Personel rehberi.** Personel'de solda kişiler, sağda kayıt. Puan Tablosu, Onaylar ve görevden açılan kayıt bu kayıttır. Bütün görevler kaydın içinde. ADR-0022'nin yerine geçer | Rehber | T2, D2'nin kişi tarafı; "kişi kaydı dört biçimde" bulgusu → tek biçim | E1 ile aynı görev listesi parçası | Orta–büyük |
+| **E4** | **Görevler: liste ve kayıt sayfası.** Peek kalkar. Kayıt tam sayfada açılır ve "3 / 25" ile gezilir. Telefonda arama sayfanın üstünde durur | Liste ve kayıt sayfası | A3 telefonda 3 → 0 dokunuş | E3'ün kişi bağlantısı | Orta |
+| **E5** | **Takvim ve sekmeler.** Takvim açılışta gün gün çizelge gösterir, iki cihazda da. Yöneticinin telefonuna Takvim sekmesi gelir | Takvim | A1 masaüstünde 2, telefonda yok → 1 dokunuş, ikisinde de | — | Küçük–orta |
+| **E6** | **Görev penceresinde "kim uygun".** Kişi listesine o gün sınav ya da ders çakışması ve son görev tarihi eklenir. Gözetmen seçici ve "Uygun gözetmenleri ata" aynı ölçütü kullanır | Pencere | T1 0/10 satırda → 10/10 satırda; "üç yerde üç ölçüt" → tek ölçüt | Paralel oturumun B bölümü (aynı gün gözetmenliği tek yerde) | Orta |
+| E7 | Gelen kutusu kuyruk biçiminde; Ayarlar tek grupta toplanır | Kuyruk, Ayarlar | A2 korunur; seyrek işler toplanır | E1'in kuyruk parçası | Küçük |
+
+## 2. Şema gerektiren işler (repo sahibiyle, ayrı hat)
+
+| Sıra | İş | Ölçüt | Not |
+|---|---|---|---|
+| **Ş1** | **Değişiklik kaydı:** atayan, onaylayan, onay tarihi, puan değişikliği ayrı satırlarda | D2, S1 | Bugün onayda atayanın adı siliniyor. Başkan ve kurul sunumu için en değerli kayıt |
+| **Ş2** | **Geri çevirme ile onaylanmama ayrı durum; neden bir seçenekten seçilir.** Temsilci telefondaki kabulü ve geri çevirmeyi kaydeder | T-17, ADR-0023 madde 5 | Durum bugün metin alanı. Neden için yeni alan gerekiyor |
+| **Ş3** | **Yokluk:** Ar.Gör girer, takvimde görünür, eşit payı uzun yoklukta düzeltir; Yurtdışı Telafisi'ne bağlanır | A-8, T-16, eşit pay | Görünürlük ADR-0023'te |
+
+Üç şema değişikliği repo sahibine tek bir pakette sunulur; böylece tek inceleme ve tek geçiş yapılır.
+
+## 3. Hangi karar kayıtları değişecek
+
+Her spec, değiştirdiği kararın yerine yeni bir ADR yazar:
+- **E1 ve E4:** Peek paneli kalkar. ADR-0016 madde 2, ADR-0017 madde 2 ve ADR-0009 madde 5'in yerine geçer.
+- **E3:** ADR-0022'nin yerine geçer.
+- **E6:** ADR-0021 madde 1 genişler; sıraya göre dizilme ilkesi kalır.
+- **E5:** takvim kartından "Aç" yerine tıkla kayıt açılır (ADR-0017 madde 4).
+- **G3 ve G4** (DESIGN.md'deki Ar.Gör görünümü ve ret alanı) E2 ve Ş2 ile birlikte düzelir.
+
+## 4. Her spec'in ortak kapısı
+
+- Görsel kalite kapısı (gezinme modeli §8): yalnız tasarım sistemi parçaları; improve-ui ölçümü; bağımsız görsel inceleme; Fatih'in gözü.
+- Yürüyüş betiği (`local-artifacts/olcum/urun-temeli/walk.mjs`) ilgili işte yeniden koşar. Ölçüt hedefe ulaşmadan iş bitmiş sayılmaz.
+- AGENTS.md "Sonda" listesi: değişiklik günlüğü, logbook, belge kontrolü. Commit ve push Fatih'in.
+
+## 5. Fatih'e sorular
+
+Cevaplar bu belgeye ve bilete işlenir.
+
+Cevaplar (Fatih, 2026-12-04):
+- **S1, sıra:** evet. E1 → E2 → E3 → E4 → E5 → E6 → E7.
+- **S2, şema işleri:** evet. Ş1, Ş2 ve Ş3 repo sahibine tek pakette, ayrı bir hatta sunulur.
+- **S3, kurul sunumu:** bir tarih yok, yalnız bir ihtimal. Sıra değişmez.
+
+## 6. Spec yazımı için (yeni oturum)
+
+Her ekran işinin spec'i ayrı bir oturumda yazılabilir. Bağlam bu belgelerde duruyor; konuşmayı bilmek gerekmez.
+
+**Oturumu başlatma.** Fatih yeni oturumda şunu yazar:
+
+```
+/mattpocock-skills:to-spec <Ex>: docs/design/urun-temeli/ekran-listesi.md
+```
+
+`<Ex>` yerine ekranın kodu yazılır, örneğin E2.
+
+**Oturumun okuyacakları** (`docs/agents/domain.md` sırasıyla):
+1. Bu belgede ilgili satır ve §3–4.
+2. `gezinme-modeli.md`: ekran tipi, §2 kayıt tablosu, §3 gezinme kuralları, §8 görsel kalite kapısı.
+3. `nesne-haritasi.md`: ilgili nesneler ve durumlar.
+4. `degismezler.md`: değişmezler ve açılan karar.
+5. PRODUCT.md'de ilgili ölçütler. Yürüyüşteki bugünkü değerler: `local-artifacts/olcum/urun-temeli/bulgular.md` (yerel).
+6. İlgili ADR'ler ve `docs/agents/issue-tracker.md` (spec'e eklenecek bölümler).
+
+**Spec'te mutlaka bulunacaklar:**
+- ölçütün bugünkü değeri ve hedefi;
+- etki alanı: aynı ekran tipindeki bütün ekranlar;
+- "Skill sırası";
+- dosya sahipliği;
+- değişecek ADR;
+- yürüyüş betiğiyle yeniden ölçüm.
+
+**Sıra kuralı.** Bir sonraki ekranın spec'i, öncekinin uygulaması bitince yazılır. Uygulamadan öğrenilen spec'e girer.
+
+**İstisna:** E2 (Görevlendirme sırası) E1'e bağlı değil. Spec'i E1 ile aynı anda yazılabilir.

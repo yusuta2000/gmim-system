@@ -33,6 +33,9 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`staging-e2e.md`](runbooks/staging-e2e.md) | İzole rol testi ve reset operasyonu | Aktif | Her staging rol/veri testi öncesi |
 | [`staging görev yoğunluğu`](logbook/2026/2026-12-04-staging-gorev-yogunlugu.md) | 200–500 puanlı demo profilleri, görev sayıları ve doğrulama | Append-only | Puan ve Hesap yoğun veride değerlendirilecekken |
 | [`Personel’den görev ayrıntısı incelemesi`](logbook/2026/2026-12-04-personelden-gorev-ayrintisi-incelemesi.md) | Can Öztürk akışı, kayıt gezinmesi ve beş ekranlık staging ölçümü | Append-only | Kişi profilinden görev açma ve geri dönme ele alınırken |
+| [`Onaydan önce görev geçmişi`](logbook/2026/2026-12-04-onayda-gorev-gecmisi.md) | Kişiye göre görev arama, onay bağlamına dönüş ve iki tıklanabilir taslak | Append-only | Onaylar, Personel veya Puan Tablosu’ndan eski göreve ulaşma ele alınırken |
+| [`Mimari inceleme`](logbook/2026/2026-12-04-mimari-inceleme.md) | Düzeltme planı, aynı gün gözetmenliği ve üç modül adayı | Append-only | Bir derinleştirme adayı seçilirken |
+| [`Mimari derinleştirme spec’i`](superpowers/specs/2026-12-04-mimari-derinlestirme-spec.md) | Beş adayın davranışı, kabul ölçütleri ve uygulama sırası | İncelemeye açık | Bu beş paketten biri hazırlanırken |
 | [`Personel kişi kaydı spec’i`](superpowers/specs/2026-12-04-personel-kaydi-ve-gorev-onizlemesi.md) | Profil, görev önizlemesi, adres, rol ve odak davranışı | Onaylı | Personel’de kişi veya görev açılışına dokunurken |
 | [`portal closeout logbook`](logbook/2026/2026-07-12-portal-program-closeout-and-staging.md) | P00–P08, mobil ve staging tarihsel kanıtı | Append-only | Tamamlanan program işleri araştırılırken |
 | [`dependency audit logbook`](logbook/2026/2026-07-12-dependency-audit.md) | Paket temizliği ve kalan risk sınıflandırması | Append-only | Dependency yükseltmesi/audit öncesi |
@@ -95,6 +98,13 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0019`](decisions/ADR-0019-puan-ozeti-ve-hesap-sirasi.md) | Ortak puan özeti, kapsamı yazan döküm ve Hesap düzeni | Accepted | Puan özeti veya Hesap sırası değişirken |
 | [`ADR-0020`](decisions/ADR-0020-bildirim-satiri-ve-kayit-hedefi.md) | Bildirim metninin yerleşimi ve güvenli kayıt hedefi | Accepted | Bildirim satırı veya kayıt hedefi değişirken |
 | [`ADR-0022`](decisions/ADR-0022-personel-kaydi-ve-bagli-gorev.md) | Personel profilinin ana alanda açılması ve bağlı görevin yerinde önizlemesi | Accepted | Personel kaydı ve bağlı görev arasındaki gezinme değişirken |
+| [`ADR-0023`](decisions/ADR-0023-adalet-gorunurlugu.md) | Adalet görünürlüğü: paydan sapma herkese adıyla; yokluk ve geri çevirme yöneticide | Accepted (uygulanmadı) | Puan Tablosu, eşit pay, yokluk veya geri çevirme görünürlüğü değişirken |
+| [`İş envanteri`](design/urun-temeli/isler.md) | Ürün temeli: rol × iş × cihaz × sıklık, 6 çekirdek akış, Excel'den gerçek hacim | Onaylı | Bir ekranın hangi işe hizmet ettiği sorulurken |
+| [`Nesne haritası`](design/urun-temeli/nesne-haritasi.md) | Ürün temeli: 9 nesne, görevin 5 durumu, ilişkiler, rol × eylem, şemayla çelişkiler | Onaylı | Nesne, durum ya da ekranlar arası ilişki tasarlanırken |
+| [`Değişmezler`](design/urun-temeli/degismezler.md) | Ürün temeli: 21 değişmez kural, 8 açılabilir karar, 4 güncellenmeli metin | Onaylı | Bir ADR ya da DESIGN.md kuralını değiştirmeden önce |
+| [`Gezinme modeli`](design/urun-temeli/gezinme-modeli.md) | 6 ekran tipi, nesne başına tek kayıt, 3 gezinme kuralı, ekran envanteri, görsel kalite kapısı | Onaylı (işlev) | Ekran yerleşimi ya da gezinme değişirken |
+| [`Ekran listesi`](design/urun-temeli/ekran-listesi.md) | E1–E7 ekran işleri ve Ş1–Ş3 şema paketi, sıra ve ölçütler | Onaylı | Sıradaki ekran spec'ine başlarken |
+| [`Ürün temeli kaydı`](logbook/2026/2026-12-04-urun-temeli.md) | Amaçtan ekran listesine: dokuz kararın kanıtı | Append-only | Ürün temelinin dayanağı aranırken |
 | [`Görev penceresi kaydı`](logbook/2026/2026-12-04-gorev-penceresi.md) | Görev penceresi turu: prototip, 36 durum ölçümü, kod ve görsel inceleme | Append-only | Yeni görev / görev bildir penceresine dokunurken |
 | [`Görev penceresi spec’i`](superpowers/specs/2026-12-04-gorev-penceresi-spec.md) | Kişi listesinde sıra, tek Barem sorusu, hata yerleşimi, etki alanı | Onaylı | Görev penceresi değişirken |
 | [`ADR-0021`](decisions/ADR-0021-gorev-penceresi-sira-ve-puan-sorusu.md) | Görev penceresinde sıra kişi listesinde, puan tek soru | Accepted | Görev atama ve puan seçimi değişirken |

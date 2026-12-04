@@ -44,6 +44,7 @@ local-*
 /.impeccable/
 /.superpowers/
 /local-artifacts/
+/.scratch/
 /local-data/
 /local-source-materials/
 /tool-results/

@@ -8,9 +8,9 @@ web
 
 ## Users
 
-İki kullanıcı grubu **eşit önceliklidir** (Fatih, 2026-11-30):
+Öncelik [Amaçlar ve ölçütler](#amaçlar-ve-ölçütler) bölümünde (Fatih, 2026-12-04). Temsilci de bir Ar.Gör'dür: kendi işini yapıp puan alır, temsilcilik işi puan getirmez. Bölüm Başkanı ve Dekan'ın işi denetimdir; görevlendirme sırasında yer almazlar.
 
-- **Ar.Gör** (`user`): bölümün araştırma görevlileri. Çoğunlukla telefondan, kısa aralarda girer. İşleri: yapılmış bir görevi bildirmek, kendisine atanan görevi veya sınav gözetmenliğini kabul/ret etmek, puanını ve görevlendirme sırasını görmek, duyuruları okumak.
+- **Ar.Gör** (`user`): bölümün araştırma görevlileri. Telefondan ve e-postadaki bağlantıyla bilgisayardan, kısa aralarda girer. İşleri: yapılmış bir görevi bildirmek, kendisine atanan görevi veya sınav gözetmenliğini kabul/ret etmek, puanını ve görevlendirme sırasını görmek, duyuruları okumak.
 - **Yöneticiler**: Ar.Gör Temsilcisi (`admin`, bugün Begüm ve Sinan), Bölüm Başkanı (`baskan`), Dekan (`dekan`, iki bölümü de görür). Çoğunlukla dizüstünde, toplu işte. İşleri: bekleyen görevleri onaylamak/puanlamak, görev ve gözetmen atamak, sınav eklemek, kişileri yönetmek, dönem açıp kapamak, Excel ile senkron, raporlara bakmak.
 
 Fiilen yalnız GMİM kullanıyor; DUİM yapısı korunur.
@@ -19,7 +19,41 @@ Fiilen yalnız GMİM kullanıyor; DUİM yapısı korunur.
 
 Bölümdeki angarya işlerin (gözetmenlik, ders programı, MÜDEK, toplantı tutanağı…) **adil dağıtımı**. Her yapılan iş barem kategorisine göre puan getirir; puanı en düşük kişi bir sonraki görevlendirmede ilk sıradadır. Portal bu döngüyü (bildir/ata → kabul/onay → puan → sıra) Excel ve e-posta trafiği olmadan tek yerde tutar.
 
-Başarı: Temsilci bekleyen işleri birkaç dakikada temizler; Ar.Gör kendisine düşen işi ve sırasını telefondan bir bakışta görür; kimse "bu puan nereden geldi" diye sormaz.
+Dağıtımın kuralları ve geçmişi kişilerde değil portalda durur; Temsilci değişince sistem aynen sürer (Fatih, 2026-12-04).
+
+Başarı rol başına [Amaçlar ve ölçütler](#amaçlar-ve-ölçütler) bölümünde ölçülür.
+
+## Amaçlar ve ölçütler
+
+Fatih, 2026-12-04. Kaynak: "Rol amaçları ve başarı ölçütleri" kararı (ürün temeli haritası).
+
+**Öncelik.** Temsilci'nin dağıtım işi ve herkesin kendi işi eşit, ikisi birinci. Adalet görünürlüğü ve denetim ikinci; mümkünse aynı veriden, var olan ekranlarda okunur.
+
+**Temsilci:** görevi kime vereceğini puana ve müsaitliğe göre kolay ve adil belirlemek (eskiden Excel'de yapılan iş).
+- **T1 Atama:** görev penceresinde sıradaki kişiler nedenleriyle tek listede: puan, sıra, o gün sınav ya da ders çakışması, son görev tarihi. Karar için başka ekran açılmaz.
+- **T2 Doğrulama:** Onaylar'da bekleyen bildirim gözden kaybolmadan kişinin o dönemdeki bütün görevleri görülür (2026-12-04: 80 görevden 5'i).
+- **T3 Sonuç:** onaylanan bildirimlerden Düzeltme planına çift kayıt olarak düşen sayısı 0.
+
+**Ar.Gör (Temsilci'nin kendi işi dahil):** kendi işini zamanında ve rahatça görmek. Telefon ve bilgisayar eşit; giriş çoğunlukla e-postadaki bağlantıdan.
+- **A1 Çizelgem:** önündeki sınav ve görevler gün gün tek ekranda, açılıştan en çok bir dokunuş.
+- **A2 Yanıt:** atanan işi e-postadaki ya da bildirimdeki bağlantıdan en çok iki dokunuşla kabul ya da ret.
+- **A3 Bildirmeden önce bulmak:** kendi bütün görevlerinde ad ya da tarihle arama, telefonda da görünür.
+
+**Bölüm Başkanı ve Dekan:** dağıtımı denetlemek. Atama ve onay yetkileri kalır; ekranlar denetime göre kurulur.
+- **D1:** bölümün dönem puan dağılımı ve herkesin eşit paydan sapması tek ekranda.
+- **D2:** her puanın kaynağı bir tıkla: görev, barem, puan, atayan, onaylayan, tarih, düzeltme. 2026-12-04'te tutmuyor: onayda atayan siliniyor, onay tarihi ve puan değişikliği saklanmıyor. Değişiklik kaydı veritabanı değişikliği ister (repo sahibi).
+- **D3:** Dekan aynı görünümü iki bölüm için açar.
+
+**Herkes:** dağıtımın adil olduğunu görebilmek.
+- **H1:** "Neden yine ben?" sorusunun cevabı kişinin kendi ekranında: yazılı sıra kuralı, kendi dönem puanı, eşit paya göre yeri. Başkalarından ne kadarının görüneceği ADR-0002'ye ek kararla belirlenir.
+- **H2:** görevin puanının nedeni görevin kaydında barem adıyla görünür.
+
+**Süreklilik:** Temsilci değişince dağıtım bozulmaz.
+- **S1:** yeni Temsilci dağıtım kuralını (sıra, barem) ve bütün geçmişi portaldan öğrenir; önceki Temsilci'ye ya da Excel'e sormaz.
+
+**Adalet ölçüsü:** dönem puanı. Eşit pay kişinin dönemde bulunduğu süreye göre hesaplanır. Zor işler baremde daha çok puan getirir, ayrıca sayılmaz; görev sayısı destek bilgidir.
+
+**Ölçüm:** her ölçüt değişiklikten önce ve sonra tarayıcıda koşan bir yürüyüş betiğiyle sayılır: ekran değişimi, tık ya da dokunuş, görünen kaydın tüm kayıtlara oranı, çift kayıt sayısı. Bağlamı bilmeyen bir ajan ekran görüntülerinden "neredeyim, nasıl dönerim" sınamasını yapar. Son söz Fatih'in gözü. Süre ölçütü yok (ADR-0006 madde 5: kullanıcı testi yok).
 
 ## Positioning
 
