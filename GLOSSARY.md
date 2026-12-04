@@ -88,6 +88,11 @@ _Avoid_: ret (tek başına; onaylanmamayla karışır)
 
 Temsilci'nin bir bildirimi kabul etmemesi, örneğin mükerrer olduğu için. Geri çevirme değildir; kişinin ret oranına sayılmaz.
 
+**Benzer görev**
+
+Bir bildirime göre, aynı kişinin aynı dönemdeki görevlerinden aynı işi anlatıyor olabilecek olan: açıklaması bildirimle büyük ölçüde örtüşür ya da aynı baremle birkaç gün arayla yapılmıştır. Mükerrer olabileceğinin işaretidir; mükerrer olup olmadığına Temsilci karar verir.
+_Avoid_: mükerrer (karar verilmeden önce), kopya, eşleşen
+
 ## Arayüz
 
 **Puan özeti**
@@ -125,6 +130,11 @@ Bir işin durumunun ("bekliyor", "onaylandı", "reddedildi") ekranda gösterili�
 **Okuma genişliği**
 
 Paragraf, form ve odak kartının en fazla uzanabildiği genişlik. Listeler, tablolar ve takvim bundan bağımsız olarak panelin tamamını kullanır.
+
+**Kuyruk**
+
+Karar bekleyen kayıtların tek tek bitirildiği ekran: solda kayıtların listesi, yanında seçili kaydın tamamı. Seçim değişince yalnız kayıt değişir, liste yerinde kalır. Onaylar bir kuyruktur.
+_Avoid_: gelen kutusu (Ar.Gör'ün kendi ekranı), panel, önizleme
 
 **Önizleme paneli**
 

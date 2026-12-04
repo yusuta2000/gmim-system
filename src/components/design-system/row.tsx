@@ -48,22 +48,24 @@ export type RowProps = {
 export function Row({ title, href, scroll, replace, current, linkProps, meta, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
+  // The drawn box. In selection mode the real checkbox lies over the whole row (below), so the target is the row, never
+  // 20px; a queue row (selectable with an href) keeps the box as a target of its own beside the link.
+  const box = (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-5 shrink-0 items-center justify-center rounded-control border border-control-border bg-surface text-on-accent lg:size-4',
+        'group-has-checked/select:border-dept group-has-checked/select:bg-dept',
+        'group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept',
+      )}
+    >
+      <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
+    </span>
+  )
 
   const body = (
     <span data-slot="body" className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5 @2xl/row:min-h-11 @2xl/row:py-0', detail && '@2xl/row:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
-      {selectable && (
-        // The drawn box; the real checkbox lies over the whole row (below), so the target is the row, never 20px.
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-5 shrink-0 items-center justify-center rounded-control border border-control-border bg-surface text-on-accent lg:size-4',
-            'group-has-checked/select:border-dept group-has-checked/select:bg-dept',
-            'group-has-focus-visible/select:outline-2 group-has-focus-visible/select:outline-offset-2 group-has-focus-visible/select:outline-dept',
-          )}
-        >
-          <Check strokeWidth={2.5} className="hidden size-3.5 group-has-checked/select:block lg:size-3" />
-        </span>
-      )}
+      {selectable && !href && box}
       {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
       {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -100,7 +102,25 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, de
     '-mx-3 block rounded-control px-3 text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover',
   )
 
-  const row = selectable ? (
+  const link = href && (
+    <Link href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} {...linkProps} className={cn(target, current && 'bg-surface-selected hover:bg-surface-selected')}>{body}</Link>
+  )
+
+  const row = selectable && link ? (
+    <div className="flex min-w-0 items-center">
+      <label className="group/select relative -ml-3 flex size-11 shrink-0 cursor-pointer items-center justify-center lg:not-any-pointer-coarse:-ml-2 lg:not-any-pointer-coarse:size-8">
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={(event) => onSelectedChange?.(event.currentTarget.checked)}
+          className="absolute inset-0 size-full cursor-pointer appearance-none rounded-control opacity-0"
+        />
+        {box}
+        <span className="sr-only">{title}</span>
+      </label>
+      <div className="min-w-0 flex-1 pl-3">{link}</div>
+    </div>
+  ) : selectable ? (
     <label className={cn(target, 'group/select relative block cursor-pointer lg:min-h-11')}>
       <input
         type="checkbox"
@@ -110,9 +130,7 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, de
       />
       {body}
     </label>
-  ) : href ? (
-    <Link href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} {...linkProps} className={cn(target, current && 'bg-surface-selected hover:bg-surface-selected')}>{body}</Link>
-  ) : onClick ? (
+  ) : link ? link : onClick ? (
     <button type="button" onClick={onClick} className={cn(target, 'w-full text-left')}>{body}</button>
   ) : (
     <div className="-mx-3 px-3">{body}</div>

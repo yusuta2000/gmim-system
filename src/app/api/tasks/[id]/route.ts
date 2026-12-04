@@ -100,6 +100,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       category: task.category,
       assignedBy: assigner ? { id: assigner.id, name: assigner.name } : null,
       assistant: { id: task.assistant.id, name: task.assistant.name },
+      department: task.assistant.department,
       exam: exam ?? null,
       consequence,
     })

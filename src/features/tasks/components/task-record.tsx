@@ -27,6 +27,8 @@ export type TaskRecordDto = {
   category: { name: string } | null
   assignedBy: { id: string; name: string } | null
   assistant: { id: string; name: string }
+  // The department the task belongs to (its person's), so a queue can tell a record of the other department.
+  department?: 'GMIM' | 'DUIM'
   exam: { id: string; courseCode: string; courseName: string; date: string; timeSlot: string; classroom: string | null } | null
   // What answering does (D2b); null when there is nothing for this reader to answer or predict.
   consequence?: TaskConsequence | null

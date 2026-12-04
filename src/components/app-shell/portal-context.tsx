@@ -25,11 +25,13 @@ export function portalHref(href: string, user: SessionUser, department: Departme
   return `${href}${separator}department=${department}`
 }
 
-// The same page in the other department: everything in the address stays except the department and the page number.
+// The same page in the other department: everything in the address stays except the department, the page number and
+// a queue's selected record (it belongs to the department left behind).
 export function departmentHref(pathname: string, search: string, department: Department): string {
   const next = new URLSearchParams(search)
   next.set('department', department)
   next.delete('page')
+  next.delete('kayit')
   return `${pathname}?${next.toString()}`
 }
 

@@ -461,6 +461,8 @@ const endpoints: Endpoint[] = [
     allowed: {
       // source: how the task came (assigned or reported), so the record says "Kabul ettiniz" rather than "Onaylandı" (D2a).
       ...fields('id', 'description', 'status', 'points', 'date', 'hoursWorked', 'createdAt', 'source', 'notes', 'rejectionReason'),
+      // department: the record's own (its person's), so the Onaylar queue can tell one of the other department (E1).
+      department: true,
       category: fields('name'), assignedBy: NAME_REF, assistant: NAME_REF,
       exam: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'classroom'),
       // What answering does (D2b): accept on the reader's own waiting task, approve for a manager on a pending one.
