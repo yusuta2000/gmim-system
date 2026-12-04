@@ -160,6 +160,127 @@ describe('approvals queue on a wide desktop (E1, ADR-0024)', () => {
   })
 })
 
+// The queue's two bars: the open record's decision under the record, the bulk one under the list (E1 bilet 04).
+const recordBar = () => record().querySelector<HTMLElement>('[data-part="action-bar"]')
+const bulkBar = () => [...document.querySelectorAll<HTMLElement>('[data-part="action-bar"]')].find((bar) => !record().contains(bar))
+const inBar = (bar: HTMLElement | null | undefined, label: string) => [...(bar?.querySelectorAll('button') ?? [])].find((button) => button.textContent === label) as HTMLButtonElement | undefined
+const pointsFields = (task: { description: string }) => [...document.querySelectorAll<HTMLInputElement>(`input[aria-label="${task.description} puanı"]`)]
+const third = { ...mudek, id: 'task-staj', description: 'Staj defteri ön kontrolü', points: 3, assistant: { id: 'u-can', name: 'Can Öztürk' } }
+
+describe('approvals queue decisions (E1 bilet 04)', () => {
+  it('with rows chosen, the record bar decides only the open notification and the bulk bar, under the list, the chosen ones', async () => {
+    windowOf(1440, 'fine')
+    mockApi({ ...queueRoutes(), 'PUT /api/approve-task': (call: { body: { taskId?: string } }) => (call.body.taskId ? approved(mudek) : approved({ ...unscored, points: 3 })) })
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await choose(unscored.description)
+    await fill(pointsFields(unscored)[0], '3')
+
+    expect(record().contains(bulkBar()!)).toBe(false)
+    expect(bulkBar()?.closest('[class~="fixed"]')).toBeNull()
+    await click(inBar(recordBar(), 'Onayla')!)
+    await flush()
+    expect(sent('PUT', '/api/approve-task')[0].body).toEqual({ taskId: mudek.id, action: 'approve', points: 4 })
+
+    await click(inBar(bulkBar(), '1 kaydı onayla')!)
+    await flush()
+    expect(sent('PUT', '/api/approve-task')[1].body).toEqual({ taskIds: [unscored.id], action: 'approve', points: { [unscored.id]: 3 } })
+  })
+
+  it('the points draft is one value in the row and the bar, under one name', async () => {
+    windowOf(1440, 'fine')
+    mockApi(queueRoutes())
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${unscored.id}` })
+    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+
+    // "Puanı siz belirleyin": the bar is there, and waits for points.
+    const [row, bar] = pointsFields(unscored)
+    expect(record().contains(bar)).toBe(true)
+    expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(true)
+    await fill(bar, '5')
+    expect(row.value).toBe('5')
+    await fill(row, '6')
+    expect(pointsFields(unscored)[1].value).toBe('6')
+    expect(inBar(recordBar(), 'Onayla')?.disabled).toBe(false)
+    expect(recordBar()?.textContent).toContain('Onaylanırsa 6 puan eklenir.')
+
+    // A notification with points: the bar's sentence follows the draft, from the server's total (20 after 4 points).
+    await click(rowLink(mudek.description))
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await fill(pointsFields(mudek)[1], '5')
+    expect(recordBar()?.textContent).toContain('Onaylanırsa 5 puan eklenir, Ayşe Yıldırım 21 puana çıkar.')
+  })
+
+  it('a notification decided on its own leaves the bulk selection', async () => {
+    windowOf(1440, 'fine')
+    mockApi({ ...queueRoutes(), 'PUT /api/approve-task': approved(mudek) })
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await choose(mudek.description)
+    expect(inBar(bulkBar(), '1 kaydı onayla')).toBeDefined()
+
+    await click(inBar(recordBar(), 'Onayla')!)
+    await flush()
+    expect(bulkBar()).toBeUndefined()
+  })
+
+  it('after a decision the next notification is selected, else the previous, else the queue says it is empty', async () => {
+    windowOf(1440, 'fine')
+    const decided: string[] = []
+    mockApi({
+      'GET /api/approve-task': () => [mudek, unscored, third].filter((task) => !decided.includes(task.id)),
+      'GET /api/pending-duty': [],
+      'GET /api/tasks': periodOf(),
+      [`GET /api/tasks/${mudek.id}`]: recordOf(mudek),
+      [`GET /api/tasks/${unscored.id}`]: recordOf(unscored),
+      [`GET /api/tasks/${third.id}`]: recordOf(third),
+      'PUT /api/approve-task': (call: { body: { taskId: string; points: number } }) => { decided.push(call.body.taskId); return approved({ id: call.body.taskId, points: call.body.points }) },
+    })
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `kayit=task:${unscored.id}` })
+    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    await fill(pointsFields(unscored)[1], '2')
+
+    await click(inBar(recordBar(), 'Onayla')!)
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?kayit=task:${third.id}`))
+    await vi.waitFor(() => expect(recordTitle()).toBe(third.description))
+    await click(inBar(recordBar(), 'Onayla')!)
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?kayit=task:${mudek.id}`))
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await click(inBar(recordBar(), 'Onayla')!)
+    await vi.waitFor(() => expect(address()).toBe('/management/approvals'))
+    await vi.waitFor(() => expect(record().textContent).toContain('Onay bekleyen kayıt yok'))
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  it('a notification someone else decided (409) says so in the bar and the list is asked again', async () => {
+    windowOf(1440, 'fine')
+    mockApi({ ...queueRoutes(), 'PUT /api/approve-task': json({ error: 'CONFLICT', message: 'Bu görev zaten işlenmiş' }, 409) })
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    const asked = sent('GET', '/api/approve-task').length
+
+    await click(inBar(recordBar(), 'Onayla')!)
+    await flush()
+    expect(record().querySelector('[data-part="record-footer"] [role="alert"]')?.textContent).toBe('Bu görev zaten işlenmiş')
+    await vi.waitFor(() => expect(sent('GET', '/api/approve-task').length).toBeGreaterThan(asked))
+  })
+
+  it('rejecting the open notification asks why and sends only it', async () => {
+    windowOf(1440, 'fine')
+    mockApi({ ...queueRoutes(), 'PUT /api/approve-task': { message: 'Görev reddedildi', count: 1, tasks: [{ ...mudek, status: 'rejected' }] } })
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await choose(unscored.description)
+
+    await click(inBar(recordBar(), 'Reddet')!)
+    expect(getByRole('dialog').textContent).toContain('Gerekçe bildirim olarak şu kişiye gider: Ayşe Yıldırım.')
+    await typeReason('Mükerrer')
+    await click(inDialog('Reddet'))
+    await flush()
+    expect(sent('PUT', '/api/approve-task').map((call) => call.body)).toEqual([{ taskId: mudek.id, action: 'reject', rejectionReason: 'Mükerrer' }])
+  })
+})
+
 describe('approvals screen', () => {
   it.each(['close', 'browser Back'])('returns from a DUİM task page on %s with its selection, zero-point draft and opening action focused', async (returnBy) => {
     const source = '/management/approvals?department=DUIM'
