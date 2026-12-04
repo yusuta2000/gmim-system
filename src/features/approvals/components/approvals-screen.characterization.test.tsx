@@ -339,17 +339,59 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     expect(nav.push).not.toHaveBeenCalled()
   })
 
-  it('a notification someone else decided (409) says so in the bar and the list is asked again', async () => {
+  // Someone else decided the open notification first: the server answers 409, and from then on it is no longer pending.
+  const decidedElsewhere = (search: string) => {
+    let done = false
+    mockApi({
+      ...queueRoutes(),
+      'GET /api/approve-task': () => (done ? [unscored] : [mudek, unscored]),
+      [`GET /api/tasks/${mudek.id}`]: () => recordOf(mudek, done ? { status: 'approved', consequence: null } : {}),
+      'PUT /api/approve-task': () => { done = true; return json({ error: 'CONFLICT', message: 'Bu görev zaten işlenmiş' }, 409) },
+    })
+    return { search }
+  }
+
+  it.each([
+    ['the first notification, shown without kayit', ''],
+    ['a notification named by kayit', `kayit=task:${mudek.id}`],
+  ])('409 on %s: the list and the record are asked again, it stays open read-only and the error stays', async (_case, search) => {
     windowOf(1440, 'fine')
-    mockApi({ ...queueRoutes(), 'PUT /api/approve-task': json({ error: 'CONFLICT', message: 'Bu görev zaten işlenmiş' }, 409) })
-    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    decidedElsewhere(search)
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search })
     await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
-    const asked = sent('GET', '/api/approve-task').length
+    const askedList = sent('GET', '/api/approve-task').length
+    const askedRecord = sent('GET', `/api/tasks/${mudek.id}`).length
 
     await click(inBar(recordBar(), 'Onayla')!)
+    await vi.waitFor(() => expect(sent('GET', '/api/approve-task').length).toBeGreaterThan(askedList))
+    await vi.waitFor(() => expect(sent('GET', `/api/tasks/${mudek.id}`).length).toBeGreaterThan(askedRecord))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(1))
     await flush()
-    expect(record().querySelector('[data-part="record-footer"] [role="alert"]')?.textContent).toBe('Bu görev zaten işlenmiş')
-    await vi.waitFor(() => expect(sent('GET', '/api/approve-task').length).toBeGreaterThan(asked))
+
+    // The list dropped it, the record stays on it, read-only, saying someone else decided it.
+    expect(recordTitle()).toBe(mudek.description)
+    expect(address()).toBe(`/management/approvals?kayit=task:${mudek.id}`)
+    expect(record().textContent).toContain('Bu bildirim işlendi')
+    expect(queryAllByRole('button', { within: record() })).toEqual([])
+    expect(alerts()).toEqual(['Bu bildirimi sizden önce başka biri işledi.'])
+  })
+
+  it('409 on rejecting the open notification closes the reason dialog and says so in the record', async () => {
+    windowOf(1440, 'fine')
+    decidedElsewhere('')
+    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+
+    await click(inBar(recordBar(), 'Reddet')!)
+    await typeReason('Mükerrer')
+    await click(inDialog('Reddet'))
+    await vi.waitFor(() => expect(pendingRows()).toHaveLength(1))
+    await flush()
+
+    expect(queryAllByRole('dialog')).toEqual([])
+    expect(recordTitle()).toBe(mudek.description)
+    expect(alerts()).toEqual(['Bu bildirimi sizden önce başka biri işledi.'])
+    expect(sent('PUT', '/api/approve-task')).toHaveLength(1)
   })
 
   it('rejecting the open notification asks why and sends only it', async () => {

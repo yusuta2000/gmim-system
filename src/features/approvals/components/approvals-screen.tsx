@@ -59,6 +59,8 @@ export function ApprovalsScreen() {
   const root = useRef<HTMLDivElement>(null)
   // The list as it stood at the decision and the rows leaving it, drawn until their exit is over (spec E1, critique §6 #2).
   const [exit, setExit] = useState<{ rows: PendingTask[]; ids: string[] } | null>(null)
+  // The open notification someone else decided first (409 on its single decision): it stays open, read-only, saying so.
+  const [decidedElsewhere, setDecidedElsewhere] = useState<string | null>(null)
 
   const stale = decided.filter((decision) => tasks.dataUpdatedAt <= decision.seen).flatMap((decision) => decision.ids)
   const list = (tasks.data ?? []).filter((task) => !stale.includes(task.id))
@@ -127,7 +129,16 @@ export function ApprovalsScreen() {
       notify(taskDecisionNotice(action, data, task.id, 'Kayıt reddedildi.'))
       await leave(data.tasks.map(({ id }) => id))
     },
-    onError: askAgainOnConflict,
+    onError: (error, { task }) => {
+      askAgainOnConflict(error)
+      if (!(error instanceof ApiError && error.status === 409)) return
+      // The record is asked again too, and it stays the open one when the list no longer has it.
+      setDecidedElsewhere(task.id)
+      setRejecting(false)
+      setReason('')
+      void queryClient.invalidateQueries({ queryKey: taskKeys.record(task.id) })
+      if (!requested) select(task.id)
+    },
   })
 
   // Only now, with the server's answer, do the rows leave (invariant 11). A second decision mid-exit joins the first.
@@ -149,8 +160,8 @@ export function ApprovalsScreen() {
     clearDraft(ids)
     await invalidateFor(queryClient, 'taskApproved', department)
   }
-  // Two Temsilci can work at once: a notification the other already decided (409) is said in the bar, and the list is
-  // asked again so it drops out.
+  // Two Temsilci can work at once: a notification the other already decided (409) is said in the bar (the open one in its
+  // record), and the list is asked again so it drops out.
   function askAgainOnConflict(error: Error) {
     if (error instanceof ApiError && error.status === 409) void tasks.refetch()
   }
@@ -224,6 +235,7 @@ export function ApprovalsScreen() {
     <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
   ) : shownRecord ? (
     <div className="flex flex-col gap-8">
+      {decidedElsewhere === openId && <FormError>Bu bildirimi sizden önce başka biri işledi.</FormError>}
       {shownRecord.status !== 'pending' && <p role="status" className="text-meta">Bu bildirim işlendi.</p>}
       <TaskRecordBody task={shownRecord} viewerId={user.id} headingLevel={recordPage ? 1 : 2} />
       <NoticePeriodTasks notice={shownRecord} department={department} linkDepartment={linkDepartment} />
@@ -335,7 +347,7 @@ export function ApprovalsScreen() {
   const openPoints = openTask ? pointValue(openTask) : ''
   const recordBar = openTask && shownRecord?.status === 'pending' ? (
     <>
-      {decide.isError && rejecting !== 'single' && <FormError className="mb-2">{decide.error.message}</FormError>}
+      {decide.isError && rejecting !== 'single' && decidedElsewhere !== openTask.id && <FormError className="mb-2">{decide.error.message}</FormError>}
       <div className="flex min-w-0 items-center gap-3">
         {pointsField(openTask)}
         <div className="min-w-0 flex-1">
