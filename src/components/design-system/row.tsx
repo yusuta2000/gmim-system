@@ -14,7 +14,7 @@ export type RowProps = {
   current?: boolean
   linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }
   meta?: string
-  // A word at the start of the meta line, before the status (a similar task's "Benzer", drawn with Status): words, never
+  // A word at the start of the meta line, before the status (a similar task's "Benzer"): words, never
   // colour alone. The caller gives it `data-slot="mark"`.
   mark?: React.ReactNode
   // Longer text under the meta that wraps and is not cut (a problem, a reason); line breaks are kept. Plain text only: it sits inside the row's one target.

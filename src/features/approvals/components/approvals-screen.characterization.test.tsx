@@ -922,7 +922,8 @@ describe("the person's tasks of the term in the queue record (E1 bilet 05)", () 
     // The mark is a word, not a colour alone, and only on the similar ones.
     expect(termRows().map((row) => row.querySelector('[data-slot="mark"]')?.textContent ?? null)).toEqual(['Benzer', 'Benzer', null, null, null])
     const first = termRows()[0]
-    expect(first.querySelector('[data-slot="meta"]')?.textContent).toBe('BenzerOnaylandı, Rapor, 25 Kas')
+    // The day before the barem: on a phone the line is cut at its end, and the day must stay (görsel inceleme 7).
+    expect(first.querySelector('[data-slot="meta"]')?.textContent).toBe('BenzerOnaylandı, 25 Kas, Rapor')
     expect(first.querySelector('[data-slot="value"]')?.textContent).toBe('2 puan')
     expect(termRows()[1].querySelector('[data-tag]')?.textContent).toBe('Onay bekliyor')
     expect(terms().textContent).toContain('Tümü (6)')

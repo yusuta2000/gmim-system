@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { Row, type RowProps } from '@/components/design-system/row'
 import { SectionLabel } from '@/components/design-system/section-label'
-import { Status } from '@/components/design-system/status'
 import { fieldControl } from '@/components/design-system/field'
 
 export type RelatedTaskRow = Pick<RowProps, 'title' | 'href' | 'scroll' | 'replace' | 'linkProps' | 'meta' | 'value' | 'status' | 'perspective' | 'origin'> & {
@@ -50,8 +49,8 @@ export function firstView<T extends { similar?: boolean }>(rows: T[], limit = FI
 }
 
 // Canvas part "İlişkili görev bölümü": a person's tasks beside a record (Onaylar's notice, E3's person). A section label
-// with "Tümü (N)" at its end, then plain rows: day, barem, points, status. A similar task says "Benzer" in words, in the
-// waiting status's colour, at the start of its meta line. Data and links come from the screen; the part knows no API.
+// with "Tümü (N)" at its end, then plain rows: day, barem, points, status. A similar task says "Benzer" in words at the
+// start of its meta line, in the meta's own colour: a status colour would read as a status ("Onay bekliyor"). Data and links come from the screen; the part knows no API.
 export function RelatedTasks({ heading, level = 2, rows, total, compared = false, emptyText, onExpand, expanded }: RelatedTasksProps) {
   const id = useId()
   const { shown, moreSimilar } = expanded ? { shown: rows, moreSimilar: 0 } : firstView(rows)
@@ -86,7 +85,7 @@ export function RelatedTasks({ heading, level = 2, rows, total, compared = false
             {compared && !expanded && !rows.some((row) => row.similar) && <EmptyLine text="Benzer görev yok" />}
             <ul>
               {shown.map(({ similar, ...row }, index) => (
-                <Row key={`${index}-${row.href ?? row.title}`} {...row} mark={similar ? <Status status="pending" variant="text" label="Benzer" slot="mark" /> : undefined} />
+                <Row key={`${index}-${row.href ?? row.title}`} {...row} mark={similar ? <span data-slot="mark" className="shrink-0 text-meta">Benzer</span> : undefined} />
               ))}
             </ul>
             {moreSimilar > 0 && <p className="py-2 text-meta">{moreSimilar} benzer daha</p>}

@@ -79,7 +79,8 @@ export function NoticePeriodTasks({ notice, department, linkDepartment }: { noti
           title: task.description,
           href,
           linkProps,
-          meta: `${task.category?.name ?? 'Barem yok'}, ${formatDay(task.date, 'short')}`,
+          // The day first: a narrow line is cut at its end, and the barem may go, the day may not.
+          meta: `${formatDay(task.date, 'short')}, ${task.category?.name ?? 'Barem yok'}`,
           value: formatPoints(task.points),
           status: task.status as Status,
           perspective: 'manager',
