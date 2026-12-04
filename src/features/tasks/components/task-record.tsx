@@ -79,6 +79,8 @@ export function TaskRecordBody({ task, viewerId, headingLevel = 2 }: { task: Tas
       rows={[
         ...(own ? [] : [{ label: 'Kişi', value: <EntityLink kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink> }]),
         ...(task.assignedBy ? [{ label: 'Atayan', value: <EntityLink kind="person" id={task.assignedBy.id}>{task.assignedBy.name}</EntityLink> }] : []),
+        // A supervision's exam is a record of its own (gezinme modeli §2); a manager reaches it from the task (E1 bilet 07).
+        ...(task.exam && !own ? [{ label: 'Sınav', value: <EntityLink kind="exam" id={task.exam.id}>{`${task.exam.courseCode} ${task.exam.courseName}`}</EntityLink> }] : []),
         { label: 'Puan', value: formatPoints(task.points) },
         ...(task.rejectionReason ? [{ label: 'Ret sebebi', value: task.rejectionReason }] : []),
       ]}

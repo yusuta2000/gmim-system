@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, possessive, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
@@ -89,6 +89,11 @@ describe('format', () => {
     expect(numberWithCase(9, 'to')).toBe("9'a")
     expect([1, 2, 6, 10, 12, 15, 40, 60, 100, 0].map((n) => numberWithCase(n, 'from'))).toEqual(["1'den", "2'den", "6'dan", "10'dan", "12'den", "15'ten", "40'tan", "60'tan", "100'den", "0'dan"])
     expect([1, 2, 6, 10, 12, 15, 40, 60, 100, 0].map((n) => numberWithCase(n, 'to'))).toEqual(["1'e", "2'ye", "6'ya", "10'a", "12'ye", "15'e", "40'a", "60'a", "100'e", "0'a"])
+  })
+
+  it('writes a person\'s name in the possessive, as in "Burak\'ın bildirimi"', () => {
+    expect(['Burak', 'Ayşe Yıldırım', 'Elif Şahin', 'Can ÖZTÜRK', 'Selin Korkmaz', 'Emre Aydın', 'Mehmet KAPLAN', 'Duygu', 'Ümmü Bülbül', 'Ece'].map(possessive))
+      .toEqual(["Burak'ın", "Ayşe Yıldırım'ın", "Elif Şahin'in", "Can ÖZTÜRK'ün", "Selin Korkmaz'ın", "Emre Aydın'ın", "Mehmet KAPLAN'ın", "Duygu'nun", "Ümmü Bülbül'ün", "Ece'nin"])
   })
 
   it('names a month and a week for the calendar header', () => {

@@ -196,7 +196,7 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
       className="ds-peek fixed z-30 flex w-(--peek-w) max-w-full flex-col bg-surface text-ink lg:surface-float outline-none"
     >
       <div data-slot="record-head" className="flex h-(--panel-head) shrink-0 items-center gap-2 pr-3 pl-6">
-        <span className="flex min-w-0 flex-1">{backHref && <BackLink href={backHref} label={backLabel} />}</span>
+        <span className="flex min-w-0 flex-1">{backHref && <BackLink href={backHref} label={backLabel} onClick={onClose ? (event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onClose() } } : undefined} />}</span>
         <span ref={setSlot} data-slot="record-actions" className="flex shrink-0 items-center gap-1 empty:hidden" />
         {onClose && (
           <button

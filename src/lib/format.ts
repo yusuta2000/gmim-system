@@ -108,6 +108,14 @@ export function numberWithCase(n: number, grammaticalCase: 'from' | 'to'): strin
   return `${n}'${hard ? 't' : 'd'}${back ? 'a' : 'e'}n`
 }
 
+// A name in the possessive ("Burak'ın bildirimi"): the ending follows the name's last vowel, with n after a vowel.
+export function possessive(name: string): string {
+  const word = name.trim().split(/\s+/).at(-1)!.toLocaleLowerCase('tr')
+  const vowel = word.match(/[aeıioöuü](?=[^aeıioöuü]*$)/)?.[0] ?? 'e'
+  const harmony: Record<string, string> = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }
+  return `${name.trim()}'${/[aeıioöuü]$/.test(word) ? 'n' : ''}${harmony[vowel]}n`
+}
+
 export type Role = 'user' | 'admin' | 'baskan' | 'dekan'
 
 // The one dekan account is also DUİM's Bölüm Başkanı (AGENTS.md roles).
