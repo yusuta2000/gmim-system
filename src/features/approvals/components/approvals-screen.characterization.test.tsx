@@ -3,6 +3,8 @@ import { ApprovalsScreen } from '@/features/approvals/components/approvals-scree
 import { PeekHost } from '@/components/entity/peek-host'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
+import { PersonRecordPage } from '@/features/points/components/person-record-page'
+import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import { notificationHref } from '@/components/app-shell/notification-link'
 import { PAGE } from '@/test/copy'
 import { act } from 'react'
@@ -278,6 +280,63 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
     await click(inDialog('Reddet'))
     await flush()
     expect(sent('PUT', '/api/approve-task').map((call) => call.body)).toEqual([{ taskId: mudek.id, action: 'reject', rejectionReason: 'Mükerrer' }])
+  })
+})
+
+// The portal's router, small: the person's and the exam's own pages, else Onaylar (E1 bilet 07).
+function QueueAndRecords() {
+  useScreenHistory()
+  const person = /^\/points\/([^/]+)$/.exec(nav.pathname)?.[1]
+  const exam = /^\/calendar\/exams\/([^/]+)$/.exec(nav.pathname)?.[1]
+  return <PeekHost><main>{person ? <PersonRecordPage id={person} /> : exam ? <ExamRecordPage id={exam} /> : <ApprovalsScreen />}</main></PeekHost>
+}
+const examOfTask = { id: 'exam-seyir', courseCode: 'DUIM 201', courseName: 'Seyir', date: '2026-12-10', timeSlot: '09:30', classroom: 'A-101' }
+const recordsRoutes = () => ({
+  ...queueRoutes({ [`GET /api/tasks/${unscored.id}`]: recordOf(unscored, { exam: examOfTask }) }),
+  [`GET /api/people/${unscored.assistant.id}/summary`]: { ...unscored.assistant, department: 'GMIM' },
+  [`GET /api/exams/${examOfTask.id}`]: { ...examOfTask, status: 'approved', supervisors: [], declined: [], requiredSupervisors: 1, day: 'Perşembe', department: 'GMIM' },
+  'GET /api/points': { people: [], canViewDetails: true }, 'GET /api/people': [], 'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [],
+})
+
+describe('approvals queue: to a person or an exam and back to the same notification (E1 bilet 07)', () => {
+  it.each([
+    ['person', unscored.assistant.name, `/points/${unscored.assistant.id}`, 'back link'],
+    ['person', unscored.assistant.name, `/points/${unscored.assistant.id}`, 'browser Back'],
+    ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'back link'],
+    ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'browser Back'],
+  ])('the %s link (%s, %s) opens its page; %s returns with the draft, the selection and focus', async (_kind, name, page, returnBy) => {
+    windowOf(1440, 'fine')
+    mockApi(recordsRoutes())
+    await renderScreen(<QueueAndRecords />, { role: 'admin', path: '/management/approvals' })
+    await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
+    await click(rowLink(unscored.description))
+    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    await fill(pointsFields(unscored)[0], '3')
+    await choose(mudek.description)
+    const source = `/management/approvals?kayit=task:${unscored.id}`
+
+    await click(getByRole('link', { name, within: record() }))
+    await vi.waitFor(() => expect(address()).toBe(page))
+    expect(nav.push).toHaveBeenCalledTimes(1)
+    // The way back names the notification it came from.
+    const back = await vi.waitFor(() => getByRole('link', { name: "Elif Şahin'in bildirimi" }))
+    expect(back.getAttribute('href')).toBe(source)
+
+    if (returnBy === 'back link') await click(back)
+    else window.history.back()
+    await vi.waitFor(() => expect(address()).toBe(source))
+    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
+    expect(pointsFields(unscored)[0].value).toBe('3')
+    expect((queryAllByRole('checkbox').find((box) => box.closest('label')?.textContent?.includes(mudek.description)) as HTMLInputElement).checked).toBe(true)
+    await vi.waitFor(() => expect(document.activeElement).toBe(getByRole('link', { name, within: record() })))
+  })
+
+  it('a person page reached another way does not speak of a notification', async () => {
+    windowOf(1440, 'fine')
+    mockApi(recordsRoutes())
+    await renderScreen(<QueueAndRecords />, { role: 'admin', path: `/points/${unscored.assistant.id}` })
+    await vi.waitFor(() => expect(pageText()).toContain(unscored.assistant.name))
+    expect(pageText()).not.toContain('bildirimi')
   })
 })
 

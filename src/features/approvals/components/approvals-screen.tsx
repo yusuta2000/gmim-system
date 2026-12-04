@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek } from '@/components/entity/peek-address'
 import { hasQueueRecord, queueRecordHref, queueRecordOf } from '@/components/entity/queue-address'
-import { useApprovalDraft, useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { NoticePeriodTasks } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
@@ -18,7 +18,7 @@ import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { ApiError, apiFetch } from '@/lib/api-client'
-import { formatDay, formatPoints } from '@/lib/format'
+import { formatDay, formatPoints, nameWithGenitive } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { recordHref } from '@/lib/record-links'
@@ -99,6 +99,8 @@ export function ApprovalsScreen() {
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   const openTask = list.find((task) => task.id === openId)
+  // A person or an exam opened from the record offers the way back to this notification by its person's name.
+  useRecordSourceLabel(openId && opened.data ? `${nameWithGenitive(opened.data.assistant.name)} bildirimi` : undefined)
   const review = useMutation({
     mutationFn: (action: 'approve' | 'reject') => {
       const taskIds = chosen.map((task) => task.id)

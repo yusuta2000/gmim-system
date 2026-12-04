@@ -91,6 +91,11 @@ describe('format', () => {
     expect([1, 2, 6, 10, 12, 15, 40, 60, 100, 0].map((n) => numberWithCase(n, 'to'))).toEqual(["1'e", "2'ye", "6'ya", "10'a", "12'ye", "15'e", "40'a", "60'a", "100'e", "0'a"])
   })
 
+  it('writes a person\'s name in the possessive, as in "Burak\'ın bildirimi"', () => {
+    expect(['Burak', 'Ayşe Yıldırım', 'Elif Şahin', 'Can ÖZTÜRK', 'Selin Korkmaz', 'Emre Aydın', 'Mehmet KAPLAN', 'Duygu', 'Ümmü Bülbül', 'Ece'].map(nameWithGenitive))
+      .toEqual(["Burak'ın", "Ayşe Yıldırım'ın", "Elif Şahin'in", "Can ÖZTÜRK'ün", "Selin Korkmaz'ın", "Emre Aydın'ın", "Mehmet KAPLAN'ın", "Duygu'nun", "Ümmü Bülbül'ün", "Ece'nin"])
+  })
+
   it('names a month and a week for the calendar header', () => {
     // Canvas AyIzgara: "Aralık 2026", weekday heads "Pzt" to "Paz", a week "7 ile 13 Aralık 2026".
     expect(formatMonth(2026, 12)).toBe('Aralık 2026')

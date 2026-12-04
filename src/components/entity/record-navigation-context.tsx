@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
@@ -25,7 +25,8 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
   if (department && (!asDepartment(department) || (user.role !== 'dekan' && department !== user.department))) return
   const items = [...getNavigationItems(user), ...getPhoneTabs(user)]
   const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+$/.exec(path)?.[1]
-  const route = recordList ?? (personnelRecordId(path) ? '/people' : path)
+  const examRecord = /^\/calendar\/exams\/[A-Za-z0-9_-]+$/.test(path) ? '/calendar' : undefined
+  const route = recordList ?? examRecord ?? (personnelRecordId(path) ? '/people' : path)
   const item = items.find((item) => item.href === route)
   return item && { href: canonicalHref(path, params.toString()), label: item.label }
 }
@@ -83,6 +84,8 @@ type Navigation = {
   origin?: Origin
   open: (href: string, mode: Mode, focusKey?: string) => boolean
   replaceAddress: (href: string) => boolean
+  // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
+  nameLocation: (href: string, label: string) => () => void
   close: (fallbackHref: string, useOrigin?: boolean) => void
   draft: Draft
   setDraft: (update: (draft: Draft) => Draft) => void
@@ -104,6 +107,11 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
   const pending = useRef<Pending | undefined>(undefined)
   const current = useRef<Entry | undefined>(undefined)
   const [active, setActive] = useState<Entry>()
+  const names = useRef(new Map<string, string>())
+  const [nameLocation] = useState(() => (at: string, label: string) => {
+    names.current.set(at, label)
+    return () => { if (names.current.get(at) === label) names.current.delete(at) }
+  })
   const [approval, setApproval] = useState({ department, draft: emptyDraft })
   // A department switch discards the approval draft before the new department can use it.
   if (approval.department !== department) setApproval({ department, draft: emptyDraft })
@@ -136,6 +144,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     const sourceEntry = existing ?? { id: sourceId, href: source.href }
     const location = {
       ...source,
+      label: names.current.get(source.href) ?? source.label,
       entryId: sourceId,
       focusKey,
       mainScroll: document.querySelector('main')?.scrollTop,
@@ -180,7 +189,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
 
   return (
     <NavigationContext.Provider value={{
-      origin, open, replaceAddress, close,
+      origin, open, replaceAddress, close, nameLocation,
       draft: approval.department === department ? approval.draft : emptyDraft,
       setDraft: (update) => setApproval((state) => state.department === department ? { department, draft: update(state.draft) } : state),
     }}>{children}</NavigationContext.Provider>
@@ -222,6 +231,15 @@ export function useRecordReturn() {
       navigation.close(origin.href)
     },
   }
+}
+
+// Names the current address for the way back from a record opened here, while the screen shows it: Onaylar says whose
+// notification is open, so the person's or the exam's page offers "‹ <Kişi> bildirimi" (E1, gezinme modeli §3).
+export function useRecordSourceLabel(label: string | undefined) {
+  const navigation = useRecordNavigationSession()
+  const href = canonicalHref(usePathname(), useSearchParams().toString())
+  const nameLocation = navigation?.nameLocation
+  useEffect(() => (nameLocation && label ? nameLocation(href, label) : undefined), [nameLocation, href, label])
 }
 
 export function useApprovalDraft() {
