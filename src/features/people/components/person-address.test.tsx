@@ -36,7 +36,7 @@ describe('one person address (ADR-0028)', () => {
     await renderScreen(<Portal />, { role: 'user', path: '/points' })
     await click(getByRole('link', { name: /Emre Aydın/ }))
     await vi.waitFor(() => expect(nav.pathname).toBe('/people/u-emre'))
-    const back = await vi.waitFor(() => findLink('Görevlendirme sırası', { within: document.querySelector('[data-part="record-page"]')! })!)
+    const back = await vi.waitFor(() => getByRole('link', { name: 'Görevlendirme sırası', within: document.querySelector<HTMLElement>('[data-part="record-page"]')! }))
     expect(back.getAttribute('href')).toBe('/points')
     await click(back)
     await vi.waitFor(() => expect(nav.pathname).toBe('/points'))
