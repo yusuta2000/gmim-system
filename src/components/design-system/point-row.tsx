@@ -87,9 +87,10 @@ export function PointRow(props: PointRowProps) {
     <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span data-slot="name" title={name} className="truncate text-list-title">
-          {name}
-          {self && <span data-slot="self" className="text-meta"> (siz)</span>}
+        {/* Only the name is cut short; "(siz)" stays visible on the narrowest phone. */}
+        <span data-slot="name" className="flex min-w-0 text-list-title">
+          <span title={name} className="truncate">{name}</span>
+          {self && <span data-slot="self" className="shrink-0 whitespace-pre text-meta"> (siz)</span>}
         </span>
         {role && role !== plainRole && <span data-slot="role" className="truncate text-meta">{role}</span>}
       </span>
@@ -104,7 +105,7 @@ export function PointRow(props: PointRowProps) {
           {/* Inline, not flex: the cell keeps the text baseline, so it lines up with the name even under a role line. */}
           <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
             <DeviationBar value={deviation} scale={deviationScale} />
-            <span aria-hidden="true" className="inline-block text-right md:min-w-10">{formatDeviation(deviation)}</span>
+            <span aria-hidden="true" className="inline-block text-right md:min-w-10">{formatDeviation(deviation)}<span className="md:hidden"> sapma</span></span>
             {/* Each spoken cell starts with ", " so a screen reader does not run it into the number before it. */}
             <span className="sr-only">{`, ${deviationLabel(deviation)}`}</span>
           </span>

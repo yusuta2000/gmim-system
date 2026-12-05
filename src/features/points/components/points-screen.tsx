@@ -86,14 +86,16 @@ export function PointsScreen() {
                 {/* No break inside "6 / 10" on a narrow phone. */}
                 <p className="mt-1 text-list-title">{`Görev sırası ${own.rank}\u00a0/\u00a0${points.data.rankedCount}`}</p>
                 <p className="text-figure">{formatPoints(own.totalPoints)}</p>
-                <p className="text-meta">{deviationLabel(own.deviation, true)}</p>
+                {/* H1's answer: where the reader stands against the equal share, as strong as the rank line. */}
+                <p className="text-list-title">{deviationLabel(own.deviation, true)}</p>
               </section>
             )}
             {active.length > 0 && fairShare && (
               <section aria-label="Eşit pay" className="flex min-w-0 flex-col gap-1">
                 <SectionLabel>Eşit pay</SectionLabel>
-                <p className="mt-1 text-list-title">{`${formatDecimal(fairShare.departmentPoints)} puan ÷ ${fairShare.count} kişi`}</p>
+                <p className="mt-1 text-list-title">{`${formatDecimal(fairShare.departmentPoints)}\u00a0puan ÷ ${fairShare.count}\u00a0kişi`}</p>
                 <p className="text-figure">{formatPoints(fairShare.share)}</p>
+                <p className="text-meta">Listede orta çizgi eşit paydır.</p>
               </section>
             )}
           </div>

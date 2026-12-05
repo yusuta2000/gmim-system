@@ -27,7 +27,7 @@ Puan Tablosu **Görevlendirme sırası** olur. Adres aynı kalır (`/points`); e
 - **Ad ve dil.** Kenar çubuğunda "Görevlendirme sırası", telefon sekmesinde "Sıra". "Sıralama", "puan sıralaması", "lider" dili hiçbir yerde kalmaz.
 - **Ekranın başında:** sıradaki kişi, yazılı sıra kuralı ve **eşit pay**. Kural iki cümledir: kimin başta durduğu ve eşit puanda ne olduğu. Eşit pay, nasıl hesaplandığıyla birlikte tek satırda yazar.
 - **Sizin yeriniz.** Sırada yer alan kişi (Ar.Gör ya da Temsilci) kendi sırasını, puanını ve eşit paydan sapmasını ekranın başında görür. Bu, H1'in "kendi ekranında" şartıdır.
-- **Her aktif kişinin satırında** (ADR-0023 madde 1): sıra, ad, puan, eşit paydan sapma, bu dönemki görev sayısı, son görev tarihi. Sapma işaretli sayı ve eşit pay çizgisinin iki yanına uzanan küçük bir çubukla gösterilir. Böylece bölümün dağılımı tek ekranda okunur (D1).
+- **Her aktif kişinin satırında** (ADR-0023 madde 1): sıra, ad, puan, eşit paydan sapma, bu dönemki görev sayısı, son görev tarihi. Sapma işaretli sayıyla yazılır. Bölümün dağılımı tek ekranda okunur (D1); bunun görsel biçimi açıktır (aşağıda "Sapmanın görsel biçimi").
 - **Telefonda** satır iki satıra iner: üstte sıra, ad, puan; altta sapma, görev sayısı, son görev.
 - **Yönetici ek olarak** bugünkü gibi pasif kişileri ve herkesin barem dökümünü görür. Excel indirmesi yeni sütunları da verir; adı "Görevlendirme sırasını indir" olur.
 - **Barem dökümü** yalnız kişinin kendisine ve yöneticilere açık kalır (ADR-0023 madde 2).
@@ -60,7 +60,7 @@ Puan Tablosu **Görevlendirme sırası** olur. Adres aynı kalır (`/points`); e
 24. Temsilci olarak Excel indirmesinde sıra, puan, eşit paydan sapma, görev sayısı ve son görevi görmek istiyorum; böylece toplantıya dosya götürebilirim.
 25. Temsilci olarak indirme düğmesinde "sıralama" yerine "görevlendirme sırası" yazmasını istiyorum.
 26. Bölüm Başkanı olarak bölümün dönem puanını, kişi sayısını ve eşit payı ekranın başında görmek istiyorum; böylece dağılımı bir bakışta denetlerim (D1).
-27. Bölüm Başkanı olarak her kişinin sapmasını çubukla görmek istiyorum; böylece uçtaki kişileri saymadan fark ederim (D1).
+27. Bölüm Başkanı olarak her kişinin sapmasını bir bakışta görmek istiyorum; böylece uçtaki kişileri saymadan fark ederim (D1).
 28. Bölüm Başkanı olarak görevlendirme sırasında yer almadığım için "Sizin yeriniz" alanını görmemek istiyorum.
 29. Dekan olarak aynı görünümü GMİM ve DUİM için bölüm seçiciyle açmak istiyorum (D3); her bölümün eşit payı kendi kişileriyle hesaplanır.
 30. Dekan olarak bir bölümün sayılarına öbür bölümün kişilerinin karışmamasını istiyorum (Altın kural 1).
@@ -69,9 +69,9 @@ Puan Tablosu **Görevlendirme sırası** olur. Adres aynı kalır (`/points`); e
 33. Yönetici olarak yardım ("?") metninde yeni sütunların ve eşit payın anlamını okumak istiyorum.
 34. Yönetici olarak Raporlar → Değişiklikler'de bu değişikliğin günlük Türkçeyle yazılmasını istiyorum.
 35. Yeni Temsilci olarak sıra kuralını ve eşit payı portalda yazılı bulmak istiyorum; böylece önceki Temsilci'ye sormam (S1).
-36. Ekran okuyucu kullanan kişi olarak sapma çubuğunun sayısını ve yönünü metin olarak duymak istiyorum; çubuk yalnız görsel destek olmalı.
+36. Ekran okuyucu kullanan kişi olarak sapmanın sayısını ve yönünü metin olarak duymak istiyorum; görsel gösterim varsa yalnız destek olmalı.
 37. Klavye kullanan kişi olarak satırlar arasında bugünkü gibi gezinip satırı Enter ile açmak istiyorum.
-38. Koyu temada da sapma çubuğunu ve işaretleri okunur görmek istiyorum.
+38. Koyu temada da sapmayı ve işaretleri okunur görmek istiyorum.
 39. Aktif kişisi olmayan bir bölümde "Aktif araştırma görevlisi bulunmuyor" yazısını görmek ve eşit payın gösterilmemesini istiyorum.
 40. Ana sayfadaki ve görev penceresindeki sıra gösteriminin bu ekranla aynı yönde ve aynı dilde kalmasını istiyorum (Y8).
 
@@ -111,8 +111,14 @@ Puan Tablosu **Görevlendirme sırası** olur. Adres aynı kalır (`/points`); e
 **Ekran (Sıra tipi, gezinme modeli §1).**
 - Sayfa başlığı "Görevlendirme sırası". Kişi kaydının geri bağlantısı ve sayfa adı da aynı adı alır.
 - Başta üç parça: sıradaki kişi; "Sizin yeriniz" (yalnız sırada yer alan okuyucuya); eşit pay ve hesabı. Sıra kuralı metni iki cümledir: "Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur."
-- Liste sütunları: sıra, ad, puan, sapma (işaretli sayı ve çubuk), görev sayısı, son görev. Sayı sütunları tabular rakamla yazılır (DESIGN.md Typography).
-- Sapma çubuğu orta çizgisi eşit pay olan, iki yana uzanan yatay bir çubuktur. Ölçeği bölümdeki en büyük mutlak sapmadır. Renk durum rengi değildir: artı ve eksi aynı nötr tondadır, yön konumdan ve işaretten okunur. Gerekçe: payın üstü kötü, altı iyi değildir. Sapmayı sıradaki konum ve iş yükü açıklar, ceza değildir. Çubuk ekran okuyucudan gizlenir; sayı ve yön metin olarak okunur ("eşit payın 12 puan üstünde").
+- Liste sütunları: sıra, ad, puan, sapma (işaretli sayı; görsel biçimi aşağıda), görev sayısı, son görev. Sayı sütunları tabular rakamla yazılır (DESIGN.md Typography).
+- **Sapmanın görsel biçimi açıktır (ADR-0027).** Spec yalnız ihtiyacı koyar: D1, yani bölümün dağılımı ve herkesin sapması tek ekranda bir bakışta okunur.
+  - Biçimi `impeccable` seçer (`critique`, gerekirse `shape`). Sade sayı sütunu, satırda görsel, ekranın başında tek bir dağılım görseli ya da başka bir biçim olabilir.
+  - Görsel seçilirse çizimini `dataviz` belirler: biçim, ölçek, renk, koyu tema.
+  - Çıta örnekleri kaynağından açılıp bakılır; bellekten yazılmaz.
+  - Seçim ve gerekçe, karşılaştırılan seçeneklerle birlikte bilete yazılır.
+  - Bu madde için "spec ile çelişirse dur" kuralı geçerli değildir; biçim kararı uygulayan oturumundur.
+  - Sabit şartlar: sayı ve yön metin olarak okunur ("eşit payın 12 puan üstünde"); görsel varsa ekran okuyucudan gizlenir; payın üstü ya da altı ceza gibi gösterilmez, çünkü sapmayı sıradaki konum ve iş yükü açıklar.
 - Satırı tasarım sistemindeki puan satırı parçası çizer. Parça yeni sütunları isteğe bağlı alır. Ana sayfadaki Temsilci gelen kutusu ve parça vitrini bu sütunları vermez ve bugünkü gibi görünür.
 - Masaüstünde satır tek satırdır, panelin tam genişliğini kullanır (DESIGN.md Layout). Puan satırı parçası zaten paneli dolduruyor. Ekran bileşenindeki "en fazla 640 px" yorumu eskidir ve güncellenir.
 - Telefonda iki satır: üstte sıra, ad, puan; altta sapma, görev sayısı, son görev. Meta parçaları orta noktayla birleştirilmez (DESIGN.md "Bırakılanlar"); ayrımı tasarım sisteminin meta düzeni verir. Telefonda satır en az 56 px, dokunma hedefi 44 px.
@@ -194,7 +200,7 @@ Saf eşit pay fonksiyonu ayrıca tablo testleriyle sınanmaz; sınır 1 onu uç 
 - Görev penceresinde son görev tarihi ve "kim uygun": E6.
 - Barem dökümünün döneme göre süzülmesi ve kişinin önceki dönemlerini görmesi (ADR-0023 madde 1'in ikinci cümlesi): dönem tablosu canlıya geçince ayrı iş.
 - Dönem tablosu migration'ı: repo sahibinin şema hattı.
-- Dağılım grafiği için ayrı bir rapor sayfası: sapma çubuğu D1'i bu ekranda karşılar.
+- Dağılım grafiği için ayrı bir rapor sayfası: D1 bu ekranda karşılanır.
 - Adresin `/points`'ten değişmesi.
 
 ## Further Notes
@@ -209,5 +215,5 @@ Saf eşit pay fonksiyonu ayrıca tablo testleriyle sınanmaz; sınır 1 onu uç 
   - DESIGN.md, görünürlük matrisi, değişmezler, değişiklik günlüğü.
 - **Dosya sahipliği:** puan özelliği (ekran, sorgu, uç, sunucu okuması, sıra modülü); dönem modülünün sunucu tarafı (tek okuma fonksiyonu ve oraya taşınan "tablo yok" kuralı) ve kuralı bugün taşıyan dönem işlemi ucu; görünürlük testinin fikstürü; puan satırı parçası; Excel indirmesinin sıra dalı; gezinme ayarı ve yardım metinleri. E1'in dokunduğu Onaylar, görev geçmişi ve bildirim dosyalarına dokunulmaz; bu yüzden E1 ile paralel yürüyebilir. Çakışma riski: yardım metni dosyası, değişiklik günlüğü ve görünürlük matrisi testi; birleştirmede elle çözülür.
 - **Değişecek ADR:** yeni ADR-0025 (K1: sapmanın puanı, dönem başı, gün bazında karşılaştırma, telafinin sayılmaması, ADR-0023 madde 1 ile fark). DESIGN.md G3 maddesi değişir. ADR-0023'ün kararları değişmez; yalnız Status satırı "kısmen uygulandı (E2: madde 1 sütunları, 2, 6; madde 3 ve önceki dönemler ertelendi)" olur.
-- **Skill sırası:** `tdd` (önce uç testi) → `codebase-design` (eşit pay fonksiyonu ve dönem başının yeri) → `domain-modeling` (ADR-0025; GLOSSARY'de "Eşit pay" satırına ilk sürüm hesabı) → `impeccable` (Sıra ekranı yerleşimi, başlık alanı) → `dataviz` (sapma çubuğu: ölçek, nötr renk, koyu tema) → `better-accessibility` (çubuğun metin karşılığı) → `better-writing` (kural, eşit pay ve yardım metni) → `improve-ui doğrula` → `code-review`.
+- **Skill sırası:** `tdd` (önce uç testi) → `codebase-design` (eşit pay fonksiyonu ve dönem başının yeri) → `domain-modeling` (ADR-0025; GLOSSARY'de "Eşit pay" satırına ilk sürüm hesabı) → `impeccable` (Sıra ekranı yerleşimi, başlık alanı ve sapmanın görsel biçimi) → `dataviz` (yalnız görsel seçilirse: çizim, ölçek, renk, koyu tema) → `better-accessibility` (sapmanın metin karşılığı) → `better-writing` (kural, eşit pay ve yardım metni) → `improve-ui doğrula` → `code-review`.
 - **Dikişler:** to-spec dikişlerin kullanıcıya teyit ettirilmesini istiyor. Fatih'e 2026-12-05 anlaşmasında gösterildi ve onaylandı.

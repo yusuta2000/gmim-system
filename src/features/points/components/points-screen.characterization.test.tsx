@@ -113,9 +113,11 @@ describe("equal share and the reader's own place (E2, ADR-0023 madde 1)", () => 
     await renderScreen(<PointsScreen />, { role: 'baskan' })
 
     const block = getByRole('region', { name: POINTS.fairShare })
+    // The list's middle line is the equal share; said once, here (critique P2).
+    expect(block.textContent).toContain('Listede orta çizgi eşit paydır')
     expect(block.textContent).toContain('11,8 puan')
     expect(block.textContent).toContain('118')
-    expect(block.textContent).toContain('10 kişi')
+    expect(block.textContent).toMatch(/10\skişi/)
   })
 
   it.each(['user', 'admin'] as const)('a person in the order sees their rank, points and deviation at the top (%s)', async (role) => {
