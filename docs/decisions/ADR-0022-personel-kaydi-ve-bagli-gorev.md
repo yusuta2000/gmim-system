@@ -1,6 +1,6 @@
 # ADR-0022 — Personel kaydı ve bağlı görev
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-0028](ADR-0028-tek-kisi-kaydi-ve-rehber.md)
 
 **Date:** 2026-12-04
 

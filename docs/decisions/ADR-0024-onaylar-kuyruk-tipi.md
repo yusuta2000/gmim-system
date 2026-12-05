@@ -17,7 +17,7 @@ E1 Onaylar'ı bu tipe geçiren ilk iştir. Karar E1 dış göz incelemesinden so
 ## Decision
 
 1. **Yan yana yalnız geniş pencerede ve farede.** Onaylar ≥ 1280 px genişlikte ve ince imleçte (`(min-width: 1280px) and (pointer: fine)`) solda yaklaşık 400 px liste, sağda seçili bildirimin kaydı olarak açılır. İki bölme ayrı kayar; liste hiç kaybolmaz. Bunun altında ve dokunmatikte liste ile kayıt ayrı sayfalardır.
-2. **Onaylar'da Peek yok.** Kayıt Onaylar'da panelde açılmaz. Diğer ekranlarda Peek E3–E4'e kadar kalır.
+2. **Onaylar'da Peek yok.** Kayıt Onaylar'da panelde açılmaz. Diğer ekranlarda Peek E3–E4'e kadar kalır. Kişi için [ADR-0028](ADR-0028-tek-kisi-kaydi-ve-rehber.md) ile kapandı (2026-12-05).
 3. **Seçim adreste, değiştirilerek.** Seçili bildirim `?kayit=task:<id>` parametresindedir. Liste içinde seçim değişince adres değiştirilir (replace); geçmiş büyümez. Kişi, görev ya da sınav kaydına geçiş geçmişe adım ekler (push). Tarayıcının geri tuşu açılan kayıttan aynı bildirime döner.
 4. **Açılışta ilk bildirim.** Açılışta ilk bildirim seçili gösterilir, ama adrese yazılmaz.
 5. **Listede olmayan `kayit`.**
