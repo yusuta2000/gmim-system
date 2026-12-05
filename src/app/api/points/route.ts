@@ -6,7 +6,7 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
-import { rankPeople } from '@/features/points/rank'
+import { fairShareOf, rankPeople } from '@/features/points/rank'
 import { buildDetails, emptyDetails } from '@/features/points/server/point-details'
 import type { PointPerson, PointsResponse } from '@/features/points/types'
 
@@ -34,6 +34,7 @@ export async function GET(request: Request) {
 
     const details = await buildDetails(department, canViewDetails ? undefined : user.id)
     const ranks = new Map(rankPeople(assistants).map((entry) => [entry.id, entry.rank]))
+    const fair = fairShareOf(assistants)
     const people: PointPerson[] = assistants.map((assistant) => ({
       id: assistant.id,
       name: assistant.name,
@@ -42,9 +43,11 @@ export async function GET(request: Request) {
       role: assistant.role as PointPerson['role'],
       isCurrentUser: assistant.id === user.id,
       rank: ranks.get(assistant.id) ?? null,
+      ...(fair?.deviations.has(assistant.id) ? { deviation: fair.deviations.get(assistant.id) } : {}),
       ...(canViewDetails || assistant.id === user.id ? { details: details.get(assistant.id) || emptyDetails() } : {}),
     }))
-    const response: PointsResponse = { department, canViewDetails, rankedCount: ranks.size, people }
+    const fairShare = fair && { share: fair.share, departmentPoints: fair.departmentPoints, count: fair.count }
+    const response: PointsResponse = { department, canViewDetails, rankedCount: ranks.size, fairShare, people }
     return NextResponse.json(response)
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })

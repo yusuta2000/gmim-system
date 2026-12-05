@@ -152,20 +152,100 @@ describe('points route', () => {
       department: 'GMIM',
       canViewDetails: true,
       rankedCount: 2,
+      // 12 + 20 = 32 over 2: share 16.
+      fairShare: { share: 16, departmentPoints: 32, count: 2 },
       people: [
         {
-          id: 'user-1', name: 'Ada', totalPoints: 12, isActive: true, role: 'user', isCurrentUser: false, rank: 1,
+          id: 'user-1', name: 'Ada', totalPoints: 12, isActive: true, role: 'user', isCurrentUser: false, rank: 1, deviation: -4,
           details: {
             approvedTaskCount: 4, approvedPoints: 14, averagePoints: 3.5, lastTaskDate: '2026-07-01T00:00:00.000Z',
             categories: [{ name: 'Sınav', points: 7, count: 2 }, { name: 'Ders', points: 5, count: 1 }, { name: 'Diğer', points: 2, count: 1 }],
           },
         },
         {
-          id: 'admin-1', name: 'Bora', totalPoints: 20, isActive: true, role: 'admin', isCurrentUser: true, rank: 2,
+          id: 'admin-1', name: 'Bora', totalPoints: 20, isActive: true, role: 'admin', isCurrentUser: true, rank: 2, deviation: 4,
           details: { approvedTaskCount: 1, approvedPoints: 1, averagePoints: 1, lastTaskDate: '2026-04-01T00:00:00.000Z', categories: [{ name: 'Ders', points: 1, count: 1 }] },
         },
       ],
     })
+  })
+
+  // E2 / ADR-0025: equal share = active ranked people's total ÷ their count; deviation = total − share, one decimal.
+  // Demo list: 8+10+10+10+10+12+13+13+15+17 = 118 points over 10 people, share 11.8 (worked by hand).
+  const demoDeviations: Record<string, number> = {
+    emre: -3.8, mehmet: -1.8, can: -1.8, burak: -1.8, selin: -1.8, ayse: 0.2, zeynep: 1.2, muhammed: 1.2, elif: 3.2, deniz: 5.2,
+  }
+
+  it('gives everyone the equal share and every active person\'s deviation (Ar.Gör reader, ADR-0023 madde 1)', async () => {
+    session.mockResolvedValue({ id: 'can', name: 'Can Öztürk', role: 'user', department: 'GMIM' })
+    assistants.findMany.mockResolvedValue(demoList)
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+
+    expect(data.fairShare).toEqual(expect.objectContaining({ share: 11.8, departmentPoints: 118, count: 10 }))
+    const byId = Object.fromEntries(data.people.map((person: { id: string }) => [person.id, person]))
+    for (const [id, deviation] of Object.entries(demoDeviations)) expect(byId[id].deviation, id).toBe(deviation)
+    expect(byId.pasif).not.toHaveProperty('deviation')
+    // Only the reader's own breakdown (ADR-0023 madde 2).
+    expect(data.people.filter((person: { details?: unknown }) => person.details).map((person: { id: string }) => person.id)).toEqual(['can'])
+  })
+
+  it('never shows a higher deviation for someone ahead in the order, and keeps list order on equal totals', async () => {
+    session.mockResolvedValue({ id: 'zeynep', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' })
+    assistants.findMany.mockResolvedValue(demoList)
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+    const ranked = data.people.filter((person: { rank: number | null }) => person.rank).sort((a: { rank: number }, b: { rank: number }) => a.rank - b.rank)
+
+    expect(ranked.map((person: { id: string }) => person.id)).toEqual(demoRanks)
+    ranked.slice(1).forEach((person: { deviation: number }, index: number) => expect(ranked[index].deviation).toBeLessThanOrEqual(person.deviation))
+  })
+
+  it('writes a whole share without decimals and rounds an uneven one to one decimal', async () => {
+    session.mockResolvedValue({ id: 'admin-1', name: 'Bora', role: 'admin', department: 'GMIM' })
+    assistants.findMany.mockResolvedValue([
+      { id: 'a', name: 'A', totalPoints: 10, order: 1, isActive: true, role: 'user' },
+      { id: 'b', name: 'B', totalPoints: 10, order: 2, isActive: true, role: 'user' },
+      { id: 'c', name: 'C', totalPoints: 11, order: 3, isActive: true, role: 'admin' },
+    ])
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+
+    // 31 ÷ 3 = 10.333…: share 10.3; deviations −0.3, −0.3, +0.7.
+    expect(data.fairShare).toEqual(expect.objectContaining({ share: 10.3, departmentPoints: 31, count: 3 }))
+    expect(data.people.map((person: { deviation: number }) => person.deviation)).toEqual([-0.3, -0.3, 0.7])
+  })
+
+  it('counts only the active people of the requested department; a Dekan gets each department on its own', async () => {
+    const everyone = [
+      { id: 'g1', name: 'G1', totalPoints: 10, order: 1, isActive: true, role: 'user', department: 'GMIM' },
+      { id: 'g2', name: 'G2', totalPoints: 30, order: 2, isActive: true, role: 'admin', department: 'GMIM' },
+      { id: 'g3', name: 'G3', totalPoints: 2, order: 3, isActive: false, role: 'user', department: 'GMIM' },
+      { id: 'd1', name: 'D1', totalPoints: 7, order: 1, isActive: true, role: 'user', department: 'DUIM' },
+      { id: 'd2', name: 'D2', totalPoints: 8, order: 2, isActive: true, role: 'user', department: 'DUIM' },
+      { id: 'd3', name: 'D3', totalPoints: 100, order: 3, isActive: false, role: 'user', department: 'DUIM' },
+    ]
+    // The database answers the route's own filter: department and Ar.Gör/Temsilci only.
+    assistants.findMany.mockImplementation(async ({ where }: { where: { department: string } }) => everyone.filter((row) => row.department === where.department))
+    session.mockResolvedValue({ id: 'dekan', name: 'Dekan', role: 'dekan', department: 'GMIM' })
+
+    const gmim = await (await GET(new Request('http://localhost/api/points?department=GMIM'))).json()
+    const duim = await (await GET(new Request('http://localhost/api/points?department=DUIM'))).json()
+
+    expect(gmim.fairShare).toEqual(expect.objectContaining({ share: 20, departmentPoints: 40, count: 2 }))
+    expect(duim.fairShare).toEqual(expect.objectContaining({ share: 7.5, departmentPoints: 15, count: 2 }))
+    expect(duim.people.find((person: { id: string }) => person.id === 'd3')).not.toHaveProperty('deviation')
+    expect(assistants.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ role: { in: ['admin', 'user'] } }) }))
+  })
+
+  it('has no equal share when nobody is active', async () => {
+    session.mockResolvedValue({ id: 'admin-1', name: 'Bora', role: 'admin', department: 'GMIM' })
+    assistants.findMany.mockResolvedValue([{ id: 'p', name: 'P', totalPoints: 3, order: 1, isActive: false, role: 'user' }])
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+
+    expect(data.fairShare).toBeNull()
+    expect(data.people[0]).not.toHaveProperty('deviation')
   })
 
   it('rejects cross-department access', async () => {

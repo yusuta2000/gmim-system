@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import { formatPoints, roleLabel } from '@/lib/format'
+import { deviationLabel, formatDeviation, formatPoints, roleLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export type PointRowProps =
-  | { header: true }
+  // `queue` draws the Görevlendirme sırası columns (E2) in the header; rows show them when they are given.
+  | { header: true; queue?: boolean }
   | {
       header?: false
       rank: number
@@ -19,12 +20,15 @@ export type PointRowProps =
       embedded?: boolean
       // The signed-in person's own row: "(siz)" beside the name, never a box (brief §9.9 K7).
       self?: boolean
+      // Görevlendirme sırası only (ADR-0025): total − equal share. The inbox strip and the showcase leave it out.
+      deviation?: number
     }
 
 // Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The table fills the
 // panel like every list (ADR-0017 1-A); an embedded strip sizes the points to their words.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
 const embeddedColumns = 'grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3'
+const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px_72px] gap-x-3'
 const plainRole = roleLabel('user', 'GMIM')
 
 // Canvas part PuanSatiri (brief §9.7). Rank muted and points 600, both right-aligned tabular figures; name in ink with
@@ -33,17 +37,19 @@ const plainRole = roleLabel('user', 'GMIM')
 export function PointRow(props: PointRowProps) {
   if (props.header) {
     return (
-      <li data-part="point-row" data-width="fill" aria-hidden="true" className={cn(columns, 'list-none pb-2 text-section-label')}>
+      <li data-part="point-row" data-width="fill" aria-hidden="true" className={cn(props.queue ? queueColumns : columns, 'list-none pb-2 text-section-label')}>
         <span />
         <span>Ad</span>
         <span className="text-right">Puan</span>
+        {props.queue && <span className="text-right">Sapma</span>}
       </li>
     )
   }
 
-  const { rank, name, role, points, href, scroll, self, embedded = false } = props
+  const { rank, name, role, points, href, scroll, self, deviation, embedded = false } = props
+  const queue = deviation !== undefined
   const body = (
-    <span className={cn(embedded ? embeddedColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
+    <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span data-slot="name" title={name} className="truncate text-list-title">
@@ -56,6 +62,13 @@ export function PointRow(props: PointRowProps) {
         <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="value" className="whitespace-nowrap text-right text-meta tabular-nums">{formatPoints(points)}</span>
       ) : (
         <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="strong" className="text-right text-list-title font-semibold tabular-nums">{points}</span>
+      )}
+      {queue && (
+        // The signed number is for the eye; a screen reader hears the direction in words (the header row is hidden).
+        <span data-slot="deviation" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">
+          <span aria-hidden="true">{formatDeviation(deviation)}</span>
+          <span className="sr-only">{deviationLabel(deviation)}</span>
+        </span>
       )}
     </span>
   )

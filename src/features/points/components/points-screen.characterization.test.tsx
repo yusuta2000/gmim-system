@@ -105,6 +105,71 @@ describe('points table for a manager', () => {
   })
 })
 
+describe("equal share and the reader's own place (E2, ADR-0023 madde 1)", () => {
+  it("shows the department's points, the number of people and the equal share at the top", async () => {
+    mockApi({ 'GET /api/points': pointsResponse('manager') })
+    await renderScreen(<PointsScreen />, { role: 'baskan' })
+
+    const block = getByRole('region', { name: POINTS.fairShare })
+    expect(block.textContent).toContain('11,8 puan')
+    expect(block.textContent).toContain('118')
+    expect(block.textContent).toContain('10 kişi')
+  })
+
+  it.each(['user', 'admin'] as const)('a person in the order sees their rank, points and deviation at the top (%s)', async (role) => {
+    const data = pointsResponse('user')
+    if (role === 'admin') data.people = data.people.map((person) => ({ ...person, isCurrentUser: person.id === 'admin-1' }))
+    mockApi({ 'GET /api/points': data })
+    await renderScreen(<PointsScreen />, { role })
+
+    const own = getByRole('region', { name: POINTS.ownPlace }).textContent
+    if (role === 'user') {
+      expect(own).toContain('3 / 10')
+      expect(own).toContain('10 puan')
+      expect(own).toContain(POINTS.deviationName(-1.8))
+    } else {
+      expect(own).toContain('7 / 10')
+      expect(own).toContain('13 puan')
+      expect(own).toContain(POINTS.deviationName(1.2))
+    }
+  })
+
+  it.each(['baskan', 'dekan'] as const)('a reader outside the order has no own place (%s)', async (role) => {
+    mockApi({ 'GET /api/points': pointsResponse('manager') })
+    await renderScreen(<PointsScreen />, { role })
+
+    expect(queryAllByRole('region', { name: POINTS.ownPlace })).toEqual([])
+  })
+
+  it('a passive Ar.Gör sees their own row but has no own place', async () => {
+    const data = pointsResponse('user')
+    data.people = [...data.people.map((person) => ({ ...person, isCurrentUser: false })), { id: 'me', name: 'Pasif Ben', totalPoints: 4, isActive: false, role: 'user', isCurrentUser: true, rank: null }]
+    mockApi({ 'GET /api/points': data })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    expect(queryAllByRole('region', { name: POINTS.ownPlace })).toEqual([])
+  })
+
+  it('writes each deviation as a signed number and reads it out with its direction', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    expect(slot(rowOf('Emre Aydın'), 'deviation')).toContain('−3,8')
+    const deniz = rowOf('Deniz Çelik').querySelector('[data-slot="deviation"]')!
+    expect(deniz.textContent).toContain('+5,2')
+    expect(deniz.textContent).toContain(POINTS.deviationName(5.2))
+    expect(slot(rowOf('Ayşe Yıldırım'), 'deviation')).toContain(POINTS.deviationName(0.2))
+  })
+
+  it('shows no equal share when nobody is active', async () => {
+    mockApi({ 'GET /api/points': { ...pointsResponse('user'), people: [], rankedCount: 0, fairShare: null } })
+    await renderScreen(<PointsScreen />, { role: 'baskan' })
+
+    expect(pageText()).toContain('Aktif araştırma görevlisi bulunmuyor.')
+    expect(queryAllByRole('region', { name: POINTS.fairShare })).toEqual([])
+  })
+})
+
 describe('points table states', () => {
   it('says what the order means, and uses no trophy language', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })

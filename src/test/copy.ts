@@ -22,6 +22,10 @@ export const POINTS = {
   nextPerson: 'Sıradaki kişi',
   rule: 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.',
   download: 'Görevlendirme sırasını indir',
+  // E2 (ADR-0023 madde 1, ADR-0025): the reader's own place and the equal share with how it is worked out.
+  ownPlace: 'Sizin yeriniz',
+  fairShare: 'Eşit pay',
+  deviationName: (points: number) => (points === 0 ? 'eşit payda' : `eşit payın ${String(Math.abs(points)).replace('.', ',')} puan ${points > 0 ? 'üstünde' : 'altında'}`),
   inactiveSection: 'Pasif kişiler',
 }
 

@@ -83,7 +83,24 @@ export function formatMomentDay(moment: string | Date, length: 'short' | 'long')
 }
 
 export function formatPoints(points: number): string {
-  return `${points} puan`
+  return `${formatDecimal(points)} puan`
+}
+
+// One decimal at most, Turkish comma; a whole number has none ("12", "12,5"). Equal share and deviation (ADR-0025).
+export function formatDecimal(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',')
+}
+
+// A deviation from the equal share as a signed number: "+5,2", "−3,8" (minus sign), "0".
+export function formatDeviation(points: number): string {
+  if (points === 0) return '0'
+  return `${points > 0 ? '+' : '−'}${formatDecimal(Math.abs(points))}`
+}
+
+// The same deviation as words, for screen readers and the reader's own place: "eşit payın 5,2 puan üstünde".
+export function deviationLabel(points: number): string {
+  if (points === 0) return 'eşit payda'
+  return `eşit payın ${formatDecimal(Math.abs(points))} puan ${points > 0 ? 'üstünde' : 'altında'}`
 }
 
 // The word a number ends on when read aloud decides its ending: üç → 3'ten, 3'e; dokuz → 9'dan, 9'a.

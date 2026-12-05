@@ -21,14 +21,20 @@ export type PointPerson = {
   isCurrentUser: boolean
   // Görevlendirme sırası from rankPeople; null for passive people.
   rank: number | null
+  // Total − equal share, one decimal (ADR-0025); every reader gets it for every active person, passive people have none.
+  deviation?: number
   details?: PointDetails
 }
+
+// The department's equal share and how it is worked out (ADR-0025); null when nobody is active.
+export type PointsFairShare = { share: number; departmentPoints: number; count: number }
 
 export type PointsResponse = {
   department: 'GMIM' | 'DUIM'
   canViewDetails: boolean
   // How many people are ranked (active ones), for "3 / 10".
   rankedCount: number
+  fairShare: PointsFairShare | null
   people: PointPerson[]
 }
 

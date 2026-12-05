@@ -72,15 +72,18 @@ export const EXAM_MAT_103 = exam({ id: 'exam-103', courseCode: 'MAT 103', course
 export const EXAM_GMI_211_FOR_CAN = exam({ supervisors: [EXAM_GMI_211.supervisors[1]], declined: [] })
 
 // The points API as each reader sees it: everyone sees active names, totals and ranks; only the reader's own breakdown (or a manager's, for all) comes with `details`.
+// ADR-0025 worked by hand for DEMO_PEOPLE: 118 points over 10 people, equal share 11.8; deviation = total − 11.8.
+export const DEMO_FAIR_SHARE = { share: 11.8, departmentPoints: 118, count: 10 }
+const DEMO_DEVIATIONS = [-3.8, -1.8, -1.8, -1.8, -1.8, 0.2, 1.2, 1.2, 3.2, 5.2]
 export function pointsResponse(role: 'user' | 'manager', options: { inactive?: boolean } = {}): PointsResponse {
   const details = (points: number) => ({ approvedTaskCount: 2, approvedPoints: points, averagePoints: points / 2, lastTaskDate: '2026-11-27T00:00:00.000Z', categories: [{ name: 'Gözetmenlik, mesai dışı', points: 5, count: 1 }, { name: 'Tutanak', points: points - 5, count: 1 }] })
   const people: PointPerson[] = DEMO_PEOPLE.map((person, index) => ({
     id: person.id, name: person.name, totalPoints: person.points, isActive: true, role: person.role as 'admin' | 'user',
-    isCurrentUser: person.id === (role === 'user' ? 'user-1' : 'none'), rank: index + 1,
+    isCurrentUser: person.id === (role === 'user' ? 'user-1' : 'none'), rank: index + 1, deviation: DEMO_DEVIATIONS[index],
     ...(role === 'manager' || person.id === 'user-1' ? { details: details(person.points) } : {}),
   }))
   if (options.inactive && role === 'manager') people.push({ id: 'u-eski', name: 'Hakan Eski', totalPoints: 21, isActive: false, role: 'user', isCurrentUser: false, rank: null })
-  return { department: 'GMIM', canViewDetails: role === 'manager', rankedCount: 10, people }
+  return { department: 'GMIM', canViewDetails: role === 'manager', rankedCount: 10, fairShare: DEMO_FAIR_SHARE, people }
 }
 
 // The inbox (brief §4 demo): Can's GEM 312E supervision waits with one more job behind it; Zeynep's focus is GMI 211 short of a supervisor.

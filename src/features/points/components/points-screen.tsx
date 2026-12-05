@@ -7,7 +7,7 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { peekHref } from '@/components/entity/peek-address'
 import { Button } from '@/components/ui/button'
 import { usePoints } from '@/features/points/queries/use-points'
-import { formatPoints, roleLabel } from '@/lib/format'
+import { deviationLabel, formatDecimal, formatPoints, roleLabel } from '@/lib/format'
 import { recordHref } from '@/lib/record-links'
 
 const RULE = 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.'
@@ -54,6 +54,10 @@ export function PointsScreen() {
   const active = points.data.people.filter((person) => person.isActive && person.rank).sort((a, b) => a.rank! - b.rank!)
   const inactive = points.data.people.filter((person) => !person.isActive)
   const next = active[0]
+  // "Sizin yeriniz" only for a reader who is in the order (Ar.Gör or Temsilci, active); Başkan, Dekan and a passive
+  // Ar.Gör are not (ADR-0023, spec E2).
+  const own = active.find((person) => person.isCurrentUser)
+  const fairShare = points.data.fairShare
 
   return (
     <div>
@@ -68,9 +72,26 @@ export function PointsScreen() {
         </section>
       )}
 
+      {own && own.deviation !== undefined && (
+        <section aria-label="Sizin yeriniz" className="mb-8 flex flex-col gap-1 lg:mb-10">
+          <SectionLabel>Sizin yeriniz</SectionLabel>
+          <p className="mt-1 text-list-title">{`${own.rank} / ${points.data.rankedCount}`}</p>
+          <p className="text-figure">{formatPoints(own.totalPoints)}</p>
+          <p className="mt-1 text-meta">{deviationLabel(own.deviation)}</p>
+        </section>
+      )}
+
+      {active.length > 0 && fairShare && (
+        <section aria-label="Eşit pay" className="mb-8 flex flex-col gap-1 lg:mb-10">
+          <SectionLabel>Eşit pay</SectionLabel>
+          <p className="mt-1 text-figure">{formatPoints(fairShare.share)}</p>
+          <p className="mt-1 text-meta">{`Bölümün toplam puanı ${formatDecimal(fairShare.departmentPoints)} ÷ ${fairShare.count} kişi`}</p>
+        </section>
+      )}
+
       {active.length ? (
         <ul aria-label={TITLE}>
-          <PointRow header />
+          <PointRow header queue={fairShare !== null} />
           {active.map((person) => (
             <PointRow
               key={person.id}
@@ -81,6 +102,7 @@ export function PointsScreen() {
               href={recordOf(person.id)}
               scroll={desktop ? false : undefined}
               self={person.isCurrentUser}
+              deviation={person.deviation}
             />
           ))}
         </ul>

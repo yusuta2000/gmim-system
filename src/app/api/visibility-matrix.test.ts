@@ -388,14 +388,21 @@ const endpoints: Endpoint[] = [
     call: (d) => pointsGET(request('/api/points', d)),
     allowed: {
       ...fields('department', 'canViewDetails', 'rankedCount'),
+      fairShare: fields('share', 'departmentPoints', 'count'),
       people: {
-        ...fields('id', 'name', 'totalPoints', 'isActive', 'role', 'isCurrentUser', 'rank'),
+        ...fields('id', 'name', 'totalPoints', 'isActive', 'role', 'isCurrentUser', 'rank', 'deviation'),
         details: { ...fields('approvedTaskCount', 'approvedPoints', 'averagePoints', 'lastTaskDate'), categories: fields('name', 'points', 'count') },
       },
     },
     check: (body, actor, d) => {
       const p = prefix(d)
       const ids = body.people.map((person: { id: string }) => person.id)
+      // ADR-0023 madde 1 / ADR-0025: every reader gets the equal share of the department's active Ar.Gör and Temsilci
+      // (10 + 20 + 15 over 3; the Başkan, the Dekan and the passive person are not counted) and each active deviation.
+      expect(body.fairShare).toEqual({ share: 15, departmentPoints: 45, count: 3 })
+      const deviations = Object.fromEntries(body.people.filter((person: { isActive: boolean }) => person.isActive).map((person: { id: string; deviation: number }) => [person.id, person.deviation]))
+      expect(deviations).toEqual({ [`user-${p}`]: -5, [`peer-${p}`]: 5, [`admin-${p}`]: 0 })
+      for (const person of body.people.filter((row: { isActive: boolean }) => !row.isActive)) expect(person).not.toHaveProperty('deviation')
       if (isManager(actor)) {
         expect(ids).toContain(`passive-${p}`)
         expect(body.people.every((person: { details?: unknown }) => person.details)).toBe(true)
