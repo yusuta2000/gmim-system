@@ -24,22 +24,31 @@ describe('EntityLink', () => {
     expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks/t1?department=DUIM')
   })
 
-  it('on a desktop pointer opens the peek instead of navigating', async () => {
+  it('a task on a desktop pointer opens the peek instead of navigating', async () => {
     pointer(true)
-    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/points', search: 'department=DUIM' })
-    const link = getByRole('link', { name: 'Can Öztürk' })
+    await renderScreen(<EntityLink kind="task" id="t1">Tutanak</EntityLink>, { role: 'dekan', path: '/tasks', search: 'department=DUIM' })
+    const link = getByRole('link', { name: 'Tutanak' })
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
     link.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
-    expect(nav.push).toHaveBeenCalledWith('/points?department=DUIM&peek=person:p1', { scroll: false })
+    expect(nav.push).toHaveBeenCalledWith('/tasks?department=DUIM&peek=task:t1', { scroll: false })
+  })
+
+  // E3 (ADR-0028): a person has one record address and no Peek; a name goes there on every pointer.
+  it('a person goes to the one record address on a desktop pointer too, never to a peek', async () => {
+    pointer(true)
+    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/points', search: 'department=DUIM' })
+    const link = getByRole('link', { name: 'Can Öztürk' })
+    expect(link.getAttribute('href')).toBe('/people/p1?department=DUIM')
+    await click(link)
+    expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining('peek=person'), expect.anything())
   })
 
   it('on a phone navigates to the record address from record-links', async () => {
     pointer(false)
     await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { path: '/tasks/t9' })
     const link = getByRole('link', { name: 'Can Öztürk' })
-    // A person's own page (D7).
-    expect(link.getAttribute('href')).toBe('/points/p1')
+    expect(link.getAttribute('href')).toBe('/people/p1')
     await click(link)
     expect(nav.push).not.toHaveBeenCalled()
   })

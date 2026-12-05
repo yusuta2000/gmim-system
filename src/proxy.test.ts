@@ -36,4 +36,34 @@ describe('proxy', () => {
     }
     expect(config.matcher).not.toContain('/api/:path*')
   })
+
+  // E3 (ADR-0028): a person's record has one address. The old record address under the Görevlendirme sırası and a person
+  // preview on any screen (`?peek=person:<id>`) go there, with the department kept; links in old mail keep working.
+  it('sends the old person addresses to the one record address, keeping the department', () => {
+    const cases: [string, string][] = [
+      ['/points/demo-gmim-1', '/people/demo-gmim-1'],
+      ['/points/demo-duim-2?department=DUIM', '/people/demo-duim-2?department=DUIM'],
+      ['/points?peek=person:demo-gmim-1', '/people/demo-gmim-1'],
+      ['/dashboard?peek=person:u-1&department=DUIM', '/people/u-1?department=DUIM'],
+      ['/tasks/task-1?peek=person:u-2', '/people/u-2'],
+      ['/calendar/exams/e-1?department=GMIM&peek=person:u-3', '/people/u-3?department=GMIM'],
+      ['/people?peek=person:u-4', '/people/u-4'],
+    ]
+    for (const [from, to] of cases) {
+      const response = proxy(request(from, 'itudf_session=abc'))
+      expect(response.status, from).toBe(307)
+      expect(response.headers.get('location'), from).toBe(`http://localhost:3000${to}`)
+    }
+  })
+
+  it('leaves task and exam previews, a bad department and a bad id where they are', () => {
+    for (const path of ['/tasks?peek=task:t-1', '/calendar?peek=exam:e-1', '/points?peek=person:../x', '/points']) {
+      expect(proxy(request(path, 'itudf_session=abc')).headers.get('location'), path).toBeNull()
+    }
+    expect(proxy(request('/points/u-1?department=XX', 'itudf_session=abc')).headers.get('location')).toBe('http://localhost:3000/people/u-1')
+  })
+
+  it('runs on a person record page too', () => {
+    expect(config.matcher).toContain('/people/:path*')
+  })
 })

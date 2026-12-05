@@ -17,9 +17,10 @@ describe('personnel page is for managers only', () => {
     await expect(PeoplePage()).rejects.toThrow('NEXT_REDIRECT /tasks')
   })
 
-  it('an Ar.Gör cannot open a Personel profile by address', async () => {
+  // E3 (ADR-0028): the person record has one address, and an Ar.Gör opens it too (the record endpoint decides what they see).
+  it('an Ar.Gör opens a person record by its address', async () => {
     sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
-    await expect(PersonPage({ params: Promise.resolve({ id: 'user-2' }) })).rejects.toThrow('NEXT_REDIRECT /tasks')
+    await expect(PersonPage({ params: Promise.resolve({ id: 'user-2' }) })).resolves.toBeTruthy()
   })
 
   it('keeps the Dekan’s department when opening an old profile address', async () => {

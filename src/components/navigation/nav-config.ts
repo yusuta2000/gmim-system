@@ -86,6 +86,12 @@ export function getMoreItems(user: SessionUser): NavigationItem[] {
   return getNavigationItems(user).filter((item) => !tabs.has(item.href))
 }
 
+// The place a page belongs to in the navigation. A person's record (ADR-0028) is Personel's for a manager; an Ar.Gör has
+// no Personel and reaches people from the Görevlendirme sırası, so there it belongs to that item.
+export function navigationPath(pathname: string, user: SessionUser): string {
+  return !isManager(user) && /^\/people\/[^/]+$/.test(pathname) ? '/points' : pathname
+}
+
 export function isCurrentPath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }

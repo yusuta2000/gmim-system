@@ -97,7 +97,7 @@ describe('task record', () => {
     expect(value('Nerede')).toBe('Tuzla Kampüsü, B-204')
     expect(value('Atayan')).toBe('Zeynep Arslan')
     // The assigner's name opens their record (spec C6); a person has no page yet, so the address is the points list.
-    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Zeynep Arslan')?.getAttribute('href')).toBe('/points/admin-1')
+    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Zeynep Arslan')?.getAttribute('href')).toBe('/people/admin-1')
     expect(value('Puan')).toBe('5 puan')
     // The Triage bar: one decision, Reddet and the one primary Kabul et.
     const bar = view.container.querySelector('[data-part="action-bar"]')

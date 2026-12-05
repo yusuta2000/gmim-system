@@ -7,7 +7,7 @@ import { BANNED_QUEUE_WORDS, BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
 import { findButton, findLink, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 
 // Görevlendirme sırası (E2, ADR-0023; was D7 Puan Tablosu): the next person, then one narrow list of PointRow. A row opens the person's record
-// (`/points/<id>`, or the Peek on a desktop mouse), where the API decides what the reader sees (ADR-0002).
+// (the one record address `/people/<id>`, ADR-0028), where the API decides what the reader sees (ADR-0002).
 const list = () => getByRole('list', { name: POINTS.listName })
 const rows = () => [...list().querySelectorAll<HTMLElement>('[data-part="point-row"]')].filter((row) => !row.hasAttribute('aria-hidden'))
 const slot = (row: Element, name: string) => row.querySelector(`[data-slot="${name}"]`)?.textContent
@@ -59,16 +59,17 @@ describe('points table for an Ar.Gör', () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre')
-    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/points/user-1')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre')
+    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/people/user-1')
   })
 
-  it('on a desktop mouse a row opens the Peek and keeps the page where it is', async () => {
+  // ADR-0028: a person has one record address and no Peek, on a desktop mouse too.
+  it('on a desktop mouse a row goes to the same record address, never to a Peek', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points?peek=person:u-emre')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre')
   })
 
   it('Excel download and inactive section are manager only (user)', async () => {
@@ -102,7 +103,7 @@ describe('points table for a manager', () => {
 
     await openMenu('İndir')
     expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre?department=DUIM')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre?department=DUIM')
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('DUIM')
   })
 })

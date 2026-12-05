@@ -4,13 +4,13 @@ import { usePathname } from 'next/navigation'
 import { NavItem } from '@/components/design-system/nav-item'
 import { SectionLabel } from '@/components/design-system/section-label'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { getSidebarSections, isCurrentPath } from '@/components/navigation/nav-config'
+import { getSidebarSections, isCurrentPath, navigationPath } from '@/components/navigation/nav-config'
 import { navigationIcons } from '@/components/navigation/navigation-icons'
 import { usePendingApprovalCount } from '@/components/navigation/use-pending-approval-count'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 
 export function DesktopSidebar({ user }: { user: PortalSessionUser }) {
-  const pathname = usePathname()
+  const pathname = navigationPath(usePathname(), user)
   const department = useOptionalPortalContext()?.department ?? user.department
   const pending = usePendingApprovalCount(user, department)
 

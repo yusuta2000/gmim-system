@@ -7,6 +7,7 @@ import { ErrorBlock, RecordGrid, RecordMissing, RecordSkeleton, Status, timeRang
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
 import { RecordNavigation } from '@/components/entity/record-navigation'
+import { useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
@@ -132,6 +133,8 @@ export function ExamRecordPage({ id }: { id: string }) {
   const router = useRouter()
   const exam = useExam(id)
   const listHref = portalHref('/calendar', user, department)
+  // A supervisor opened from here offers the way back by the exam's name (ADR-0028).
+  useRecordSourceLabel(exam.data ? examTitle(exam.data) : undefined)
   return (
     <RecordNavigation
       list={<Suspense><CalendarScreen /></Suspense>}

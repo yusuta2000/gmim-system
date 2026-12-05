@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
 import { PeekHost } from '@/components/entity/peek-host'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
-import { PersonRecordPage } from '@/features/points/components/person-record-page'
+import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import { notificationHref } from '@/components/app-shell/notification-link'
 import { PAGE } from '@/test/copy'
@@ -443,12 +443,12 @@ describe('approvals queue decisions (E1 bilet 04)', () => {
   })
 })
 
-// The portal's router, small: the person's and the exam's own pages, else Onaylar (E1 bilet 07).
+// The portal's router, small: the person's one record page (ADR-0028) and the exam's own page, else Onaylar (E1 bilet 07).
 function QueueAndRecords() {
   useScreenHistory()
-  const person = /^\/points\/([^/]+)$/.exec(nav.pathname)?.[1]
+  const person = /^\/people\/([^/]+)$/.exec(nav.pathname)?.[1]
   const exam = /^\/calendar\/exams\/([^/]+)$/.exec(nav.pathname)?.[1]
-  return <PeekHost><main>{person ? <PersonRecordPage id={person} /> : exam ? <ExamRecordPage id={exam} /> : <ApprovalsScreen />}</main></PeekHost>
+  return <PeekHost><main>{person ? <PersonnelRecordPage id={person} /> : exam ? <ExamRecordPage id={exam} /> : <ApprovalsScreen />}</main></PeekHost>
 }
 const examOfTask = { id: 'exam-seyir', courseCode: 'DUIM 201', courseName: 'Seyir', date: '2026-12-10', timeSlot: '09:30', classroom: 'A-101' }
 const recordsRoutes = () => ({
@@ -460,8 +460,8 @@ const recordsRoutes = () => ({
 
 describe('approvals queue: to a person or an exam and back to the same notification (E1 bilet 07)', () => {
   it.each([
-    ['person', unscored.assistant.name, `/points/${unscored.assistant.id}`, 'back link'],
-    ['person', unscored.assistant.name, `/points/${unscored.assistant.id}`, 'browser Back'],
+    ['person', unscored.assistant.name, `/people/${unscored.assistant.id}`, 'back link'],
+    ['person', unscored.assistant.name, `/people/${unscored.assistant.id}`, 'browser Back'],
     ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'back link'],
     ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'browser Back'],
   ])('the %s link (%s, %s) opens its page; %s returns with the draft, the selection and focus', async (_kind, name, page, returnBy) => {
@@ -494,7 +494,7 @@ describe('approvals queue: to a person or an exam and back to the same notificat
   it('a person page reached another way does not speak of a notification', async () => {
     windowOf(1440, 'fine')
     mockApi(recordsRoutes())
-    await renderScreen(<QueueAndRecords />, { role: 'admin', path: `/points/${unscored.assistant.id}` })
+    await renderScreen(<QueueAndRecords />, { role: 'admin', path: `/people/${unscored.assistant.id}` })
     await vi.waitFor(() => expect(pageText()).toContain(unscored.assistant.name))
     expect(pageText()).not.toContain('bildirimi')
   })
@@ -559,7 +559,7 @@ describe('approvals screen', () => {
     expect(nav.search).toBe(source)
 
     await click(getByRole('link', { name: unscored.assistant.name, within: record() }))
-    await vi.waitFor(() => expect(address()).toBe(`/points/${unscored.assistant.id}?department=DUIM`))
+    await vi.waitFor(() => expect(address()).toBe(`/people/${unscored.assistant.id}?department=DUIM`))
     expect(nav.push).toHaveBeenCalledTimes(1)
     window.history.back()
     await vi.waitFor(() => expect(nav.search).toBe(source))

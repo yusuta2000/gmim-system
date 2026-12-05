@@ -11,9 +11,9 @@ describe('recordHref', () => {
     expect(recordHref('task', 'a/b?c')).toBe('/tasks/a%2Fb%3Fc')
   })
 
-  it('record-links sends person to /points/<id>', () => {
-    expect(recordHref('person', 'user-1')).toBe('/points/user-1')
-    expect(recordHref('person', 'user-1', 'DUIM')).toBe('/points/user-1?department=DUIM')
+  it('record-links sends person to the one record address /people/<id> (ADR-0028)', () => {
+    expect(recordHref('person', 'user-1')).toBe('/people/user-1')
+    expect(recordHref('person', 'user-1', 'DUIM')).toBe('/people/user-1?department=DUIM')
   })
 
   it('record-links sends exam to /calendar/exams/<id>', () => {

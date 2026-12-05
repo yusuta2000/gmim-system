@@ -37,21 +37,27 @@ describe('PeekHost', () => {
     await vi.waitFor(() => expect(nav.pathname).toBe('/dashboard'))
     expect(document.activeElement).toBe(getByRole('link', { name: 'Gözetmenlik bildirimi' }))
   })
+  // A task still opens in the Peek (E4); a person's name is a page step since ADR-0028.
   it('closes to the filtered list and returns focus to the link that opened it', async () => {
     pointer(true)
-    mockApi({ 'GET /api/people/p3/summary': colleague })
+    const task = {
+      id: 't7', description: 'Staj defteri kontrolü', status: 'approved', points: 2, date: '2026-12-01T00:00:00.000Z',
+      hoursWorked: null, source: 'external', notes: null, rejectionReason: null, category: null,
+      assignedBy: null, assistant: { id: 'p3', name: 'Can Öztürk' }, exam: null,
+    }
+    mockApi({ 'GET /api/tasks/t7': task })
     function FilteredList() {
       useScreenHistory()
-      return <PeekHost><EntityLink kind="person" id="p3">Can Öztürk</EntityLink></PeekHost>
+      return <PeekHost><EntityLink kind="task" id="t7">Staj defteri kontrolü</EntityLink></PeekHost>
     }
     await renderScreen(<FilteredList />, { path: '/tasks', search: 'status=assigned&search=final' })
-    const opener = getByRole('link', { name: 'Can Öztürk' })
+    const opener = getByRole('link', { name: 'Staj defteri kontrolü' })
     opener.focus()
     await click(opener)
     await flush()
     await flush()
 
-    const panel = getByRole('complementary', { name: 'Kayıt: Can Öztürk' })
+    const panel = getByRole('complementary', { name: 'Kayıt: Staj defteri kontrolü' })
     expect(panel.contains(document.activeElement)).toBe(true)
     await press('Paneli kapat (Esc)')
     await vi.waitFor(() => expect(nav.search).toBe('status=assigned&search=final'))

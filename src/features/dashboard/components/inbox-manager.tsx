@@ -7,7 +7,8 @@ import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } 
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
-import { useApprovalDraft, useRecordLink } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
+import { recordHref } from '@/lib/record-links'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
@@ -23,9 +24,13 @@ type Exam = Extract<ManagerFocus, { kind: 'exam' }>
 export function InboxManager({ data }: { data: Data }) {
   const focusKey = data.focus ? `${data.focus.kind}:${data.focus.id}` : 'none'
   const arrived = useArrived(focusKey)
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
-  const { user } = usePortalContext()
+  const { user, department } = usePortalContext()
+  const recordLink = useRecordLinks()
+  // A name is a step to the person's one record page (ADR-0028).
+  const personLink = (id: string) => {
+    const { href, ...linkProps } = recordLink(recordHref('person', id, user.role === 'dekan' ? department : undefined), `inbox-person:${id}`)
+    return { href, linkProps }
+  }
 
   return (
     <>
@@ -49,8 +54,7 @@ export function InboxManager({ data }: { data: Data }) {
                 rank={person.rank}
                 name={person.name}
                 points={person.totalPoints}
-                href={peekHref(pathname, search, { kind: 'person', id: person.id })}
-                scroll={false}
+                {...personLink(person.id)}
                 self={person.id === user.id}
                 embedded
               />

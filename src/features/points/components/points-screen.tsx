@@ -1,10 +1,9 @@
 'use client'
 
-import { usePathname, useSearchParams } from 'next/navigation'
 import { Download } from 'lucide-react'
-import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, Row, SectionLabel, useDesktopPointer } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { peekHref } from '@/components/entity/peek-address'
+import { useRecordLinks } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import { usePoints } from '@/features/points/queries/use-points'
 import { deviationLabel, formatDay, formatDecimal, formatPoints, roleLabel } from '@/lib/format'
@@ -22,11 +21,13 @@ const TITLE = 'Görevlendirme sırası'
 export function PointsScreen() {
   const { department, user } = usePortalContext()
   const points = usePoints(department)
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
-  const desktop = useDesktopPointer()
+  const recordLink = useRecordLinks()
   const linkDepartment = user.role === 'dekan' ? department : undefined
-  const recordOf = (id: string) => (desktop ? peekHref(pathname, search, { kind: 'person', id }) : recordHref('person', id, linkDepartment))
+  // A row is a step to the person's one record page (ADR-0028), whose way back names this screen.
+  const recordOf = (id: string) => {
+    const { href, ...linkProps } = recordLink(recordHref('person', id, linkDepartment), `points-person:${id}`)
+    return { href, linkProps }
+  }
 
   const manager = points.data?.canViewDetails ?? false
   const actions = manager && (
@@ -111,8 +112,7 @@ export function PointsScreen() {
               name={person.name}
               role={person.role === 'admin' ? roleLabel('admin', department) : undefined}
               points={person.totalPoints}
-              href={recordOf(person.id)}
-              scroll={desktop ? false : undefined}
+              {...recordOf(person.id)}
               self={person.isCurrentUser}
               deviation={person.deviation}
               taskCount={person.periodTaskCount}
@@ -129,7 +129,7 @@ export function PointsScreen() {
           <SectionLabel>Pasif kişiler</SectionLabel>
           <ul>
             {inactive.map((person) => (
-              <Row key={person.id} title={person.name} href={recordOf(person.id)} scroll={desktop ? false : undefined} meta="Sırada değil" value={formatPoints(person.totalPoints)} />
+              <Row key={person.id} title={person.name} {...recordOf(person.id)} meta="Sırada değil" value={formatPoints(person.totalPoints)} />
             ))}
           </ul>
         </section>

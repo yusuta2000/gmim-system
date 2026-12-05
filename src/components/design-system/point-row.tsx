@@ -15,6 +15,8 @@ export type PointRowProps =
       href?: string
       // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list (C6).
       scroll?: boolean
+      // The record-navigation click (the way back names this screen), as on Row.
+      linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }
       // A strip inside another screen's list column (the inbox): it fills the column, so its right edge is the column's,
       // and the points read like a Row value ("8 puan", muted) so one screen has one kind of number.
       embedded?: boolean
@@ -60,7 +62,7 @@ export function PointRow(props: PointRowProps) {
     )
   }
 
-  const { rank, name, role, points, href, scroll, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
+  const { rank, name, role, points, href, scroll, linkProps, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
   const queue = deviation !== undefined
   const body = (
     <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
@@ -103,7 +105,7 @@ export function PointRow(props: PointRowProps) {
     <li data-part="point-row" data-width="fill" className="group/point list-none">
       {href ? (
         // The hit area runs 12px past the text on both sides, like Row, so the columns keep the page's left edge.
-        <Link href={href} scroll={scroll} className="-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover">
+        <Link href={href} scroll={scroll} {...linkProps} className="-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover">
           {body}
         </Link>
       ) : (

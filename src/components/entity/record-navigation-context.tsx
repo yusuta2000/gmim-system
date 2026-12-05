@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
-import { getNavigationItems, getPhoneTabs } from '@/components/navigation/nav-config'
+import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
 import { parsePeek, peekHref } from '@/components/entity/peek-address'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
@@ -26,7 +26,9 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
   const items = [...getNavigationItems(user), ...getPhoneTabs(user)]
   const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+$/.exec(path)?.[1]
   const examRecord = /^\/calendar\/exams\/[A-Za-z0-9_-]+$/.test(path) ? '/calendar' : undefined
-  const route = recordList ?? examRecord ?? (personnelRecordId(path) ? '/people' : path)
+  // A person's record belongs to Personel for a manager, to the Görevlendirme sırası for an Ar.Gör (ADR-0028).
+  const personRecord = personnelRecordId(path) ? (navigationPath(path, user) === path ? '/people' : navigationPath(path, user)) : undefined
+  const route = recordList ?? examRecord ?? personRecord ?? path
   const item = items.find((item) => item.href === route)
   return item && { href: canonicalHref(path, params.toString()), label: item.label }
 }

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { RecordNavigation } from '@/components/entity/record-navigation'
-import { useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
+import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
@@ -23,6 +23,8 @@ export function TaskRecord({ id }: { id: string }) {
   const returnTo = useRecordReturn()
   const recordDepartment = user.role === 'dekan' ? department : undefined
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
+  // A person opened from this task offers the way back by the task's name (ADR-0028, gezinme modeli §3).
+  useRecordSourceLabel(record.data?.description)
 
   // An old exam notification links with the exam id; the API answers with the reader's own task.
   const resolvedId = record.data?.id

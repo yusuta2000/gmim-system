@@ -64,7 +64,7 @@ function recordTitle(peek: Peek, data: unknown): string | undefined {
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
-type PersonnelContext = { personId: string; backHref: string; onBack?: () => void }
+type PersonnelContext = { personId: string; backHref: string; backLabel?: string; onBack?: () => void }
 type PeekReturn = { href: string; onClose: () => void }
 
 // The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
@@ -99,7 +99,7 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
   const search = useSearchParams().toString()
   const inPeek = new URLSearchParams(search).has('peek')
   if (personnel) {
-    return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? 1 : 2} onBack={personnel.onBack} />
+    return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? 1 : 2} onBack={personnel.onBack} />
   }
   const back = inPeek || !portal
     ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
