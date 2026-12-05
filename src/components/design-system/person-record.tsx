@@ -18,6 +18,10 @@ export type PersonRecordProps = {
   points?: number
   rank?: number | null
   total?: number
+  // The Görevlendirme sırası's facts (E3): given only for an active, ranked person.
+  deviation?: number
+  periodTaskCount?: number
+  lastTaskDate?: string | null
   // Each section is drawn only when its data is given: what a viewer may see is decided by the API (ADR-0002),
   // never by this part. An empty array draws the section with one muted line.
   // Hidden data is passed as undefined, never []; the props come only from fields the API returned to this viewer.
@@ -31,7 +35,7 @@ export type PersonRecordProps = {
 const plainRole = roleLabel('user', 'GMIM')
 
 // Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
-export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, breakdown, recentTasks, recentTasksAction, upcomingSupervisions, contact }: PersonRecordProps) {
+export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, deviation, periodTaskCount, lastTaskDate, breakdown, recentTasks, recentTasksAction, upcomingSupervisions, contact }: PersonRecordProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
@@ -42,7 +46,7 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
         <Heading tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</Heading>
         {role && role !== plainRole && <span className="text-meta">{role}</span>}
         {points !== undefined && (
-          <div className="mt-2"><PersonPointsSummary points={points} rank={rank} total={total} /></div>
+          <div className="mt-2"><PersonPointsSummary points={points} rank={rank} total={total} fairness={deviation === undefined ? undefined : { deviation, taskCount: periodTaskCount ?? 0, lastTask: lastTaskDate ?? null }} /></div>
         )}
         {breakdown && <div className="mt-5"><PersonPointsBreakdown rows={breakdown} totalPoints={points} level={sectionLevel} /></div>}
       </div>

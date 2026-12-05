@@ -51,6 +51,10 @@ describe('account page', () => {
 
     expect(pageText()).toContain('10 puan')
     expect(pageText()).toContain('Görev sırası 3 / 10')
+    // The same summary part as the person record (E3 bilet 02), fed from the points table as before.
+    expect(pageText()).toContain('−1,8 sapma')
+    expect(pageText()).toContain('1 görev')
+    expect(pageText()).toContain('son 24 Kas')
     const table = getByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' })
     const theme = getByRole('group', { name: 'Tema' })
     const password = byLabel('Mevcut şifre')

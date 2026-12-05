@@ -9,7 +9,7 @@ afterEach(forgetPaths)
 // The person's record at /points/<id> (D7, brief §9.7). The summary endpoint shapes the answer per reader (ADR-0002;
 // its own tests in the visibility matrix); these tests show that the page draws exactly what came back. The old
 // PointRow tests ("an Ar.Gör opens only their own breakdown") moved here.
-const colleague: PersonSummary = { id: 'u-mehmet', name: 'Mehmet Kaplan', totalPoints: 10, rank: 2, total: 10 }
+const colleague: PersonSummary = { id: 'u-mehmet', name: 'Mehmet Kaplan', totalPoints: 10, rank: 2, total: 10, deviation: -5.2, periodTaskCount: 12, lastTaskDate: '2026-12-03T00:00:00.000Z' }
 const self: PersonSummary = {
   id: 'user-1', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10,
   breakdown: [{ name: 'Gözetmenlik, mesai dışı', points: 5, count: 1 }, { name: 'Tutanak', points: 5, count: 2 }],
@@ -33,9 +33,14 @@ describe('person record', () => {
 
     expect(headings()).toContain('Mehmet Kaplan')
     expect(pageText()).toContain('Görev sırası 2 / 10')
+    // The Görevlendirme sırası's facts in its own words (E3 bilet 02, ADR-0023): a signed number, said in words to a reader.
+    expect(pageText()).toContain('−5,2 sapma')
+    expect(pageText()).toContain('eşit payın 5,2 puan altında')
+    expect(pageText()).toContain('12 görev')
+    expect(pageText()).toContain('son 3 Ara')
     expect(breakdownTable()).toEqual([])
     for (const hidden of ['Son görevler', 'Yaklaşan gözetmenlikler', 'E-posta']) expect(pageText(), hidden).not.toContain(hidden)
-    expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
+    expect(pageText()).toContain('Başka bir kişinin puanını, sırasını ve eşit paya göre durumunu görürsünüz. Görevleri, barem dökümü ve iletişim bilgisi yalnız yöneticilere görünür.')
   })
 
   it('user opening self sees own breakdown', async () => {

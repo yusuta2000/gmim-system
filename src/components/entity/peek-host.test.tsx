@@ -94,7 +94,7 @@ describe('PeekHost', () => {
     expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
     expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')
     // Canvas T 11: an Ar.Gör is told why there is nothing more.
-    expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
+    expect(pageText()).toContain('Başka bir kişinin puanını, sırasını ve eşit paya göre durumunu görürsünüz. Görevleri, barem dökümü ve iletişim bilgisi yalnız yöneticilere görünür.')
   })
 
   it("pins the Triage bar under the reader's own waiting task in the panel", async () => {

@@ -170,6 +170,9 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
       points={person.totalPoints}
       rank={person.rank}
       total={person.total}
+      deviation={person.deviation}
+      periodTaskCount={person.periodTaskCount}
+      lastTaskDate={person.lastTaskDate}
       breakdown={person.breakdown?.map((row) => ({ label: row.name, count: row.count, points: row.points }))}
       recentTasks={recentTasks}
       recentTasksAction={canOpenHistory ? (
@@ -182,11 +185,11 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
     />
   )
   if (manager || person.id === userId || person.totalPoints === undefined) return record
-  // Canvas T 11: an Ar.Gör is told why a colleague's record stops at the rank (ADR-0002).
+  // An Ar.Gör is told what a colleague's record holds and what it leaves out (ADR-0002, ADR-0023).
   return (
     <div className="flex flex-col gap-8">
       {record}
-      <p className="text-body text-ink-muted">Başka bir kişinin yalnız puanını ve sırasını görürsünüz.</p>
+      <p className="text-body text-ink-muted">Başka bir kişinin puanını, sırasını ve eşit paya göre durumunu görürsünüz. Görevleri, barem dökümü ve iletişim bilgisi yalnız yöneticilere görünür.</p>
     </div>
   )
 }

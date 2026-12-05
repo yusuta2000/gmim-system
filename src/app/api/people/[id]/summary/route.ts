@@ -4,7 +4,8 @@ import { requireSession, UnauthenticatedError } from '@/lib/auth/session'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { isManager } from '@/lib/authorization/roles'
-import { rankPeople } from '@/features/points/rank'
+import { fairShareOf, rankPeople } from '@/features/points/rank'
+import { readPeriodTasks } from '@/features/points/server/period-tasks'
 import { buildDetails } from '@/features/points/server/point-details'
 import { linkedExamTasksWhere, supervisionStatus } from '@/features/calendar/server/exam-task'
 import type { PersonSummary } from '@/features/points/types'
@@ -18,11 +19,14 @@ const notFound = () => NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 }
 const RANKED_ROLES = ['admin', 'user']
 
 // One person for the Peek and the preview card (spec C6, ADR-0002). What each reader gets:
-// - an Ar.Gör about a colleague: name, total and rank, the same as the points table; about a Bölüm Başkanı or the
-//   Dekan only the name; a passive colleague, someone in another department or an unknown id is 404;
+// - an Ar.Gör about a colleague: name, total, rank and the Görevlendirme sırası's fairness facts (deviation from the
+//   equal share, this period's task count, last task date; ADR-0023 madde 1, E3), the same values as the points table;
+//   about a Bölüm Başkanı or the Dekan only the name; a passive colleague, someone in another department or an unknown
+//   id is 404;
 // - an Ar.Gör about themselves: plus their own breakdown;
 // - a manager (in their department; the Dekan in both): plus role, contact, breakdown, last five tasks, upcoming
-//   supervisions. Outside their department 403.
+//   supervisions and permanent duties. Outside their department 403.
+// A Bölüm Başkanı and the Dekan are not in the order, so their record has no fairness facts (their role says why).
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireSession()
@@ -58,15 +62,22 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       rank: ranks.find((entry) => entry.id === person.id)?.rank ?? null,
       total: ranks.length,
     }
+    // The same equal share and period count as the points table (one source, no second sum).
+    const deviation = fairShareOf(rankedPeople)?.deviations.get(person.id)
+    if (deviation !== undefined) {
+      const period = (await readPeriodTasks(department, [person.id])).byPerson.get(person.id)
+      Object.assign(summary, { deviation, periodTaskCount: period?.count ?? 0, lastTaskDate: period?.last ?? null })
+    }
     if (!manager && !self) return NextResponse.json(summary)
 
     const details = await buildDetails(department, person.id)
     summary.breakdown = details.get(person.id)?.categories ?? []
     if (!manager) return NextResponse.json(summary)
 
-    const [recentTasks, upcomingSupervisions] = await Promise.all([
+    const [recentTasks, upcomingSupervisions, permanentDuties] = await Promise.all([
       department === user.department || user.role === 'dekan' ? recentTaskHistory(user, department, person.id) : [],
       upcomingSupervisionsOf(person.id),
+      db.permanentDuty.findMany({ where: { assistantId: person.id }, orderBy: { order: 'asc' }, select: { id: true, name: true, description: true } }),
     ])
     return NextResponse.json({
       ...summary,
@@ -76,6 +87,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       contact: { email: person.email, phone: person.phone },
       recentTasks,
       upcomingSupervisions,
+      permanentDuties,
     } satisfies PersonSummary)
   } catch (error) {
     if (error instanceof UnauthenticatedError) return NextResponse.json({ error: 'UNAUTHENTICATED' }, { status: 401 })

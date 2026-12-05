@@ -1,15 +1,28 @@
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { SectionLabel } from '@/components/design-system/section-label'
-import { formatPoints } from '@/lib/format'
+import { deviationLabel, formatDay, formatDeviation, formatPoints } from '@/lib/format'
 
 export type PersonBreakdownRow = { label: string; count: number; points: number }
 
-export function PersonPointsSummary({ points, rank, total }: { points: number; rank?: number | null; total?: number }) {
+// The Görevlendirme sırası's fairness facts for one person (ADR-0023 madde 1, ADR-0025), in that screen's words: the
+// deviation a signed number only, said in words to a screen reader.
+export type PersonFairness = { deviation: number; taskCount: number; lastTask: string | null }
+
+export function PersonPointsSummary({ points, rank, total, fairness }: { points: number; rank?: number | null; total?: number; fairness?: PersonFairness }) {
   return (
-    <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <span className="text-figure">{formatPoints(points)}</span>
-      <span className="text-meta">{rank == null || total == null ? 'Sırada değil' : `Görev sırası ${rank} / ${total}`}</span>
-    </p>
+    <div className="flex flex-col gap-1">
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="text-figure">{formatPoints(points)}</span>
+        <span className="text-meta">{rank == null || total == null ? 'Sırada değil' : `Görev sırası ${rank} / ${total}`}</span>
+      </p>
+      {fairness && (
+        <p data-slot="fairness" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-meta tabular-nums">
+          <span><span aria-hidden="true">{formatDeviation(fairness.deviation)} sapma</span><span className="sr-only">{`, ${deviationLabel(fairness.deviation)}`}</span></span>
+          <span>{fairness.taskCount} görev</span>
+          <span>{fairness.lastTask ? `son ${formatDay(fairness.lastTask, 'list')}` : 'son görev yok'}</span>
+        </p>
+      )}
+    </div>
   )
 }
 

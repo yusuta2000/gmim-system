@@ -44,6 +44,15 @@ describe('PersonRecord', () => {
     expect(manager.textContent).toContain('emre.aydin@ornek.test')
   })
 
+  it('draws the fairness facts only when they are given (E3 bilet 02)', () => {
+    const fair = draw(<PersonRecord {...person} deviation={3} periodTaskCount={0} lastTaskDate={null} />)
+    expect(fair.textContent).toContain('+3 sapma')
+    expect(fair.textContent).toContain('eşit payın 3 puan üstünde')
+    expect(fair.textContent).toContain('0 görev')
+    expect(fair.textContent).toContain('son görev yok')
+    expect(draw(<PersonRecord {...person} />).querySelector('[data-slot="fairness"]')).toBeNull()
+  })
+
   it('explains that there are no approved tasks when the breakdown is empty, and hides it when not given', () => {
     const empty = draw(<PersonRecord {...person} points={0} breakdown={[]} />)
     const section = empty.querySelector('section[aria-label="Onaylı görevler (tüm kayıtlar)"]')!

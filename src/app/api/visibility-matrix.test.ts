@@ -127,6 +127,8 @@ const noContact = (body: unknown) => {
 const recordAccess = (actor: Actor, d: Department) => (!isManager(actor) ? (d === actor.user.department ? 200 : 404) : actor.user.role === 'dekan' || d === actor.user.department ? 200 : 403)
 // What anyone may know about a colleague (ADR-0002 madde 2): name, total, rank.
 const PERSON_PUBLIC = ['id', 'name', 'rank', 'total', 'totalPoints']
+// What anyone reads about an active, ranked colleague (E3, ADR-0023 madde 1): the public record plus the fairness facts.
+const PERSON_FAIRNESS = [...PERSON_PUBLIC, 'deviation', 'lastTaskDate', 'periodTaskCount'].sort()
 
 const endpoints: Endpoint[] = [
   {
@@ -367,14 +369,17 @@ const endpoints: Endpoint[] = [
       breakdown: fields('name', 'points', 'count'),
       recentTasks: fields('id', 'description', 'status', 'date', 'points', 'source'),
       upcomingSupervisions: fields('id', 'courseCode', 'courseName', 'date', 'timeSlot', 'status'),
+      ...fields('deviation', 'periodTaskCount', 'lastTaskDate'),
+      permanentDuties: DUTY,
     },
     check: (body, actor, d) => {
       const p = prefix(d)
       expect(body).toEqual(expect.objectContaining({ id: `peer-${p}`, name: `${d} Ar.Gör İki`, totalPoints: 20, rank: 3, total: 3 }))
       if (!isManager(actor)) {
-        expect(Object.keys(body).sort()).toEqual(PERSON_PUBLIC)
+        expect(Object.keys(body).sort()).toEqual(PERSON_FAIRNESS)
         return
       }
+      expect(body.permanentDuties).toEqual([{ id: `duty-peer-${p}`, name: 'Laboratuvar sorumlusu', description: 'Daimi görev' }])
       expect(body.contact).toEqual({ email: `peer-${p}@example.test`, phone: `555-peer-${p}` })
       expect(body.recentTasks.map((task: { id: string }) => task.id).sort()).toEqual([`task-peer-${p}`, `task-peer-pending-${p}`, `task-peer-sup-${p}`, `task-peer-sup2-${p}`])
       expect(body.upcomingSupervisions.map((exam: { id: string }) => exam.id).sort()).toEqual([`exam-peer-${p}`, `exam-shared-${p}`])
@@ -785,9 +790,42 @@ describe('GET /api/people/[id]/summary (ADR-0002, spec C6)', () => {
     const response = await personSummary('user-gmim')
     expect(response.status).toBe(200)
     const body = await response.json()
-    expect(Object.keys(body).sort()).toEqual([...PERSON_PUBLIC, 'breakdown'].sort())
+    expect(Object.keys(body).sort()).toEqual([...PERSON_FAIRNESS, 'breakdown'].sort())
     expect(body).toEqual(expect.objectContaining({ totalPoints: 10, rank: 1, total: 3 }))
     expect(body.breakdown).toEqual([{ name: 'Genel görev', points: 4, count: 1 }])
+  })
+
+  // E3 bilet 02 (ADR-0023 madde 1): a colleague's record carries the Görevlendirme sırası's fairness facts, the same values
+  // as the points table for that person; the last task is a date only, never which task.
+  it('gives an Ar.Gör a colleague\'s deviation, period task count and last task date, as the points table does', async () => {
+    const body = await (await personSummary('peer-gmim')).json()
+    expect(Object.keys(body).sort()).toEqual(PERSON_FAIRNESS)
+    const table = await (await pointsGET(request('/api/points', 'GMIM'))).json()
+    const row = table.people.find((person: { id: string }) => person.id === 'peer-gmim')
+    expect({ deviation: body.deviation, periodTaskCount: body.periodTaskCount, lastTaskDate: body.lastTaskDate })
+      .toEqual({ deviation: row.deviation, periodTaskCount: row.periodTaskCount, lastTaskDate: row.lastTaskDate })
+    expect(body.periodTaskCount).toBeGreaterThan(0)
+    expect(typeof body.lastTaskDate).toBe('string')
+  })
+
+  it('gives no fairness facts about a Bölüm Başkanı or the Dekan: they are not in the order', async () => {
+    as('admin-gmim')
+    for (const id of ['baskan-gmim', 'dekan']) {
+      const body = await (await personSummary(id)).json()
+      expect(body.role).toBeDefined()
+      expect(body).not.toHaveProperty('deviation')
+      expect(body).not.toHaveProperty('periodTaskCount')
+      expect(body).not.toHaveProperty('lastTaskDate')
+    }
+  })
+
+  it('reads the Dekan\'s view of another department with that department\'s fairness facts', async () => {
+    as('dekan')
+    const body = await (await personSummary('peer-duim')).json()
+    const table = await (await pointsGET(request('/api/points', 'DUIM'))).json()
+    const row = table.people.find((person: { id: string }) => person.id === 'peer-duim')
+    expect(body.department).toBe('DUIM')
+    expect([body.deviation, body.periodTaskCount, body.lastTaskDate]).toEqual([row.deviation, row.periodTaskCount, row.lastTaskDate])
   })
 
   it('is 404 for an Ar.Gör asking about a passive colleague', async () => {

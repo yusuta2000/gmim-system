@@ -42,7 +42,7 @@ export function AccountScreen() {
           <span className="text-list-title wrap-anywhere">{user.name}</span>
           <span className="text-meta">{roleLabel(user.role)}, {departmentName(user.department)}</span>
         </p>
-        {me && <PersonPointsSummary points={me.totalPoints} rank={me.rank} total={points.data?.rankedCount} />}
+        {me && <PersonPointsSummary points={me.totalPoints} rank={me.rank} total={points.data?.rankedCount} fairness={me.deviation === undefined ? undefined : { deviation: me.deviation, taskCount: me.periodTaskCount ?? 0, lastTask: me.lastTaskDate ?? null }} />}
         {hasPoints && points.isPending && (
           <div role="status" aria-label="Puan bilginiz yükleniyor" aria-busy="true"><Skeleton className="h-7 w-48" /></div>
         )}

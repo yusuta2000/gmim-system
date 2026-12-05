@@ -50,10 +50,16 @@ export type PersonSummary = {
   totalPoints?: number
   rank?: number | null
   total?: number
+  // Active, ranked people only (E3, ADR-0023 madde 1): the points table's values for this person.
+  deviation?: number
+  periodTaskCount?: number
+  lastTaskDate?: string | null
   breakdown?: PointCategoryBreakdown[]
   role?: 'user' | 'admin' | 'baskan' | 'dekan'
   isActive?: boolean
   contact?: { email: string | null; phone: string | null }
   recentTasks?: { id: string; description: string; status: string; date: string | Date; points: number; source: string }[]
   upcomingSupervisions?: { id: string; courseCode: string; courseName: string; date: string | Date; timeSlot: string; status: 'pending' | 'accepted' }[]
+  // Managers only.
+  permanentDuties?: { id: string; name: string; description: string | null }[]
 }

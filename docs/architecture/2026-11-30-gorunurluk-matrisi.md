@@ -48,3 +48,13 @@ Muhafızlar: `requireRole` (`src/lib/authorization/roles.ts:4`), `assertDepartme
 ## Not
 
 UI'nin gizlemesi yetmez: veri ağ yanıtındaysa sızmıştır. Düzeltmeler API'de yapılır, her biri için `user` rolüyle negatif test yazılır.
+- **Kişi kaydı, E3 · 2026-12-05 ([ADR-0028](../decisions/ADR-0028-tek-kisi-kaydi-ve-rehber.md)):** `GET /api/people/[id]/summary` okuyucuya göre süzülmüş tek yanıttır.
+
+  | Alan | Ar.Gör, başkası (aktif, sırada) | Ar.Gör, kendisi | Yönetici |
+  |---|---|---|---|
+  | `id`, `name`, `totalPoints`, `rank`, `total` | Evet | Evet | Evet |
+  | `deviation`, `periodTaskCount`, `lastTaskDate` (yalnız tarih; görevin adı ya da kimliği yok) | Evet; `GET /api/points` ile aynı değer | Evet | Evet (aktif, sırada olan kişi) |
+  | `breakdown` | Hayır | Evet | Evet |
+  | `role`, `isActive`, `department`, `contact`, `recentTasks`, `upcomingSupervisions`, `permanentDuties` | Hayır | Hayır | Evet |
+
+  Bölüm Başkanı ve Dekan sırada değildir: kayıtlarında adalet alanları yoktur (Ar.Gör yalnız adı alır). Pasif kişi ve başka bölüm Ar.Gör'e 404, yöneticiye başka bölüm 403. Negatif test: `src/app/api/visibility-matrix.test.ts` (`people/[id]/summary`, `user` rolü, alan listesi sabit).
