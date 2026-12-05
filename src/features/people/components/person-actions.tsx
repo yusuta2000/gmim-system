@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
-import { DecisionDialog, EmptyLine, Field, fieldControl, FormError, notify, RecordActions, RecordMenu, type MenuItem, type RecordMenuItem } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, Field, fieldControl, FormError, notify, RecordMenu, type MenuItem, type RecordMenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
@@ -95,9 +95,8 @@ export function PersonRecordMenu({ person, department }: { person: ActionPerson;
   const actions = usePersonActions(department)
   return (
     <>
-      <RecordActions>
-        <RecordMenu label={RECORD_MENU} items={actions.recordActionsFor(person)} />
-      </RecordActions>
+      {/* Beside the name, not in the container's head row: on a phone that row would push the name down (görsel inceleme). */}
+      <RecordMenu label={RECORD_MENU} items={actions.recordActionsFor(person)} />
       {actions.dialogs}
     </>
   )
