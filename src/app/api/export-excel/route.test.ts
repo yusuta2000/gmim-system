@@ -2,7 +2,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as XLSX from 'xlsx'
 
-vi.mock('@/lib/db', () => ({ db: { researchAssistant: { findMany: vi.fn() } } }))
+// The ranking sheet also reads this period's tasks (E2 bilet 05): no period, no period action, no tasks here.
+vi.mock('@/lib/db', () => ({
+  db: {
+    researchAssistant: { findMany: vi.fn() },
+    academicPeriod: { findFirst: vi.fn(async () => null) },
+    importLog: { findFirst: vi.fn(async () => null) },
+    task: { groupBy: vi.fn(async () => []) },
+  },
+}))
 vi.mock('@/lib/auth/session', () => ({
   requireSession: vi.fn(),
   UnauthenticatedError: class UnauthenticatedError extends Error {},
