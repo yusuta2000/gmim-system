@@ -4,7 +4,7 @@ import { PeekHost } from '@/components/entity/peek-host'
 import { PeopleScreen } from '@/features/people/components/people-screen'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { person } from '@/test/fixtures'
-import { click, fill, findLink, getByRole, mockApi, nav, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
+import { click, fill, findLink, getByRole, mockApi, nav, queryAllByRole, renderScreen, sent, useScreenHistory } from '@/test/screen'
 
 // E3 bilet 05 (ADR-0028 madde 5): Personel is a directory. A wide window with a mouse: the people on the left, the
 // selected person's record on the right; the selection is the address path, replaced, and the list stays mounted.
@@ -114,5 +114,55 @@ describe('Personel directory, narrow window or touch', () => {
     await click(findLink('Personel')!)
     await vi.waitFor(() => expect(nav.pathname).toBe('/people'))
     await vi.waitFor(() => expect(document.activeElement).toBe(personLink('Can Öztürk')))
+  })
+})
+
+// E3 bilet 07: the person's management actions from the record head ("⋯", Kişi işlemleri) as well as from the row,
+// the same list in the same order, Kaldır last and behind a danger dialog; after an action list and record refresh.
+describe('management actions from the record', () => {
+  const recordMenu = () => document.querySelector<HTMLButtonElement>('[data-slot="queue-record"] button[aria-label="Kişi işlemleri"]')
+  const menuItems = () => [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)
+  const summaryOf = (id: string) => ({ ...summary(id), department: 'GMIM', permanentDuties: [], upcomingSupervisions: [], contact: { email: null, phone: null } })
+  const managerRoutes = () => ({ ...routes(), ...Object.fromEntries(people.map((p) => [`GET /api/people/${p.id}/summary`, summaryOf(p.id)])) })
+
+  it('offers the row menu\'s actions in the record head, Kaldır last and dangerous', async () => {
+    windowOf(true)
+    mockApi(managerRoutes())
+    await renderScreen(<Personel />, { role: 'admin', path: '/people/user-1' })
+    const more = await vi.waitFor(() => recordMenu()!)
+    await click(more)
+    expect(menuItems()).toEqual(['Takvimini gör', 'Parola sıfırla', 'Temsilci yap', 'Pasife al', 'Daimi görevler', 'Kaldır'])
+    expect(document.querySelector('[role="menuitem"][data-destructive]')?.textContent).toBe('Kaldır')
+  })
+
+  it('makes the person passive from the record and refreshes the list and the record', async () => {
+    windowOf(true)
+    mockApi({ ...managerRoutes(), 'PUT /api/toggle-active': { message: 'Kişi pasife alındı.' } })
+    await renderScreen(<Personel />, { role: 'admin', path: '/people/user-1' })
+    await click(await vi.waitFor(() => recordMenu()!))
+    await click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === 'Pasife al')!)
+    await vi.waitFor(() => expect(sent('PUT', '/api/toggle-active').map((call) => call.body)).toEqual([{ assistantId: 'user-1', isActive: false }]))
+    await vi.waitFor(() => expect(sent('GET', '/api/people').length).toBeGreaterThan(1))
+    await vi.waitFor(() => expect(sent('GET', '/api/people/user-1/summary').length).toBeGreaterThan(1))
+  })
+
+  it('moves to the next person when the open one is removed', async () => {
+    windowOf(true)
+    let removed = false
+    mockApi({ ...managerRoutes(), 'GET /api/people': () => (removed ? people.filter((p) => p.id !== 'user-1') : people), 'DELETE /api/remove-assistant': () => { removed = true; return { message: 'Kaldırıldı.' } } })
+    await renderScreen(<Personel />, { role: 'admin', path: '/people/user-1' })
+    await click(await vi.waitFor(() => recordMenu()!))
+    await click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === 'Kaldır')!)
+    await click(await vi.waitFor(() => [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find((button) => button.textContent === 'Kaldır')!))
+    // Can Öztürk was between Burak Temsilci and Zehra Aksoy: the next one is Zehra.
+    await vi.waitFor(() => expect(nav.pathname).toBe('/people/user-2'))
+  })
+
+  it('shows the Bölüm Başkanı only the actions their role allows, and none on the Dekan', async () => {
+    windowOf(true)
+    mockApi(managerRoutes())
+    await renderScreen(<Personel />, { role: 'baskan', path: '/people/dekan-1' })
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'Özcan Dekan', within: recordPane() })).toBeTruthy())
+    expect(recordMenu()).toBeNull()
   })
 })

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 const portal = { user: { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }, department: 'GMIM' }
 vi.mock('@/components/app-shell/portal-context', () => ({ usePortalContext: () => portal, portalHref: (href: string) => href }))
-vi.mock('next/navigation', () => ({ usePathname: () => '/people', useSearchParams: () => new URLSearchParams() }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/people', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }))
 
 import { PeopleScreen } from '@/features/people/components/people-screen'
 import { act } from 'react'

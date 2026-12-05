@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/components/design-system'
+import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { peekHref, type Peek } from '@/components/entity/peek-address'
@@ -135,6 +136,8 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
       origin: 'assignment',
     }
   })
+  // A manager's actions on an Ar.Gör or a Temsilci, the same as the Personel row's menu (E3 bilet 07).
+  const manageable = manager && ranked && person.role !== undefined && person.isActive !== undefined
   const contact = person.contact && [
     { label: 'E-posta', value: person.contact.email },
     { label: 'Telefon', value: person.contact.phone },
@@ -157,6 +160,9 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
       upcomingSupervisions={upcomingSupervisions}
       permanentDuties={person.permanentDuties}
       contact={contact}
+      actions={manageable ? (
+        <PersonRecordMenu person={{ id: person.id, name: person.name, role: person.role!, isActive: person.isActive!, permanentDuties: person.permanentDuties }} department={taskDepartment as Department} />
+      ) : undefined}
     />
   )
   if (manager || person.id === userId || person.totalPoints === undefined) return record

@@ -34,12 +34,14 @@ export type PersonRecordProps = {
   // Managers only (the API sends them to no one else).
   permanentDuties?: { name: string; description: string | null }[]
   contact?: PersonContactRow[]
+  // The record's own actions ("⋯", E3 bilet 07), beside the name; a record container moves them into its head row.
+  actions?: ReactNode
 }
 
 const plainRole = roleLabel('user', 'GMIM')
 
 // Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
-export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, deviation, periodTaskCount, lastTaskDate, breakdown, recentTasks, recentTasksAction, tasks, upcomingSupervisions, permanentDuties, contact }: PersonRecordProps) {
+export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, deviation, periodTaskCount, lastTaskDate, breakdown, recentTasks, recentTasksAction, tasks, upcomingSupervisions, permanentDuties, contact, actions }: PersonRecordProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
@@ -47,7 +49,10 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
       <div className="flex min-w-0 flex-col gap-1">
         {/* The record container moves focus here when the record opens (for a screen reader); not a control, so no ring,
             as on RecordGrid's heading. */}
-        <Heading tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</Heading>
+        <div className="flex min-w-0 items-start justify-between gap-3">
+          <Heading tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</Heading>
+          {actions}
+        </div>
         {role && role !== plainRole && <span className="text-meta">{role}</span>}
         {points !== undefined && (
           <div className="mt-2"><PersonPointsSummary points={points} rank={rank} total={total} fairness={deviation === undefined ? undefined : { deviation, taskCount: periodTaskCount ?? 0, lastTask: lastTaskDate ?? null }} /></div>
