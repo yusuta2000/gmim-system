@@ -110,6 +110,13 @@ describe('the period tasks in a person record', () => {
     expect(document.body.textContent).toContain('Yurtdışı Telafisi')
   })
 
+  it('without a period start says the list holds every task', async () => {
+    pointer(false)
+    mockApi({ 'GET /api/people/u-emre/summary': { ...emre, role: 'user', isActive: true }, 'GET /api/tasks': period(many, { donemAcik: false }) })
+    await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-emre" /></main></PeekHost>, { role: 'admin', path: '/people/u-emre' })
+    await vi.waitFor(() => expect(getByRole('region', { name: 'Görevler (tüm kayıtlar)' })).toBeTruthy())
+  })
+
   it('an Ar.Gör sees their own tasks in their record, and none in a colleague\'s', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/user-1/summary': { ...emre, id: 'user-1', name: 'Can Öztürk', breakdown: [] }, 'GET /api/tasks': period(many) })

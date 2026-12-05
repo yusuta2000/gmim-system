@@ -69,7 +69,7 @@ export function PeriodTasks({ subject, department, linkDepartment, level }: { su
   const name = nameWithGenitive(subject.person.name)
   const heading = notice
     ? (donemAcik ? `${name} bu dönem görevleri` : `${name} son görevleri`)
-    : (donemAcik ? 'Bu dönemin görevleri' : 'Görevleri')
+    : (donemAcik ? 'Bu dönemin görevleri' : 'Görevler (tüm kayıtlar)')
   return (
     <RelatedTasks
       heading={heading}
