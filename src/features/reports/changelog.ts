@@ -15,6 +15,31 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-kisi-kaydi-ve-rehber',
+    date: '2026-12-05',
+    type: 'major',
+    title: 'Kişinin tek kaydı ve Personel rehberi',
+    summary: 'Bir kişinin kaydı artık nereden açılırsa açılsın aynı yerde ve aynı içerikle açılıyor. Personel’de solda kişiler, sağda seçtiğiniz kişinin kaydı duruyor. Kayıtta kişinin bu dönemki bütün görevleri var.',
+    added: [
+      'Personel geniş ekranda iki bölmeli: solda kişiler (adla arama, ok tuşlarıyla gezinme), sağda seçili kişinin kaydı. Başka kişiye geçince liste yerinde kalır.',
+      'Kayıtta bu dönemin bütün görevleri: ilk beşi görünür, “Tümü” aynı kaydın içinde arama ve sayfalarla açılır.',
+      'Kayıtta Görevlendirme sırasındaki bilgiler: paydan sapma, bu dönemki görev sayısı ve son görev. Araştırma görevlisi başka birinin kaydında da bunları görür.',
+      'Kayıtta daimi görevler (yalnız yöneticilere).',
+      'Kişinin işleri kaydın başındaki “Kişi işlemleri” menüsünde de var.',
+    ],
+    fixed: [
+      { before: 'Kişinin kaydı nereden açıldığına göre dört ayrı yerde ve biçimde görünüyordu.', after: 'Tek kayıt, tek adres; Görevlendirme sırası, görev, bildirim, sınav ve gelen kutusundaki ad aynı kaydı açar ve geri bağlantısı geldiğiniz yerin adını söyler.' },
+      { before: 'Kayıtta yalnız son 5 görev vardı; “Tüm görevleri gör” Görevler ekranına geçiyordu.', after: 'Bu dönemki görevlerin tamamı kaydın içinde, ekran değişmeden.' },
+      { before: 'Personel’de başka bir kişiye geçmek için listeye dönüp yeniden aramak gerekiyordu.', after: 'Liste solda hep açık; kişiye basınca sağ taraf anında değişir.' },
+      { before: 'Araştırma görevlisi bir arkadaşının kaydında yalnız puanı ve sırayı görüyordu.', after: 'Görevlendirme sırasındaki eşit pay bilgileri kayıtta da görünür; görevler, döküm ve iletişim yine yalnız yöneticilerde.' },
+    ],
+    howTo: [
+      'Personel’i açın: solda kişiyi seçin ya da adını arayın; sağda kaydı açılır.',
+      'Kayıttaki “Bu dönemin görevleri” bölümünde “Tümü”ye basarak bütün görevleri arayın; bir göreve basınca görev açılır, geri bağlantısı aynı kişiye döner.',
+      'Parola, rol, pasife alma, daimi görevler ve kaldırma: satırdaki “⋯” ya da kaydın başındaki “Kişi işlemleri”.',
+    ],
+  },
+  {
     id: '2026-12-05-gorevlendirme-sirasi',
     date: '2026-12-05',
     type: 'major',

@@ -141,9 +141,15 @@ _Avoid_: gelen kutusu (Ar.Gör'ün kendi ekranı), panel, önizleme
 
 Masaüstünde bir kayda tıklanınca sağda yüzen panel. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır.
 
-**Kişi kaydından görev önizlemesi**
+**Kişi kaydı**
 
-Personel’de açık kişinin Son görevler bölümünden bakılan görev ayrıntısı. Kişi kaydı açık kalır ve ayrıntı kapandığında aynı satıra dönülür.
+Bir kişinin tek kaydı: puanı ve sırası, eşit paya göre durumu, barem dökümü, bu dönemin görevleri, yaklaşan gözetmenlikleri, daimi görevleri ve iletişimi. Nereden açılırsa açılsın aynı yerdedir ve aynı içeriktir; okuyan kişinin yetkisi neyin görüneceğini süzer. Kayıttaki bir görev ayrı bir sayfada açılır, geri dönüş aynı kişiye ve aynı görünüme olur.
+_Avoid_: profil, kişi önizlemesi
+
+**Rehber**
+
+Personel ekranı: yöneticinin kişileri bulup kayıtlarını incelediği yer. Geniş ekranda solda kişiler, sağda seçili kişinin kaydı; telefonda liste ve kayıt ayrı sayfalar.
+_Avoid_: personel listesi (yalnız sol bölme)
 
 **Kayıt başı eylemleri**
 

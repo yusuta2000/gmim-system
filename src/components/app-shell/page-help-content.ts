@@ -48,7 +48,7 @@ const USER_HELP: Record<string, PageHelp> = {
       'Paydan sapma, puanın eşit paydan farkıdır: artı payın üstünde, eksi altında demektir.',
       'Görev, bu dönem onaylanan görevlerin sayısıdır; son görev, bunların en yenisinin tarihidir. Yurtdışı telafisi görev sayılmaz.',
       'Bu dönem, puanların son sıfırlandığı ya da taşındığı günden bu yana demektir.',
-      'Kendi satırınıza dokununca puanınızın kategorilere göre dökümü açılır.',
+      'Bir kişiye dokununca onun kaydı açılır: puanı, sırası, paydan sapması, bu dönemki görev sayısı ve son görevi. Kendi kaydınızda ayrıca puanınızın kategorilere göre dökümü ve bu dönemin bütün görevleriniz var.',
     ],
   },
   '/announcements': {
@@ -79,7 +79,7 @@ const PAGE_HELP: Record<string, PageHelp> = {
       'Paydan sapma, puanın eşit paydan farkıdır: artı payın üstünde, eksi altında demektir. Liste puana göre dizili olduğu için en büyük farklar listenin iki ucundadır.',
       'Görev, bu dönem onaylanan görevlerin sayısıdır; son görev, bunların en yenisinin tarihidir. Yurtdışı telafisi görev sayılmaz, puanı toplama girer.',
       'Bu dönem, puanların son sıfırlandığı ya da taşındığı günden (Dönem Yönetimi) bu yana demektir.',
-      'Bir kişiye tıklayınca onaylı görev sayısı ve kategori dağılımı açılır.',
+      'Bir kişiye tıklayınca kişinin kaydı açılır (Personel’deki kayıtla aynı); "‹ Görevlendirme sırası" ile aynı yere dönersiniz.',
       'Pasif kişiler sırada değildir; listenin altında ayrı durur.',
       '"İndir" → "Görevlendirme sırasını indir" sırayı Excel dosyası olarak verir.',
     ],
@@ -120,10 +120,11 @@ const PAGE_HELP: Record<string, PageHelp> = {
   '/people': {
     title: 'Personel',
     items: [
+      'Geniş ekranda solda kişiler, sağda seçtiğiniz kişinin kaydı durur; listede adla arayabilir, ok tuşlarıyla gezebilirsiniz. Telefonda kişiye dokununca kaydı açılır.',
+      'Kayıtta kişinin puanı, sırası, paydan sapması, barem dökümü, bu dönemin bütün görevleri ("Tümü" ile arama ve sayfalar), yaklaşan gözetmenlikleri, daimi görevleri ve iletişimi var. Kişi adına başka bir ekrandan bastığınızda da aynı kayıt açılır.',
       '"Yeni araştırma görevlisi" kişiyi bu bölüme ekler; başlangıç puanı bölümün ortalamasıdır.',
-      'Kişi kartında: Pasif yap / Aktif yap, Temsilci yap / Temsilciliği kaldır, Parola sıfırla.',
-      '"Kaldır" kişiyi ve kayıtlarını kalıcı olarak siler; çoğu durumda "Pasif yap" daha güvenlidir.',
-      'Daimi görevler kart üzerinden eklenir veya silinir.',
+      'Kişinin işleri hem satırdaki "⋯" menüsünde hem kaydın başındaki "Kişi işlemleri" menüsünde: Takvimini gör, Parola sıfırla, Temsilci yap / Temsilciliği kaldır, Pasife al / Aktif et, Daimi görevler.',
+      '"Kaldır" kişiyi ve kayıtlarını kalıcı olarak siler; çoğu durumda "Pasife al" daha güvenlidir.',
     ],
   },
   '/management/approvals': {

@@ -387,14 +387,14 @@ E-posta da bu akışın parçası: konu satırı işi ve zamanı söyler ("Göze
 
 ### Kayıt anatomisi (görev, sınav, kişi, duyuru)
 
-**Personel kişi kaydı (ADR-0022).** Personel’de kişi seçildiğinde profil ana içerik alanında, ortak kayıt biçimi ve okuma genişliğiyle açılır. Masaüstü başlığı Personel ve açık kişiyi gösterir. Son görevlerden biri seçildiğinde profil ve kaydırma konumu korunur. Görev ayrıntısı ince imleçte önizleme panelinde, dokunmatik yerleşimde alttan açılan yüzeyde görünür. Kapatma odağı seçili görev satırına verir.
+**Kişi kaydı ve Personel rehberi (ADR-0028, E3).** Kişinin tek adresi `/people/<id>`; Görevlendirme sırası, görev kaydındaki Kişi ve Atayan, Onaylar'daki bildirim, sınav kaydı, takvim kartı ve gelen kutusu bu adrese sayfa geçişiyle gider. Kişi için önizleme paneli yok; ad üzerine gelince önizleme kartı kalır. Geri bağlantısı kaynağın adını taşır ("‹ Görevlendirme sırası", "‹ <Kişi>'nin bildirimi", görev adı); kaynaksız açılışta yönetici "‹ Personel", Ar.Gör "‹ Görevlendirme sırası". **Rehber:** ≥ 1280 px ve farede solda kişiler (arama; aktif Ar.Gör ve Temsilci, Bölüm yönetimi, pasif kişiler; ok tuşları), sağda kayıt (`QueueLayout`, bölmeler "Kişiler" ve "Seçili kişi"); seçim adres yolunda, değiştirilerek; kişisiz açılışta ilk aktif kişi gösterilir. Altında liste ve kayıt ayrı sayfalar. **Kayıt bölümleri** (tek sütun, kutusuz, bilet 06 impeccable seçimi): ad ve rol (başta "⋯ Kişi işlemleri", satır menüsüyle aynı sıra, Kaldır en sonda); `figure` puan ve "Görev sırası 2 / 10"; altında etiketli özellik şeridi "Paydan sapma" (işaretli sayı, renk yok), "Bu dönemki görev", "Son görev"; barem dökümü; bu dönemin görevleri ("N onaylı görev", ilk 5 satır, "Tümü (N)" yerinde, arama ve sayfa adreste); yaklaşan gözetmenlikler; daimi görevler ve iletişim (yönetici). Görev ve sınav satırı sayfa geçişi, geri "‹ <Kişi>".
 
 Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş satırı (geri bağlantısı "‹ Gelen kutusu" ya da Peek'te kapat düğmesi; yanında kaydın eylemleri: düzenle kalemi ve "•••" menüsü, silme menüde), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde Peek'in ya da içerik panelinin altında yapışkan: ikincil Reddet + ana Kabul et).
 
 - **Tek özellik ızgarası:** bütün özellik satırları (Ne zaman, Nerede, Atayan, Puan, Açıklama) tek `display: grid` içinde: etiket sütunu sabit 96 px (telefon) / 112 px (masaüstü), değer sütunu `minmax(0, 1fr)`; sütun ve satır aralığı 12. Etiket sütunu esnek değildir.
 - **Tek sol kenar:** geri bağlantısı, başlık, etiket satırı ve ızgaranın etiket sütunu aynı x'te başlar; bütün değerler tek dikey çizgide başlar.
 - **Tek değer stili (ADR-0017):** bütün değerler aynı rolde (`body`); "Ne zaman" ve "Nerede" yalnız sırada öndedir. Saat aralığı değerle aynı satırda ("10 Aralık Perşembe, 18:00–20:00"). Ek boşluk, kutu ve çizgi yok. Gözetmen sayısı "3 atandı · 2 gerekli".
-- Atayan adı ink; dokununca kişi kaydı.
+- Atayan adı ink; dokununca kişi kaydı (tek adres, ADR-0028).
 
 ### Onaylar kuyruğu (ADR-0024)
 
@@ -430,8 +430,8 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 - **Sapma yalnız işaretli sayıdır** ("+25", "−175"; Fatih, 2026-12-05, ADR-0027'ye göre açık bırakılan biçim). Çubuk ya da dağılım görseli yok: sapmanın işi "payımın üstünde miyim, altında mı?" sorusuna cevap vermek, bunu sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunur. Renk yok: payın üstü kötü, altı iyi değildir. Hücre ekran okuyucuya sözle okunur ("eşit payın 25 puan üstünde").
 - **768 px altında iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
 - Her sayı hücresinde ekran okuyucu metni: "görev sayısı 72", "son görev 16 Aralık 2026". Sütun başlığı ekran okuyucudan gizli.
-- **Yönetici** bir kişiye tıklayınca (masaüstü Peek, telefon sağdan sayfa) kişi kaydı açılır. Ad ve rolden sonra “8 puan” büyük değer, “Görev sırası 1 / 10” ikincil metindir. “Onaylı görevler” tablosunda barem, adet ve puan sütunları ile “Döküm toplamı” vardır. Son beş görev kendi kayıtlarını açar. Yaklaşan gözetmenlikler ve iletişim yalnız yöneticide.
-- **Ar.Gör** başkasına dokununca yalnız ad, puan, sıra; kendine dokununca kendi barem dökümü.
+- Bir kişiye tıklayınca kişinin tek kaydı sayfa olarak açılır (ADR-0028, yukarıda "Kişi kaydı ve Personel rehberi"); geri bağlantısı "‹ Görevlendirme sırası".
+- **Ar.Gör** başkasının kaydında ad, puan, sıra ve adalet şeridi (sapma, bu dönemki görev, son görev); kendi kaydında ayrıca barem dökümü ve bu dönemin görevleri.
 
 ### Hesap ve bildirimler
 
@@ -462,7 +462,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 | Varlık | Göründüğü yerler | Tıklayınca (panel) | "Sayfayı aç" |
 |---|---|---|---|
-| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, Personel, bildirim | Kişi önizlemesi (Onaylar'da: kişi kaydı sayfası, geri bağlantısı "‹ <Kişi>'nin bildirimi") | Yönetici: Personel'de kişi paneli (`/people?peek=kisi:<id>`); Ar.Gör kendisi: Görevlendirme sırasında kendi satırı |
+| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, takvim kartı, Personel, gelen kutusu | Panel yok (ADR-0028): kişi kaydı sayfası, geri bağlantısı kaynağın adıyla | `/people/<id>` her okuyucu için; eski `/points/<id>` ve `?peek=person:` buraya yönlenir |
 | **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi önizlemesi | Görev önizlemesi + satır içi eylem (Onaylar'da: listede `?kayit=task:<id>`, dönem görevlerinden görev kaydı sayfası) | `/tasks?peek=gorev:<id>` |
 | **Sınav** | Takvim, ana sayfa yaklaşan sınavlar, gözetmenlik görevi, Raporlar kontrol listesi | Sınav önizlemesi | `/calendar?domain=exams&peek=sinav:<id>` |
 | **Duyuru** | Duyurular, bildirim, ana sayfa | Duyuru önizlemesi | `/announcements?peek=duyuru:<id>` |
@@ -472,7 +472,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 | Varlık | Yönetici görür | Ar.Gör görür |
 |---|---|---|
-| **Kişi (başkası)** | Ad, rol, aktif/pasif; toplam puan ve sıra; bu dönem onaylı görev sayısı ve kategori dağılımı; bekleyen işleri (yanıt/onay bekleyen); yaklaşan gözetmenlikleri; son 3 görev (bağlantılı); e-posta/telefon (kopyala düğmesiyle) | Ad, toplam puan, görevlendirme sırası; Görevlendirme sırası listesinde ayrıca paydan sapma, bu dönem görev sayısı ve son görev tarihi (ADR-0023 madde 1). İletişim, barem dökümü, görev, gözetmenlik yok. Pasif kişi görünmez |
+| **Kişi (başkası)** | Ad, rol, aktif/pasif; toplam puan, sıra, paydan sapma, bu dönemki görev sayısı, son görev; barem dökümü; bu dönemin bütün görevleri; yaklaşan gözetmenlikleri; daimi görevleri; e-posta/telefon | Ad, toplam puan, görevlendirme sırası, paydan sapma, bu dönemki görev sayısı ve son görev tarihi (ADR-0023 madde 1, kayıtta da). İletişim, barem dökümü, görev, gözetmenlik yok. Pasif kişi görünmez |
 | **Kişi (kendisi)** | Yukarıdakinin tamamı | Ad, puan, sıra, kendi kategori dökümü, kendi bekleyen işleri |
 | **Görev** | Açıklama, durum, puan, barem (bağlantı), tarih, kişi (bağlantı), atayan/onaylayan, notlar, ret gerekçesi, bağlı sınav (bağlantı); bekliyorsa Onayla/Reddet (puan düzeltme alanıyla) | **Yalnız kendi görevleri** bağlantıdır. Aynı alanlar (kendi kaydı); yanıt bekliyorsa Kabul/Reddet. Başkasının görevi listede yoktur, bağlantı da olmaz |
 | **Sınav** | Ders kodu ve adı, tarih-saat, yer/kampüs, gereken/atanan gözetmen sayısı, gözetmenler ve durumları (bağlantılı), reddedenler, önerilen barem; "Gözetmen ekle" | **Yalnız görevli olduğu sınavlar** bağlantıdır: ders, tarih-saat, yer, **kendi** durumu ve puanı, Kabul/Reddet. Diğer gözetmenler, sayılar, eksikler, reddedenler yok |
