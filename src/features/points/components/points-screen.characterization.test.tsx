@@ -113,8 +113,6 @@ describe("equal share and the reader's own place (E2, ADR-0023 madde 1)", () => 
     await renderScreen(<PointsScreen />, { role: 'baskan' })
 
     const block = getByRole('region', { name: POINTS.fairShare })
-    // The list's middle line is the equal share; said once, here (critique P2).
-    expect(block.textContent).toContain('Listede orta çizgi eşit paydır')
     expect(block.textContent).toContain('11,8 puan')
     expect(block.textContent).toContain('118')
     expect(block.textContent).toMatch(/10\skişi/)
@@ -182,15 +180,22 @@ describe("equal share and the reader's own place (E2, ADR-0023 madde 1)", () => 
     expect(slot(emre, 'last-task')).toContain('son görev yok')
   })
 
-  it('keeps the deviation bar out of the accessibility tree; the cell is read in words', async () => {
+  it('rows carry the deviation as a signed number only, read in words; no bar in the row (option A)', async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user' })
 
     for (const row of rows()) {
-      const bar = row.querySelector('[data-slot="deviation-bar"]')!
-      expect(bar.closest('[aria-hidden="true"]')).not.toBeNull()
+      expect(row.querySelector('[data-slot="deviation-bar"]')).toBeNull()
       expect(row.querySelector('[data-slot="deviation"] .sr-only')?.textContent).toMatch(/^, eşit pay/)
     }
+  })
+
+  // Option A (Fatih, 2026-12-05): the deviation is a signed number in the row and nothing else; no bar, no strip.
+  it('shows no picture of the deviation, only the numbers', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+    expect(document.querySelector('[data-part="fair-share-strip"], [data-slot="deviation-bar"]')).toBeNull()
+    expect(slot(rowOf('Deniz Çelik'), 'deviation')).toContain('+5,2')
   })
 
   it('shows no equal share when nobody is active', async () => {

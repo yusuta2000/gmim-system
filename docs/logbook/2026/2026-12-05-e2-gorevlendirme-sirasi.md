@@ -134,3 +134,5 @@ Bilinçli olarak işlenmeyenler (DESIGN.md kararıyla çelişiyor, Fatih'e):
 - E3 (kişi kaydı) sapmayı `fairShareOf` ve `readPeriodTasks`'tan almalı; yeniden hesap yazmamalı.
 
 ## Addenda
+
+- **2026-12-05, sapmanın biçimi: yalnız sayı (Fatih).** Fatih bilet 07'de tutulan satır çubuğunu beğenmedi. Ardından denenen "üstte tek dağılım şeridi" için de "güzel değil, niyeti ne?" dedi. Sapmanın işi bir soruya cevap vermek: Ar.Gör için "payımın üstünde miyim, altında mı?", yönetici için "çok üstte ya da altta kalan var mı?". Bunu işaretli sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunuyor. Çubuk ve şerit kaldırıldı. Yardım, değişiklik günlüğü ve DESIGN.md güncellendi. Ders: biçimden önce soru cümleyle yazılır. Bilet 07'deki çubuk seçimi geçersiz.

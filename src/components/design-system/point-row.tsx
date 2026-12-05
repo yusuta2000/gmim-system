@@ -23,42 +23,21 @@ export type PointRowProps =
       // Görevlendirme sırası only (ADR-0025): total − equal share, this period's task count and last task date. The
       // inbox strip and the showcase leave them out and look as before.
       deviation?: number
-      // The largest deviation (absolute) in the department: the bar's full length.
-      deviationScale?: number
       taskCount?: number
       lastTask?: string | null
     }
 
 // Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The table fills the
 // panel like every list (ADR-0017 1-A); an embedded strip sizes the points to their words.
-// The Görevlendirme sırası (queue) adds deviation (bar + signed number), task count and last task. From md (768px): one line,
+// The Görevlendirme sırası (queue) adds deviation (a signed number only, no picture; Fatih 2026-12-05), task count
+// and last task. From md (768px): one line,
 // six columns. Below md the row takes two lines: rank, name, points on top; the three queue cells under the name,
 // separated by space, not by dots (DESIGN.md "Bırakılanlar"); the wrapper becomes `contents` at md so its cells join
 // the row's grid.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
 const embeddedColumns = 'grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3'
-const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 md:grid-cols-[32px_minmax(0,1fr)_64px_168px_56px_96px]'
+const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 md:grid-cols-[32px_minmax(0,1fr)_64px_112px_56px_96px]'
 const plainRole = roleLabel('user', 'GMIM')
-
-// The deviation as a bar from the equal-share line in the middle: left below the share, right above. Scale = the largest
-// deviation in the department, so the longest bar reaches the edge. One neutral ink for both sides: above the share is
-// not "bad" (ADR-0025, spec E2); direction reads from the side and the sign. Hidden from screen readers (the words are
-// in the cell). Data end rounded (full, the corner scale), the share line square (dataviz mark spec).
-function DeviationBar({ value, scale }: { value: number; scale: number }) {
-  const length = scale > 0 ? Math.min(Math.abs(value) / scale, 1) * 50 : 0
-  return (
-    <span aria-hidden="true" data-slot="deviation-bar" className="relative mr-1.5 inline-block h-3 w-14 align-middle md:mr-2 md:w-28">
-      <span className="absolute inset-y-0 left-1/2 w-px bg-control-border" />
-      {length > 0 && (
-        <span
-          className={cn('absolute top-1/2 h-1.5 -translate-y-1/2 bg-ink-muted', value < 0 ? 'rounded-l-full' : 'rounded-r-full')}
-          // At least 3px, so a small deviation still reads as a bar, not a dot on the line (visual review 1).
-          style={value < 0 ? { right: '50%', width: `max(3px, ${length}%)` } : { left: '50%', width: `max(3px, ${length}%)` }}
-        />
-      )}
-    </span>
-  )
-}
 
 // Canvas part PuanSatiri (brief §9.7). Rank muted and points 600, both right-aligned tabular figures; name in ink with
 // the role under it when it is not Ar.Gör.
@@ -81,7 +60,7 @@ export function PointRow(props: PointRowProps) {
     )
   }
 
-  const { rank, name, role, points, href, scroll, self, deviation, deviationScale = 0, taskCount = 0, lastTask = null, embedded = false } = props
+  const { rank, name, role, points, href, scroll, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
   const queue = deviation !== undefined
   const body = (
     <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
@@ -102,10 +81,8 @@ export function PointRow(props: PointRowProps) {
       {queue && (
         <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:contents">
           {/* The signed number is for the eye; a screen reader hears the direction in words (the header row is hidden). */}
-          {/* Inline, not flex: the cell keeps the text baseline, so it lines up with the name even under a role line. */}
           <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
-            <DeviationBar value={deviation} scale={deviationScale} />
-            <span aria-hidden="true" className="inline-block text-right md:min-w-10">{formatDeviation(deviation)}<span className="md:hidden"> sapma</span></span>
+            <span aria-hidden="true">{formatDeviation(deviation)}<span className="md:hidden"> sapma</span></span>
             {/* Each spoken cell starts with ", " so a screen reader does not run it into the number before it. */}
             <span className="sr-only">{`, ${deviationLabel(deviation)}`}</span>
           </span>

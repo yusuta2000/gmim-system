@@ -23,7 +23,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     added: [
       'Eşit pay: bölümün toplam puanı ÷ sıradaki kişi sayısı (Bölüm Başkanı, Dekan ve pasif kişiler sayılmaz).',
       'Sizin yeriniz: sıradaysanız görev sıranız, puanınız ve eşit paydan farkınız ekranın başında.',
-      'Listede her kişi için paydan sapma (artı ya da eksi, yanında küçük bir çubuk), bu dönem görev sayısı ve son görev tarihi.',
+      'Listede her kişi için paydan sapma (artı ya da eksi sayı), bu dönem görev sayısı ve son görev tarihi.',
       'Sıradaki kişinin yanında son görevinin tarihi.',
       'Excel indirmesinde aynı üç sütun.',
     ],

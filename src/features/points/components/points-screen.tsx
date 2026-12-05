@@ -60,7 +60,6 @@ export function PointsScreen() {
   // Ar.Gör are not (ADR-0023, spec E2).
   const own = active.find((person) => person.isCurrentUser)
   const fairShare = points.data.fairShare
-  const deviationScale = Math.max(0, ...active.map((person) => Math.abs(person.deviation ?? 0)))
 
   return (
     <div>
@@ -95,7 +94,6 @@ export function PointsScreen() {
                 <SectionLabel>Eşit pay</SectionLabel>
                 <p className="mt-1 text-list-title">{`${formatDecimal(fairShare.departmentPoints)}\u00a0puan ÷ ${fairShare.count}\u00a0kişi`}</p>
                 <p className="text-figure">{formatPoints(fairShare.share)}</p>
-                <p className="text-meta">Listede orta çizgi eşit paydır.</p>
               </section>
             )}
           </div>
@@ -117,7 +115,6 @@ export function PointsScreen() {
               scroll={desktop ? false : undefined}
               self={person.isCurrentUser}
               deviation={person.deviation}
-              deviationScale={deviationScale}
               taskCount={person.periodTaskCount}
               lastTask={person.lastTaskDate}
             />
