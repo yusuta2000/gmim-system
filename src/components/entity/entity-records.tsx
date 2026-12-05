@@ -155,6 +155,7 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
         <PeriodTasks subject={{ kind: 'person', person }} department={taskDepartment} linkDepartment={linkDepartment ? taskDepartment as 'GMIM' | 'DUIM' : undefined} level={headingLevel === 1 ? 2 : 3} />
       ) : undefined}
       upcomingSupervisions={upcomingSupervisions}
+      permanentDuties={person.permanentDuties}
       contact={contact}
     />
   )

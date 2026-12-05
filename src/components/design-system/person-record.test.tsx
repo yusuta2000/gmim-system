@@ -44,13 +44,31 @@ describe('PersonRecord', () => {
     expect(manager.textContent).toContain('emre.aydin@ornek.test')
   })
 
-  it('draws the fairness facts only when they are given (E3 bilet 02)', () => {
-    const fair = draw(<PersonRecord {...person} deviation={3} periodTaskCount={0} lastTaskDate={null} />)
-    expect(fair.textContent).toContain('+3 sapma')
-    expect(fair.textContent).toContain('eşit payın 3 puan üstünde')
-    expect(fair.textContent).toContain('0 görev')
-    expect(fair.textContent).toContain('son görev yok')
+  // E3 bilet 06: the Görevlendirme sırası's facts as labelled properties, in its own column words (impeccable choice).
+  it('draws the fairness facts as labelled properties, only when they are given', () => {
+    const fair = draw(<PersonRecord {...person} deviation={-115} periodTaskCount={66} lastTaskDate="2026-12-03T00:00:00.000Z" />)
+    const facts = [...fair.querySelectorAll('[data-slot="fairness"] div')].map((pair) => [pair.querySelector('dt')?.textContent, pair.querySelector('dd')?.textContent])
+    expect(facts).toEqual([
+      ['Paydan sapma', '−115, eşit payın 115 puan altında'],
+      ['Bu dönemki görev', '66'],
+      ['Son görev', '3 Ara 2026'],
+    ])
+    expect(draw(<PersonRecord {...person} deviation={3} periodTaskCount={0} lastTaskDate={null} />).querySelector('[data-slot="fairness"]')?.textContent).toContain('Yok')
     expect(draw(<PersonRecord {...person} />).querySelector('[data-slot="fairness"]')).toBeNull()
+  })
+
+  it('draws the permanent duties only for a reader who was sent them', () => {
+    const duties = draw(<PersonRecord {...person} permanentDuties={[{ name: 'Laboratuvar sorumlusu', description: 'B blok' }]} />)
+    const section = duties.querySelector('section[aria-label="Daimi görevler"]')!
+    expect(section.textContent).toContain('Laboratuvar sorumlusu')
+    expect(section.textContent).toContain('B blok')
+    expect(draw(<PersonRecord {...person} permanentDuties={[]} />).textContent).toContain('Daimi görev yok.')
+    expect(draw(<PersonRecord {...person} />).querySelector('section[aria-label="Daimi görevler"]')).toBeNull()
+  })
+
+  it('keeps the spec order: points, breakdown, tasks, supervisions, duties, contact', () => {
+    const all = draw(<PersonRecord {...person} deviation={1} periodTaskCount={1} lastTaskDate={null} breakdown={breakdown} tasks={<section aria-label="Bu dönemin görevleri" />} upcomingSupervisions={upcomingSupervisions} permanentDuties={[]} contact={contact} />)
+    expect(sectionNames(all)).toEqual(['Onaylı görevler (tüm kayıtlar)', 'Bu dönemin görevleri', 'Yaklaşan gözetmenlikler', 'Daimi görevler', 'İletişim'])
   })
 
   it('explains that there are no approved tasks when the breakdown is empty, and hides it when not given', () => {

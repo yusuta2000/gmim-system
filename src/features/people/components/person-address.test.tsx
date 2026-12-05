@@ -117,3 +117,33 @@ describe('the period tasks in a person record', () => {
     await vi.waitFor(() => expect(getByRole('region', { name: 'Bu dönemin görevleri' })).toBeTruthy())
   })
 })
+
+// E3 bilet 06: one record part; what each reader gets from the summary endpoint is all it draws.
+describe('the record sections each reader sees', () => {
+  const tasksReply = { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: null, to: null }, onayliSayi: 0 }
+  const fairness = { deviation: -3.8, periodTaskCount: 2, lastTaskDate: '2026-11-20T00:00:00.000Z' }
+  const regions = () => [...document.querySelectorAll('[data-part="person-record"] section')].map((section) => section.getAttribute('aria-label') ?? section.querySelector('h2,h3')?.textContent)
+  const cases = [
+    ['Temsilci', 'admin', { ...emre, ...fairness, role: 'user', isActive: true, breakdown: [], upcomingSupervisions: [], permanentDuties: [], contact: { email: 'e@ornek.test', phone: null } },
+      ['Onaylı görevler (tüm kayıtlar)', 'Bu dönemin görevleri', 'Yaklaşan gözetmenlikler', 'Daimi görevler', 'İletişim']],
+    ['Ar.Gör, kendisi', 'user', { ...emre, ...fairness, id: 'user-1', breakdown: [] }, ['Onaylı görevler (tüm kayıtlar)', 'Bu dönemin görevleri']],
+    ['Ar.Gör, başkası', 'user', { ...emre, ...fairness }, []],
+    ['Başkan, Bölüm Başkanı kaydı', 'baskan', { id: 'u-emre', name: 'Emre Aydın', role: 'baskan', isActive: true, totalPoints: 0, rank: null, total: 4, breakdown: [], upcomingSupervisions: [], permanentDuties: [], contact: { email: null, phone: null } },
+      ['Onaylı görevler (tüm kayıtlar)', 'Yaklaşan gözetmenlikler', 'Daimi görevler', 'İletişim']],
+  ] as const
+  it.each(cases)('%s', async (_who, role, reply, expected) => {
+    pointer(false)
+    mockApi({ [`GET /api/people/${reply.id}/summary`]: reply, 'GET /api/tasks': tasksReply })
+    await renderScreen(<PeekHost><main><PersonnelRecordPage id={reply.id} /></main></PeekHost>, { role, path: `/people/${reply.id}` })
+    await vi.waitFor(() => expect(getByRole('heading', { name: reply.name })).toBeTruthy())
+    await vi.waitFor(() => expect(regions()).toEqual(expected))
+    expect(!!document.querySelector('[data-slot="fairness"]')).toBe('deviation' in reply)
+  })
+
+  it('shows a skeleton while the record loads', async () => {
+    pointer(false)
+    mockApi({ 'GET /api/people/u-emre/summary': () => new Promise(() => {}) })
+    await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-emre" /></main></PeekHost>, { role: 'admin', path: '/people/u-emre' })
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+  })
+})

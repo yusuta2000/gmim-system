@@ -38,10 +38,9 @@ describe('person record', () => {
     expect(headings()).toContain('Mehmet Kaplan')
     expect(pageText()).toContain('Görev sırası 2 / 10')
     // The Görevlendirme sırası's facts in its own words (E3 bilet 02, ADR-0023): a signed number, said in words to a reader.
-    expect(pageText()).toContain('−5,2 sapma')
-    expect(pageText()).toContain('eşit payın 5,2 puan altında')
-    expect(pageText()).toContain('12 görev')
-    expect(pageText()).toContain('son 3 Ara')
+    expect(pageText()).toContain('Paydan sapma−5,2, eşit payın 5,2 puan altında')
+    expect(pageText()).toContain('Bu dönemki görev12')
+    expect(pageText()).toContain('Son görev3 Ara 2026')
     expect(breakdownTable()).toEqual([])
     for (const hidden of ['Son görevler', 'Yaklaşan gözetmenlikler', 'E-posta']) expect(pageText(), hidden).not.toContain(hidden)
     expect(pageText()).toContain('Başka bir kişinin puanını, sırasını ve eşit paya göre durumunu görürsünüz. Görevleri, barem dökümü ve iletişim bilgisi yalnız yöneticilere görünür.')

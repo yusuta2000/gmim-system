@@ -4,24 +4,37 @@ import { deviationLabel, formatDay, formatDeviation, formatPoints } from '@/lib/
 
 export type PersonBreakdownRow = { label: string; count: number; points: number }
 
-// The Görevlendirme sırası's fairness facts for one person (ADR-0023 madde 1, ADR-0025), in that screen's words: the
-// deviation a signed number only, said in words to a screen reader.
+// The Görevlendirme sırası's fairness facts for one person (ADR-0023 madde 1, ADR-0025), as labelled properties under
+// the points (E3 bilet 06, impeccable: Linear's property row) in that list's own column words. The deviation is a
+// signed number only, no colour and no picture (E2), said in words to a screen reader.
 export type PersonFairness = { deviation: number; taskCount: number; lastTask: string | null }
 
 export function PersonPointsSummary({ points, rank, total, fairness }: { points: number; rank?: number | null; total?: number; fairness?: PersonFairness }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-4">
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="text-figure">{formatPoints(points)}</span>
         <span className="text-meta">{rank == null || total == null ? 'Sırada değil' : `Görev sırası ${rank} / ${total}`}</span>
       </p>
       {fairness && (
-        <p data-slot="fairness" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-meta tabular-nums">
-          <span><span aria-hidden="true">{formatDeviation(fairness.deviation)} sapma</span><span className="sr-only">{`, ${deviationLabel(fairness.deviation)}`}</span></span>
-          <span>{fairness.taskCount} görev</span>
-          <span>{fairness.lastTask ? `son ${formatDay(fairness.lastTask, 'list')}` : 'son görev yok'}</span>
-        </p>
+        <dl data-slot="fairness" className="flex flex-wrap gap-x-8 gap-y-3">
+          <Fact label="Paydan sapma">
+            <span aria-hidden="true">{formatDeviation(fairness.deviation)}</span>
+            <span className="sr-only">{`, ${deviationLabel(fairness.deviation)}`}</span>
+          </Fact>
+          <Fact label="Bu dönemki görev">{fairness.taskCount}</Fact>
+          <Fact label="Son görev">{fairness.lastTask ? formatDay(fairness.lastTask, 'list') : 'Yok'}</Fact>
+        </dl>
       )}
+    </div>
+  )
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-section-label">{label}</dt>
+      <dd className="text-body tabular-nums">{children}</dd>
     </div>
   )
 }
