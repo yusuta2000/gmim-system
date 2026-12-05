@@ -58,6 +58,25 @@ export async function getOpenPeriod(input: {
   })
 }
 
+// "Bu dönem"in başı (ADR-0025): the newer of the department's open period start and its last Dönem Yönetimi action
+// (sıfırla or taşı) in the audit log. Both log forms (the period service's and the legacy path's) are named
+// `period:<department>:<action>:<requester>`. Without the period table the log alone decides; null when neither exists.
+export async function findPeriodStart(department: SessionUser['department']): Promise<Date | null> {
+  const [open, lastAction] = await Promise.all([
+    getOpenPeriod({ department }).catch((error: unknown) => {
+      if (isMissingPeriodStorage(error)) return null
+      throw error
+    }),
+    db.importLog.findFirst({
+      where: { fileType: 'audit', fileName: { startsWith: `period:${department}:` } },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    }),
+  ])
+  const starts = [open?.startsAt, lastAction?.createdAt].filter((date): date is Date => Boolean(date))
+  return starts.length ? new Date(Math.max(...starts.map((date) => date.getTime()))) : null
+}
+
 export async function resetPeriod(input: {
   action: 'reset' | 'archive'
   department: SessionUser['department']

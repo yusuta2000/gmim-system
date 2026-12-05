@@ -51,7 +51,7 @@ describe('account page', () => {
 
     expect(pageText()).toContain('10 puan')
     expect(pageText()).toContain('Görev sırası 3 / 10')
-    const table = getByRole('table', { name: 'Onaylı görevler' })
+    const table = getByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' })
     const theme = getByRole('group', { name: 'Tema' })
     const password = byLabel('Mevcut şifre')
     expect(theme.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -74,7 +74,7 @@ describe('account page', () => {
     expect(pageText()).toContain('13 puan')
     expect(pageText()).toContain('Görev sırası 7 / 10')
     expect(queryAllByRole('table')).toHaveLength(1)
-    const rows = [...getByRole('table', { name: 'Onaylı görevler' }).querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
+    const rows = [...getByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' }).querySelectorAll('tr')].map((tr) => [...tr.children].map((cell) => cell.textContent))
     expect(rows).toEqual([
       ['Barem', 'Adet', 'Puan'],
       ['Gözetmenlik, mesai dışı', '1', '5'],
@@ -102,7 +102,7 @@ describe('account page', () => {
     recover = true
     await press('Yeniden dene')
     await flush()
-    expect(getByRole('table', { name: 'Onaylı görevler' })).toBeTruthy()
+    expect(getByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' })).toBeTruthy()
   })
 
   it('shows a loading status while the points arrive', async () => {

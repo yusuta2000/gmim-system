@@ -9,11 +9,15 @@ const ISTANBUL = 'Europe/Istanbul'
 const dayLong = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })
 const dayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dayWeekday = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
+const dayList = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const daySpoken = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-// short "11 Ara", long "11 Aralık 2026 Cuma", weekday "11 Aralık Cuma" (the focus card's big value, brief §9.4).
-export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday'): string {
+// short "11 Ara", long "11 Aralık 2026 Cuma", weekday "11 Aralık Cuma" (the focus card's big value, brief §9.4),
+// list "11 Ara 2026" (DESIGN.md list date), spoken "11 Aralık 2026" (a screen reader's words for a list date).
+export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday' | 'list' | 'spoken'): string {
   const date = new Date(day)
-  return (length === 'long' ? dayLong : length === 'weekday' ? dayWeekday : dayShort).format(date)
+  const format = { short: dayShort, long: dayLong, weekday: dayWeekday, list: dayList, spoken: daySpoken }[length]
+  return format.format(date)
 }
 
 const monthYear = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })

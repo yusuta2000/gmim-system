@@ -161,6 +161,22 @@ describe("equal share and the reader's own place (E2, ADR-0023 madde 1)", () => 
     expect(slot(rowOf('Ayşe Yıldırım'), 'deviation')).toContain(POINTS.deviationName(0.2))
   })
 
+  it("shows each person's task count this period and last task, with words for screen readers", async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    const deniz = rowOf('Deniz Çelik')
+    expect(deniz.querySelector('[data-slot="task-count"] [aria-hidden="true"]')?.textContent).toBe('5')
+    expect(slot(deniz, 'task-count')).toContain('görev sayısı 5')
+    expect(deniz.querySelector('[data-slot="last-task"] [aria-hidden="true"]')?.textContent).toBe('3 Ara 2026')
+    expect(slot(deniz, 'last-task')).toContain('son görev 3 Aralık 2026')
+    // No task yet this period: 0 and a dash, never an empty cell.
+    const emre = rowOf('Emre Aydın')
+    expect(emre.querySelector('[data-slot="task-count"] [aria-hidden="true"]')?.textContent).toBe('0')
+    expect(emre.querySelector('[data-slot="last-task"] [aria-hidden="true"]')?.textContent).toBe('—')
+    expect(slot(emre, 'last-task')).toContain('son görev yok')
+  })
+
   it('shows no equal share when nobody is active', async () => {
     mockApi({ 'GET /api/points': { ...pointsResponse('user'), people: [], rankedCount: 0, fairShare: null } })
     await renderScreen(<PointsScreen />, { role: 'baskan' })

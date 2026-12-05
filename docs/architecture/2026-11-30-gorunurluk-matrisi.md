@@ -27,6 +27,17 @@ Muhafızlar: `requireRole` (`src/lib/authorization/roles.ts:4`), `assertDepartme
 
 - **Takvim:** "Atananlar" (durumlarıyla) ve "Reddedenler" listeleri role bakmadan gösteriliyor (`calendar-screen.tsx:145-160`, diyalog `:440-441`); ay/hafta hücrelerinde gözetmen sayısı herkese (`:425,:432`). Yönetim düğmeleri `canManage` ile gizli (`:164-214`).
 - **Puan Tablosu:** herkes ad, puan, sıra (`points-screen.tsx:44,57`); ayrıntı ve Excel yalnız yönetici (`:33,:59-60`).
+- **Görevlendirme sırası (eski Puan Tablosu), E2 · 2026-12-05 ([ADR-0023](../decisions/ADR-0023-adalet-gorunurlugu.md), [ADR-0025](../decisions/ADR-0025-esit-pay-ilk-surum-ve-donem-basi.md)):** `GET /api/points` her okuyucuya (Ar.Gör dahil) şunları verir:
+
+  | Alan | Ne | Kim görür |
+  |---|---|---|
+  | `fairShare` (`share`, `departmentPoints`, `count`, `periodStart`) | Bölümün eşit payı ve hesabı; dönem başı günü | Herkes; aktif kişi yoksa `null` |
+  | kişide `deviation` | Toplam puan − eşit pay | Herkes, bölümdeki her **aktif** kişi için |
+  | kişide `periodTaskCount` | Bu dönem onaylı görev sayısı (Yurtdışı Telafisi hariç) | Herkes, her aktif kişi için |
+  | kişide `lastTaskDate` | Bu dönem son onaylı görevin tarihi ya da `null` | Herkes, her aktif kişi için |
+  | kişide `details` (barem dökümü) | Değişmedi | Yönetici herkesinkini; Ar.Gör yalnız kendisininkini |
+
+  Pasif kişiler bugünkü gibi yalnız yöneticiye (ve pasif Ar.Gör'e kendi satırı) gelir; pasif satırda yeni üç alan yoktur. Negatif test: `src/app/api/visibility-matrix.test.ts` (`points` ucu, `user` rolü).
 - **Görevler, Ana Sayfa, Yönetim:** kural ile uyumlu.
 
 ## Belirlenemeyenler

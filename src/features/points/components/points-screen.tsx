@@ -103,6 +103,8 @@ export function PointsScreen() {
               scroll={desktop ? false : undefined}
               self={person.isCurrentUser}
               deviation={person.deviation}
+              taskCount={person.periodTaskCount}
+              lastTask={person.lastTaskDate}
             />
           ))}
         </ul>

@@ -13,7 +13,8 @@ export function PersonPointsSummary({ points, rank, total }: { points: number; r
   )
 }
 
-const label = 'Onaylı görevler'
+// The breakdown counts every approved task, not only this period's (the Görevlendirme sırası row beside it does; ADR-0025).
+const label = 'Onaylı görevler (tüm kayıtlar)'
 const numberHeading = 'w-px whitespace-nowrap py-2 pl-3 text-right text-section-label'
 const numberCell = 'whitespace-nowrap py-2 pl-3 text-right tabular-nums'
 

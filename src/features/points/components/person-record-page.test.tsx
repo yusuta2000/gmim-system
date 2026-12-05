@@ -25,7 +25,7 @@ const open = (summary: PersonSummary, role: 'user' | 'admin' | 'baskan' | 'dekan
   mockApi({ [`GET /api/people/${summary.id}/summary`]: summary })
   return renderScreen(<PersonRecordPage id={summary.id} />, { role, path: `/points/${summary.id}` })
 }
-const breakdownTable = () => queryAllByRole('table', { name: 'Onaylı görevler' })
+const breakdownTable = () => queryAllByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' })
 
 describe('person record', () => {
   it('user opening another person sees only name, points and rank', async () => {

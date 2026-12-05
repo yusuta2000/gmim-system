@@ -73,13 +73,17 @@ export const EXAM_GMI_211_FOR_CAN = exam({ supervisors: [EXAM_GMI_211.supervisor
 
 // The points API as each reader sees it: everyone sees active names, totals and ranks; only the reader's own breakdown (or a manager's, for all) comes with `details`.
 // ADR-0025 worked by hand for DEMO_PEOPLE: 118 points over 10 people, equal share 11.8; deviation = total − 11.8.
-export const DEMO_FAIR_SHARE = { share: 11.8, departmentPoints: 118, count: 10 }
+export const DEMO_FAIR_SHARE = { share: 11.8, departmentPoints: 118, count: 10, periodStart: '2026-11-15' }
 const DEMO_DEVIATIONS = [-3.8, -1.8, -1.8, -1.8, -1.8, 0.2, 1.2, 1.2, 3.2, 5.2]
+// This period (ADR-0025): Emre has had no task yet; the others' last tasks fall in late November and early December.
+const DEMO_PERIOD_COUNTS = [0, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+const DEMO_LAST_TASKS = [null, '2026-11-20', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03']
 export function pointsResponse(role: 'user' | 'manager', options: { inactive?: boolean } = {}): PointsResponse {
   const details = (points: number) => ({ approvedTaskCount: 2, approvedPoints: points, averagePoints: points / 2, lastTaskDate: '2026-11-27T00:00:00.000Z', categories: [{ name: 'Gözetmenlik, mesai dışı', points: 5, count: 1 }, { name: 'Tutanak', points: points - 5, count: 1 }] })
   const people: PointPerson[] = DEMO_PEOPLE.map((person, index) => ({
     id: person.id, name: person.name, totalPoints: person.points, isActive: true, role: person.role as 'admin' | 'user',
     isCurrentUser: person.id === (role === 'user' ? 'user-1' : 'none'), rank: index + 1, deviation: DEMO_DEVIATIONS[index],
+    periodTaskCount: DEMO_PERIOD_COUNTS[index], lastTaskDate: DEMO_LAST_TASKS[index] && `${DEMO_LAST_TASKS[index]}T00:00:00.000Z`,
     ...(role === 'manager' || person.id === 'user-1' ? { details: details(person.points) } : {}),
   }))
   if (options.inactive && role === 'manager') people.push({ id: 'u-eski', name: 'Hakan Eski', totalPoints: 21, isActive: false, role: 'user', isCurrentUser: false, rank: null })
