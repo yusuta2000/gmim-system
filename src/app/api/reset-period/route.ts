@@ -8,7 +8,7 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
 import { requireRole } from '@/lib/authorization/roles'
 import { departmentSchema } from '@/features/calendar/schemas'
-import { PeriodServiceError, carriedTotals, periodErrorStatus, resetPeriod } from '@/features/periods/server/period-service'
+import { PeriodServiceError, carriedTotals, isMissingPeriodStorage, periodErrorStatus, resetPeriod } from '@/features/periods/server/period-service'
 
 const requestSchema = z.object({
   action: z.enum(['reset', 'archive']),
@@ -17,11 +17,6 @@ const requestSchema = z.object({
   currentPassword: z.string().min(1),
   // A `carryOverPoints` field from an older page is dropped here: carried totals come from the database (K02).
 })
-
-function isMissingPeriodStorage(error: unknown) {
-  const candidate = error as { code?: string; message?: string }
-  return candidate?.code === 'P2021' || candidate?.code === 'P2022' || /AcademicPeriod|does not exist|column .* does not exist/i.test(candidate?.message ?? '')
-}
 
 async function legacyResetPeriod(input: {
   action: 'reset' | 'archive'

@@ -13,6 +13,13 @@ export class PeriodServiceError extends Error {
   }
 }
 
+// The period table (AcademicPeriod) is not in production yet (its migration is a draft). Prisma then answers P2021
+// (no table) or P2022 (no column); callers fall back to the audit log instead of failing.
+export function isMissingPeriodStorage(error: unknown) {
+  const candidate = error as { code?: string; message?: string }
+  return candidate?.code === 'P2021' || candidate?.code === 'P2022' || /AcademicPeriod|does not exist|column .* does not exist/i.test(candidate?.message ?? '')
+}
+
 export function periodErrorStatus(error: PeriodServiceError) {
   if (error.code === 'NOT_FOUND') return 404
   if (error.code === 'CONFLICT') return 409
