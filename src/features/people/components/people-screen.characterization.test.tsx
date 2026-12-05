@@ -30,13 +30,15 @@ async function choose(label: string) {
 }
 
 describe('people screen', () => {
+  // E3 bilet 05: passive people have their own group at the end, so a row no longer says "Pasif".
   it('manager sees names, role and e-mail in rows, grouped as department management and assistants', async () => {
     mockApi({ 'GET /api/people': list })
     await renderScreen(<PeopleScreen />, { role: 'baskan' })
 
     expect(headings()).toEqual(expect.arrayContaining([PAGE.people, 'Bölüm yönetimi', 'Araştırma görevlileri ve temsilciler']))
     expect(rowOf('Can Öztürk').querySelector('[data-slot="meta"]')?.textContent).toBe('Ar.Gör., user-1@example.test')
-    expect(rowOf('Hakan Eski').querySelector('[data-slot="meta"]')?.textContent).toBe('Pasif, Ar.Gör., u-eski@example.test')
+    expect(rowOf('Hakan Eski').querySelector('[data-slot="meta"]')?.textContent).toBe('Ar.Gör., u-eski@example.test')
+    expect(getByRole('region', { name: 'Pasif kişiler' }).textContent).toContain('Hakan Eski')
     expect(rowOf('Özcan Dekan').textContent).toContain('Dekan')
     expect(rowOf('Bölüm Başkanı').textContent).toContain('Bölüm Başkanı')
     expect(sent('GET', '/api/people')[0].query.get('department')).toBe('GMIM')

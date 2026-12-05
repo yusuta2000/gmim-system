@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/auth/session', () => ({ getSessionUser: vi.fn() }))
-vi.mock('@/features/people/components/people-screen', () => ({ PeopleScreen: () => null }))
 
 import { getSessionUser } from '@/lib/auth/session'
 import PeoplePage from '@/app/(portal)/people/page'
@@ -28,8 +27,9 @@ describe('personnel page is for managers only', () => {
     await expect(PeoplePage({ searchParams: Promise.resolve({ peek: 'person:p3', department: 'DUIM' }) })).rejects.toThrow('NEXT_REDIRECT /people/p3?department=DUIM')
   })
 
+  // The directory itself is the shared layout's (E3); the page lets a manager in and selects no one.
   it.each(['admin', 'baskan', 'dekan'])('%s gets the screen', async (role) => {
     sessionUser.mockResolvedValue({ id: `${role}-1`, role, department: 'GMIM' })
-    await expect(PeoplePage()).resolves.toBeTruthy()
+    await expect(PeoplePage()).resolves.toBeNull()
   })
 })

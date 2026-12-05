@@ -8,6 +8,8 @@ export type QueueLayoutProps = {
   record: ReactNode
   // The record region's name ("Seçili bildirim"), so a screen reader can jump between the two panes.
   recordLabel: string
+  // The list region's name ("Kişiler"); without it the list pane is not a region of its own.
+  listLabel?: string
   // The record's decision bar, pinned under the record pane and never scrolled away.
   footer?: ReactNode
 }
@@ -16,14 +18,15 @@ export type QueueLayoutProps = {
 // inset panel under the page's head row, and each pane scrolls on its own, so the list never leaves the screen while a
 // long record is read. Only for a wide window and a mouse (useQueueSplit); the screen draws list and record as separate
 // pages otherwise.
-export function QueueLayout({ list, listFooter, record, recordLabel, footer }: QueueLayoutProps) {
+export function QueueLayout({ list, listFooter, record, recordLabel, listLabel, footer }: QueueLayoutProps) {
+  const ListPane = listLabel ? 'section' : 'div'
   return (
     <div data-part="queue-layout" className="-mx-8 -mt-6 -mb-8 grid h-(--queue-h) grid-cols-[var(--queue-w)_minmax(0,1fr)] border-t border-hairline">
-      <div data-slot="queue-list" className="flex min-h-0 flex-col border-r border-hairline">
+      <ListPane data-slot="queue-list" aria-label={listLabel} className="flex min-h-0 flex-col border-r border-hairline">
         {/* A queue is a wide window with a mouse: a row's title is one line, cut with "…" (DESIGN.md Satır). */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-8 **:data-[slot=title]:line-clamp-1">{list}</div>
         {listFooter && <div data-part="list-footer" className="shrink-0 border-t border-hairline px-6 py-3">{listFooter}</div>}
-      </div>
+      </ListPane>
       <section data-slot="queue-record" aria-label={recordLabel} className="flex min-h-0 min-w-0 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 pt-6 pb-8">
           <div className="max-w-(--read-w)">{record}</div>

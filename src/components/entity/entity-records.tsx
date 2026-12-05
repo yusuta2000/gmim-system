@@ -65,7 +65,7 @@ function recordTitle(peek: Peek, data: unknown): string | undefined {
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
-type PersonnelContext = { personId: string; backHref: string; backLabel?: string; onBack?: () => void }
+type PersonnelContext = { personId: string; backHref: string; backLabel?: string; onBack?: () => void; headingLevel?: 1 | 2 }
 type PeekReturn = { href: string; onClose: () => void }
 
 // The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
@@ -88,7 +88,7 @@ export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext,
   // The reader's own answer, or (D4) a manager's decision on a pending record. The API sends the approve consequence
   // only to managers, so awaitsReview never holds for an Ar.Gör.
   const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : task && awaitsReview(task) ? <TaskReview task={task} /> : undefined
-  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} inPersonnel={!!personnel} close={close} />, footer }
+  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} headingLevel={personnel ? personnel.headingLevel ?? 1 : 2} close={close} />, footer }
 }
 
 const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
@@ -100,7 +100,7 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
   const search = useSearchParams().toString()
   const inPeek = new URLSearchParams(search).has('peek')
   if (personnel) {
-    return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? 1 : 2} onBack={personnel.onBack} />
+    return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? personnel.headingLevel ?? 1 : 2} onBack={personnel.onBack} />
   }
   const back = inPeek || !portal
     ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
@@ -108,8 +108,8 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
   return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? back.href} backLabel={back.label} onBack={close?.onClose} />
 }
 
-function RecordBody({ peek, data, inPersonnel, close }: { peek: Peek; data: unknown; inPersonnel: boolean; close?: PeekReturn }) {
-  if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} inPersonnel={inPersonnel} />
+function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unknown; headingLevel: 1 | 2; close?: PeekReturn }) {
+  if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} headingLevel={headingLevel} />
   if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
   return <TaskBody task={data as TaskRecordDto} inPeek={!!close} />
 }
@@ -117,7 +117,7 @@ function RecordBody({ peek, data, inPersonnel, close }: { peek: Peek; data: unkn
 // The one person record (ADR-0028), the same wherever it is opened. What the summary endpoint returned for this reader is
 // all it draws (ADR-0002, ADR-0023). This period's tasks are for a manager and for the person themselves, when the person
 // is in the order (Ar.Gör, Temsilci); a task or an exam row is a step to that record, whose way back names this person.
-function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonnel: boolean }) {
+function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLevel: 1 | 2 }) {
   const { department, linkDepartment, manager, userId } = usePortal()
   const recordLink = useRecordLinks()
   const taskDepartment = person.department ?? department
@@ -139,7 +139,6 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
     { label: 'E-posta', value: person.contact.email },
     { label: 'Telefon', value: person.contact.phone },
   ].filter((row): row is { label: string; value: string } => !!row.value)
-  const headingLevel = inPersonnel ? 1 : 2
   const record = (
     <PersonRecord
       name={person.name}

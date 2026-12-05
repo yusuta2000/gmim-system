@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import { parsePeek } from '@/components/entity/peek-address'
 import { getSessionUser } from '@/lib/auth/session'
-import { PeopleScreen } from '@/features/people/components/people-screen'
 import { asDepartment, personnelRecordHref } from '@/lib/record-links'
 
 type PeopleQuery = { peek?: string | string[]; department?: string | string[] }
@@ -15,5 +14,6 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
     const department = typeof query?.department === 'string' ? asDepartment(query.department) : undefined
     redirect(personnelRecordHref(peek.id, user.role === 'dekan' ? department ?? user.department : undefined))
   }
-  return <PeopleScreen />
+  // The list is the layout's (people/layout.tsx); this address only selects no one.
+  return null
 }

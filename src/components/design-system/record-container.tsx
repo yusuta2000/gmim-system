@@ -95,7 +95,7 @@ export function RecordContainer(props: RecordContainerProps) {
 }
 
 // `inBar`: a record page on the phone shows its way back in the top bar's middle, where a list page shows its title.
-function BackLink({ href, label, onClick, inBar = false }: { href: string; label?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void; inBar?: boolean }) {
+export function BackLink({ href, label, onClick, inBar = false }: { href: string; label?: string; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void; inBar?: boolean }) {
   return (
     <Link
       href={href}

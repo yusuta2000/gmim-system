@@ -1,35 +1,48 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { usePathname } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { MoreHorizontal, X } from 'lucide-react'
-import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, Row, SectionLabel, notify, type MenuItem } from '@/components/design-system'
+import { MoreHorizontal, Search, X } from 'lucide-react'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit, type MenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { useRecordLinks } from '@/components/entity/record-navigation-context'
+import { PersonnelPane } from '@/features/people/components/personnel-pane'
+import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay, roleLabel, type Role } from '@/lib/format'
 import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
-import { personnelRecordHref } from '@/lib/record-links'
+import { personnelRecordHref, personnelRecordId } from '@/lib/record-links'
 
 type Message = { message: string }
 
-// Personel (canvas M 15): one Row per person (the canvas's points column is left out: the management list stays
-// without points, see people/route.test.ts; the profile shows them), the person's record opens in the main area, every account action
+const byName = (a: PersonDto, b: PersonDto) => a.name.localeCompare(b.name, 'tr')
+
+// Personel (E3, ADR-0028 madde 5): a directory. On a wide window with a mouse (useQueueSplit) the people on the left and
+// the selected person's record on the right (QueueLayout, as Onaylar); the selection is the record's own address
+// (/people/<id>), replaced, never pushed, and this list stays mounted while the person changes (the shared layout of
+// the Personel pages). Without a person in the address the first active one is shown, not written. Narrower or by touch
+// the list and the record are pages of their own: a row opens the record as a step in history.
+// Order: active Ar.Gör and Temsilci, then Bölüm yönetimi (not in the order), then passive people. Every account action
 // sits in the row's "⋯" menu with Kaldır last, behind a danger dialog. Contact details are here because the screen and
 // its API are for managers only (ADR-0002).
-export function PeopleScreen() {
+export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const { department, user } = usePortalContext()
+  const pathname = usePathname()
+  const split = useQueueSplit()
+  const selectedId = personnelRecordId(pathname) ?? null
   const people = usePeople(department)
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
   const [passwordFor, setPasswordFor] = useState<PersonDto | null>(null)
   const [removing, setRemoving] = useState<PersonDto | null>(null)
   const [dutiesFor, setDutiesFor] = useState<PersonDto | null>(null)
-  const list = useRef<HTMLUListElement>(null)
+  const [query, setQuery] = useState('')
+  const list = useRef<HTMLDivElement>(null)
   const recordLink = useRecordLinks()
 
   const refresh = (event: InvalidationEvent) => invalidateFor(queryClient, event, department)
@@ -47,11 +60,17 @@ export function PeopleScreen() {
   })
   const rowError = toggleActive.error ?? toggleRole.error
 
-  const managers = people.data?.filter((person) => ['dekan', 'baskan'].includes(person.role)) ?? []
-  const assistants = people.data?.filter((person) => ['admin', 'user'].includes(person.role)) ?? []
-  const meta = (person: PersonDto) => [person.isActive ? null : 'Pasif', roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
+  const found = (person: PersonDto) => !query.trim() || person.name.toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr'))
+  const all = people.data ?? []
+  const ranked = (person: PersonDto) => ['admin', 'user'].includes(person.role)
+  const active = all.filter((person) => ranked(person) && person.isActive).sort(byName)
+  const managers = all.filter((person) => !ranked(person)).sort(byName)
+  const passive = all.filter((person) => ranked(person) && !person.isActive).sort(byName)
+  const shownId = split ? selectedId ?? active[0]?.id ?? null : null
+  const meta = (person: PersonDto) => [roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
   const open = (person: PersonDto) => personnelRecordHref(person.id, user.role === 'dekan' ? department : undefined)
-  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`)
+  // Beside the list a choice replaces the address (ADR-0024 madde 3); as its own page the record is a step.
+  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`, split ? 'replace' : 'open')
 
   function actionsFor(person: PersonDto): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
@@ -65,55 +84,82 @@ export function PeopleScreen() {
     return items
   }
 
-  return (
-    <div className="w-full min-w-0">
-      <PageHeader title="Personel" actions={<Button type="button" onClick={() => setAdding(true)}>Yeni araştırma görevlisi</Button>} />
+  // Up and down walk the list like Onaylar's (ADR-0024 madde 9); beside the record each step is a selection.
+  const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-record-focus^="personnel:"]')]
+    const at = links.indexOf(document.activeElement as HTMLAnchorElement)
+    const next = at < 0 ? undefined : links[at + (event.key === 'ArrowDown' ? 1 : -1)]
+    if (!next) return
+    event.preventDefault()
+    next.focus()
+    if (split) next.click()
+  }
 
-      {people.isPending ? (
-        <ListSkeleton rows={6} />
-      ) : people.isError ? (
-        <ErrorBlock message="Personel alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => people.refetch()} />
-      ) : (
-        <div className="flex flex-col gap-8 lg:gap-10">
-          {managers.length > 0 && (
-            <section aria-label="Bölüm yönetimi" className="min-w-0">
-              <SectionLabel>Bölüm yönetimi</SectionLabel>
-              <ul>{managers.map((person) => <Row key={person.id} title={person.name} href={open(person)} linkProps={profileLink(person)} meta={meta(person)} wrapMeta />)}</ul>
-            </section>
-          )}
-          <section aria-label="Araştırma görevlileri ve temsilciler" className="min-w-0">
-            <SectionLabel>Araştırma görevlileri ve temsilciler</SectionLabel>
-            {rowError && <FormError className="mb-2">{rowError.message}</FormError>}
-            {assistants.length === 0 ? (
-              <EmptyLine text="Personel kaydı yok. Yeni araştırma görevlisi ekleyerek başlayın." />
-            ) : (
-              <ul ref={list} tabIndex={-1} className="outline-none">
-                {assistants.map((person) => (
-                  <Row
-                    key={person.id}
-                    title={person.name}
-                    href={open(person)}
-                    linkProps={profileLink(person)}
-                    meta={meta(person)}
-                    wrapMeta
-                    aside={(
-                      <Menu
-                          trigger={(
-                            <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
-                              <MoreHorizontal aria-hidden="true" className="size-4" />
-                            </Button>
-                          )}
-                          items={actionsFor(person)}
-                        />
-                    )}
-                  />
-                ))}
-              </ul>
+  const row = (person: PersonDto, menu: boolean) => {
+    const { href, ...linkProps } = profileLink(person)
+    return (
+      <Row
+        key={person.id}
+        title={person.name}
+        href={href}
+        linkProps={linkProps}
+        replace={!!split}
+        scroll={split ? false : undefined}
+        current={person.id === shownId}
+        meta={meta(person)}
+        wrapMeta={!split}
+        aside={menu ? (
+          <Menu
+            trigger={(
+              <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
+                <MoreHorizontal aria-hidden="true" className="size-4" />
+              </Button>
             )}
-          </section>
-        </div>
-      )}
+            items={actionsFor(person)}
+          />
+        ) : undefined}
+      />
+    )
+  }
+  const group = (label: string, rows: PersonDto[], menu: boolean, empty?: string) => {
+    const shown = rows.filter(found)
+    if (!shown.length && !empty) return null
+    return (
+      <section aria-label={label} className="min-w-0">
+        <SectionLabel>{label}</SectionLabel>
+        {shown.length ? <ul>{shown.map((person) => row(person, menu))}</ul> : <EmptyLine text={query.trim() ? 'Aramaya uyan kişi yok.' : empty!} />}
+      </section>
+    )
+  }
 
+  const lists = people.isPending ? (
+    <ListSkeleton rows={6} />
+  ) : people.isError ? (
+    <ErrorBlock message="Personel alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => people.refetch()} />
+  ) : (
+    <div ref={list} onKeyDown={moveSelection} className="flex flex-col gap-8 lg:gap-10">
+      <div className="relative min-w-0">
+        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="search"
+          aria-label="Kişilerde ara"
+          enterKeyHint="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Ada göre ara"
+          className={`${fieldControl} pl-9`}
+        />
+      </div>
+      {rowError && <FormError>{rowError.message}</FormError>}
+      {group('Araştırma görevlileri ve temsilciler', active, true, 'Personel kaydı yok. Yeni araştırma görevlisi ekleyerek başlayın.')}
+      {group('Bölüm yönetimi', managers, false)}
+      {group('Pasif kişiler', passive, true)}
+    </div>
+  )
+
+  const dialogs = (
+    <>
       <AddPersonDialog open={adding} onOpenChange={setAdding} department={department} onAdded={() => refresh('peopleChanged')} />
       <PasswordDialog person={passwordFor} onClose={() => setPasswordFor(null)} />
       <DutiesDialog person={dutiesFor ? (people.data?.find((p) => p.id === dutiesFor.id) ?? dutiesFor) : null} onClose={() => setDutiesFor(null)} onChanged={() => refresh('roleOrDutyChanged')} />
@@ -127,6 +173,21 @@ export function PeopleScreen() {
       >
         {removePerson.isError ? <FormError>{removePerson.error.message}</FormError> : null}
       </DecisionDialog>
+    </>
+  )
+
+  // As its own page (narrow, touch) the record is the whole screen; the list waits underneath in history.
+  if (split === false && selectedId) return <>{children}{dialogs}</>
+  if (split === null && selectedId) return <RecordSkeleton />
+
+  const record = selectedId ? children : active[0] ? <PersonnelRecordPage id={active[0].id} /> : people.isPending ? <RecordSkeleton /> : <EmptyLine text="Personel kaydı yok." />
+  return (
+    <div className="w-full min-w-0">
+      <PageHeader title="Personel" actions={<Button type="button" onClick={() => setAdding(true)}>Yeni araştırma görevlisi</Button>} />
+      {split ? (
+        <QueueLayout list={lists} record={<PersonnelPane.Provider value>{record}</PersonnelPane.Provider>} recordLabel="Seçili kişi" listLabel="Kişiler" />
+      ) : lists}
+      {dialogs}
     </div>
   )
 }
