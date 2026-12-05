@@ -9,26 +9,32 @@ export const POINTS = {
   // Region of the ranked list; the disclaimer says it is a task queue, not a success ranking.
   queueRegion: 'Görevlendirme önceliği',
   queueRankLabel: (rank: number, total: number) => `Görevlendirme önceliği ${rank} / ${total}`,
-  notRanked: 'Sıralamaya dahil değil',
+  notRanked: 'Sırada değil',
   firstInLine: 'Yeni görev için ilk öncelik',
   notSuccessRanking: 'Bu bir başarı sıralaması değildir.',
   inactiveHeading: 'Pasif kullanıcılar',
-  loadError: 'Puan tablosu alınamadı',
-  // D7 (brief §9.7): the list's name, the next-person block and its rule, the managers' section of passive people.
-  listName: 'Puan listesi',
+  loadError: 'Görevlendirme sırası alınamadı',
+  loading: 'Görevlendirme sırası yükleniyor',
+  // E2 (ADR-0023): the screen's name, the list's name, the next-person block and its two-sentence rule, the download.
+  title: 'Görevlendirme sırası',
+  phoneTab: 'Sıra',
+  listName: 'Görevlendirme sırası',
   nextPerson: 'Sıradaki kişi',
-  rule: 'Yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.',
+  rule: 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.',
+  download: 'Görevlendirme sırasını indir',
   inactiveSection: 'Pasif kişiler',
 }
 
 export const DASHBOARD = {
-  rankingRegion: 'Puan sıralaması',
+  rankingRegion: 'Görevlendirme sırası',
   rankLabel: (rank: number) => `Sıra ${rank}`,
   pointsLabel: (points: number) => `${points} puan`,
 }
 
 // Words the design brief bans from the product ("1 = en düşük puan = yeni görev ilk ona"; no trophy or success language).
 export const BANNED_RANKING_WORDS = /kupa|şampiyon|birincilik|başarı sırası|en başarılı/i
+// Y8 (degismezler.md): the order of turns never speaks as a ranking or a points table.
+export const BANNED_QUEUE_WORDS = /sıralama|puan tablosu|lider/i
 
 // The loading region's name, between pages and before the session is known.
 export const LOADING = { page: 'Sayfa yükleniyor' }

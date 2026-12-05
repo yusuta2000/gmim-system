@@ -11,7 +11,7 @@ function pointer(fine: boolean) {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-const list = <ol aria-label="Puan listesi"><li>Can Öztürk</li></ol>
+const list = <ol aria-label="Görevlendirme sırası"><li>Can Öztürk</li></ol>
 // What GET /api/people/[id]/summary answers an Ar.Gör about a colleague (ADR-0002): name, total, rank.
 const colleague = { id: 'p3', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10 }
 
@@ -65,7 +65,7 @@ describe('PeekHost', () => {
     await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=person:p3' })
 
     // The list stays; the record is a landmark beside it, named after the record.
-    expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
+    expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
     const panel = getByRole('complementary', { name: 'Kayıt: Can Öztürk' })
     expect(panel.textContent).toContain('Görev sırası 3 / 10')
     expect(queryAllByRole('region', { name: 'İletişim', within: panel })).toEqual([])
@@ -89,10 +89,10 @@ describe('PeekHost', () => {
     pointer(false)
     mockApi({ 'GET /api/people/p3/summary': colleague })
     await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=person:p3' })
-    expect(queryAllByRole('list', { name: 'Puan listesi' })).toEqual([])
+    expect(queryAllByRole('list', { name: 'Görevlendirme sırası' })).toEqual([])
     expect(getByRole('heading', { name: 'Can Öztürk' })).toBeTruthy()
-    expect(document.querySelector('h1')?.textContent).toBe('Puan Tablosu')
-    expect(findLink('Puan Tablosu')?.getAttribute('href')).toBe('/points')
+    expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
+    expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')
     // Canvas T 11: an Ar.Gör is told why there is nothing more.
     expect(pageText()).toContain('Başka bir kişinin yalnız puanını ve sırasını görürsünüz.')
   })
@@ -189,7 +189,7 @@ describe('PeekHost', () => {
   it('draws only the page when ?peek= is absent or names no known kind', async () => {
     pointer(true)
     await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'peek=announcement:a1' })
-    expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
+    expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
     expect(queryAllByRole('complementary')).toEqual([])
   })
 })

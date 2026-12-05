@@ -150,7 +150,7 @@ describe('account page', () => {
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
     const titles = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details summary')].map((el) => el.textContent)
-    expect(titles).toEqual(['Gelen kutusu', 'Görevler', 'Takvim', 'Puan Tablosu', 'Duyurular', 'Hesap'])
+    expect(titles).toEqual(['Gelen kutusu', 'Görevler', 'Takvim', 'Görevlendirme sırası', 'Duyurular', 'Hesap'])
     expect(pageText()).not.toContain('Çöp kutusu')
   })
 
@@ -160,7 +160,7 @@ describe('account page', () => {
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
     const details = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')]
-    expect(details.map((el) => el.querySelector('summary')?.textContent)).toEqual(['Takvim', 'Gelen kutusu', 'Görevler', 'Puan Tablosu', 'Duyurular', 'Hesap'])
+    expect(details.map((el) => el.querySelector('summary')?.textContent)).toEqual(['Takvim', 'Gelen kutusu', 'Görevler', 'Görevlendirme sırası', 'Duyurular', 'Hesap'])
     expect(details.map((el) => el.open)).toEqual([true, false, false, false, false, false])
   })
 

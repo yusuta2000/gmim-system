@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { PointsScreen } from '@/features/points/components/points-screen'
 import { DEMO_PEOPLE, pointsResponse } from '@/test/fixtures'
 import { flush } from '@/test/render'
-import { BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
+import { BANNED_QUEUE_WORDS, BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
 import { findButton, findLink, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 
-// Puan Tablosu (D7, brief §9.7): the next person, then one narrow list of PointRow. A row opens the person's record
+// Görevlendirme sırası (E2, ADR-0023; was D7 Puan Tablosu): the next person, then one narrow list of PointRow. A row opens the person's record
 // (`/points/<id>`, or the Peek on a desktop mouse), where the API decides what the reader sees (ADR-0002).
 const list = () => getByRole('list', { name: POINTS.listName })
 const rows = () => [...list().querySelectorAll<HTMLElement>('[data-part="point-row"]')].filter((row) => !row.hasAttribute('aria-hidden'))
@@ -85,7 +85,7 @@ describe('points table for a manager', () => {
     await renderScreen(<PointsScreen />, { role })
 
     await openMenu('İndir')
-    expect(findLink('Sıralamayı Excel olarak indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=GMIM')
+    expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=GMIM')
     const passive = getByRole('region', { name: POINTS.inactiveSection })
     expect(passive.textContent).toContain('Hakan Eski')
     expect(passive.textContent).toContain('21 puan')
@@ -99,7 +99,7 @@ describe('points table for a manager', () => {
     await renderScreen(<PointsScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
 
     await openMenu('İndir')
-    expect(findLink('Sıralamayı Excel olarak indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
+    expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
     expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre?department=DUIM')
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('DUIM')
   })
@@ -114,11 +114,24 @@ describe('points table states', () => {
     expect(pageText()).not.toMatch(BANNED_RANKING_WORDS)
   })
 
+  it('is called Görevlendirme sırası and never speaks as a ranking or a points table (Y8)', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('manager', { inactive: true }) })
+    await renderScreen(<PointsScreen />, { role: 'admin' })
+
+    expect(headings()).toContain(POINTS.title)
+    expect(getByRole('region', { name: POINTS.nextPerson }).textContent).toContain(POINTS.rule)
+    await openMenu('İndir')
+    const names = [...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')).join(' | ')
+    expect(pageText()).not.toMatch(BANNED_QUEUE_WORDS)
+    expect(names).not.toMatch(BANNED_QUEUE_WORDS)
+    expect(getByRole('region', { name: POINTS.inactiveSection }).textContent).toContain(POINTS.notRanked)
+  })
+
   it('shows a status region while loading', async () => {
     mockApi({ 'GET /api/points': () => new Promise(() => {}) })
     await renderScreen(<PointsScreen />)
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Puan tablosu yükleniyor')
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain(POINTS.loading)
   })
 
   it('shows the empty state text', async () => {
@@ -133,7 +146,7 @@ describe('points table states', () => {
     mockApi({ 'GET /api/points': () => (++attempt === 1 ? json({ error: 'X' }, 500) : pointsResponse('user')) })
     await renderScreen(<PointsScreen />)
 
-    expect(pageText()).toContain('Puan tablosu alınamadı')
+    expect(pageText()).toContain(POINTS.loadError)
     await press('Yeniden dene')
     await flush()
     expect(queryAllByRole('list', { name: POINTS.listName })).toHaveLength(1)

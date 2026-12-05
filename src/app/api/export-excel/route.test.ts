@@ -35,7 +35,7 @@ describe('export-excel ranking sheet', () => {
   it('numbers active people by the rank of the points table and leaves passive people unranked', async () => {
     const response = await GET(new Request('http://localhost/api/export-excel?type=ranking&department=GMIM'))
     const workbook = XLSX.read(Buffer.from(await response.arrayBuffer()))
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Puan Tablosu'])
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Görevlendirme sırası'])
 
     expect(rows.map((row) => [row['Sıra'] || null, row['Ad Soyad']])).toEqual([
       [1, 'Emre Aydın'],
@@ -56,7 +56,7 @@ describe('export-excel ranking sheet', () => {
 
     const response = await GET(new Request('http://localhost/api/export-excel?type=ranking&department=GMIM'))
     const workbook = XLSX.read(Buffer.from(await response.arrayBuffer()))
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Puan Tablosu'])
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Görevlendirme sırası'])
 
     expect(rows.map((row) => [row['Sıra'] || null, row['Ad Soyad']])).toEqual([
       [1, 'Emre Aydın'],

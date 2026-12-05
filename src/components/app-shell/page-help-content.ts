@@ -40,9 +40,10 @@ const USER_HELP: Record<string, PageHelp> = {
     ],
   },
   '/points': {
-    title: 'Puan Tablosu',
+    title: 'Görevlendirme sırası',
     items: [
-      'Bölümdeki herkesin adı, puanı ve sırası görünür. Sıra 1 en düşük puandır ve yeni görev ilk ona verilir.',
+      'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.',
+      'Bölümdeki herkesin adı, puanı ve sıradaki yeri görünür.',
       'Kendi satırınıza dokununca puanınızın kategorilere göre dökümü açılır.',
     ],
   },
@@ -66,12 +67,13 @@ const PAGE_HELP: Record<string, PageHelp> = {
     ],
   },
   '/points': {
-    title: 'Puan Tablosu',
+    title: 'Görevlendirme sırası',
     items: [
-      'Bölümdeki araştırma görevlisi ve temsilcilerin puanları; en düşük puanlı kişi yeni görevlendirmede ilk önceliktir.',
+      'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.',
+      'Sırada bölümdeki araştırma görevlileri ve temsilciler yer alır.',
       'Bir kişiye tıklayınca onaylı görev sayısı ve kategori dağılımı açılır.',
-      'Pasif kullanıcılar sıralamaya dahil edilmez.',
-      '"Excel indir" sıralamayı dosya olarak verir.',
+      'Pasif kişiler sırada değildir; listenin altında ayrı durur.',
+      '"İndir" → "Görevlendirme sırasını indir" sırayı Excel dosyası olarak verir.',
     ],
   },
   '/tasks': {

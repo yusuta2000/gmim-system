@@ -302,7 +302,7 @@ export function PartsShowcase() {
       </section>
 
       <section className="mt-8 lg:mt-10">
-        <SectionLabel>Puan Tablosu</SectionLabel>
+        <SectionLabel>Görevlendirme sırası</SectionLabel>
         <ul>
           <PointRow header />
           {standings.map((person, index) => (

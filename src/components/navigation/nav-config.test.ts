@@ -21,15 +21,15 @@ const managementHrefs = [
 ]
 
 describe('phone tabs (ADR-0006 item 7)', () => {
-  it.each(['GMIM', 'DUIM'] as const)('gives a user the phone tabs Gelen, Görevler, Takvim, Puanlar, Duyurular (%s)', (department) => {
+  it.each(['GMIM', 'DUIM'] as const)('gives a user the phone tabs Gelen, Görevler, Takvim, Sıra, Duyurular (%s)', (department) => {
     const tabs = getPhoneTabs(user('user', department))
-    expect(tabs.map((tab) => tab.label)).toEqual(['Gelen', 'Görevler', 'Takvim', 'Puanlar', 'Duyurular'])
+    expect(tabs.map((tab) => tab.label)).toEqual(['Gelen', 'Görevler', 'Takvim', 'Sıra', 'Duyurular'])
     expect(tabs.map((tab) => tab.href)).toEqual(['/dashboard', '/tasks', '/calendar', '/points', '/announcements'])
   })
 
-  it.each(managers)('gives a manager the phone tabs Gelen, Görevler, Onaylar, Puanlar, Diğer (%s %s)', (role, department) => {
+  it.each(managers)('gives a manager the phone tabs Gelen, Görevler, Onaylar, Sıra, Diğer (%s %s)', (role, department) => {
     const tabs = getPhoneTabs(user(role, department))
-    expect(tabs.map((tab) => tab.label)).toEqual(['Gelen', 'Görevler', 'Onaylar', 'Puanlar', 'Diğer'])
+    expect(tabs.map((tab) => tab.label)).toEqual(['Gelen', 'Görevler', 'Onaylar', 'Sıra', 'Diğer'])
     expect(tabs.map((tab) => tab.href)).toEqual(['/dashboard', '/tasks', '/management/approvals', '/points', '/more'])
   })
 })
@@ -61,13 +61,13 @@ describe('role-aware navigation', () => {
     const sections = getSidebarSections(user('admin'))
     expect(sections.map((section) => section.label)).toEqual([null, 'Yönetim'])
     expect(sections[0].items.map((item) => item.label)).toEqual([
-      'Gelen kutusu', 'Görevler', 'Onaylar', 'Takvim', 'Puan Tablosu', 'Duyurular', 'Personel',
+      'Gelen kutusu', 'Görevler', 'Onaylar', 'Takvim', 'Görevlendirme sırası', 'Duyurular', 'Personel',
     ])
     expect(sections[1].items.map((item) => item.label)).toEqual([
       'Veri Aktarımı', 'Puan Baremleri', 'Dönem Yönetimi', 'Yurtdışı Telafisi', 'Raporlar',
     ])
     expect(getSidebarSections(user('user'))[0].items.map((item) => item.label)).toEqual([
-      'Gelen kutusu', 'Görevler', 'Takvim', 'Puan Tablosu', 'Duyurular',
+      'Gelen kutusu', 'Görevler', 'Takvim', 'Görevlendirme sırası', 'Duyurular',
     ])
   })
 

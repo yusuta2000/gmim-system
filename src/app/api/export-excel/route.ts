@@ -71,7 +71,7 @@ export async function GET(request: Request) {
       }));
       const ws = XLSX.utils.json_to_sheet(data);
       ws['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 25 }, { wch: 8 }, { wch: 8 }, { wch: 12 }, { wch: 8 }, { wch: 10 }, { wch: 40 }];
-      XLSX.utils.book_append_sheet(wb, ws, 'Puan Tablosu');
+      XLSX.utils.book_append_sheet(wb, ws, 'Görevlendirme sırası');
     }
 
     if (type === 'exams') {

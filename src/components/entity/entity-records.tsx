@@ -103,7 +103,7 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
   }
   const back = inPeek || !portal
     ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
-    : { href: portalHref('/points', portal.user, portal.department), label: 'Puan Tablosuna dön' }
+    : { href: portalHref('/points', portal.user, portal.department), label: 'Görevlendirme sırasına dön' }
   return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? back.href} backLabel={back.label} onBack={close?.onClose} />
 }
 

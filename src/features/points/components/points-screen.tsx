@@ -10,9 +10,10 @@ import { usePoints } from '@/features/points/queries/use-points'
 import { formatPoints, roleLabel } from '@/lib/format'
 import { recordHref } from '@/lib/record-links'
 
-const RULE = 'Yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.'
+const RULE = 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.'
+const TITLE = 'Görevlendirme sırası'
 
-// Puan Tablosu (brief §9.7): the next person in line, then one narrow list (at most 640px) of rank, name and points.
+// Görevlendirme sırası (E2, ADR-0023; brief §9.7): the next person in line, then one narrow list (at most 640px) of rank, name and points.
 // Rank 1 is the lowest total and gets the next job; this is an order of turns, not a success ranking. A row opens the
 // person's record; what that record shows is the API's decision (ADR-0002). Passive people and the Excel download are
 // in the answer only for managers.
@@ -29,23 +30,23 @@ export function PointsScreen() {
   const actions = manager && (
     <Menu
       trigger={<Button type="button" variant="secondary"><Download aria-hidden="true" />İndir</Button>}
-      items={[{ label: 'Sıralamayı Excel olarak indir', href: `/api/export-excel?type=ranking&department=${department}`, download: true }]}
+      items={[{ label: 'Görevlendirme sırasını indir', href: `/api/export-excel?type=ranking&department=${department}`, download: true }]}
     />
   )
 
   if (points.isPending) {
     return (
       <div>
-        <PageHeader title="Puan Tablosu" />
-        <div role="status" aria-label="Puan tablosu yükleniyor"><ListSkeleton /></div>
+        <PageHeader title={TITLE} />
+        <div role="status" aria-label="Görevlendirme sırası yükleniyor"><ListSkeleton /></div>
       </div>
     )
   }
   if (points.isError) {
     return (
       <div>
-        <PageHeader title="Puan Tablosu" />
-        <ErrorBlock message="Puan tablosu alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => points.refetch()} />
+        <PageHeader title={TITLE} />
+        <ErrorBlock message="Görevlendirme sırası alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => points.refetch()} />
       </div>
     )
   }
@@ -56,7 +57,7 @@ export function PointsScreen() {
 
   return (
     <div>
-      <PageHeader title="Puan Tablosu" actions={actions} />
+      <PageHeader title={TITLE} actions={actions} />
 
       {next && (
         <section aria-label="Sıradaki kişi" className="mb-8 flex flex-col gap-1 lg:mb-10">
@@ -68,7 +69,7 @@ export function PointsScreen() {
       )}
 
       {active.length ? (
-        <ul aria-label="Puan listesi">
+        <ul aria-label={TITLE}>
           <PointRow header />
           {active.map((person) => (
             <PointRow

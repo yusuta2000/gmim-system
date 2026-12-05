@@ -60,8 +60,8 @@ describe('person record', () => {
     recordPath('/dashboard')
     await open(colleague, 'user')
 
-    expect(document.querySelector('h1')?.textContent).toBe('Puan Tablosu')
-    expect(findLink('Puan Tablosu')?.getAttribute('href')).toBe('/points')
+    expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
+    expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')
   })
 
   it('on desktop leaves the points table visible and closes to it', async () => {
@@ -72,7 +72,7 @@ describe('person record', () => {
     })
     await renderScreen(<PersonRecordPage id={colleague.id} />, { path: `/points/${colleague.id}` })
 
-    expect(getByRole('list', { name: 'Puan listesi' })).toBeTruthy()
+    expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
     expect(getByRole('complementary', { name: 'Kayıt: Mehmet Kaplan' })).toBeTruthy()
     await press('Paneli kapat (Esc)')
     expect(nav.push).toHaveBeenCalledWith('/points', { scroll: false })
