@@ -1,40 +1,38 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { PeekHost } from '@/components/entity/peek-host'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
-import { getByRole, mockApi, queryAllByRole, renderScreen } from '@/test/screen'
+import { getByRole, mockApi, queryAllByRole, renderScreen, sent } from '@/test/screen'
 
-const person = { id: 'deniz', name: 'Deniz Aras', department: 'DUIM', recentTasks: [] }
+// E3 bilet 04 (ADR-0028): a person's tasks of the period live in their record (kişi kipi); the record no longer sends
+// the reader to the Görevler list ("Tüm görevleri gör" is gone).
+const person = { id: 'deniz', name: 'Deniz Aras', department: 'DUIM', role: 'user', totalPoints: 20, rank: 1, total: 3 }
+const tasks = {
+  items: [{ id: 't1', description: 'Laboratuvar raporu', date: '2026-11-20T00:00:00.000Z', points: 2, status: 'approved', source: 'external', category: null, benzer: false }],
+  page: 1, pageSize: 50, total: 1, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: '2026-11-01', to: null }, onayliSayi: 1,
+}
 const historyLink = { name: 'Tüm görevleri gör' }
 
 describe('a person’s task history', () => {
-  it('takes the Dekan from a GMİM-viewed Personel record to the person’s DUİM history', async () => {
-    mockApi({ 'GET /api/people/deniz/summary': person })
-    await renderScreen(<main><PersonnelRecordPage id="deniz" /></main>, {
+  it('reads a DUİM person’s tasks in DUİM for the Dekan viewing GMİM, and links them with that department', async () => {
+    mockApi({ 'GET /api/people/deniz/summary': person, 'GET /api/tasks': tasks })
+    await renderScreen(<PeekHost><main><PersonnelRecordPage id="deniz" /></main></PeekHost>, {
       role: 'dekan', path: '/people/deniz', search: 'department=GMIM',
     })
 
-    const recent = getByRole('region', { name: 'Son görevler' })
-    const link = getByRole('link', { ...historyLink, within: recent })
-    expect(link.getAttribute('href')).toBe('/tasks?assistantId=deniz&department=DUIM')
+    const section = await vi.waitFor(() => getByRole('region', { name: 'Bu dönemin görevleri' }))
+    expect(sent('GET', '/api/tasks')[0].query.get('department')).toBe('DUIM')
+    expect(getByRole('link', { name: /Laboratuvar raporu/, within: section }).getAttribute('href')).toBe('/tasks/t1?department=DUIM')
+    expect(queryAllByRole('link', historyLink)).toHaveLength(0)
   })
 
-  // Onaylar has no Peek since it became a queue (ADR-0024); the preview elsewhere still offers the history.
-  it('offers the same filtered history from a manager’s person preview', async () => {
-    mockApi({ 'GET /api/people/deniz/summary': person })
-    await renderScreen(<PeekHost><main>Görevler</main></PeekHost>, {
-      role: 'admin', department: 'DUIM', path: '/tasks', search: 'peek=person:deniz',
-    })
-
-    expect(getByRole('link', historyLink).getAttribute('href')).toBe('/tasks?assistantId=deniz')
-  })
-
-  it('does not offer a person’s history in an Ar.Gör preview', async () => {
-    mockApi({ 'GET /api/people/deniz/summary': { id: person.id, name: person.name, totalPoints: 20 } })
-    await renderScreen(<PeekHost><main>Puan Tablosu</main></PeekHost>, {
-      role: 'user', department: 'DUIM', path: '/points', search: 'peek=person:deniz',
+  it('shows an Ar.Gör no tasks of a colleague and asks for none', async () => {
+    mockApi({ 'GET /api/people/deniz/summary': { id: person.id, name: person.name, totalPoints: 20, rank: 1, total: 3 } })
+    await renderScreen(<PeekHost><main><PersonnelRecordPage id="deniz" /></main></PeekHost>, {
+      role: 'user', department: 'DUIM', path: '/people/deniz',
     })
 
     expect(getByRole('heading', { name: person.name })).toBeTruthy()
-    expect(queryAllByRole('link', historyLink)).toHaveLength(0)
+    expect(queryAllByRole('region', { name: 'Bu dönemin görevleri' })).toHaveLength(0)
+    expect(sent('GET', '/api/tasks')).toHaveLength(0)
   })
 })

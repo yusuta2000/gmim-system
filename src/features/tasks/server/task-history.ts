@@ -6,7 +6,8 @@ import { db } from '@/lib/db'
 import type { TaskListQuery } from '@/features/tasks/schemas'
 import { splitTaskNotes } from '@/features/tasks/task-notes'
 import { arrangePeriodTasks, periodRange } from '@/features/tasks/period-tasks'
-import { getOpenPeriod } from '@/features/periods/server/period-service'
+import { findPeriodStart } from '@/features/periods/server/period-service'
+import { ABSENCE_SOURCE } from '@/features/tasks/server/absence-compensation'
 import { TaskServiceError } from '@/features/tasks/server/errors'
 import { istanbulDay } from '@/lib/format'
 
@@ -63,31 +64,53 @@ async function readNotice(actor: SessionUser, query: TaskListQuery) {
   return notice
 }
 
+// "This period" starts where the Görevlendirme sırası says (E2, ADR-0025): one source for every count and list.
+async function periodStartDay(department: SessionUser['department']) {
+  const start = await findPeriodStart(department)
+  return start ? istanbulDay(start) : null
+}
+
+// A person's tasks of the period, in two modes (E3 bilet 04):
+// - bildirim (Onaylar, `benzer`): from the earlier of the period start and 30 days before the notice, to today; the
+//   tasks like the notice first;
+// - kişi (the person record): from the period start with no end (future assignments too), every task when there is no
+//   period start. A reader who may not see the person (an Ar.Gör asking for someone else, another department) gets 404.
+// Both say how many are approved without Yurtdışı Telafisi, the Görevlendirme sırası's own count (readPeriodTasks).
 async function listPeriodTasks(actor: SessionUser, query: TaskListQuery) {
   const notice = query.benzer ? await readNotice(actor, query) : null
-  const department = (notice?.assistant.department ?? query.department ?? actor.department) as SessionUser['department']
-  const scope = historyScope(actor, department, notice?.assistantId ?? query.assistantId)
+  const person = notice ? null : await readPerson(actor, query)
+  const department = (notice?.assistant.department ?? person?.department ?? query.department ?? actor.department) as SessionUser['department']
+  const assistantId = notice?.assistantId ?? person?.id ?? query.assistantId
+  const scope = historyScope(actor, department, assistantId)
   const today = istanbulDay()
-  const openPeriod = await getOpenPeriod({ department }).catch((error) => {
-    // Some databases have no AcademicPeriod table yet (Prisma P2021): no open period.
-    if ((error as { code?: string }).code === 'P2021') return null
-    throw error
-  })
-  const range = periodRange({
-    openPeriodStart: openPeriod?.startsAt ?? null,
-    noticeDay: notice ? istanbulDay(notice.date) : today,
-    today,
-  })
-  const tasks = await db.task.findMany({
-    where: {
-      ...scope,
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-      ...(query.status ? { status: { in: query.status } } : {}),
-      ...(query.search ? { description: { contains: query.search, mode: 'insensitive' } } : {}),
-      date: { gte: new Date(`${range.from}T00:00:00.000Z`), lte: new Date(`${range.to}T23:59:59.999Z`) },
-    },
-    select: listTaskSelect,
-  })
+  const periodStart = await periodStartDay(department)
+  const range = notice
+    ? periodRange({ periodStart, noticeDay: istanbulDay(notice.date), today })
+    : { from: periodStart, to: null }
+  const dates = {
+    ...(range.from ? { gte: new Date(`${range.from}T00:00:00.000Z`) } : {}),
+    ...(range.to ? { lte: new Date(`${range.to}T23:59:59.999Z`) } : {}),
+  }
+  const [tasks, onayliSayi] = await Promise.all([
+    db.task.findMany({
+      where: {
+        ...scope,
+        ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+        ...(query.status ? { status: { in: query.status } } : {}),
+        ...(query.search ? { description: { contains: query.search, mode: 'insensitive' } } : {}),
+        ...(range.from || range.to ? { date: dates } : {}),
+      },
+      select: listTaskSelect,
+    }),
+    db.task.count({
+      where: {
+        ...scope,
+        status: 'approved',
+        source: { not: ABSENCE_SOURCE },
+        ...(periodStart ? { date: { gte: new Date(`${periodStart}T00:00:00.000Z`) } } : {}),
+      },
+    }),
+  ])
   const { page, pageSize } = query
   const { items, total } = arrangePeriodTasks({ notice, tasks, page, pageSize })
   return {
@@ -96,9 +119,21 @@ async function listPeriodTasks(actor: SessionUser, query: TaskListQuery) {
     pageSize,
     total,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
-    donemAcik: openPeriod !== null,
+    kip: notice ? 'bildirim' as const : 'kisi' as const,
+    donemAcik: periodStart !== null,
     aralik: range,
+    onayliSayi,
   }
+}
+
+// The person of a kişi-mode list: a manager reads their department (the Dekan both, by the person's own department);
+// an Ar.Gör only themselves. Anything else is 404, so whether the person exists does not leak.
+async function readPerson(actor: SessionUser, query: TaskListQuery) {
+  const id = query.assistantId ?? actor.id
+  if (!isManager(actor) && id !== actor.id) throw new TaskServiceError('NOT_FOUND', 'Kişi bulunamadı')
+  const person = await db.researchAssistant.findUnique({ where: { id }, select: { id: true, department: true } })
+  if (!person || (actor.role !== 'dekan' && person.department !== actor.department)) throw new TaskServiceError('NOT_FOUND', 'Kişi bulunamadı')
+  return person
 }
 
 export async function listTaskHistory(actor: SessionUser, query: TaskListQuery) {

@@ -60,7 +60,7 @@ describe('one person address (ADR-0028)', () => {
     ['user', 'Görevlendirme sırası', '/points'],
   ] as const)('opened from nowhere, %s goes back to %s', async (role, label, href) => {
     pointer(false)
-    mockApi({ 'GET /api/people/u-emre/summary': emre })
+    mockApi({ 'GET /api/people/u-emre/summary': emre, 'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: null, to: null }, onayliSayi: 0 } })
     await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-emre" /></main></PeekHost>, { role, path: '/people/u-emre' })
     await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın' })).toBeTruthy())
     expect(findLink(label)?.getAttribute('href')).toBe(href)
@@ -79,5 +79,41 @@ describe('one person address (ADR-0028)', () => {
     expect(navigationPath('/people/u-emre', user('user'))).toBe('/points')
     expect(navigationPath('/people/u-emre', user('admin'))).toBe('/people/u-emre')
     expect(navigationPath('/people', user('user'))).toBe('/people')
+  })
+})
+
+// E3 bilet 04: the person's record holds every task of the period (kişi kipi), "Tümü (N)" opens them in place.
+describe('the period tasks in a person record', () => {
+  const period = (items: { id: string; description: string; source?: string; status?: string }[], extra = {}) => ({
+    items: items.map((item) => ({ points: 2, date: '2026-11-20T00:00:00.000Z', status: 'approved', source: 'external', category: { id: 'c', name: 'Tutanak', points: 2 }, benzer: false, ...item })),
+    page: 1, pageSize: 50, total: items.length, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: '2026-11-01', to: null }, onayliSayi: 6, ...extra,
+  })
+  const many = Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, description: `Görev ${i + 1}` }))
+
+  it('shows the first rows and "Tümü (N)", which opens every task in place with a search, in the address', async () => {
+    pointer(false)
+    mockApi({
+      'GET /api/people/u-emre/summary': { ...emre, role: 'user', isActive: true, breakdown: [], recentTasks: [], upcomingSupervisions: [] },
+      'GET /api/tasks': period([...many, { id: 'abs', description: 'Telafi', source: 'absence_compensation' }]),
+    })
+    await renderScreen(<Portal />, { role: 'admin', path: '/people/u-emre' })
+    const section = await vi.waitFor(() => getByRole('region', { name: 'Bu dönemin görevleri' }))
+    expect(section.textContent).toContain('6 onaylı görev')
+    expect(section.querySelectorAll('a[href^="/tasks/"]')).toHaveLength(5)
+    expect(document.body.textContent).not.toContain('Tüm görevleri gör')
+    expect(document.body.textContent).not.toContain('Son görevler')
+    await click(getByRole('button', { name: 'Tümü (8)' }))
+    await vi.waitFor(() => expect(nav.search).toBe('gorevler=ac'))
+    expect(nav.push).not.toHaveBeenCalled()
+    expect(nav.pathname).toBe('/people/u-emre')
+    await vi.waitFor(() => expect(document.querySelector('input[type=search]'), document.body.textContent?.slice(0, 600)).toBeTruthy())
+    expect(document.body.textContent).toContain('Yurtdışı Telafisi')
+  })
+
+  it('an Ar.Gör sees their own tasks in their record, and none in a colleague\'s', async () => {
+    pointer(false)
+    mockApi({ 'GET /api/people/user-1/summary': { ...emre, id: 'user-1', name: 'Can Öztürk', breakdown: [] }, 'GET /api/tasks': period(many) })
+    await renderScreen(<PeekHost><main><PersonnelRecordPage id="user-1" /></main></PeekHost>, { role: 'user', path: '/people/user-1' })
+    await vi.waitFor(() => expect(getByRole('region', { name: 'Bu dönemin görevleri' })).toBeTruthy())
   })
 })

@@ -1,5 +1,3 @@
-import { istanbulDay } from '@/lib/format'
-
 // A person's tasks in the period, similar ones first (E1 spec, "Kişinin dönem görevleri"). Pure: the server fetches the
 // rows in `periodRange`, this module ranks and pages them.
 
@@ -30,10 +28,11 @@ function similarTo(notice: PeriodTask) {
   }
 }
 
-// Calendar days ('YYYY-MM-DD', Istanbul): from the earlier of the open period's start and 30 days before the notice, to today.
-export function periodRange(input: { openPeriodStart: Date | null; noticeDay: string; today: string }) {
+// A notice's range, calendar days ('YYYY-MM-DD', Istanbul): from the earlier of the period start (the Görevlendirme
+// sırası's, an Istanbul day) and 30 days before the notice, to today.
+export function periodRange(input: { periodStart: string | null; noticeDay: string; today: string }) {
   const lookback = shiftDay(input.noticeDay, -LOOKBACK_DAYS)
-  const periodStart = input.openPeriodStart ? istanbulDay(input.openPeriodStart) : null
+  const { periodStart } = input
   return { from: periodStart && periodStart < lookback ? periodStart : lookback, to: input.today }
 }
 

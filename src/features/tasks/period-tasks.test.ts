@@ -56,15 +56,12 @@ describe('arrangePeriodTasks', () => {
 
 describe('periodRange', () => {
   const today = '2026-12-04'
-  it('starts at the earlier of the open period start and notice date minus 30 days', () => {
-    expect(periodRange({ openPeriodStart: day('2026-09-15'), noticeDay: '2026-12-01', today })).toEqual({ from: '2026-09-15', to: today })
-    expect(periodRange({ openPeriodStart: day('2026-11-20'), noticeDay: '2026-12-01', today })).toEqual({ from: '2026-11-01', to: today })
+  // The period start comes in as the Görevlendirme sırası's Istanbul day (E3 bilet 04; the day is read in task-history).
+  it('starts at the earlier of the period start and notice date minus 30 days', () => {
+    expect(periodRange({ periodStart: '2026-09-15', noticeDay: '2026-12-01', today })).toEqual({ from: '2026-09-15', to: today })
+    expect(periodRange({ periodStart: '2026-11-20', noticeDay: '2026-12-01', today })).toEqual({ from: '2026-11-01', to: today })
   })
-  it('uses 30 days before the notice when no period is open', () => {
-    expect(periodRange({ openPeriodStart: null, noticeDay: '2026-12-01', today })).toEqual({ from: '2026-11-01', to: today })
-  })
-  it('reads the period start as an Istanbul calendar day', () => {
-    // 2026-09-14T21:30Z is already 15 September in Istanbul.
-    expect(periodRange({ openPeriodStart: new Date('2026-09-14T21:30:00.000Z'), noticeDay: '2026-12-01', today }).from).toBe('2026-09-15')
+  it('uses 30 days before the notice when there is no period start', () => {
+    expect(periodRange({ periodStart: null, noticeDay: '2026-12-01', today })).toEqual({ from: '2026-11-01', to: today })
   })
 })

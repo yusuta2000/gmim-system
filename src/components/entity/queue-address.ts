@@ -37,12 +37,14 @@ export function recordTasksOf(search: string): RecordTasksView {
 }
 
 // The record's tasks view written for `taskId`, which is selected with it (kayit last); a closed view writes nothing.
-export function recordTasksHref(pathname: string, search: string, taskId: string, view: RecordTasksView): string {
+// Without `taskId` the record is the page itself (a person's record, E3): only the view is written.
+export function recordTasksHref(pathname: string, search: string, taskId: string | null, view: RecordTasksView): string {
   const params = new URLSearchParams(queueRecordHref(pathname, search, null).split('?')[1] ?? '')
   if (view.open) {
     params.set('gorevler', 'ac')
     if (view.page > 1) params.set('sayfa', String(view.page))
     if (view.search) params.set('ara', view.search)
   }
-  return `${pathname}?${[params.toString(), `${QUEUE_RECORD}=task:${encodeURIComponent(taskId)}`].filter(Boolean).join('&')}`
+  const query = [params.toString(), taskId && `${QUEUE_RECORD}=task:${encodeURIComponent(taskId)}`].filter(Boolean).join('&')
+  return query ? `${pathname}?${query}` : pathname
 }

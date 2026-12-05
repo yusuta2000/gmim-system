@@ -475,19 +475,22 @@ const endpoints: Endpoint[] = [
   },
   // Dönem kipi (E1): a person's tasks in the period. An Ar.Gör naming a colleague still gets only their own.
   {
+    // Kişi kipi (E3 bilet 04, ADR-0028): a person the caller may not see (an Ar.Gör asking for a colleague, another
+    // department) is 404, so whether they exist does not leak; the Dekan reads both.
     name: 'tasks (donem=acik)',
-    access: 'everyone',
+    access: (actor, d) => (!isManager(actor) ? 404 : actor.user.role === 'dekan' || d === actor.user.department ? 200 : 404),
     dataDepartment: 'requested',
     call: (d) => tasksGET(request('/api/tasks', d, `donem=acik&assistantId=peer-${prefix(d)}`)),
     allowed: {
       items: { ...TASK, rejectionReason: true, benzer: true, assistant: fields('id', 'name', 'department', 'totalPoints', 'isActive'), category: fields('id', 'name', 'points') },
-      ...fields('page', 'pageSize', 'total', 'totalPages', 'donemAcik'),
+      ...fields('page', 'pageSize', 'total', 'totalPages', 'donemAcik', 'kip', 'onayliSayi'),
       aralik: fields('from', 'to'),
     },
     check: (body, actor, d) => {
       const owners = body.items.map((task: { assistantId: string }) => task.assistantId)
       expect(owners.length).toBeGreaterThan(0)
-      expect(owners).toEqual(owners.map(() => (isManager(actor) ? `peer-${prefix(d)}` : actor.user.id)))
+      expect(owners).toEqual(owners.map(() => `peer-${prefix(d)}`))
+      expect(isManager(actor)).toBe(true)
     },
   },
   {
@@ -499,7 +502,7 @@ const endpoints: Endpoint[] = [
     call: (d) => tasksGET(request('/api/tasks', d, `donem=acik&benzer=task-peer-pending-${prefix(d)}`)),
     allowed: {
       items: { ...TASK, rejectionReason: true, benzer: true, assistant: fields('id', 'name', 'department', 'totalPoints', 'isActive'), category: fields('id', 'name', 'points') },
-      ...fields('page', 'pageSize', 'total', 'totalPages', 'donemAcik'),
+      ...fields('page', 'pageSize', 'total', 'totalPages', 'donemAcik', 'kip', 'onayliSayi'),
       aralik: fields('from', 'to'),
     },
     check: (body, _actor, d) => {

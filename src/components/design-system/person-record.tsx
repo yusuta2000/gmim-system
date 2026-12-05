@@ -28,6 +28,8 @@ export type PersonRecordProps = {
   breakdown?: PersonBreakdownRow[]
   recentTasks?: PersonTaskRow[]
   recentTasksAction?: ReactNode
+  // This period's tasks (E3): the screen draws the section (it fetches and pages them); undefined is not drawn.
+  tasks?: ReactNode
   upcomingSupervisions?: PersonTaskRow[]
   contact?: PersonContactRow[]
 }
@@ -35,7 +37,7 @@ export type PersonRecordProps = {
 const plainRole = roleLabel('user', 'GMIM')
 
 // Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
-export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, deviation, periodTaskCount, lastTaskDate, breakdown, recentTasks, recentTasksAction, upcomingSupervisions, contact }: PersonRecordProps) {
+export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, deviation, periodTaskCount, lastTaskDate, breakdown, recentTasks, recentTasksAction, tasks, upcomingSupervisions, contact }: PersonRecordProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
@@ -51,6 +53,7 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
         {breakdown && <div className="mt-5"><PersonPointsBreakdown rows={breakdown} totalPoints={points} level={sectionLevel} /></div>}
       </div>
 
+      {tasks}
       {recentTasks && <RowSection level={sectionLevel} label="Son görevler" rows={recentTasks.slice(0, 5)} emptyText="Bu dönem görev yok." action={recentTasksAction} />}
       {upcomingSupervisions && <RowSection level={sectionLevel} label="Yaklaşan gözetmenlikler" rows={upcomingSupervisions} emptyText="Yaklaşan gözetmenlik yok." />}
 

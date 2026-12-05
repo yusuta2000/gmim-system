@@ -21,8 +21,12 @@ const forManager: PersonSummary = {
   recentTasks: Array.from({ length: 5 }, (_, i) => ({ id: `t-${i}`, description: `Görev ${i + 1}`, status: 'approved', date: `2026-11-2${i}T00:00:00.000Z`, points: 2, source: 'external' })),
   upcomingSupervisions: [{ id: 'exam-211', courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08T00:00:00.000Z', timeSlot: '09:30-11:30', status: 'accepted' }],
 }
+const periodTasks = {
+  items: Array.from({ length: 7 }, (_, i) => ({ id: `t-${i}`, description: `Görev ${i + 1}`, status: 'approved', date: `2026-11-2${i}T00:00:00.000Z`, points: 2, source: 'external', category: null, benzer: false })),
+  page: 1, pageSize: 50, total: 7, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: '2026-11-01', to: null }, onayliSayi: 7,
+}
 const open = (summary: PersonSummary, role: 'user' | 'admin' | 'baskan' | 'dekan') => {
-  mockApi({ [`GET /api/people/${summary.id}/summary`]: summary })
+  mockApi({ [`GET /api/people/${summary.id}/summary`]: summary, 'GET /api/tasks': periodTasks })
   return renderScreen(<PersonRecordPage id={summary.id} />, { role, path: `/points/${summary.id}` })
 }
 const breakdownTable = () => queryAllByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' })
@@ -51,12 +55,14 @@ describe('person record', () => {
     expect(pageText()).not.toContain('Başka bir kişinin')
   })
 
-  it('manager sees breakdown, last five tasks and upcoming supervisions', async () => {
+  // E3 bilet 04: the period's tasks (first rows and "Tümü (N)") in place of the last five.
+  it('manager sees breakdown, the period tasks and upcoming supervisions', async () => {
     await open(forManager, 'admin')
 
     expect(breakdownTable()).toHaveLength(1)
-    const tasks = getByRole('region', { name: 'Son görevler' })
+    const tasks = await vi.waitFor(() => getByRole('region', { name: 'Bu dönemin görevleri' }))
     expect(queryAllByRole('link', { within: tasks })).toHaveLength(5)
+    expect(tasks.textContent).toContain('Tümü (7)')
     expect(getByRole('region', { name: 'Yaklaşan gözetmenlikler' }).textContent).toContain('GMI 211 Termodinamik I')
     expect(pageText()).toContain('emre.aydin@ornek.test')
   })

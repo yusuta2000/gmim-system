@@ -26,10 +26,18 @@ vi.mock('@/lib/auth/session', () => {
 const periodRead = vi.hoisted(() => ({ failure: null as null | Error }))
 vi.mock('@/features/periods/server/period-service', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/features/periods/server/period-service')>()
-  return { ...original, getOpenPeriod: async (input: Parameters<typeof original.getOpenPeriod>[0]) => { if (periodRead.failure) throw periodRead.failure; return original.getOpenPeriod(input) } }
+  // The period start (E2's findPeriodStart) reads the period table: a missing table counts as no period, anything else fails.
+  return { ...original, findPeriodStart: async (department: Parameters<typeof original.findPeriodStart>[0]) => {
+    if (periodRead.failure) {
+      if ((periodRead.failure as { code?: string }).code === 'P2021') return null
+      throw periodRead.failure
+    }
+    return original.findPeriodStart(department)
+  } }
 })
 
 import { GET } from '@/app/api/tasks/route'
+import { GET as pointsGET } from '@/app/api/points/route'
 
 const as = (key: string) => { sessionState.current = actors.find((actor) => actor.key === key)!.user }
 const get = (department: string, query: string) => GET(new Request(`http://localhost/api/tasks?department=${department}&${query}`))
@@ -67,16 +75,36 @@ describe('donem=acik with benzer', () => {
     expect(ids(body)).toEqual(['task-peer-gmim', 'task-peer-sup2-gmim', 'task-peer-sup-gmim'])
     expect(body.items.map((item: { benzer: boolean }) => item.benzer)).toEqual([true, false, false])
     expect(body.total).toBe(3)
-    expect(body.donemAcik).toBe(false)
+    // The fixture's Dönem Yönetimi action (1 Nov) is a period start, later than 30 days before the notice (11 Oct).
+    expect(body.donemAcik).toBe(true)
     expect(body.aralik).toEqual({ from: '2026-10-11', to: '2026-12-04' })
   })
 
-  it('starts at the open period start when it is earlier than 30 days before the notice', async () => {
+  it('starts at the period start when it is earlier than 30 days before the notice', async () => {
+    // The period start is the Görevlendirme sırası's (E2, ADR-0025): the later of the open period and the last Dönem
+    // Yönetimi action. Without that action here, the open period's start.
+    const saved = tables.current.importLog.splice(0)
     tables.current.academicPeriod.push({ id: 'p1', department: 'GMIM', name: '2026-27 Güz', status: 'open', startsAt: new Date('2026-09-14T21:00:00.000Z'), endsAt: null })
-    as('admin-gmim')
-    const body = await (await get('GMIM', asked)).json()
-    expect(body.donemAcik).toBe(true)
-    expect(body.aralik.from).toBe('2026-09-15')
+    try {
+      as('admin-gmim')
+      const body = await (await get('GMIM', asked)).json()
+      expect(body.donemAcik).toBe(true)
+      expect(body.aralik.from).toBe('2026-09-15')
+    } finally {
+      tables.current.importLog.push(...saved)
+    }
+  })
+
+  it('without any period start keeps 30 days before the notice', async () => {
+    const saved = tables.current.importLog.splice(0)
+    try {
+      as('admin-gmim')
+      const body = await (await get('GMIM', asked)).json()
+      expect(body.donemAcik).toBe(false)
+      expect(body.aralik).toEqual({ from: '2026-10-11', to: '2026-12-04' })
+    } finally {
+      tables.current.importLog.push(...saved)
+    }
   })
 
   it('searches the description, similar ones still first, and pages', async () => {
@@ -102,13 +130,14 @@ describe('donem=acik with benzer', () => {
     expect((await get('GMIM', `donem=acik&benzer=${NOTICE}&assistantId=peer-gmim`)).status).toBe(404)
   })
 
-  it("never shows an Ar.Gör a colleague's tasks by person id, without a notice", async () => {
+  // E3 bilet 04 (ADR-0028): asking for a colleague is 404, so the colleague's existence does not leak (before: 200 with
+  // the reader's own tasks).
+  it("is 404 for an Ar.Gör asking for a colleague's tasks by person id, without a notice", async () => {
     as('user-gmim')
-    const response = await get('GMIM', 'donem=acik&assistantId=peer-gmim')
-    expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body.items.length).toBeGreaterThan(0)
-    expect(body.items.every((item: { assistantId: string }) => item.assistantId === 'user-gmim')).toBe(true)
+    expect((await get('GMIM', 'donem=acik&assistantId=peer-gmim')).status).toBe(404)
+    const own = await get('GMIM', 'donem=acik&assistantId=user-gmim')
+    expect(own.status).toBe(200)
+    expect((await own.json()).items.every((item: { assistantId: string }) => item.assistantId === 'user-gmim')).toBe(true)
   })
 
   it("counts the notice's day by the Istanbul calendar, not UTC", async () => {
@@ -116,12 +145,15 @@ describe('donem=acik with benzer', () => {
     const notice = tables.current.task.find((row) => row.id === NOTICE)!
     const saved = notice.date
     notice.date = new Date('2026-12-03T21:30:00.000Z')
+    // No period start, so the 30-day rule alone decides.
+    const log = tables.current.importLog.splice(0)
     try {
       as('admin-gmim')
       const body = await (await get('GMIM', asked)).json()
       expect(body.aralik).toEqual({ from: '2026-11-04', to: '2026-12-04' })
     } finally {
       notice.date = saved
+      tables.current.importLog.push(...log)
     }
   })
 
@@ -146,6 +178,63 @@ describe('donem=acik with benzer', () => {
   it('refuses benzer without donem=acik', async () => {
     as('admin-gmim')
     expect((await get('GMIM', `benzer=${NOTICE}&assistantId=peer-gmim`)).status).toBe(400)
+  })
+})
+
+// E3 bilet 04: the person's record lists every task of the period (kişi kipi): from the period start, with no end and
+// no 30-day floor; with no period start, every task. The approved count is the Görevlendirme sırası's own.
+describe('donem=acik for a person, without a notice', () => {
+  const extra = [
+    { id: 'peer-before', assistantId: 'peer-gmim', date: new Date('2026-10-20T00:00:00.000Z'), status: 'approved', source: 'external' },
+    { id: 'peer-future', assistantId: 'peer-gmim', date: new Date('2027-01-05T00:00:00.000Z'), status: 'assigned', source: 'auto_assigned' },
+    { id: 'peer-absence', assistantId: 'peer-gmim', date: new Date('2026-11-20T00:00:00.000Z'), status: 'approved', source: 'absence_compensation' },
+  ]
+  beforeEach(() => {
+    for (const row of extra) tables.current.task.push({ ...tables.current.task.find((task) => task.id === 'task-peer-gmim'), ...row, description: `Görev ${row.id}` })
+  })
+  afterEach(() => { tables.current.task.splice(tables.current.task.length - extra.length) })
+
+  it('lists every task from the period start on, future ones too, and nothing before it', async () => {
+    as('admin-gmim')
+    const body = await (await get('GMIM', 'donem=acik&assistantId=peer-gmim&pageSize=50')).json()
+    expect(body.kip).toBe('kisi')
+    expect(ids(body).sort()).toEqual(['peer-absence', 'peer-future', 'task-peer-gmim', 'task-peer-pending-gmim', 'task-peer-sup-gmim', 'task-peer-sup2-gmim'])
+    expect(body.aralik).toEqual({ from: '2026-11-01', to: null })
+  })
+
+  it('lists every task when there is no period start', async () => {
+    const saved = tables.current.importLog.splice(0)
+    try {
+      as('admin-gmim')
+      const body = await (await get('GMIM', 'donem=acik&assistantId=peer-gmim&pageSize=50')).json()
+      expect(ids(body)).toContain('peer-before')
+      expect(body.aralik).toEqual({ from: null, to: null })
+      expect(body.donemAcik).toBe(false)
+    } finally {
+      tables.current.importLog.push(...saved)
+    }
+  })
+
+  it('says the approved count without Yurtdışı Telafisi, equal to the Görevlendirme sırası, whatever the search', async () => {
+    as('admin-gmim')
+    const table = await (await pointsGET(new Request('http://localhost/api/points?department=GMIM'))).json()
+    const row = table.people.find((person: { id: string }) => person.id === 'peer-gmim')
+    const body = await (await get('GMIM', 'donem=acik&assistantId=peer-gmim')).json()
+    expect(body.onayliSayi).toBe(row.periodTaskCount)
+    expect(body.onayliSayi).toBe(2)
+    expect((await (await get('GMIM', 'donem=acik&assistantId=peer-gmim&search=absence')).json()).onayliSayi).toBe(2)
+  })
+
+  it("reads the Dekan's request with the person's own department", async () => {
+    as('dekan')
+    const body = await (await get('GMIM', 'donem=acik&assistantId=peer-duim')).json()
+    expect(ids(body).every((id) => id.endsWith('-duim'))).toBe(true)
+    expect(body.items.length).toBeGreaterThan(0)
+  })
+
+  it("is 404 for the other department's Temsilci", async () => {
+    as('admin-duim')
+    expect((await get('DUIM', 'donem=acik&assistantId=peer-gmim')).status).toBe(404)
   })
 })
 

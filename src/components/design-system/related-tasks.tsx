@@ -22,6 +22,8 @@ export type RelatedTasksProps = {
   compared?: boolean
   // Said in the list's place when there is no task at all ("Bu dönem görev yok").
   emptyText: string
+  // One meta line under the heading (a person's record: how many of these count, "12 onaylı görev").
+  summary?: string
   // Makes "Tümü (N)" a button that opens every task in place; without it the count is plain words.
   onExpand?: () => void
   // Every task is open: `rows` is one page, drawn whole, with a search in the description and the pages. The screen
@@ -51,7 +53,7 @@ export function firstView<T extends { similar?: boolean }>(rows: T[], limit = FI
 // Canvas part "İlişkili görev bölümü": a person's tasks beside a record (Onaylar's notice, E3's person). A section label
 // with "Tümü (N)" at its end, then plain rows: day, barem, points, status. A similar task says "Benzer" in words at the
 // start of its meta line, in the meta's own colour: a status colour would read as a status ("Onay bekliyor"). Data and links come from the screen; the part knows no API.
-export function RelatedTasks({ heading, level = 2, rows, total, compared = false, emptyText, onExpand, expanded }: RelatedTasksProps) {
+export function RelatedTasks({ heading, level = 2, rows, total, compared = false, emptyText, summary, onExpand, expanded }: RelatedTasksProps) {
   const id = useId()
   const searchField = useRef<HTMLInputElement>(null)
   const { shown, moreSimilar } = expanded ? { shown: rows, moreSimilar: 0 } : firstView(rows)
@@ -66,6 +68,7 @@ export function RelatedTasks({ heading, level = 2, rows, total, compared = false
         <SectionLabel level={level} id={id} className="">{heading}</SectionLabel>
         {(expanded || total > 0) && (toggle || <span className="text-meta">{allLabel}</span>)}
       </div>
+      {summary && <p className="-mt-1 mb-2 text-meta">{summary}</p>}
       <div id={`${id}-rows`}>
         {expanded && (
           <div className="relative mb-2 min-w-0">

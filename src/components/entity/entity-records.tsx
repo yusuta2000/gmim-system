@@ -6,17 +6,18 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import type { PersonTaskRow } from '@/components/design-system'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { parsePeek, peekHref, type Peek } from '@/components/entity/peek-address'
+import { peekHref, type Peek } from '@/components/entity/peek-address'
 import { useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
+import { PeriodTasks } from '@/features/tasks/components/period-tasks'
 import type { CalendarExam } from '@/features/calendar/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskReview, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { ApiError, apiFetch } from '@/lib/api-client'
-import { formatDay, formatPoints, roleLabel, taskOrigin, type Status } from '@/lib/format'
+import { formatDay, formatPoints, roleLabel } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
 import { recordHref } from '@/lib/record-links'
 
@@ -113,59 +114,36 @@ function RecordBody({ peek, data, inPersonnel, close }: { peek: Peek; data: unkn
   return <TaskBody task={data as TaskRecordDto} inPeek={!!close} />
 }
 
+// The one person record (ADR-0028), the same wherever it is opened. What the summary endpoint returned for this reader is
+// all it draws (ADR-0002, ADR-0023). This period's tasks are for a manager and for the person themselves, when the person
+// is in the order (Ar.Gör, Temsilci); a task or an exam row is a step to that record, whose way back names this person.
 function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonnel: boolean }) {
   const { department, linkDepartment, manager, userId } = usePortal()
-  const pathname = usePathname()
-  const params = useSearchParams()
-  const search = params.toString()
   const recordLink = useRecordLinks()
-  const selected = inPersonnel ? parsePeek(params.get('peek')) : null
-  const taskDepartment = linkDepartment ? person.department ?? linkDepartment : undefined
-  const historyParams = new URLSearchParams({ assistantId: person.id })
-  if (taskDepartment) historyParams.set('department', taskDepartment)
-  const historyLink = recordLink(`/tasks?${historyParams}`, `person-task-history:${person.id}`)
-  const canOpenHistory = manager && person.department && (linkDepartment || person.department === department)
-  const personnelLink = (peek: Peek): Pick<PersonTaskRow, 'href' | 'linkProps' | 'scroll' | 'replace' | 'current'> => {
-    const { href, ...linkProps } = recordLink(peekHref(pathname, search, peek), `personnel:${peek.kind}:${peek.id}`, selected ? 'replace' : 'open')
+  const taskDepartment = person.department ?? department
+  const ranked = person.role ? person.role === 'user' || person.role === 'admin' : person.totalPoints !== undefined
+  const showTasks = ranked && (manager || person.id === userId)
+  const upcomingSupervisions: PersonTaskRow[] | undefined = person.upcomingSupervisions?.map((exam) => {
+    const { href, ...linkProps } = recordLink(recordHref('exam', exam.id, linkDepartment), `person-exam:${exam.id}`)
     return {
-      href, linkProps, scroll: false, replace: !!selected,
-      current: selected?.kind === peek.kind && selected.id === peek.id,
-    }
-  }
-  const recentTasks: PersonTaskRow[] | undefined = person.recentTasks?.map((task) => {
-    const { href, ...linkProps } = recordLink(recordHref('task', task.id, taskDepartment), `person-task:${task.id}`)
-    return {
-      title: task.description,
-      ...(inPersonnel ? personnelLink({ kind: 'task', id: task.id }) : { href, linkProps }),
-      meta: formatDay(task.date, 'short'),
-      value: formatPoints(task.points),
-      status: task.status as Status,
+      title: examTitle(exam),
+      href,
+      linkProps,
+      meta: `${formatDay(exam.date, 'short')}, ${exam.timeSlot}`,
+      status: exam.status === 'pending' ? 'assigned' : 'approved',
       perspective: 'manager',
-      origin: taskOrigin(task.source),
+      origin: 'assignment',
     }
   })
-  // In a preview, the exam replaces the person in the same layer (spec E), so one Back still returns to the source.
-  const previewLink = (peek: Peek): Pick<PersonTaskRow, 'href' | 'linkProps' | 'scroll' | 'replace'> => {
-    const previewed = params.has('peek')
-    const { href, ...linkProps } = recordLink(peekHref(pathname, search, peek), `person-${peek.kind}:${peek.id}`, previewed ? 'replace' : 'open')
-    return { href, linkProps, scroll: false, replace: previewed }
-  }
-  const upcomingSupervisions: PersonTaskRow[] | undefined = person.upcomingSupervisions?.map((exam) => ({
-    title: examTitle(exam),
-    ...(inPersonnel ? personnelLink({ kind: 'exam', id: exam.id }) : previewLink({ kind: 'exam', id: exam.id })),
-    meta: `${formatDay(exam.date, 'short')}, ${exam.timeSlot}`,
-    status: exam.status === 'pending' ? 'assigned' : 'approved',
-    perspective: 'manager',
-    origin: 'assignment',
-  }))
   const contact = person.contact && [
     { label: 'E-posta', value: person.contact.email },
     { label: 'Telefon', value: person.contact.phone },
   ].filter((row): row is { label: string; value: string } => !!row.value)
+  const headingLevel = inPersonnel ? 1 : 2
   const record = (
     <PersonRecord
       name={person.name}
-      headingLevel={inPersonnel ? 1 : 2}
+      headingLevel={headingLevel}
       role={person.role && roleLabel(person.role, department)}
       points={person.totalPoints}
       rank={person.rank}
@@ -174,11 +152,8 @@ function PersonBody({ person, inPersonnel }: { person: PersonSummary; inPersonne
       periodTaskCount={person.periodTaskCount}
       lastTaskDate={person.lastTaskDate}
       breakdown={person.breakdown?.map((row) => ({ label: row.name, count: row.count, points: row.points }))}
-      recentTasks={recentTasks}
-      recentTasksAction={canOpenHistory ? (
-        <Link {...historyLink} className="inline-flex min-h-11 items-center text-meta text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8">
-          Tüm görevleri gör
-        </Link>
+      tasks={showTasks ? (
+        <PeriodTasks subject={{ kind: 'person', person }} department={taskDepartment} linkDepartment={linkDepartment ? taskDepartment as 'GMIM' | 'DUIM' : undefined} level={headingLevel === 1 ? 2 : 3} />
       ) : undefined}
       upcomingSupervisions={upcomingSupervisions}
       contact={contact}
