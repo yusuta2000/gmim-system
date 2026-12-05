@@ -79,7 +79,7 @@ Sonra koşusunda yürüyüş betiğinin iki satırı yeni ada uyarlandı (gezinm
 
 Hiçbir sayı kötüleşmedi.
 
-**Yerleşim** (`e2-sonra/04/yerlesim.json`): 320/375/390/768/1024/1440 × açık/koyu × Ar.Gör/Temsilci, sayfa taşması 24/24 sıfır. 1440'ta satır = liste = panel = 1126 px. 768 altında en kısa satır 75 px; 768'de tek satır, 51 px (dokunma hedefi ≥ 44). Ara koşu görüntüleri `e2-sonra/04-ilk/`; son koşuda 22 görüntü yazıldı (Temsilci koyu 1440 ve klavye görüntüsü yazılmadı; ölçüm satırları 24/24 tam). Klavye: Tab ilk satıra, Enter önizlemeyi açıyor. Gelen kutusu şeridi önce/sonra piksel farkı 0 (1440); vitrin farkı yalnız bölüm etiketi.
+**Yerleşim** (`e2-sonra/04/yerlesim.json`): 320/375/390/768/1024/1440 × açık/koyu × Ar.Gör/Temsilci, sayfa taşması 24/24 sıfır. 1440'ta satır = liste = panel = 1126 px. 768 altında en kısa satır 75 px; 768'de tek satır, 51 px (dokunma hedefi ≥ 44). Ara koşu görüntüleri `e2-sonra/04-ilk/`; son koşuda 24 ekran görüntüsü ve klavye görüntüsü (`klavye-enter.png`). Klavye: Tab ilk satıra, Enter önizlemeyi açıyor. Gelen kutusu şeridi önce/sonra piksel farkı 0 (1440); vitrin farkı yalnız bölüm etiketi.
 
 **Y8 taraması:** kullanıcıya görünen kaynakta "sıralama|puan tablosu|lider" yok; kalan iki eşleşme test sabiti (`src/test/copy.ts`). Ana sayfa ("Sıradaki görevliler") ve görev penceresi ("6. sırada, 400 puan") aynı yönde ve aynı dilde.
 
