@@ -211,7 +211,7 @@ components:
 | Inter (Linear'ın belgelenmiş yedek yüzü) | Inter 400/500/600 | impeccable "aşırı kullanılan yazı tipi" uyarısı bilerek kabul edildi: seçilen referansın kendi yüzü |
 | Kalıplar: Inbox, Triage, Peek, mobil uygulama | Ar.Gör gelen kutusu (odak kartı; bildirim → kaydın kendisi), kayıtta Kabul et / Reddet, sağ panelde yerinde önizleme, telefonda sağdan gelen ayrıntı | ⌘K merkezli kullanım (ADR-0004) |
 
-**İmza nesnesi: Görevlendirme sırası.** Ürünü tanıtan şey bir karşılama başlığı değil, "sıradaki kim" listesi. Puan Tablosu'nda, ana sayfada ve görev atama penceresinde aynı bileşen (Sıra şeridi) aynı yönde (1 = en düşük puan = ilk görev) görünür. Kupa, madalya, "sıralama" dili kullanılmaz.
+**İmza nesnesi: Görevlendirme sırası.** Ürünü tanıtan şey bir karşılama başlığı değil, "sıradaki kim" listesi ve herkesin eşit paya göre yeri. Görevlendirme sırası ekranında, ana sayfada ve görev atama penceresinde aynı yön (1 = en düşük puan = ilk görev) ve aynı satır parçası kullanılır. Kupa, madalya, "sıralama", "lider", "puan tablosu" dili kullanılmaz.
 
 **Telefon ve masaüstü tek uygulamadır** (prototip brifi §9.8): aynı yazı rolleri, aynı parçalar (odak kartı, satır, kayıt ızgarası, ay ızgarası, puan satırı, sekme ikonları, bildirim), aynı renk görevleri, aynı kelimeler. Masaüstü = telefon düzeni + sol kenar çubuğu + Peek paneli; yalnız kap ve ölçek değişir. Parçalar tek kaynaktan gelir, kopyalanmaz.
 
@@ -279,16 +279,16 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 - **Bölüm adı küçük ve soluktur:** `section-label` satır başlıklarıyla yarışmaz; büyük başlık değildir.
 - **En fazla 5 yazı boyutu** bir ekranda (kabuk hariç). Alt alta gelen iki rol en az 2 px boyut ya da renkle ayrışır; yalnız ağırlık farkı yetmez.
-- **Tabular rakam yalnız karşılaştırılan sayı hücrelerinde:** Puan Tablosu'nda sıra ve puan sütunu, Onaylar'da puan sütunu, takvimde gün numarası ve saat sütunu. Gövdede ve metin içinde hiç; "A-101", "GEM 312E", "B-204" orantılı rakamla yazılır.
+- **Tabular rakam yalnız karşılaştırılan sayı hücrelerinde:** Görevlendirme sırasında sıra, puan, sapma, görev ve son görev sütunu, Onaylar'da puan sütunu, takvimde gün numarası ve saat sütunu. Gövdede ve metin içinde hiç; "A-101", "GEM 312E", "B-204" orantılı rakamla yazılır.
 - **Üst etiket yok:** sayfa başlığının üstünde "GMIM çalışma alanı" gibi küçük renkli satır kullanılmaz; bölüm kabukta görünür.
 - **Tarih tek biçim:** `11 Ara 2026` (liste), `11 Ara 2026 Cum 09:30` (sınav); kayıtta anahtar değer uzun yazılır ("11 Aralık 2026 Cuma"). `24.09.2026` biçimi kalkar.
 
 ## Layout
 
-- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; masaüstünde liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. **Onaylar'da Peek yok (ADR-0024):** ≥ 1280 px ve ince imleçte kuyruk yerleşimi (solda ~400 px liste, sağda seçili bildirimin kaydı); altında ve dokunmatikte liste ile kayıt ayrı sayfalar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Puanlar, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Puanlar, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
+- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; masaüstünde liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. **Onaylar'da Peek yok (ADR-0024):** ≥ 1280 px ve ince imleçte kuyruk yerleşimi (solda ~400 px liste, sağda seçili bildirimin kaydı); altında ve dokunmatikte liste ile kayıt ayrı sayfalar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Sıra, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Sıra, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
 - **Sayfa başı:** `page-title` + isteğe bağlı tek satır açıklama + sağda en fazla bir ana eylem.
 - **Liste, kutusuz satır:** kayıtlar (görev, onay, kişi) doğrudan canvas üzerinde satırdır. Zemin rengi farklı alan (kutu) yalnız iki yerde: **odak kartı** ve **yüzen katmanlar** (Peek paneli, alttan sayfa, pencere, bildirim). Kart içinde kart yok.
-- **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında.
+- **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında. **İstisna (E2):** Görevlendirme sırası satırı bir liste satırı değil, karşılaştırılan sayı sütunları taşıyan bir tablodur (sıra, ad, puan, paydan sapma, görev, son görev); üç parça kuralı ona uygulanmaz.
 - **Satır yüksekliği:** masaüstü 40 px, mobil en az 56 px; dokunma hedefi 44 px.
 - **Boşluk ölçeği** 4 px tabanlı: 4, 8, 12, 16, 20, 24, 32, 48. Sayfa kenarı telefon 20, masaüstü 32; sayfa başlığı → ilk öğe 24; bölümler arası telefon 32, masaüstü 40, bölümleri çizgi değil boşluk ayırır; bölüm etiketi → ilk satır 8; liste satırı dikey dolgu telefon 14, masaüstü 10, satır başlığı → meta 4, satırlar arası tek kıl çizgisi (son satırda yok).
 - **Durum URL'de:** filtre, sekme, sayfa, açık önizleme (`?peek=gorev:<id>`) adreste tutulur; geri tuşu önizlemeyi kapatır.
@@ -375,7 +375,7 @@ Onaylar bu kalıbı kullanmaz; kuyruk tipidir (ADR-0024, aşağıda "Onaylar kuy
 
 ### Sıra şeridi (imza bileşeni)
 
-Sıradaki 3–5 kişi: sıra numarası (tabular), ad (entity link), puan, varsa "Siz". Eşit puanda eşitliğin nasıl bozulduğu altında tek cümle. Ana sayfada ilk 5; görev atama penceresinde ayrı şerit yok, kişi listesinin kendisi sıraya göre dizilir (sıra, ad, puan; ADR-0021). Puan Tablosu'nda aynı yön "Sıradaki kişi" bloğu ve satır listesiyle kurulur (aşağıda).
+Sıradaki 3–5 kişi: sıra numarası (tabular), ad (entity link), puan, varsa "Siz". Eşit puanda eşitliğin nasıl bozulduğu altında tek cümle. Ana sayfada ilk 5; görev atama penceresinde ayrı şerit yok, kişi listesinin kendisi sıraya göre dizilir (sıra, ad, puan; ADR-0021). Görevlendirme sırası ekranında aynı yön "Sıradaki kişi" bloğu ve satır listesiyle kurulur (aşağıda).
 
 ### Gelen kutusu ve odak kartı (Ar.Gör, en üst öncelik, ADR-0006 madde 4 ve 8)
 
@@ -422,10 +422,14 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 - **Masaüstü:** varsayılan Ay görünümü. Solda ay adı (`figure`, "Aralık 2026"), ‹ › düğmeleri ve "Bugün"; sağda "Ay / Hafta / Liste" seçici. 7 sütun, hücre en az 112 px; gün numarası sol üstte 13/500 tabular; bugün accent-ink 600 sayı ve accent 1 px hücre kenarı. Olaylar hücre içinde küçük bloklar (12/500, "09:30 MAT 103"): yöneticide surface-hover zemin + ink yazı, gözetmeni eksik sınavda "1 eksik" kehribar; Ar.Gör'ün kendi sınavı accent-soft zemin + accent-ink yazı. Hücrede en fazla 3 blok, fazlası "2 tane daha". Bloğa tıklayınca Peek.
 - **Telefon:** üstte ay adı ve ‹ › (44 px); kompakt ay ızgarası (7 sütun, 44 px hücre, gün numarası 16/400 tabular); olaylı günün altında 16 × 2 px accent çizgi; bugün accent-ink 600; seçili gün ink zemin + on-accent sayı. Izgaranın altında seçili günün adı (bölüm etiketi) ve o günün olayları satır olarak (saat solda 56 px sütunda, tabular). Ar.Gör yalnız kendi sınavlarını görür.
 
-### Puan Tablosu
+### Görevlendirme sırası (eski Puan Tablosu; E2, ADR-0023, ADR-0025)
 
-- Tek dar sütun: masaüstünde en fazla 640 px, sola yaslı; telefonda tam genişlik.
-- Satır: sıra 32 px (14/400 muted, tabular, sağa yaslı) | ad (`list-title`, ink; Ar.Gör dışındaysa altında rol meta) | puan 64 px (16/600 tabular, sağa yaslı). Üstte "Sıradaki kişi" bloğu (ad, `figure` puan, meta "Yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur."); kutu değil, sade blok.
+- Adres `/points`. Kenar çubuğunda "Görevlendirme sırası", telefon sekmesinde "Sıra".
+- **Baş:** yan yana üç sade blok (kutu yok), her biri aynı yapıda: bölüm etiketi, `list-title` satırı, `figure` değer, `meta` satırı. "Sıradaki kişi" (ad, puan, "Son görevi 3 Ara 2026" ya da "Bu dönem görevi yok"); "Sizin yeriniz" yalnız sırada yer alan okuyucuya (Ar.Gör, Temsilci): "Görev sırası 6 / 10", puan, "Eşit payın 25 puan üstünde" (`list-title`, H1'in cevabı); "Eşit pay": hesabı ("3750 puan ÷ 10 kişi") ve eşit pay. Altında kural, iki cümle: "Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur." 768 px altında sıradaki kişi tam genişlik, diğer ikisi yan yana.
+- **Liste** panelin tamamını kullanır. 768 px ve üstünde satır tek satır: sıra 32 px | ad | puan 64 px | paydan sapma 112 px | görev 56 px | son görev 96 px. Sayı sütunları tabular ve sağa yaslı.
+- **Sapma yalnız işaretli sayıdır** ("+25", "−175"; Fatih, 2026-12-05, ADR-0027'ye göre açık bırakılan biçim). Çubuk ya da dağılım görseli yok: sapmanın işi "payımın üstünde miyim, altında mı?" sorusuna cevap vermek, bunu sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunur. Renk yok: payın üstü kötü, altı iyi değildir. Hücre ekran okuyucuya sözle okunur ("eşit payın 25 puan üstünde").
+- **768 px altında iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
+- Her sayı hücresinde ekran okuyucu metni: "görev sayısı 72", "son görev 16 Aralık 2026". Sütun başlığı ekran okuyucudan gizli.
 - **Yönetici** bir kişiye tıklayınca (masaüstü Peek, telefon sağdan sayfa) kişi kaydı açılır. Ad ve rolden sonra “8 puan” büyük değer, “Görev sırası 1 / 10” ikincil metindir. “Onaylı görevler” tablosunda barem, adet ve puan sütunları ile “Döküm toplamı” vardır. Son beş görev kendi kayıtlarını açar. Yaklaşan gözetmenlikler ve iletişim yalnız yöneticide.
 - **Ar.Gör** başkasına dokununca yalnız ad, puan, sıra; kendine dokununca kendi barem dökümü.
 
@@ -458,7 +462,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 | Varlık | Göründüğü yerler | Tıklayınca (panel) | "Sayfayı aç" |
 |---|---|---|---|
-| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Puan Tablosu, sınav gözetmenleri, Personel, bildirim | Kişi önizlemesi (Onaylar'da: kişi kaydı sayfası, geri bağlantısı "‹ <Kişi>'nin bildirimi") | Yönetici: Personel'de kişi paneli (`/people?peek=kisi:<id>`); Ar.Gör kendisi: Puan Tablosu'nda kendi satırı |
+| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, Personel, bildirim | Kişi önizlemesi (Onaylar'da: kişi kaydı sayfası, geri bağlantısı "‹ <Kişi>'nin bildirimi") | Yönetici: Personel'de kişi paneli (`/people?peek=kisi:<id>`); Ar.Gör kendisi: Görevlendirme sırasında kendi satırı |
 | **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi önizlemesi | Görev önizlemesi + satır içi eylem (Onaylar'da: listede `?kayit=task:<id>`, dönem görevlerinden görev kaydı sayfası) | `/tasks?peek=gorev:<id>` |
 | **Sınav** | Takvim, ana sayfa yaklaşan sınavlar, gözetmenlik görevi, Raporlar kontrol listesi | Sınav önizlemesi | `/calendar?domain=exams&peek=sinav:<id>` |
 | **Duyuru** | Duyurular, bildirim, ana sayfa | Duyuru önizlemesi | `/announcements?peek=duyuru:<id>` |
@@ -468,7 +472,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 | Varlık | Yönetici görür | Ar.Gör görür |
 |---|---|---|
-| **Kişi (başkası)** | Ad, rol, aktif/pasif; toplam puan ve sıra; bu dönem onaylı görev sayısı ve kategori dağılımı; bekleyen işleri (yanıt/onay bekleyen); yaklaşan gözetmenlikleri; son 3 görev (bağlantılı); e-posta/telefon (kopyala düğmesiyle) | **Yalnız** ad, toplam puan, görevlendirme sırası. İletişim, görev, gözetmenlik yok. Pasif kişi görünmez |
+| **Kişi (başkası)** | Ad, rol, aktif/pasif; toplam puan ve sıra; bu dönem onaylı görev sayısı ve kategori dağılımı; bekleyen işleri (yanıt/onay bekleyen); yaklaşan gözetmenlikleri; son 3 görev (bağlantılı); e-posta/telefon (kopyala düğmesiyle) | Ad, toplam puan, görevlendirme sırası; Görevlendirme sırası listesinde ayrıca paydan sapma, bu dönem görev sayısı ve son görev tarihi (ADR-0023 madde 1). İletişim, barem dökümü, görev, gözetmenlik yok. Pasif kişi görünmez |
 | **Kişi (kendisi)** | Yukarıdakinin tamamı | Ad, puan, sıra, kendi kategori dökümü, kendi bekleyen işleri |
 | **Görev** | Açıklama, durum, puan, barem (bağlantı), tarih, kişi (bağlantı), atayan/onaylayan, notlar, ret gerekçesi, bağlı sınav (bağlantı); bekliyorsa Onayla/Reddet (puan düzeltme alanıyla) | **Yalnız kendi görevleri** bağlantıdır. Aynı alanlar (kendi kaydı); yanıt bekliyorsa Kabul/Reddet. Başkasının görevi listede yoktur, bağlantı da olmaz |
 | **Sınav** | Ders kodu ve adı, tarih-saat, yer/kampüs, gereken/atanan gözetmen sayısı, gözetmenler ve durumları (bağlantılı), reddedenler, önerilen barem; "Gözetmen ekle" | **Yalnız görevli olduğu sınavlar** bağlantıdır: ders, tarih-saat, yer, **kendi** durumu ve puanı, Kabul/Reddet. Diğer gözetmenler, sayılar, eksikler, reddedenler yok |

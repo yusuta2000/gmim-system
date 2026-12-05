@@ -23,6 +23,18 @@ describe('PointRow', () => {
     expect(draw(<PointRow rank={4} name="Selin Korkmaz" points={9} />).textContent).not.toContain('(siz)')
   })
 
+  it('keeps "(siz)" outside the part of the name that is cut short (critique P1, 320px)', () => {
+    const own = draw(<PointRow rank={6} name="E2E GMİM Kullanıcı Uzun Soyadlı" points={400} self deviation={25} href="/points/me" />)
+    expect(own.querySelector('[data-slot="self"]')).not.toBeNull()
+    expect(own.querySelector('.truncate [data-slot="self"]')).toBeNull()
+  })
+
+  it('says what the deviation number is on a phone, where there is no column header', () => {
+    const row = draw(<PointRow rank={1} name="Ayşe" points={200} deviation={-175} taskCount={55} lastTask="2026-12-16T00:00:00.000Z" />)
+    expect(row.querySelector('[data-slot="deviation-bar"]')).toBeNull()
+    expect(row.querySelector('[data-slot="deviation"] [aria-hidden="true"]')?.textContent).toMatch(/^−175( sapma)$/)
+  })
+
   it('right-aligns rank and points as tabular numbers', () => {
     const host = draw(<PointRow rank={12} name="Ayşe Yıldırım" points={14} href="/people/p-1" />)
     const rank = host.querySelector('[data-slot="rank"]')!

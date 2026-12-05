@@ -1,6 +1,6 @@
 # Güncel Proje Durumu
 
-**Son doğrulanan tarih:** 2026-12-04
+**Son doğrulanan tarih:** 2026-12-05
 
 **Son doğrulanan uygulama commit'i:** `b3f8569` · Güncel barem onayı, temsilci puanı, ilgili bölümün yenilenmesi ve eski gözetmene sınav bildirimi. [Canlı ve staging yayın kontrolleri](https://github.com/yusuta2000/gmim-system/commits/main/).
 
@@ -39,6 +39,7 @@ Bu dosya projenin tek güncel durum panosudur. Logbook ve archive kayıtları ta
 
 ## Son doğrulama kanıtı
 
+- 2026-12-05 · E2 Görevlendirme sırası, `claude/e2-gorevlendirme-sirasi-8814e0` dalında yerelde doğrulandı (main `5373cf7` üstünde); main'e birleştirme ve push Fatih'in gözünü bekliyor. Puan Tablosu → Görevlendirme sırası: eşit pay, paydan sapma (yalnız işaretli sayı; Fatih çubuğu ve şeridi istemedi), bu dönem görev sayısı ve son görev, "Sizin yeriniz", Excel'de aynı sütunlar (ADR-0025; biçim ADR-0027'ye göre bilet 07'de seçildi). H1 2/3 → 3/3, D1 hayır → evet, Y8 dil notu kapandı. Test, tip, lint, build, docs:check temiz; taşma 0 (320–1440, açık/koyu). [Kanıt](../logbook/2026/2026-12-05-e2-gorevlendirme-sirasi.md).
 - 2026-12-04 · E1 Onaylar kuyruğu, `e1-onaylar-kuyrugu` dalında yerelde doğrulandı; main'e birleştirme ve push Fatih onayını bekliyor (ADR-0024). Masaüstünde liste ve kayıt yan yana, kaydın içinde kişinin dönem görevleri ve benzerleri, "Tümü" yerinde, telefonda tam sayfa kayıt. T-5: ekran değişimi 2 → 0, ulaşılabilir görev 1/30 → 30/30, karar çubuğu her adımda, bağlam kaybı 0. 2644 test, tip, lint, build, docs:check; bağımsız görsel inceleme bulguları düzeltildi. [Kanıt](../logbook/2026/2026-12-04-e1-onaylar-kuyrugu.md).
 - 2026-12-04 · Yerelde doğrulandı, commit bekliyor. Mimari derinleştirme A–E (Raporlar onaylı etki, eski gözetmen ataması, ortak seçici, Görev geçmişi, açılış kaynağına dönüş). 151 dosyada 2516 test, tip, lint, build, docs:check; Temsilci ve Dekan ile 1440/390 tarayıcıda geçmiş ve dönüş yolu. İzole PostgreSQL yarışı yapılamadı (makinede PostgreSQL yok). [Kanıt](../logbook/2026/2026-12-04-mimari-inceleme.md#2026-12-04--uygulama-ve-doğrulama).
 - 2026-12-04 · Ürün temeli onaylandı, yalnız belge; kod değişmedi. PRODUCT.md'ye amaçlar ve ölçütler eklendi. Yeni belgeler: iş envanteri, nesne haritası, değişmezler, gezinme modeli, ekran listesi. Yeni karar ADR-0023. Yürüyüşte 12 ölçütün 8'i tutmuyor. Sıradaki iş E1, Onaylar kuyruğu. Şema paketi (Ş1–Ş3) repo sahibine gidecek. [Kanıt](../logbook/2026/2026-12-04-urun-temeli.md).

@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { PointsScreen } from '@/features/points/components/points-screen'
 import { DEMO_PEOPLE, pointsResponse } from '@/test/fixtures'
 import { flush } from '@/test/render'
-import { BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
+import { BANNED_QUEUE_WORDS, BANNED_RANKING_WORDS, POINTS } from '@/test/copy'
 import { findButton, findLink, getByRole, headings, json, mockApi, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 
-// Puan Tablosu (D7, brief §9.7): the next person, then one narrow list of PointRow. A row opens the person's record
+// Görevlendirme sırası (E2, ADR-0023; was D7 Puan Tablosu): the next person, then one narrow list of PointRow. A row opens the person's record
 // (`/points/<id>`, or the Peek on a desktop mouse), where the API decides what the reader sees (ADR-0002).
 const list = () => getByRole('list', { name: POINTS.listName })
 const rows = () => [...list().querySelectorAll<HTMLElement>('[data-part="point-row"]')].filter((row) => !row.hasAttribute('aria-hidden'))
@@ -41,7 +41,9 @@ describe('points table for an Ar.Gör', () => {
     const block = getByRole('region', { name: POINTS.nextPerson })
     expect(block.textContent).toContain('Emre Aydın')
     expect(block.textContent).toContain('8 puan')
-    expect(block.textContent).toContain(POINTS.rule)
+    // Emre has had no task this period (fixture); the next person's last task is how a Temsilci sees "who got one last".
+    expect(block.textContent).toContain('Bu dönem görevi yok')
+    expect(pageText()).toContain(POINTS.rule)
   })
 
   it('marks the own row with (siz) and a Temsilci with the role, never with a box', async () => {
@@ -85,7 +87,7 @@ describe('points table for a manager', () => {
     await renderScreen(<PointsScreen />, { role })
 
     await openMenu('İndir')
-    expect(findLink('Sıralamayı Excel olarak indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=GMIM')
+    expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=GMIM')
     const passive = getByRole('region', { name: POINTS.inactiveSection })
     expect(passive.textContent).toContain('Hakan Eski')
     expect(passive.textContent).toContain('21 puan')
@@ -99,9 +101,109 @@ describe('points table for a manager', () => {
     await renderScreen(<PointsScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
 
     await openMenu('İndir')
-    expect(findLink('Sıralamayı Excel olarak indir')?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
+    expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
     expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre?department=DUIM')
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('DUIM')
+  })
+})
+
+describe("equal share and the reader's own place (E2, ADR-0023 madde 1)", () => {
+  it("shows the department's points, the number of people and the equal share at the top", async () => {
+    mockApi({ 'GET /api/points': pointsResponse('manager') })
+    await renderScreen(<PointsScreen />, { role: 'baskan' })
+
+    const block = getByRole('region', { name: POINTS.fairShare })
+    expect(block.textContent).toContain('11,8 puan')
+    expect(block.textContent).toContain('118')
+    expect(block.textContent).toMatch(/10\skişi/)
+  })
+
+  it.each(['user', 'admin'] as const)('a person in the order sees their rank, points and deviation at the top (%s)', async (role) => {
+    const data = pointsResponse('user')
+    if (role === 'admin') data.people = data.people.map((person) => ({ ...person, isCurrentUser: person.id === 'admin-1' }))
+    mockApi({ 'GET /api/points': data })
+    await renderScreen(<PointsScreen />, { role })
+
+    const own = getByRole('region', { name: POINTS.ownPlace }).textContent!.toLocaleLowerCase('tr-TR')
+    if (role === 'user') {
+      expect(own).toMatch(/3\s\/\s10/)
+      expect(own).toContain('10 puan')
+      expect(own).toContain(POINTS.deviationName(-1.8))
+    } else {
+      expect(own).toMatch(/7\s\/\s10/)
+      expect(own).toContain('13 puan')
+      expect(own).toContain(POINTS.deviationName(1.2))
+    }
+  })
+
+  it.each(['baskan', 'dekan'] as const)('a reader outside the order has no own place (%s)', async (role) => {
+    mockApi({ 'GET /api/points': pointsResponse('manager') })
+    await renderScreen(<PointsScreen />, { role })
+
+    expect(queryAllByRole('region', { name: POINTS.ownPlace })).toEqual([])
+  })
+
+  it('a passive Ar.Gör sees their own row but has no own place', async () => {
+    const data = pointsResponse('user')
+    data.people = [...data.people.map((person) => ({ ...person, isCurrentUser: false })), { id: 'me', name: 'Pasif Ben', totalPoints: 4, isActive: false, role: 'user', isCurrentUser: true, rank: null }]
+    mockApi({ 'GET /api/points': data })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    expect(queryAllByRole('region', { name: POINTS.ownPlace })).toEqual([])
+  })
+
+  it('writes each deviation as a signed number and reads it out with its direction', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    expect(slot(rowOf('Emre Aydın'), 'deviation')).toContain('−3,8')
+    const deniz = rowOf('Deniz Çelik').querySelector('[data-slot="deviation"]')!
+    expect(deniz.textContent).toContain('+5,2')
+    expect(deniz.textContent).toContain(POINTS.deviationName(5.2))
+    expect(slot(rowOf('Ayşe Yıldırım'), 'deviation')).toContain(POINTS.deviationName(0.2))
+  })
+
+  it("shows each person's task count this period and last task, with words for screen readers", async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    const deniz = rowOf('Deniz Çelik')
+    // Below lg the cells carry their own words ("5 görev", "son 3 Ara 2026"); the desktop header names the columns.
+    expect(deniz.querySelector('[data-slot="task-count"] [aria-hidden="true"]')?.textContent).toMatch(/^5( görev)?$/)
+    expect(slot(deniz, 'task-count')).toContain('görev sayısı 5')
+    expect(deniz.querySelector('[data-slot="last-task"] [aria-hidden="true"]')?.textContent).toMatch(/^(son )?3 Ara 2026$/)
+    expect(slot(deniz, 'last-task')).toContain('son görev 3 Aralık 2026')
+    // No task yet this period: 0 and a dash, never an empty cell.
+    const emre = rowOf('Emre Aydın')
+    expect(emre.querySelector('[data-slot="task-count"] [aria-hidden="true"]')?.textContent).toMatch(/^0( görev)?$/)
+    expect(emre.querySelector('[data-slot="last-task"] [aria-hidden="true"]')?.textContent).toMatch(/^(son )?—$/)
+    expect(slot(emre, 'last-task')).toContain('son görev yok')
+  })
+
+  it('rows carry the deviation as a signed number only, read in words; no bar in the row (option A)', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+
+    for (const row of rows()) {
+      expect(row.querySelector('[data-slot="deviation-bar"]')).toBeNull()
+      expect(row.querySelector('[data-slot="deviation"] .sr-only')?.textContent).toMatch(/^, eşit pay/)
+    }
+  })
+
+  // Option A (Fatih, 2026-12-05): the deviation is a signed number in the row and nothing else; no bar, no strip.
+  it('shows no picture of the deviation, only the numbers', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('user') })
+    await renderScreen(<PointsScreen />, { role: 'user' })
+    expect(document.querySelector('[data-part="fair-share-strip"], [data-slot="deviation-bar"]')).toBeNull()
+    expect(slot(rowOf('Deniz Çelik'), 'deviation')).toContain('+5,2')
+  })
+
+  it('shows no equal share when nobody is active', async () => {
+    mockApi({ 'GET /api/points': { ...pointsResponse('user'), people: [], rankedCount: 0, fairShare: null } })
+    await renderScreen(<PointsScreen />, { role: 'baskan' })
+
+    expect(pageText()).toContain('Aktif araştırma görevlisi bulunmuyor.')
+    expect(queryAllByRole('region', { name: POINTS.fairShare })).toEqual([])
   })
 })
 
@@ -114,11 +216,24 @@ describe('points table states', () => {
     expect(pageText()).not.toMatch(BANNED_RANKING_WORDS)
   })
 
+  it('is called Görevlendirme sırası and never speaks as a ranking or a points table (Y8)', async () => {
+    mockApi({ 'GET /api/points': pointsResponse('manager', { inactive: true }) })
+    await renderScreen(<PointsScreen />, { role: 'admin' })
+
+    expect(headings()).toContain(POINTS.title)
+    expect(pageText()).toContain(POINTS.rule)
+    await openMenu('İndir')
+    const names = [...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')).join(' | ')
+    expect(pageText()).not.toMatch(BANNED_QUEUE_WORDS)
+    expect(names).not.toMatch(BANNED_QUEUE_WORDS)
+    expect(getByRole('region', { name: POINTS.inactiveSection }).textContent).toContain(POINTS.notRanked)
+  })
+
   it('shows a status region while loading', async () => {
     mockApi({ 'GET /api/points': () => new Promise(() => {}) })
     await renderScreen(<PointsScreen />)
 
-    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Puan tablosu yükleniyor')
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain(POINTS.loading)
   })
 
   it('shows the empty state text', async () => {
@@ -133,7 +248,7 @@ describe('points table states', () => {
     mockApi({ 'GET /api/points': () => (++attempt === 1 ? json({ error: 'X' }, 500) : pointsResponse('user')) })
     await renderScreen(<PointsScreen />)
 
-    expect(pageText()).toContain('Puan tablosu alınamadı')
+    expect(pageText()).toContain(POINTS.loadError)
     await press('Yeniden dene')
     await flush()
     expect(queryAllByRole('list', { name: POINTS.listName })).toHaveLength(1)

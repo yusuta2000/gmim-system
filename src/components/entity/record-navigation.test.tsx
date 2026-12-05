@@ -59,7 +59,7 @@ describe('a record opened from Görevler keeps its way back from before the queu
   })
 
   it.each([
-    [`/points/${person.id}`, 'Puan Tablosu', '/points'],
+    [`/points/${person.id}`, 'Görevlendirme sırası', '/points'],
     [`/calendar/exams/${exam.id}`, 'Takvim', '/calendar'],
   ])('on a phone the page of %s goes back to its own list (%s)', async (to, label, href) => {
     windowOf(false)

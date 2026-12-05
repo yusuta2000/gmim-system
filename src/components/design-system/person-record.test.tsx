@@ -35,23 +35,23 @@ describe('PersonRecord', () => {
     expect(other.textContent).not.toContain('Bu dönem')
 
     // Their own record: the breakdown only.
-    expect(sectionNames(draw(<PersonRecord {...person} breakdown={breakdown} />))).toEqual(['Onaylı görevler'])
+    expect(sectionNames(draw(<PersonRecord {...person} breakdown={breakdown} />))).toEqual(['Onaylı görevler (tüm kayıtlar)'])
 
     // A manager: everything, in the canvas order.
     const manager = draw(<PersonRecord {...person} role="Temsilci" breakdown={breakdown} recentTasks={recentTasks} upcomingSupervisions={upcomingSupervisions} contact={contact} />)
-    expect(sectionNames(manager)).toEqual(['Onaylı görevler', 'Son görevler', 'Yaklaşan gözetmenlikler', 'İletişim'])
+    expect(sectionNames(manager)).toEqual(['Onaylı görevler (tüm kayıtlar)', 'Son görevler', 'Yaklaşan gözetmenlikler', 'İletişim'])
     expect(manager.textContent).toContain('Temsilci')
     expect(manager.textContent).toContain('emre.aydin@ornek.test')
   })
 
   it('explains that there are no approved tasks when the breakdown is empty, and hides it when not given', () => {
     const empty = draw(<PersonRecord {...person} points={0} breakdown={[]} />)
-    const section = empty.querySelector('section[aria-label="Onaylı görevler"]')!
+    const section = empty.querySelector('section[aria-label="Onaylı görevler (tüm kayıtlar)"]')!
     expect(section.textContent).toContain('Onaylı görev yok.')
     expect(section.querySelector('table')).toBeNull()
     expect(empty.textContent).not.toContain('Toplam')
     expect(draw(<PersonRecord {...person} breakdown={[]} />).textContent).toContain('Döküm toplamı ile toplam puan farklı olabilir.')
-    expect(draw(<PersonRecord {...person} />).querySelector('section[aria-label="Onaylı görevler"]')).toBeNull()
+    expect(draw(<PersonRecord {...person} />).querySelector('section[aria-label="Onaylı görevler (tüm kayıtlar)"]')).toBeNull()
   })
 
   it('totals the breakdown in a last row with tabular points', () => {

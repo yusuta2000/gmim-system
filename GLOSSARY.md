@@ -36,6 +36,7 @@ _Avoid_: iş yükü (belirsiz), görev sayısı (tek başına)
 **Eşit pay**
 
 Bir kişiye dönemde düşmesi gereken puan: bölümün dönem puanının, kişinin dönemde bulunduğu süreye göre bölünmüş payı. Kişinin **adalet ölçüsü** bu paydan sapmasıdır.
+İlk sürümde süre henüz hesaba katılmaz: eşit pay, sırada yer alan kişilerin toplam puanı ÷ kişi sayısıdır; sapma da toplam puandan okunur (ADR-0025).
 
 **Yokluk**
 

@@ -9,11 +9,15 @@ const ISTANBUL = 'Europe/Istanbul'
 const dayLong = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' })
 const dayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dayWeekday = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
+const dayList = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const daySpoken = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-// short "11 Ara", long "11 Aralık 2026 Cuma", weekday "11 Aralık Cuma" (the focus card's big value, brief §9.4).
-export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday'): string {
+// short "11 Ara", long "11 Aralık 2026 Cuma", weekday "11 Aralık Cuma" (the focus card's big value, brief §9.4),
+// list "11 Ara 2026" (DESIGN.md list date), spoken "11 Aralık 2026" (a screen reader's words for a list date).
+export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday' | 'list' | 'spoken'): string {
   const date = new Date(day)
-  return (length === 'long' ? dayLong : length === 'weekday' ? dayWeekday : dayShort).format(date)
+  const format = { short: dayShort, long: dayLong, weekday: dayWeekday, list: dayList, spoken: daySpoken }[length]
+  return format.format(date)
 }
 
 const monthYear = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -83,7 +87,25 @@ export function formatMomentDay(moment: string | Date, length: 'short' | 'long')
 }
 
 export function formatPoints(points: number): string {
-  return `${points} puan`
+  return `${formatDecimal(points)} puan`
+}
+
+// One decimal at most, Turkish comma; a whole number has none ("12", "12,5"). Equal share and deviation (ADR-0025).
+export function formatDecimal(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',')
+}
+
+// A deviation from the equal share as a signed number: "+5,2", "−3,8" (minus sign), "0".
+export function formatDeviation(points: number): string {
+  if (points === 0) return '0'
+  return `${points > 0 ? '+' : '−'}${formatDecimal(Math.abs(points))}`
+}
+
+// The same deviation as words, for screen readers ("eşit payın 5,2 puan üstünde") and, as a sentence, for the
+// reader's own place ("Eşit payın 5,2 puan üstünde").
+export function deviationLabel(points: number, sentence = false): string {
+  const words = points === 0 ? 'eşit payda' : `eşit payın ${formatDecimal(Math.abs(points))} puan ${points > 0 ? 'üstünde' : 'altında'}`
+  return sentence ? words.charAt(0).toLocaleUpperCase('tr-TR') + words.slice(1) : words
 }
 
 // The word a number ends on when read aloud decides its ending: üç → 3'ten, 3'e; dokuz → 9'dan, 9'a.

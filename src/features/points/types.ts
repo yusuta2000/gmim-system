@@ -21,14 +21,24 @@ export type PointPerson = {
   isCurrentUser: boolean
   // Görevlendirme sırası from rankPeople; null for passive people.
   rank: number | null
+  // Total − equal share, one decimal (ADR-0025); every reader gets it for every active person, passive people have none.
+  deviation?: number
+  // This period's approved tasks and the date of the last one (ADR-0025); every reader, active people only.
+  periodTaskCount?: number
+  lastTaskDate?: string | null
   details?: PointDetails
 }
+
+// The department's equal share and how it is worked out (ADR-0025); null when nobody is active.
+// periodStart is the Istanbul day "this period" counts from ('YYYY-MM-DD'), or null when every task counts.
+export type PointsFairShare = { share: number; departmentPoints: number; count: number; periodStart: string | null }
 
 export type PointsResponse = {
   department: 'GMIM' | 'DUIM'
   canViewDetails: boolean
   // How many people are ranked (active ones), for "3 / 10".
   rankedCount: number
+  fairShare: PointsFairShare | null
   people: PointPerson[]
 }
 

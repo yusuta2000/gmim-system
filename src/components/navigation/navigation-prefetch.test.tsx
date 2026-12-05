@@ -43,10 +43,10 @@ const pointer = (type: string, pointerType: string) => Object.assign(new Event(t
 describe('sidebar prefetch', () => {
   it('loads the page and its data when the pointer reaches a link', async () => {
     view = await render(wrap(<DesktopSidebar user={user} />))
-    await fire(link('Puan Tablosu'), pointer('pointerover', 'mouse'))
-    await fire(link('Puan Tablosu'), pointer('pointerenter', 'mouse'))
+    await fire(link('Görevlendirme sırası'), pointer('pointerover', 'mouse'))
+    await fire(link('Görevlendirme sırası'), pointer('pointerenter', 'mouse'))
     await flush()
-    expect(prefetchOf('Puan Tablosu')).toBe('true')
+    expect(prefetchOf('Görevlendirme sırası')).toBe('true')
     expect(prefetchOf('Duyurular')).toBe('undefined')
     expect(requested).toContain('/api/points?department=GMIM')
   })
@@ -68,8 +68,8 @@ describe('sidebar prefetch', () => {
 
   it('ignores touch-emulated pointer events on hover (only a mouse warms a link)', async () => {
     view = await render(wrap(<DesktopSidebar user={user} />))
-    await fire(link('Puan Tablosu'), pointer('pointerover', 'touch'))
-    await fire(link('Puan Tablosu'), pointer('pointerenter', 'touch'))
+    await fire(link('Görevlendirme sırası'), pointer('pointerover', 'touch'))
+    await fire(link('Görevlendirme sırası'), pointer('pointerenter', 'touch'))
     await flush()
     expect(warmed()).toEqual([])
   })
@@ -78,9 +78,9 @@ describe('sidebar prefetch', () => {
 describe('mobile bar prefetch', () => {
   it('loads on first touch', async () => {
     view = await render(wrap(<MobileBottomNav user={user} />))
-    await fire(link('Puanlar'), new Event('touchstart', { bubbles: true }))
+    await fire(link('Sıra'), new Event('touchstart', { bubbles: true }))
     await flush()
-    expect(prefetchOf('Puanlar')).toBe('true')
+    expect(prefetchOf('Sıra')).toBe('true')
     expect(requested).toContain('/api/points?department=GMIM')
   })
 })

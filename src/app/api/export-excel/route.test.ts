@@ -2,7 +2,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as XLSX from 'xlsx'
 
-vi.mock('@/lib/db', () => ({ db: { researchAssistant: { findMany: vi.fn() } } }))
+// The ranking sheet also reads this period's tasks (E2 bilet 05): no period, no period action, no tasks here.
+vi.mock('@/lib/db', () => ({
+  db: {
+    researchAssistant: { findMany: vi.fn() },
+    academicPeriod: { findFirst: vi.fn(async () => null) },
+    importLog: { findFirst: vi.fn(async () => null) },
+    task: { groupBy: vi.fn(async () => []) },
+  },
+}))
 vi.mock('@/lib/auth/session', () => ({
   requireSession: vi.fn(),
   UnauthenticatedError: class UnauthenticatedError extends Error {},
@@ -35,7 +43,7 @@ describe('export-excel ranking sheet', () => {
   it('numbers active people by the rank of the points table and leaves passive people unranked', async () => {
     const response = await GET(new Request('http://localhost/api/export-excel?type=ranking&department=GMIM'))
     const workbook = XLSX.read(Buffer.from(await response.arrayBuffer()))
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Puan Tablosu'])
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Görevlendirme sırası'])
 
     expect(rows.map((row) => [row['Sıra'] || null, row['Ad Soyad']])).toEqual([
       [1, 'Emre Aydın'],
@@ -56,7 +64,7 @@ describe('export-excel ranking sheet', () => {
 
     const response = await GET(new Request('http://localhost/api/export-excel?type=ranking&department=GMIM'))
     const workbook = XLSX.read(Buffer.from(await response.arrayBuffer()))
-    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Puan Tablosu'])
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets['Görevlendirme sırası'])
 
     expect(rows.map((row) => [row['Sıra'] || null, row['Ad Soyad']])).toEqual([
       [1, 'Emre Aydın'],

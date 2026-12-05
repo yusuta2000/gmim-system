@@ -1,6 +1,6 @@
 # ADR-0023 — Adalet görünürlüğü: paydan sapma, yokluk ve geri çevirme
 
-**Status:** Accepted (yön kararı; henüz uygulanmadı)
+**Status:** Accepted; kısmen uygulandı (E2: madde 1 sütunları, 2, 6; madde 3 ve önceki dönemler ertelendi; ayrıntı [ADR-0025](ADR-0025-esit-pay-ilk-surum-ve-donem-basi.md))
 
 **Date:** 2026-12-04
 

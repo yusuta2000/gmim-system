@@ -13,6 +13,13 @@ export class PeriodServiceError extends Error {
   }
 }
 
+// The period table (AcademicPeriod) is not in production yet (its migration is a draft). Prisma then answers P2021
+// (no table) or P2022 (no column); callers fall back to the audit log instead of failing.
+export function isMissingPeriodStorage(error: unknown) {
+  const candidate = error as { code?: string; message?: string }
+  return candidate?.code === 'P2021' || candidate?.code === 'P2022' || /AcademicPeriod|does not exist|column .* does not exist/i.test(candidate?.message ?? '')
+}
+
 export function periodErrorStatus(error: PeriodServiceError) {
   if (error.code === 'NOT_FOUND') return 404
   if (error.code === 'CONFLICT') return 409
@@ -49,6 +56,25 @@ export async function getOpenPeriod(input: {
     },
     orderBy: { startsAt: 'desc' },
   })
+}
+
+// "Bu dönem"in başı (ADR-0025): the newer of the department's open period start and its last Dönem Yönetimi action
+// (sıfırla or taşı) in the audit log. Both log forms (the period service's and the legacy path's) are named
+// `period:<department>:<action>:<requester>`. Without the period table the log alone decides; null when neither exists.
+export async function findPeriodStart(department: SessionUser['department']): Promise<Date | null> {
+  const [open, lastAction] = await Promise.all([
+    getOpenPeriod({ department }).catch((error: unknown) => {
+      if (isMissingPeriodStorage(error)) return null
+      throw error
+    }),
+    db.importLog.findFirst({
+      where: { fileType: 'audit', fileName: { startsWith: `period:${department}:` } },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    }),
+  ])
+  const starts = [open?.startsAt, lastAction?.createdAt].filter((date): date is Date => Boolean(date))
+  return starts.length ? new Date(Math.max(...starts.map((date) => date.getTime()))) : null
 }
 
 export async function resetPeriod(input: {

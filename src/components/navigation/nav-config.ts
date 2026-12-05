@@ -24,14 +24,14 @@ export type NavigationItem = {
 
 type Destination = NavigationItem & { phoneLabel?: string; managerOnly?: boolean }
 
-// Canvas order (desktop sidebar): Gelen kutusu, Görevler, Onaylar, Takvim, Puan Tablosu, Duyurular, Personel.
+// Canvas order (desktop sidebar): Gelen kutusu, Görevler, Onaylar, Takvim, Görevlendirme sırası, Duyurular, Personel.
 // "Gelen kutusu" is the inbox screen (D1) at the home address /dashboard (spec invariant 7: addresses do not change).
 const workItems: Destination[] = [
   { id: 'inbox', label: 'Gelen kutusu', phoneLabel: 'Gelen', href: '/dashboard', icon: 'inbox' },
   { id: 'tasks', label: 'Görevler', href: '/tasks', icon: 'tasks' },
   { id: 'approvals', label: 'Onaylar', href: '/management/approvals', icon: 'approvals', managerOnly: true },
   { id: 'calendar', label: 'Takvim', href: '/calendar', icon: 'calendar' },
-  { id: 'points', label: 'Puan Tablosu', phoneLabel: 'Puanlar', href: '/points', icon: 'points' },
+  { id: 'points', label: 'Görevlendirme sırası', phoneLabel: 'Sıra', href: '/points', icon: 'points' },
   { id: 'announcements', label: 'Duyurular', href: '/announcements', icon: 'announcements' },
   { id: 'people', label: 'Personel', href: '/people', icon: 'people', managerOnly: true },
 ]

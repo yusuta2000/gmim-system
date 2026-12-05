@@ -45,7 +45,7 @@ Bu haritanın kapsam dışı bölümünde de duruyor.
 | Y5 | Kayıt anatomisi: tek özellik ızgarası, tek sol kenar, tek değer stili | ADR-0017 madde 3, DESIGN.md "Kayıt anatomisi" | D | |
 | Y6 | Ad ve kayıt bağlantıdır; yetki yoksa düz metindir; önizleme yetkiyi aşmaz | ADR-0004 madde 5, DESIGN.md | D | |
 | Y7 | E-posta ve bildirimdeki bağlantı kaydın kendisini açar | DESIGN.md "Gelen kutusu", ADR-0020 | D | |
-| Y8 | Görevlendirme sırasının yönü her yerde aynı: 1 en düşük puan ve ilk görev; "sıralama" ya da "lider" dili yok | DESIGN.md Do/Don't, GLOSSARY.md | D (ekran dili buna uymuyor: "Sıralamayı Excel olarak indir") | |
+| Y8 | Görevlendirme sırasının yönü her yerde aynı: 1 en düşük puan ve ilk görev; "sıralama" ya da "lider" dili yok | DESIGN.md Do/Don't, GLOSSARY.md | D (dil notu kapandı, E2 2026-12-05: ekran, menü, yardım, erişilebilir ad ve Excel "Görevlendirme sırası" diyor; "sıralama", "lider", "Puan Tablosu" kullanıcıya görünen metinde yok) | |
 | Y9 | Bildirim satırı ve Hesap düzeni | ADR-0019, ADR-0020 | D | |
 
 ## 4. Açılabilir: gezinme modeli yeniden karar verecek (A)
@@ -69,7 +69,7 @@ Kişi–görev vakası ve yürüyüş bulguları bu kararlara dayanıyor.
 |---|---|---|---|---|---|
 | G1 | "Ar.Gör ve yöneticiler eşit öncelikli" | ADR-0006 madde 1 | PRODUCT.md'deki yeni öncelik: dağıtım ve herkesin kendi işi birinci; adalet ve denetim ikinci. Temsilci de Ar.Gör | G | |
 | G2 | "Tek tasarım referansı Linear" | ADR-0006 madde 6 | Linear etkileşim kalitesinin çıtası olarak kalıyor. Alan modelinin çıtası nöbet ve görev dağıtımı ürünleri (alan araştırması) | G | |
-| G3 | Ar.Gör başkasına dokununca yalnız ad, puan, sıra görür | DESIGN.md "Puan Tablosu" ve "Önizlemede ne görünür" | ADR-0023: paydan sapma, görev sayısı ve son görev tarihi de görünür | G (uygulamayla birlikte) | |
+| G3 | Ar.Gör başkasına dokununca yalnız ad, puan, sıra görür | DESIGN.md "Puan Tablosu" ve "Önizlemede ne görünür" | ADR-0023: paydan sapma, görev sayısı ve son görev tarihi de görünür | **Düzeldi** (E2, 2026-12-05): Görevlendirme sırası listesinde her aktif kişi için sapma, bu dönem görev sayısı ve son görev; DESIGN.md "Görevlendirme sırası" ve "Önizlemede ne görünür" güncel. Kişi kaydının kendisi E3'te | |
 | G4 | Görev önizlemesinde "ret gerekçesi" tek alan | DESIGN.md "Önizlemede ne görünür" | Nesne haritası: geri çevirme ile onaylanmama ayrı | G (uygulamayla birlikte) | |
 
 ## 6. Bu listenin dışında: çalışma biçimi

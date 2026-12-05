@@ -77,6 +77,13 @@ export const visibilityTables: Tables = {
     { id: 'cat-exam', name: 'Gözetmenlik (1 sınav)', points: 4, description: 'Sınav başına', isActive: true, createdAt: created, updatedAt: created },
   ],
   task: departments.flatMap(([d, p]) => departmentTasks(d, p)),
+  // E2 bilet 03: the period table (empty: no open period) and one Dönem Yönetimi action per department, before every
+  // fixture task (10 Nov 2026), so "this period" covers all of them.
+  academicPeriod: [],
+  importLog: departments.map(([d, p]) => ({
+    id: `log-period-${p}`, fileName: `period:${d}:reset:admin-${p}`, fileType: 'audit', recordCount: 3, status: 'completed',
+    error: JSON.stringify({ action: 'reset', department: d, requesterId: `admin-${p}`, affected: 3 }), createdAt: new Date('2026-11-01T09:00:00.000Z'),
+  })),
   exam: departments.flatMap(([d, p]) => [
     exam(`exam-shared-${p}`, d),
     exam(`exam-peer-${p}`, d),
