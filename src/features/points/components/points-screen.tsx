@@ -12,7 +12,6 @@ import { recordHref } from '@/lib/record-links'
 
 const RULE = 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.'
 const TITLE = 'Görevlendirme sırası'
-const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase('tr-TR') + text.slice(1)
 
 // Görevlendirme sırası (E2, ADR-0023; Sıra screen type): the next person, the reader's own place and the equal share, then
 // the order as a list that fills the panel (one line per person on desktop, two on a phone): rank, name, points,
@@ -72,9 +71,9 @@ export function PointsScreen() {
           side, no boxes. The written rule sits under all three. */}
       {(next || fairShare) && (
         <div className="mb-8 lg:mb-10">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-3 lg:gap-x-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-3 lg:gap-x-8">
             {next && (
-              <section aria-label="Sıradaki kişi" className="col-span-2 flex min-w-0 flex-col gap-1 lg:col-span-1">
+              <section aria-label="Sıradaki kişi" className="col-span-2 flex min-w-0 flex-col gap-1 md:col-span-1">
                 <SectionLabel>Sıradaki kişi</SectionLabel>
                 <p className="mt-1 truncate text-list-title">{next.name}</p>
                 <p className="text-figure">{formatPoints(next.totalPoints)}</p>
@@ -87,15 +86,14 @@ export function PointsScreen() {
                 {/* No break inside "6 / 10" on a narrow phone. */}
                 <p className="mt-1 text-list-title">{`Görev sırası ${own.rank}\u00a0/\u00a0${points.data.rankedCount}`}</p>
                 <p className="text-figure">{formatPoints(own.totalPoints)}</p>
-                <p className="text-meta">{capitalize(deviationLabel(own.deviation))}</p>
+                <p className="text-meta">{deviationLabel(own.deviation, true)}</p>
               </section>
             )}
             {active.length > 0 && fairShare && (
               <section aria-label="Eşit pay" className="flex min-w-0 flex-col gap-1">
                 <SectionLabel>Eşit pay</SectionLabel>
-                <p className="mt-1 text-list-title">Kişi başına düşen</p>
+                <p className="mt-1 text-list-title">{`${formatDecimal(fairShare.departmentPoints)} puan ÷ ${fairShare.count} kişi`}</p>
                 <p className="text-figure">{formatPoints(fairShare.share)}</p>
-                <p className="text-meta">{`${formatDecimal(fairShare.departmentPoints)} puan ÷ ${fairShare.count} kişi`}</p>
               </section>
             )}
           </div>

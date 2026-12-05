@@ -31,13 +31,13 @@ export type PointRowProps =
 
 // Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The table fills the
 // panel like every list (ADR-0017 1-A); an embedded strip sizes the points to their words.
-// The Görevlendirme sırası (queue) adds deviation (bar + signed number), task count and last task. Desktop (lg): one line,
-// six columns. Below lg the row takes two lines: rank, name, points on top; the three queue cells under the name,
-// separated by space, not by dots (DESIGN.md "Bırakılanlar"); the wrapper becomes `contents` at lg so its cells join
+// The Görevlendirme sırası (queue) adds deviation (bar + signed number), task count and last task. From md (768px): one line,
+// six columns. Below md the row takes two lines: rank, name, points on top; the three queue cells under the name,
+// separated by space, not by dots (DESIGN.md "Bırakılanlar"); the wrapper becomes `contents` at md so its cells join
 // the row's grid.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
 const embeddedColumns = 'grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3'
-const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 lg:grid-cols-[32px_minmax(0,1fr)_64px_152px_56px_96px]'
+const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 md:grid-cols-[32px_minmax(0,1fr)_64px_168px_56px_96px]'
 const plainRole = roleLabel('user', 'GMIM')
 
 // The deviation as a bar from the equal-share line in the middle: left below the share, right above. Scale = the largest
@@ -47,12 +47,13 @@ const plainRole = roleLabel('user', 'GMIM')
 function DeviationBar({ value, scale }: { value: number; scale: number }) {
   const length = scale > 0 ? Math.min(Math.abs(value) / scale, 1) * 50 : 0
   return (
-    <span aria-hidden="true" data-slot="deviation-bar" className="relative mr-1.5 inline-block h-3 w-12 align-middle lg:mr-2 lg:w-24">
+    <span aria-hidden="true" data-slot="deviation-bar" className="relative mr-1.5 inline-block h-3 w-14 align-middle md:mr-2 md:w-28">
       <span className="absolute inset-y-0 left-1/2 w-px bg-control-border" />
       {length > 0 && (
         <span
           className={cn('absolute top-1/2 h-1.5 -translate-y-1/2 bg-ink-muted', value < 0 ? 'rounded-l-full' : 'rounded-r-full')}
-          style={value < 0 ? { right: '50%', width: `${length}%` } : { left: '50%', width: `${length}%` }}
+          // At least 3px, so a small deviation still reads as a bar, not a dot on the line (visual review 1).
+          style={value < 0 ? { right: '50%', width: `max(3px, ${length}%)` } : { left: '50%', width: `max(3px, ${length}%)` }}
         />
       )}
     </span>
@@ -71,9 +72,9 @@ export function PointRow(props: PointRowProps) {
         <span className="text-right">Puan</span>
         {props.queue && (
           <>
-            <span className="hidden text-right lg:block">Paydan sapma</span>
-            <span className="hidden text-right lg:block">Görev</span>
-            <span className="hidden text-right lg:block">Son görev</span>
+            <span className="hidden text-right md:block">Paydan sapma</span>
+            <span className="hidden text-right md:block">Görev</span>
+            <span className="hidden text-right md:block">Son görev</span>
           </>
         )}
       </li>
@@ -98,21 +99,21 @@ export function PointRow(props: PointRowProps) {
         <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="strong" className="text-right text-list-title font-semibold tabular-nums">{points}</span>
       )}
       {queue && (
-        <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:contents">
+        <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:contents">
           {/* The signed number is for the eye; a screen reader hears the direction in words (the header row is hidden). */}
           {/* Inline, not flex: the cell keeps the text baseline, so it lines up with the name even under a role line. */}
-          <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums lg:text-right">
+          <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
             <DeviationBar value={deviation} scale={deviationScale} />
-            <span aria-hidden="true" className="inline-block text-right lg:min-w-10">{formatDeviation(deviation)}</span>
+            <span aria-hidden="true" className="inline-block text-right md:min-w-10">{formatDeviation(deviation)}</span>
             {/* Each spoken cell starts with ", " so a screen reader does not run it into the number before it. */}
             <span className="sr-only">{`, ${deviationLabel(deviation)}`}</span>
           </span>
-          <span data-slot="task-count" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums lg:text-right">
-            <span aria-hidden="true">{taskCount}<span className="lg:hidden"> görev</span></span>
+          <span data-slot="task-count" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
+            <span aria-hidden="true">{taskCount}<span className="md:hidden"> görev</span></span>
             <span className="sr-only">{`, görev sayısı ${taskCount}`}</span>
           </span>
-          <span data-slot="last-task" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums lg:text-right">
-            <span aria-hidden="true"><span className="lg:hidden">son </span>{lastTask ? formatDay(lastTask, 'list') : '—'}</span>
+          <span data-slot="last-task" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
+            <span aria-hidden="true"><span className="md:hidden">son </span>{lastTask ? formatDay(lastTask, 'list') : '—'}</span>
             <span className="sr-only">{lastTask ? `, son görev ${formatDay(lastTask, 'spoken')}` : ', son görev yok'}</span>
           </span>
         </span>

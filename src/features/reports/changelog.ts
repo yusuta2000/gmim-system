@@ -15,6 +15,30 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-05-gorevlendirme-sirasi',
+    date: '2026-12-05',
+    type: 'major',
+    title: 'Puan Tablosu artık Görevlendirme sırası: eşit pay ve herkesin bu dönemi',
+    summary: 'Ekranın adı Görevlendirme sırası oldu. Başta sıradaki kişi, kendi yeriniz ve eşit pay görünür. Listede herkesin eşit paydan farkı, bu dönem kaç görev aldığı ve son görevinin tarihi var. Böylece “neden yine ben?” sorusunun cevabı ekranda.',
+    added: [
+      'Eşit pay: bölümün toplam puanı ÷ sıradaki kişi sayısı (Bölüm Başkanı, Dekan ve pasif kişiler sayılmaz).',
+      'Sizin yeriniz: sıradaysanız görev sıranız, puanınız ve eşit paydan farkınız ekranın başında.',
+      'Listede her kişi için paydan sapma (artı ya da eksi, yanında küçük bir çubuk), bu dönem görev sayısı ve son görev tarihi.',
+      'Sıradaki kişinin yanında son görevinin tarihi.',
+      'Excel indirmesinde aynı üç sütun.',
+    ],
+    fixed: [
+      { before: 'Ekranın adı “Puan Tablosu” idi, indirme düğmesi “Sıralamayı Excel olarak indir” diyordu; bir başarı listesi gibi okunuyordu.', after: 'Ad “Görevlendirme sırası”, telefon sekmesi “Sıra”, indirme “Görevlendirme sırasını indir”.' },
+      { before: 'Kimse eşit paya göre nerede durduğunu göremiyordu.', after: 'Herkes kendi farkını ve bölümdeki herkesin farkını görür.' },
+      { before: 'Telefonda liste tek satıra sıkışıyordu.', after: 'Telefonda her kişi iki satır: üstte sıra, ad, puan; altta fark, görev sayısı, son görev.' },
+    ],
+    howTo: [
+      'Görevlendirme sırası’nı açın. Başta “Eşit pay” bölümün kişi başına düşen puanını gösterir; listedeki artı sayı payın üstünde, eksi altında demektir.',
+      '“Bu dönem”, Dönem Yönetimi’nde puanların son sıfırlandığı ya da taşındığı günden beri demektir; yurtdışı telafisi görev sayılmaz.',
+      'Excel için sağ üstte İndir → “Görevlendirme sırasını indir”.',
+    ],
+  },
+  {
     id: '2026-12-04-onaylar-kuyrugu',
     date: '2026-12-04',
     type: 'major',

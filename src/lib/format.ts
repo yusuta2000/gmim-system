@@ -101,10 +101,11 @@ export function formatDeviation(points: number): string {
   return `${points > 0 ? '+' : '−'}${formatDecimal(Math.abs(points))}`
 }
 
-// The same deviation as words, for screen readers and the reader's own place: "eşit payın 5,2 puan üstünde".
-export function deviationLabel(points: number): string {
-  if (points === 0) return 'eşit payda'
-  return `eşit payın ${formatDecimal(Math.abs(points))} puan ${points > 0 ? 'üstünde' : 'altında'}`
+// The same deviation as words, for screen readers ("eşit payın 5,2 puan üstünde") and, as a sentence, for the
+// reader's own place ("Eşit payın 5,2 puan üstünde").
+export function deviationLabel(points: number, sentence = false): string {
+  const words = points === 0 ? 'eşit payda' : `eşit payın ${formatDecimal(Math.abs(points))} puan ${points > 0 ? 'üstünde' : 'altında'}`
+  return sentence ? words.charAt(0).toLocaleUpperCase('tr-TR') + words.slice(1) : words
 }
 
 // The word a number ends on when read aloud decides its ending: üç → 3'ten, 3'e; dokuz → 9'dan, 9'a.

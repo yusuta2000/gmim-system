@@ -63,7 +63,10 @@ export async function GET(request: Request) {
         if (rankA === undefined || rankB === undefined) return (rankA === undefined ? 1 : 0) - (rankB === undefined ? 1 : 0);
         return rankA - rankB;
       });
-      const data = ordered.map((a) => ({
+      const data = ordered.map((a) => {
+        const inOrder = ranks.has(a.id);
+        const thisPeriod = period.byPerson.get(a.id);
+        return {
         'Sıra': ranks.get(a.id) ?? '',
         'Ad Soyad': a.name,
         'E-posta': a.email,
@@ -71,12 +74,13 @@ export async function GET(request: Request) {
         'Bölüm': a.department,
         'Toplam Puan': a.totalPoints,
         'Eşit Paydan Sapma': fair?.deviations.get(a.id) ?? '',
-        'Bu Dönem Görev': ranks.has(a.id) ? period.byPerson.get(a.id)?.count ?? 0 : '',
-        'Son Görev': ranks.has(a.id) && period.byPerson.get(a.id)?.last ? formatDay(period.byPerson.get(a.id)!.last!, 'list') : '',
+        'Bu Dönem Görev': inOrder ? thisPeriod?.count ?? 0 : '',
+        'Son Görev': inOrder && thisPeriod?.last ? formatDay(thisPeriod.last, 'list') : '',
         'Durum': a.isActive ? 'Aktif' : 'Pasif',
         'Rol': a.role === 'admin' ? 'Temsilci' : 'Araş Gör',
         'Daimi Görevler': a.permanentDuties.map(d => d.name).join(', '),
-      }));
+        };
+      });
       const ws = XLSX.utils.json_to_sheet(data);
       ws['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 25 }, { wch: 8 }, { wch: 8 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 8 }, { wch: 10 }, { wch: 40 }];
       XLSX.utils.book_append_sheet(wb, ws, 'Görevlendirme sırası');

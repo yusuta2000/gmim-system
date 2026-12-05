@@ -248,6 +248,22 @@ describe('points route', () => {
     expect(data.people.map((person: { deviation: number }) => person.deviation)).toEqual([-0.3, -0.3, 0.7])
   })
 
+  it('reads each deviation off the shown share, so total − shown share is the shown deviation', async () => {
+    session.mockResolvedValue({ id: 'admin-1', name: 'Bora', role: 'admin', department: 'GMIM' })
+    // 19 × 10 + 15 = 205 over 20: exact share 10.25, shown 10.3. A 10-point person is 0.3 below the shown share (not
+    // 0.2, the rounded exact gap), the 15-point person 4.7 above.
+    assistants.findMany.mockResolvedValue([
+      ...Array.from({ length: 19 }, (_, index) => ({ id: `p${index}`, name: `P${index}`, totalPoints: 10, order: index + 1, isActive: true, role: 'user' })),
+      { id: 'top', name: 'Top', totalPoints: 15, order: 20, isActive: true, role: 'user' },
+    ])
+
+    const data = await (await GET(new Request('http://localhost/api/points'))).json()
+
+    expect(data.fairShare).toEqual(expect.objectContaining({ share: 10.3, departmentPoints: 205, count: 20 }))
+    expect(data.people.find((person: { id: string }) => person.id === 'p0').deviation).toBe(-0.3)
+    expect(data.people.find((person: { id: string }) => person.id === 'top').deviation).toBe(4.7)
+  })
+
   it('counts only the active people of the requested department; a Dekan gets each department on its own', async () => {
     const everyone = [
       { id: 'g1', name: 'G1', totalPoints: 10, order: 1, isActive: true, role: 'user', department: 'GMIM' },
