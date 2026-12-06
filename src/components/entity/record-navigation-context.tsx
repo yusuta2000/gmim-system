@@ -8,7 +8,8 @@ import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/n
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { recordPath } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
-import { recordLinkHref } from '@/components/entity/record-opening'
+import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
+import { holdsChain, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 import { asDepartment, personnelRecordId, type RecordKind } from '@/lib/record-links'
 
@@ -86,6 +87,9 @@ type Navigation = {
   // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
   nameLocation: (href: string, label: string) => () => void
   close: (fallbackHref: string, useOrigin?: boolean) => void
+  // Madde 3: a record already in the chain under the open one is reached by going back to it, the steps above it
+  // dropped. false when `href` is not in the chain.
+  backTo: (href: string) => boolean
   draft: Draft
   setDraft: (update: (draft: Draft) => Draft) => void
 }
@@ -107,6 +111,8 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
   const current = useRef<Entry | undefined>(undefined)
   const [active, setActive] = useState<Entry>()
   const names = useRef(new Map<string, string>())
+  // A step back over several entries (backTo): where to put the scroll and focus when it lands.
+  const jump = useRef<Origin | undefined>(undefined)
   const [nameLocation] = useState(() => (at: string, label: string) => {
     names.current.set(at, label)
     return () => { if (names.current.get(at) === label) names.current.delete(at) }
@@ -126,7 +132,9 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     pending.current = undefined
     const entry = entries.current.get(entryId() ?? '')
     const outgoing = current.current?.origin
-    const returned = intended?.restore ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
+    const landed = jump.current?.entryId === entry?.id && jump.current?.href === href ? jump.current : undefined
+    jump.current = undefined
+    const returned = intended?.restore ?? landed ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
     current.current = entry?.href === href ? entry : undefined
     setActive(current.current)
     if (returned) {
@@ -188,9 +196,21 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     router.replace(target.href, { scroll: false })
   }
 
+  function backTo(to: string) {
+    const [path, query] = to.split('?')
+    const chain = chainOf(origin, (id) => entries.current.get(id)?.origin)
+    const steps = stepsBackTo([...chain.map((step) => step.href), href], canonicalHref(path, query ?? ''))
+    if (steps === undefined) return false
+    if (steps > 0) {
+      jump.current = chain[chain.length - steps]
+      window.history.go(-steps)
+    }
+    return true
+  }
+
   return (
     <NavigationContext.Provider value={{
-      origin, open, replaceAddress, close, nameLocation,
+      origin, open, replaceAddress, close, nameLocation, backTo,
       draft: approval.department === department ? approval.draft : emptyDraft,
       setDraft: (update) => setApproval((state) => state.department === department ? { department, draft: update(state.draft) } : state),
     }}>{children}</NavigationContext.Provider>
@@ -222,17 +242,28 @@ export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open
 
 // The record link (ADR-0029 madde 1, 8): the record opens in this screen, as the opening table says, and the way back
 // is remembered here. Its address is a real one, so a new tab or a copied link lands on the same screen and record.
-// A record already open in the screen is replaced in place (the chain of madde 3 comes with bilet 05 and 06).
+// In a screen that keeps a chain (madde 3; holdsChain) the record is a new step over the open one, and a record already
+// in the chain is reached by going back to it. Elsewhere a record already open in the screen is replaced in place.
 export function useRecordLinkTo() {
   const portal = useOptionalPortalContext()
+  const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const links = useRecordLinks()
   const department = portal?.user.role === 'dekan' ? portal.department : undefined
   return (record: { kind: RecordKind; id: string }, focusKey = `record:${record.kind}:${record.id}`) => {
     const href = recordLinkHref({ pathname, search }, record, department)
-    const inPlace = !!openRecordOf(search) && href.split('?')[0] === pathname
-    return links(href, focusKey, inPlace ? 'replace' : 'open')
+    const here = href.split('?')[0] === pathname
+    const chained = here && holdsChain(screenTypeOf(pathname))
+    const link = links(href, focusKey, !chained && here && openRecordOf(search) ? 'replace' : 'open')
+    if (!chained) return link
+    return {
+      ...link,
+      onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+        if (isPrimaryLink(event) && navigation?.backTo(href)) event.preventDefault()
+        else link.onClick(event)
+      },
+    }
   }
 }
 

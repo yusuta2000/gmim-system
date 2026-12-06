@@ -101,7 +101,7 @@ describe('the period tasks in a person record', () => {
     await renderScreen(<Portal />, { role: 'admin', path: '/people/u-emre' })
     const section = await vi.waitFor(() => getByRole('region', { name: 'Bu dönemin görevleri' }))
     expect(section.textContent).toContain('6 onaylı görev')
-    expect(section.querySelectorAll('a[href^="/tasks/"]')).toHaveLength(5)
+    expect(section.querySelectorAll('a[href*="acik=task:"]')).toHaveLength(5)
     expect(document.body.textContent).not.toContain('Tüm görevleri gör')
     expect(document.body.textContent).not.toContain('Son görevler')
     await click(getByRole('button', { name: 'Tümü (8)' }))

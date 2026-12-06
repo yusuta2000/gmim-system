@@ -1,16 +1,16 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
-import { ActionBar, BackLink, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
+import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-address'
-import { useEntityRecord } from '@/components/entity/entity-records'
+import { useRecordChainStep } from '@/components/entity/record-chain-step'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
-import { isPrimaryLink, useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { NoticePeriodTasks, noticeTasksQuery } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
@@ -77,11 +77,11 @@ export function ApprovalsScreen() {
   // The queue's open record: the one the address names, else the first notification (shown, not written).
   const requested = queueRecordOf(search)
   const openId = split ? requested ?? list[0]?.id ?? null : requested
-  // A person pressed in the notification opens in its place, the notification kept in the address (ADR-0029, bilet 04).
-  const openRecord = openRecordOf(search)
-  const openPerson = openRecord?.kind === 'person' ? openRecord : null
+  // A person, a task or an exam pressed in the notification opens in its place, a step of a chain over the notification
+  // kept in the address (ADR-0029 madde 3, bilet 04 and 05).
+  const openStep = openRecordOf(search)
   // The record as a page of its own, in place of the list.
-  const recordPage = split === false && (!!requested || !!openPerson)
+  const recordPage = split === false && (!!requested || !!openStep)
   const listHref = queueRecordHref(pathname, search, null)
   const opened = useQuery({ queryKey: taskKeys.record(openId ?? ''), queryFn: () => fetchTaskRecord(openId!), staleTime: FRESH.short, enabled: !!openId })
   const missing = opened.error instanceof ApiError && (opened.error.status === 404 || opened.error.status === 403)
@@ -111,24 +111,10 @@ export function ApprovalsScreen() {
   const openTask = list.find((task) => task.id === openId)
   // The person's tasks are asked beside the record, not after it: the list already names the person (görsel inceleme 8).
   const openTasks = usePeriodTasks(department, noticeTasksQuery(openTask ?? { id: '', assistant: { id: '' } }, recordTasksOf(search)), !!openTask)
-  // A person or an exam opened from the record offers the way back to this notification by its person's name.
+  // A record opened from the notification offers the way back to it by its person's name.
   const noticeLabel = openId && opened.data ? `${nameWithGenitive(opened.data.assistant.name)} bildirimi` : undefined
-  useRecordSourceLabel(noticeLabel)
-  // The person opened from the notification, and the way back to it.
-  const noticeHref = peekHref(pathname, search, null)
-  const backToNotice = () => navigation ? navigation.close(noticeHref) : router.replace(noticeHref, { scroll: false })
-  const person = useEntityRecord(openPerson, openPerson
-    ? { personId: openPerson.id, backHref: noticeHref, backLabel: noticeLabel ?? 'Bildirime dön', onBack: backToNotice, headingLevel: recordPage ? 1 : 2 }
-    : undefined)
-  // In the queue pane focus moves to the person's name once it has arrived, as it does in a record panel.
-  const personPane = useRef<HTMLDivElement>(null)
-  const personShown = split && openPerson && person.title ? openPerson.id : null
-  useLayoutEffect(() => {
-    const heading = personShown ? personPane.current?.querySelector<HTMLElement>('h2') : null
-    if (!heading) return
-    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
-    heading.focus({ preventScroll: true })
-  }, [personShown])
+  useRecordSourceLabel(openStep ? undefined : noticeLabel)
+  const step = useRecordChainStep(openStep, { href: peekHref(pathname, search, null), label: noticeLabel ?? 'Bildirime dön' })
   const review = useMutation({
     mutationFn: (action: 'approve' | 'reject') => {
       const taskIds = chosen.map((task) => task.id)
@@ -268,24 +254,17 @@ export function ApprovalsScreen() {
       {pointValue(task) === '' ? 'Puan yok' : <><span className={cn(pointsFigure, 'w-[4ch]')}>{pointValue(task)}</span>{' '}<span>puan</span></>}
     </span>
   )
-  const linkDepartment = user.role === 'dekan' ? department : undefined
   const shownRecord = opened.data && !unusable ? opened.data : undefined
   // The notification decided in the record's bar: the open one, while it waits in the list.
-  const barTask = !openPerson && openTask && shownRecord?.status === 'pending' ? openTask : undefined
-  const recordPane = openPerson ? (
-    <div ref={personPane} className="flex flex-col gap-4">
-      {/* On a phone the page's own head row holds the way back. */}
-      {split && <BackLink href={noticeHref} label={noticeLabel ?? 'Bildirime dön'} onClick={(event) => { if (isPrimaryLink(event)) { event.preventDefault(); backToNotice() } }} />}
-      {person.body}
-    </div>
-  ) : !openId ? (
+  const barTask = !step && openTask && shownRecord?.status === 'pending' ? openTask : undefined
+  const recordPane = step ? step.view('pane') : !openId ? (
     <EmptyLine text="Onay bekleyen kayıt yok. Yeni bildirim gelince Gelen kutusunda da görünür." />
   ) : shownRecord ? (
     <div className="flex flex-col gap-8">
       {decidedElsewhere === openId && <FormError>Bu bildirimi sizden önce başka biri işledi.</FormError>}
       {shownRecord.status !== 'pending' && <p role="status" className="text-meta">Bu bildirim işlendi.</p>}
       <TaskRecordBody task={shownRecord} viewerId={user.id} headingLevel={recordPage ? 1 : 2} />
-      <NoticePeriodTasks notice={shownRecord} department={department} linkDepartment={linkDepartment} />
+      <NoticePeriodTasks notice={shownRecord} department={department} />
     </div>
   ) : opened.isError && !unusable ? (
     <ErrorBlock message="Kayıt alınamadı." onRetry={() => opened.refetch()} />
@@ -422,15 +401,15 @@ export function ApprovalsScreen() {
 
   return (
     <div ref={root} className={cn('w-full min-w-0', count > 0 && !split && !recordPage && 'pb-32')}>
-      {recordPage ? (
+      {recordPage && step ? step.view('page') : recordPage ? (
         <RecordContainer
           mode="page"
-          backHref={openPerson ? noticeHref : listHref}
-          backLabel={openPerson ? noticeLabel ?? 'Bildirime dön' : 'Onaylar'}
+          backHref={listHref}
+          backLabel="Onaylar"
           // From the list, the step back in history (the list keeps its scroll and focus); from a bell or an e-mail link,
-          // the list in place of the record. A person goes back to the notification it was opened from.
-          onClose={openPerson ? backToNotice : () => navigation ? navigation.close(listHref, navigation.origin?.href === listHref) : router.push(listHref, { scroll: false })}
-          recordKey={openPerson ? (person.title ? `person:${openPerson.id}` : undefined) : shownRecord ? openId ?? undefined : undefined}
+          // the list in place of the record.
+          onClose={() => navigation ? navigation.close(listHref, navigation.origin?.href === listHref) : router.push(listHref, { scroll: false })}
+          recordKey={shownRecord ? openId ?? undefined : undefined}
           footer={recordBar}
         >
           {recordPane}
@@ -444,7 +423,7 @@ export function ApprovalsScreen() {
       ) : tasks.isError && duties.isError ? (
         <ErrorBlock message="Onaylar alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => { tasks.refetch(); duties.refetch() }} />
       ) : split ? (
-        <QueueLayout list={lists} listFooter={count > 0 ? bulkBar : undefined} record={recordPane} recordLabel={openPerson ? 'Kişi kaydı' : 'Seçili bildirim'} footer={recordBar} />
+        <QueueLayout list={lists} listFooter={count > 0 ? bulkBar : undefined} record={recordPane} recordLabel={step?.label ?? 'Seçili bildirim'} footer={recordBar} />
       ) : lists}
 
       {count > 0 && !split && !recordPage && (
