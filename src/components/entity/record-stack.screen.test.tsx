@@ -234,11 +234,11 @@ describe('Personel: kişiden göreve ve sınava', () => {
     await settle()
     await vi.waitFor(() => expect(getByRole('heading', { name: lab.description, within: pane() })).toBeTruthy())
     const approve = await vi.waitFor(() => getByRole('button', { name: 'Onayla' }))
-    const bar = approve.closest<HTMLElement>('[data-part="record-footer"]')!
+    const bar = approve.closest<HTMLElement>('[data-part="record-footer"]')
     expect(bar).toBeTruthy()
-    expect(getByRole('button', { name: 'Reddet', within: bar })).toBeTruthy()
+    expect(getByRole('button', { name: 'Reddet', within: bar! })).toBeTruthy()
     // The bar is the pane's, not a part of the scrolled record.
-    expect(bar.closest('[data-slot="queue-record"]')).toBeTruthy()
+    expect(bar?.closest('[data-slot="queue-record"]')).toBeTruthy()
     expect(pane().querySelector('[data-part="stack-step"]')!.contains(bar)).toBe(false)
   })
 

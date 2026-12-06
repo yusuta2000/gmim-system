@@ -124,7 +124,7 @@ export function useOwnScreenLink() {
   const links = useRecordLink()
   const department = portal ? linkDepartment(portal.user, portal.department) : undefined
   // Its way back names the screen it leaves ("‹ Gelen kutusu"), not the record it opens again.
-  return (record: OpenRecord, focusKey: string) => links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), focusKey, { screenName: true })
+  return (record: OpenRecord, focusKey: string) => links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), focusKey, { backNamesScreen: true })
 }
 
 // Story 21: a screen reader hears which record a container holds now ("Görev kaydı açıldı: <başlık>"). `label` empty
