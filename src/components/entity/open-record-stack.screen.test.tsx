@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EntityLink } from '@/components/entity/entity-link'
 import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
+import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { PointsScreen } from '@/features/points/components/points-screen'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { EXAM_GMI_211, pointsResponse } from '@/test/fixtures'
@@ -213,13 +214,15 @@ describe('Görevler: görevin tek adresi', () => {
 })
 
 describe('Sıra bölmesi: kayıttan kayda', () => {
+  // The points layout: the order around /points and its selected person, /points/<id> (bilet 13).
   function Sira() {
     useScreenHistory()
-    return <main><OpenRecordHost><PointsScreen /></OpenRecordHost></main>
+    const id = /^\/points\/([^/]+)$/.exec(nav.pathname)?.[1]
+    return <main><OpenRecordHost><PointsScreen>{id ? <PersonnelRecordPage id={id} /> : null}</PointsScreen></OpenRecordHost></main>
   }
   const list = () => getByRole('list', { name: 'Görevlendirme sırası' })
   const rowLink = (name: string) => [...list().querySelectorAll<HTMLAnchorElement>('a')].find((link) => link.textContent?.includes(name))!
-  // The Sıra's record pane (QueueLayout, bilet 10), named for what it holds, with the record's heading in it.
+  // The Sıra's record pane (QueueLayout, bilet 10 and 13), named for what it holds, with the record's heading in it.
   const pane = (label: string, name: string) => {
     const region = getByRole('region', { name: label })
     getByRole('heading', { name, within: region })
@@ -237,14 +240,16 @@ describe('Sıra bölmesi: kayıttan kayda', () => {
 
     await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(supervision.description), within: person })))
     await settle()
-    expect(address()).toBe('/points?acik=task:t1')
+    expect(address()).toBe('/points/u-emre?acik=task:t1')
     expect(list()).toBeTruthy()
     const task = await vi.waitFor(() => pane('Görev kaydı', supervision.description))
     await vi.waitFor(() => expect(announced()).toBe(`Görev kaydı açıldı: ${supervision.description}`))
-    const back = getByRole('link', { name: 'Emre Aydın', within: task.querySelector<HTMLElement>('[data-slot="record-head"]')! })
-    expect(back.getAttribute('href')).toBe('/points?acik=person:u-emre')
+    // The person stays marked in the list under the step (bilet 13).
+    expect(rowLink('Emre Aydın').getAttribute('aria-current')).toBe('true')
+    const back = getByRole('link', { name: 'Emre Aydın', within: task.querySelector<HTMLElement>('[data-part="stack-head"]')! })
+    expect(back.getAttribute('href')).toBe('/points/u-emre')
     await click(back)
-    await vi.waitFor(() => expect(address()).toBe('/points?acik=person:u-emre'))
+    await vi.waitFor(() => expect(address()).toBe('/points/u-emre'))
     await vi.waitFor(() => expect(pane('Seçili kişi', 'Emre Aydın')).toBeTruthy())
   })
 
@@ -254,16 +259,16 @@ describe('Sıra bölmesi: kayıttan kayda', () => {
     screenOf(1440, true)
     const own = { ...summaryOf('user-1', 'Can Öztürk'), upcomingSupervisions: [{ id: 'exam-211', courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08', timeSlot: '10:00-12:00', status: 'approved' }] }
     mockApi({ ...routes, 'GET /api/points': pointsResponse('user'), 'GET /api/people/user-1/summary': own })
-    await renderScreen(<Sira />, { role: 'user', path: '/points', search: 'acik=person:user-1' })
+    await renderScreen(<Sira />, { role: 'user', path: '/points/user-1' })
     const person = await vi.waitFor(() => pane('Seçili kişi', 'Can Öztürk'))
     await click(await vi.waitFor(() => getByRole('link', { name: /GMI 211 Termodinamik I/, within: person })))
     await settle()
-    expect(address()).toBe('/points?acik=exam:exam-211')
+    expect(address()).toBe('/points/user-1?acik=exam:exam-211')
     const exam = await vi.waitFor(() => pane('Sınav kaydı', 'GMI 211 Termodinamik I'))
-    expect(getByRole('link', { name: 'Can Öztürk', within: exam.querySelector<HTMLElement>('[data-slot="record-head"]')! }).getAttribute('href')).toBe('/points?acik=person:user-1')
+    expect(getByRole('link', { name: 'Can Öztürk', within: exam.querySelector<HTMLElement>('[data-part="stack-head"]')! }).getAttribute('href')).toBe('/points/user-1')
     expect(getByRole('link', { name: 'Kendi ekranında aç', within: exam }).getAttribute('href')).toBe('/calendar/exams/exam-211')
     await escape()
-    await vi.waitFor(() => expect(address()).toBe('/points?acik=person:user-1'))
+    await vi.waitFor(() => expect(address()).toBe('/points/user-1'))
     await vi.waitFor(() => expect(pane('Seçili kişi', 'Can Öztürk')).toBeTruthy())
   })
 })

@@ -61,6 +61,12 @@ export function RecordActions({ children }: { children: React.ReactNode }) {
   return slot ? createPortal(children, slot) : null
 }
 
+// A pane's close button, drawn by the record in its own head row beside its actions (the Sıra's pane, E3.5 bilet 13),
+// so the record's name starts at the pane's top as in Personel's. null: the record's container has its own close.
+const HeadClose = createContext<React.ReactNode>(null)
+export const RecordHeadClose = HeadClose.Provider
+export const useRecordHeadClose = () => useContext(HeadClose)
+
 // The head's icon buttons: 32 px with a mouse, 44 px with any touch pointer, like the close button.
 export const recordHeadButton =
   'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink any-pointer-coarse:size-11'

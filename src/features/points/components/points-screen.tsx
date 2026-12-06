@@ -1,13 +1,17 @@
 'use client'
 
+import { useLayoutEffect } from 'react'
 import { Download } from 'lucide-react'
-import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, QueueLayout, Row, SectionLabel } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, QueueLayout, RecordSkeleton, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
-import { useOpenRecordPane } from '@/components/entity/record-navigation'
+import { useScreenOpening } from '@/components/entity/record-navigation'
 import { recordNouns } from '@/components/entity/record-stack-step'
+import { walkList } from '@/components/entity/list-walk'
+import { PersonnelPane } from '@/features/people/components/personnel-pane'
+import { linkDepartment, pointsRecordHref, pointsRecordId } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { usePoints } from '@/features/points/queries/use-points'
@@ -19,23 +23,38 @@ const TITLE = 'Görevlendirme sırası'
 // Görevlendirme sırası (E2, ADR-0023; Sıra screen type): the next person, the reader's own place and the equal share, then
 // the order as a list that fills the panel (one line per person on desktop, two on a phone): rank, name, points,
 // deviation from the equal share, this period's task count and last task.
-// Rank 1 is the lowest total and gets the next job; this is an order of turns, not a success ranking. A row opens the
-// person's record; what that record shows is the API's decision (ADR-0002). Passive people and the Excel download are
-// in the answer only for managers.
-export function PointsScreen() {
-  const { department } = usePortalContext()
+// Rank 1 is the lowest total and gets the next job; this is an order of turns, not a success ranking. A row selects the
+// person; what their record shows is the API's decision (ADR-0002). Passive people and the Excel download are in the
+// answer only for managers.
+// The selected person is the screen's own selection, the address path (/points/<id>), as Personel's (E3.5 bilet 13,
+// ADR-0029 madde 6): wide with a mouse the list and the record in the queue layout, the page under the Sıra otherwise.
+// A record opened from the person is a step over it (`acik`), and the person's row stays marked under it. With no one
+// selected the order fills the screen. `children` is the selected person's record (the points layout's page).
+export function PointsScreen({ children }: { children?: React.ReactNode }) {
+  const { department, user } = usePortalContext()
   const points = usePoints(department)
   const recordLink = useRecordLink()
-  const open = openRecordOf(useSearchParams().toString())
-  const openId = open?.kind === 'person' ? open.id : undefined
-  // A row opens the person's one record in this screen (ADR-0029 madde 2): wide with a mouse the list and the record in
-  // the queue layout Onaylar and Personel use, the page under the Sıra otherwise. The open person's row stays marked
-  // while the record is beside it.
-  const pane = useOpenRecordPane()
+  const pathname = usePathname()
+  const opening = useScreenOpening()
+  const split = opening === null ? null : opening === 'bolme'
+  const selectedId = pointsRecordId(pathname) ?? null
+  const pane = !!split && !!selectedId
+  // A record opened over the person (a stack step) names the pane for what it holds.
+  const opened = openRecordOf(useSearchParams().toString())
+  // From the full list a row opens the record (a step in history, which close goes back over); beside the record a
+  // choice replaces the selection, as in Personel.
   const recordOf = (id: string) => {
-    const { href, ...linkProps } = recordLink({ kind: 'person', id }, `points-person:${id}`)
-    return { href, linkProps, scroll: false, current: id === openId }
+    const { href, ...linkProps } = recordLink(pointsRecordHref(id, linkDepartment(user, department)), `points-person:${id}`, { mode: pane ? 'replace' : 'open' })
+    return { href, linkProps, scroll: false, current: pane && id === selectedId }
   }
+  // Up and down walk the list as in Personel and Onaylar (ADR-0024 madde 9); beside the record each step is a selection.
+  const walk = (event: React.KeyboardEvent<HTMLDivElement>) => walkList(event, 'points-person:', pane)
+  // The list moves into the queue's left pane when the record opens, so the row that opened it is drawn anew: focus
+  // goes back to it, where the arrow keys continue.
+  useLayoutEffect(() => {
+    if (!pane || (document.activeElement && document.activeElement !== document.body)) return
+    document.querySelector<HTMLElement>(`[data-record-focus="points-person:${selectedId}"]`)?.focus({ preventScroll: true })
+  }, [pane, selectedId])
 
   const manager = points.data?.canViewDetails ?? false
   const actions = manager && (
@@ -44,6 +63,10 @@ export function PointsScreen() {
       items={[{ label: 'Görevlendirme sırasını indir', href: `/api/export-excel?type=ranking&department=${department}`, download: true }]}
     />
   )
+
+  // As its own page (narrow, touch) the record is the whole screen; the list waits underneath in history.
+  if (split === false && selectedId) return <>{children}</>
+  if (split === null && selectedId) return <RecordSkeleton />
 
   if (points.isPending) {
     return (
@@ -70,8 +93,8 @@ export function PointsScreen() {
   const own = active.find((person) => person.isCurrentUser)
   const fairShare = points.data.fairShare
 
-  const order = (
-    <>
+  const list = (
+    <div onKeyDown={walk}>
       {/* The head of the order (Sıra screen type, gezinme modeli §1): who is next, the reader's own place when they are in
           the order, and the equal share with how it is worked out; one anatomy each (label, line, figure, meta), side by
           side, no boxes. The written rule sits under all three. */}
@@ -141,15 +164,15 @@ export function PointsScreen() {
           </ul>
         </section>
       )}
-    </>
+    </div>
   )
 
   return (
     <div>
       <PageHeader title={TITLE} actions={actions} />
       {pane ? (
-        <QueueLayout list={order} record={pane.record} recordLabel={open && open.kind !== 'person' ? recordNouns[open.kind] : 'Seçili kişi'} footer={pane.footer} />
-      ) : order}
+        <QueueLayout list={list} record={<PersonnelPane.Provider value>{children}</PersonnelPane.Provider>} recordLabel={opened ? recordNouns[opened.kind] : 'Seçili kişi'} listLabel="Kişiler" />
+      ) : list}
     </div>
   )
 }

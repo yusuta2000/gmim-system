@@ -8,7 +8,7 @@ import { useCameFrom, useRecordNavigationSession, useRecordReturn } from '@/comp
 import { ErrorBlock, PageHeader, SectionLabel } from '@/components/design-system'
 import { PersonPointsBreakdown, PersonPointsSummary } from '@/components/design-system/person-points'
 import { HelpList } from '@/components/app-shell/page-help'
-import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { departmentHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { departmentName, getNavigationItems, getPhoneTabs, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -86,7 +86,8 @@ export function AccountScreen() {
 }
 
 // A page without its own tab says where it leads back to (brief §2), on a phone and on a desktop alike (ADR-0029 madde
-// 5): opened from the account menu, the navigation session names the screen and gives focus back to the menu.
+// 5): opened from the account menu, the navigation session names the screen and gives focus back to the menu. Opened
+// from no screen (the address bar, a bookmark, a new tab) it names none (madde 4; E3.5 bilet 12): the menu is the way on.
 function BackLink() {
   const { user, department } = usePortalContext()
   const router = useRouter()
@@ -94,7 +95,7 @@ function BackLink() {
   const returnTo = useRecordReturn()
   const from = useCameFrom('/account')
   const destinations = [...getNavigationItems(user), ...getPhoneTabs(user)]
-  const label = returnTo?.label ?? (from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : 'Gelen kutusu')
+  const label = returnTo?.label ?? (from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : undefined)
   // A Dekan who switched department here goes back to that screen in the department they are in now (ADR-0029 madde 7):
   // going back in history would switch the department back, so the link puts the screen in place of Hesap instead.
   const target = returnTo?.href ?? from
@@ -102,9 +103,10 @@ function BackLink() {
   const inDepartment = target && user.role === 'dekan' && new URLSearchParams(targetSearch).get('department') !== department
     ? departmentHref(targetPath, targetSearch, department)
     : undefined
+  if (!target) return null
   return (
     <Link
-      href={inDepartment ?? target ?? portalHref('/dashboard', user, department)}
+      href={inDepartment ?? target}
       onClick={inDepartment ? (event) => { if (navigation) { event.preventDefault(); navigation.close(inDepartment, false) } } : returnTo?.onClick ?? ((event) => { if (from) { event.preventDefault(); router.back() } })}
       className="-ml-1 mb-4 inline-flex min-h-11 items-center gap-1 text-list-title text-dept-ink hover:underline"
     >

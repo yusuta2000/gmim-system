@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { EmptyLine } from '@/components/design-system/empty-line'
+import { useRecordHeadClose } from '@/components/design-system/record-container'
 import { PersonPointsBreakdown, PersonPointsSummary, type PersonBreakdownRow } from '@/components/design-system/person-points'
 import { Row, type RowProps } from '@/components/design-system/row'
 import { SectionLabel } from '@/components/design-system/section-label'
@@ -43,6 +44,8 @@ const plainRole = roleLabel('user', 'GMIM')
 // Person headings and points share one group (ADR-0019). Managers can also see tasks, upcoming supervisions and contact.
 export function PersonRecord({ name, headingLevel = 2, role, points, rank, total, deviation, periodTaskCount, lastTaskDate, breakdown, recentTasks, recentTasksAction, tasks, upcomingSupervisions, permanentDuties, contact, actions }: PersonRecordProps) {
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
+  // A pane that closes (the Sıra's) puts its close button after the actions, in the name's row.
+  const close = useRecordHeadClose()
   const sectionLevel = headingLevel === 1 ? 2 : 3
   return (
     <div data-part="person-record" className="flex min-w-0 flex-col gap-8 lg:gap-10">
@@ -51,7 +54,7 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
             as on RecordGrid's heading. */}
         <div className="flex min-w-0 items-start justify-between gap-3">
           <Heading tabIndex={-1} className="text-focus-title text-balance wrap-anywhere focus-visible:outline-none">{name}</Heading>
-          {actions}
+          {close ? <span className="flex shrink-0 items-center gap-1">{actions}{close}</span> : actions}
         </div>
         {role && role !== plainRole && <span className="text-meta">{role}</span>}
         {points !== undefined && (

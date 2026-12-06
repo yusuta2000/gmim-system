@@ -173,10 +173,13 @@ describe('account page', () => {
     expect(nav.search).toBe('department=DUIM')
   })
 
-  it('leads back to the inbox when opened directly', async () => {
+  // E3.5 bilet 12 (envanter satır 45): Hesap opened from the address bar, a bookmark or a new tab came from no screen, so
+  // it names none (ADR-0029 madde 4: no source, no "‹ kaynak"; the menu is the way on). It used to say "‹ Gelen kutusu".
+  it.each(ALL_ROLES)('names no way back when opened directly (%s)', async (role) => {
     mockApi(noPoints)
-    await renderScreen(<AccountScreen />, { role: 'dekan', path: '/account' })
-    expect(getByRole('link', { name: 'Gelen kutusu' }).getAttribute('href')).toBe('/dashboard?department=GMIM')
+    await renderScreen(<AccountScreen />, { role, path: '/account' })
+    const backs = queryAllByRole('link').filter((link) => link.querySelector('svg.lucide-chevron-left'))
+    expect(backs.map((link) => link.textContent)).toEqual([])
   })
 
   it('help on the account page covers each screen the person can open, in their role', async () => {

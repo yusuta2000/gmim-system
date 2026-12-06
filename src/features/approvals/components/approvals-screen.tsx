@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
 import { useRecordStackStep } from '@/components/entity/record-stack-step'
+import { walkList } from '@/components/entity/list-walk'
 import { ScreenReturn, useScreenOpening } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLink, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
@@ -197,16 +198,7 @@ export function ApprovalsScreen() {
     else clearDraft([id])
   }
   // Up and down walk the list like Linear's inbox; each step is a selection, so it replaces the address too.
-  const moveSelection = (event: KeyboardEvent<HTMLUListElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-record-focus^="approval:"]')]
-    const at = links.indexOf(document.activeElement as HTMLAnchorElement)
-    const next = at < 0 ? undefined : links[at + (event.key === 'ArrowDown' ? 1 : -1)]
-    if (!next) return
-    event.preventDefault()
-    next.focus()
-    next.click()
-  }
+  const moveSelection = (event: KeyboardEvent<HTMLUListElement>) => walkList(event, 'approval:', true)
 
   const allChosen = list.length > 0 && chosen.length === Math.min(list.length, BATCH_LIMIT)
   const count = chosen.length

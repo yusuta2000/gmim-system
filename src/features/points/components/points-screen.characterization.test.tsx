@@ -59,18 +59,18 @@ describe('points table for an Ar.Gör', () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points?acik=person:u-emre')
-    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/points?acik=person:user-1')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre')
+    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/points/user-1')
   })
 
-  // ADR-0029 madde 2 (bilet 03; was ADR-0028's one record page): the person opens in the Sıra itself, beside the list or as
-  // the page under it, so the address stays /points. The layouts are in points-person-record.test.tsx.
+  // ADR-0029 madde 2 and 6 (bilet 03, 13): the person opens in the Sıra itself, beside the list or as the page under it;
+  // the person is the Sıra's selection, /points/<id>. The layouts are in points-person-record.test.tsx.
   it('in the Görevlendirme sırası a row opens the person in the same screen', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points?acik=person:u-emre')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre')
   })
 
   it('Excel download and inactive section are manager only (user)', async () => {
@@ -104,7 +104,7 @@ describe('points table for a manager', () => {
 
     await openMenu('İndir')
     expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points?department=DUIM&acik=person:u-emre')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre?department=DUIM')
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('DUIM')
   })
 })

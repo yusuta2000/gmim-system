@@ -26,12 +26,12 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   })
 })
 
-// Madde 3: Onaylar and Personel start the stack at their selection; the preview, the Sıra and the list pages at the
-// record open over their list.
+// Madde 3: Onaylar, Personel and the Sıra start the stack at their selection (E3.5 bilet 13); the preview and the list
+// pages at the record open over their list.
 describe('stackStartOf', () => {
   it('names where each screen type starts its stack', () => {
     const types: ScreenType[] = ['kuyruk', 'rehber', 'sira', 'takvim', 'gelen-kutusu', 'liste', 'ayarlar']
-    expect(types.map(stackStartOf)).toEqual(['selection', 'selection', 'record', 'record', 'record', 'record', null])
+    expect(types.map(stackStartOf)).toEqual(['selection', 'selection', 'selection', 'record', 'record', 'record', null])
   })
 })
 
@@ -40,7 +40,7 @@ describe('screenTypeOf', () => {
     const cases: [string, ScreenType][] = [
       ['/management/approvals', 'kuyruk'],
       ['/people', 'rehber'], ['/people/p1', 'rehber'],
-      ['/points', 'sira'],
+      ['/points', 'sira'], ['/points/p1', 'sira'],
       ['/calendar', 'takvim'], ['/calendar/exams/e1', 'takvim'],
       ['/dashboard', 'gelen-kutusu'],
       ['/tasks', 'liste'], ['/tasks/t1', 'liste'], ['/announcements', 'liste'], ['/announcements/a1', 'liste'],
@@ -79,10 +79,14 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/calendar', search: 'acik=exam:e1' }, { kind: 'person', id: 'p1' })).toBe('/calendar?acik=person:p1')
   })
 
-  // Bilet 03: the Görevlendirme sırası holds a person beside the list (wide) or as the page under it (narrow).
-  it('opens a person pressed in the Görevlendirme sırası in the same screen', () => {
-    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/points?acik=person:p1')
-    expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM&acik=person:p0' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points?department=DUIM&acik=person:p1')
+  // Bilet 13: the Sıra's person is its own selection, the address path (as Personel's); a record opened over the person
+  // is a step in `acik`, and the selected person pressed inside a step is the bottom of the stack.
+  it("selects a person pressed in the Görevlendirme sırası; over the selection a record is a step", () => {
+    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/points/p1')
+    expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points/p1?department=DUIM')
+    expect(recordLinkHref({ pathname: '/points/p0', search: '' }, { kind: 'person', id: 'p1' })).toBe('/points/p0?acik=person:p1')
+    expect(recordLinkHref({ pathname: '/points/p0', search: 'department=DUIM' }, { kind: 'task', id: 't1' }, 'DUIM')).toBe('/points/p0?department=DUIM&acik=task:t1')
+    expect(recordLinkHref({ pathname: '/points/p0', search: 'acik=task:t1' }, { kind: 'person', id: 'p0' })).toBe('/points/p0')
   })
 
   // Madde 2: Görevler opens its own task as the whole page, at the task's own address; the list's filters ride along so
@@ -142,7 +146,7 @@ describe('ownRecordHref', () => {
   it("is the record's own address; an Ar.Gör's person is open in the Görevlendirme sırası", () => {
     expect(ownRecordHref('person', 'u-emre', 'admin')).toBe('/people/u-emre')
     expect(ownRecordHref('task', 't1', 'user')).toBe('/tasks/t1')
-    expect(ownRecordHref('person', 'u-emre', 'user')).toBe('/points?acik=person:u-emre')
+    expect(ownRecordHref('person', 'u-emre', 'user')).toBe('/points/u-emre')
     expect(ownRecordHref('person', 'u-emre', 'dekan', 'DUIM')).toBe('/people/u-emre?department=DUIM')
   })
 })

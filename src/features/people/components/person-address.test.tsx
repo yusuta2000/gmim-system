@@ -25,25 +25,24 @@ afterEach(() => vi.unstubAllGlobals())
 function Portal() {
   useScreenHistory()
   const person = /^\/people\/([^/]+)$/.exec(nav.pathname)?.[1]
+  const selected = /^\/points\/([^/]+)$/.exec(nav.pathname)?.[1]
   const taskId = /^\/tasks\/([^/]+)$/.exec(nav.pathname)?.[1]
-  return <OpenRecordHost><main>{person ? <PersonnelRecordPage id={person} /> : taskId ? <TaskRecord id={taskId} /> : <PointsScreen />}</main></OpenRecordHost>
+  return <OpenRecordHost><main>{person ? <PersonnelRecordPage id={person} /> : taskId ? <TaskRecord id={taskId} /> : <PointsScreen>{selected ? <PersonnelRecordPage id={selected} /> : null}</PointsScreen>}</main></OpenRecordHost>
 }
 
 describe('one person address (ADR-0028)', () => {
-  // ADR-0029 madde 2 (E3.5 bilet 03): the Görevlendirme sırası keeps the person in its own address; the page under it on
-  // a phone goes back by that name to the same place. Every layout and role: points-person-record.test.tsx.
+  // ADR-0029 madde 2 and 6 (E3.5 bilet 03, 13): the person is the Görevlendirme sırası's selection (/points/<id>); the
+  // page under it on a phone goes back by that name to the same place. Every layout and role: points-person-record.test.tsx.
   it('a Görevlendirme sırası row opens the record under the Sıra, which goes back by that name to the same place', async () => {
     pointer(false)
     mockApi({ 'GET /api/points': pointsResponse('user'), 'GET /api/people/u-emre/summary': emre })
     await renderScreen(<Portal />, { role: 'user', path: '/points' })
     await click(getByRole('link', { name: /Emre Aydın/ }))
-    await vi.waitFor(() => expect(nav.search).toBe('acik=person:u-emre'))
-    expect(nav.pathname).toBe('/points')
+    await vi.waitFor(() => expect(nav.pathname).toBe('/points/u-emre'))
     const back = await vi.waitFor(() => getByRole('link', { name: 'Görevlendirme sırası', within: document.querySelector<HTMLElement>('[data-part="record-page"]')! }))
     expect(back.getAttribute('href')).toBe('/points')
     await click(back)
-    await vi.waitFor(() => expect(nav.search).toBe(''))
-    expect(nav.pathname).toBe('/points')
+    await vi.waitFor(() => expect(nav.pathname).toBe('/points'))
   })
 
   // E3.5 bilet 04 (ADR-0029): the person opens under Görevler, in the task's address.

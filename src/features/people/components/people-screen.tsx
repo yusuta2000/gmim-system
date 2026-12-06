@@ -11,6 +11,7 @@ import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { useScreenOpening } from '@/components/entity/record-navigation'
 import { ownScreenHref } from '@/components/entity/record-opening'
+import { walkList } from '@/components/entity/list-walk'
 import { PersonnelPane } from '@/features/people/components/personnel-pane'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { rowMenuFocus, usePersonActions } from '@/features/people/components/person-actions'
@@ -82,16 +83,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   }, [orderKey, people.data])
 
   // Up and down walk the list like Onaylar's (ADR-0024 madde 9); beside the record each step is a selection.
-  const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-    const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('a[data-record-focus^="personnel:"]')]
-    const at = links.indexOf(document.activeElement as HTMLAnchorElement)
-    const next = at < 0 ? undefined : links[at + (event.key === 'ArrowDown' ? 1 : -1)]
-    if (!next) return
-    event.preventDefault()
-    next.focus()
-    if (split) next.click()
-  }
+  const moveSelection = (event: KeyboardEvent<HTMLDivElement>) => walkList(event, 'personnel:', !!split)
 
   const row = (person: PersonDto, menu: boolean) => {
     const { href, ...linkProps } = profileLink(person)

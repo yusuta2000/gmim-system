@@ -95,11 +95,12 @@ describe('OpenRecordHost', () => {
   it('on a phone shows the record as the page, with a back link to the list', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/p3/summary': colleague })
-    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/points', search: 'acik=person:p3' })
+    // Gelen kutusu's preview on a phone; the Sıra's own person is its selection (sira-person-record.test).
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/dashboard', search: 'acik=person:p3' })
     expect(queryAllByRole('list', { name: 'Görevlendirme sırası' })).toEqual([])
     expect(getByRole('heading', { name: 'Can Öztürk' })).toBeTruthy()
-    expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
-    expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')
+    expect(document.querySelector('h1')?.textContent).toBe('Gelen kutusu')
+    expect(findLink('Gelen kutusu')?.getAttribute('href')).toBe('/dashboard')
     // Canvas T 11: an Ar.Gör is told why there is nothing more.
     expect(pageText()).toContain('Başka bir kişinin puanını, sırasını ve eşit paya göre durumunu görürsünüz. Görevleri, barem dökümü ve iletişim bilgisi yalnız yöneticilere görünür.')
   })
