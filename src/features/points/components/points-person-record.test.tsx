@@ -65,6 +65,10 @@ describe.each(ALL_ROLES)('G32 Sıra → kişi kaydı (%s)', (role) => {
     const record = await vi.waitFor(() => getByRole('complementary', { name: 'Kayıt: Emre Aydın' }))
     expect(document.querySelector('main')!.contains(record)).toBe(true)
     expect(rowLink('Emre Aydın').getAttribute('aria-current')).toBe('true')
+    // Focus follows the record to its heading, so a screen reader starts at the person's name; Tab can leave (not modal).
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe('Emre Aydın'))
+    expect(record.contains(document.activeElement)).toBe(true)
+    expect(record.hasAttribute('aria-modal')).toBe(false)
 
     // Another person: the same container moves to them, the open record is replaced in history, not stacked.
     const depth = window.history.length
@@ -73,6 +77,7 @@ describe.each(ALL_ROLES)('G32 Sıra → kişi kaydı (%s)', (role) => {
     await vi.waitFor(() => getByRole('complementary', { name: 'Kayıt: Mehmet Kaplan' }))
     expect(window.history.length).toBe(depth)
     expect(rowLink('Mehmet Kaplan').getAttribute('aria-current')).toBe('true')
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe('Mehmet Kaplan'))
     expect(rowLink('Emre Aydın').hasAttribute('aria-current')).toBe(false)
 
     await press('Paneli kapat (Esc)')
