@@ -106,7 +106,7 @@ export function CalendarScreen() {
           <>
             {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
             {exams.data.length === 0 && <div className="mb-4"><EmptyLine text={canManage ? 'Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.' : 'Size atanmış bir sınav gözetmenliği yok.'} /></div>}
-            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} viewSlot={viewSlot} onReplace={replaceParams} />}
+            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} viewSlot={viewSlot} onReplace={replaceParams} />}
             {schedule.isError && <p role="alert" className="mt-6 text-meta">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
           </>
         )

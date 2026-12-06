@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { asDepartment, recordHref } from '@/lib/record-links'
+import { asDepartment, recordHref, recordOfHref } from '@/lib/record-links'
 
 describe('recordHref', () => {
   it('builds /tasks/<id> and keeps ?department= for dekan', () => {
@@ -26,6 +26,21 @@ describe('recordHref for announcements', () => {
   it('record-links sends announcement to /announcements/<id>', () => {
     expect(recordHref('announcement', 'ann-1')).toBe('/announcements/ann-1')
     expect(recordHref('announcement', 'ann-1', 'DUIM')).toBe('/announcements/ann-1?department=DUIM')
+  })
+})
+
+describe('recordOfHref', () => {
+  it('reads the record a record address names', () => {
+    expect(recordOfHref('/tasks/t1')).toEqual({ kind: 'task', id: 't1' })
+    expect(recordOfHref('/calendar/exams/e1?department=DUIM')).toEqual({ kind: 'exam', id: 'e1' })
+    expect(recordOfHref('/people/p1')).toEqual({ kind: 'person', id: 'p1' })
+    expect(recordOfHref('/announcements/a1')).toEqual({ kind: 'announcement', id: 'a1' })
+  })
+
+  it('is null for a list, a screen or a path that is not one id', () => {
+    for (const href of ['/tasks', '/calendar?domain=exams', '/management/approvals?kayit=task:t1', '/tasks/a/b', '/calendar/exams/']) {
+      expect(recordOfHref(href), href).toBeNull()
+    }
   })
 })
 

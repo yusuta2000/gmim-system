@@ -21,6 +21,16 @@ export function recordHref(kind: RecordKind, id: string, department?: RecordDepa
   return department ? `${path}?department=${department}` : path
 }
 
+// The record a record address names (recordHref read back), or null for any other address.
+export function recordOfHref(href: string): { kind: RecordKind; id: string } | null {
+  const path = href.split('?')[0]
+  for (const kind of Object.keys(recordPath) as RecordKind[]) {
+    const id = path.startsWith(`${recordPath[kind]}/`) ? path.slice(recordPath[kind].length + 1) : ''
+    if (RECORD_ID.test(id)) return { kind, id }
+  }
+  return null
+}
+
 export function personnelRecordHref(id: string, department?: RecordDepartment): string {
   const path = `/people/${encodeURIComponent(id)}`
   return department ? `${path}?department=${department}` : path

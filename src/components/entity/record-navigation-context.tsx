@@ -2,13 +2,14 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { usePortalContext } from '@/components/app-shell/portal-context'
+import { useOptionalPortalContext, usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { queueRecordOf } from '@/components/entity/queue-address'
+import { recordLinkHref } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
-import { asDepartment, personnelRecordId } from '@/lib/record-links'
+import { asDepartment, personnelRecordId, type RecordKind } from '@/lib/record-links'
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
@@ -56,7 +57,9 @@ function markEntry(id: string) {
 
 function focusTarget(key?: string) {
   return key && [...document.querySelectorAll<HTMLElement>('[data-record-focus]')]
-    .find((target) => target.dataset.recordFocus === key && !target.closest('[inert], [hidden], [aria-hidden="true"]'))
+    // A screen may draw the same opener twice, one per layout, the other hidden by CSS: the one on screen takes focus.
+    .find((target) => target.dataset.recordFocus === key && !target.closest('[inert], [hidden], [aria-hidden="true"]')
+      && (typeof target.checkVisibility !== 'function' || target.checkVisibility()))
     || pageHeading()
 }
 
@@ -212,6 +215,22 @@ export function useRecordLinks() {
 
 export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open') {
   return useRecordLinks()(href, focusKey, mode)
+}
+
+// The record link (ADR-0029 madde 1, 8): the record opens in this screen, as the opening table says, and the way back
+// is remembered here. Its address is a real one, so a new tab or a copied link lands on the same screen and record.
+// A record already open in the screen is replaced in place (the chain of madde 3 comes with bilet 05 and 06).
+export function useRecordLinkTo() {
+  const portal = useOptionalPortalContext()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  const links = useRecordLinks()
+  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+  return (record: { kind: RecordKind; id: string }, focusKey = `record:${record.kind}:${record.id}`) => {
+    const href = recordLinkHref({ pathname, search }, record, department)
+    const inPlace = !!openRecordOf(search) && href.split('?')[0] === pathname
+    return links(href, focusKey, inPlace ? 'replace' : 'open')
+  }
 }
 
 export function useRecordReturn() {
