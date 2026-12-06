@@ -1,7 +1,8 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { ownScreenHref } from '@/components/entity/record-opening'
 import { BackLink, RecordContainer } from '@/components/design-system'
 import { usePersonnelPane } from '@/features/people/components/personnel-pane'
 import { useEntityRecord } from '@/components/entity/entity-records'
@@ -14,7 +15,7 @@ export function PersonnelRecordPage({ id }: { id: string }) {
   // Opened from nowhere (a new tab, mail, a bookmark): a manager goes back to Personel, an Ar.Gör to the Görevlendirme
   // sırası (ADR-0028). Opened from a screen, the way back names it (record navigation's origin).
   const manager = user.role !== 'user'
-  const backHref = portalHref(manager ? '/people' : '/points', user, department)
+  const backHref = ownScreenHref('person', user.role, user.role === 'dekan' ? department : undefined)
   const backLabel = manager ? 'Personel' : 'Görevlendirme sırası'
   const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()
