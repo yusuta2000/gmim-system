@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ActionBar, ErrorBlock, RecordContainer, RecordSkeleton, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, fetchTaskRecord, RejectReasonField, useTaskAnswer, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { FRESH } from '@/lib/query-freshness'
@@ -21,8 +21,11 @@ export function TaskRejectPage({ id }: { id: string }) {
   const recordLink = recordHref('task', record.data?.id ?? id, linkDepartment(user, department))
   const answerable = record.data ? awaitsOwnAnswer(record.data, user.id) : null
   const navigation = useRecordNavigationSession()
-  // Back to the record by history when Reddet opened this page (ADR-0029 madde 4), so the record keeps its place.
+  // Back to the record by history when Reddet opened this page (ADR-0029 madde 4), so the record keeps its place. Reddet
+  // is a command (madde 5): the way back names where it was pressed (the task open in the Gelen kutusu, say), or "Görev".
   const back = () => navigation?.close(recordLink)
+  const source = useRecordReturn()
+  const way = { href: source?.href ?? recordLink, label: source?.label ?? 'Görev' }
   // Once sent, the record refetches as rejected; the redirect below must not race the one after sending.
   const sent = useRef(false)
 
@@ -34,10 +37,10 @@ export function TaskRejectPage({ id }: { id: string }) {
   // The record page reads the browser on its first draw (how it was opened); the server draws a placeholder, as on the record.
   if (!ready) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
   if (record.data && answerable) {
-    return <RejectStep task={record.data} recordLink={recordLink} onBack={back} onSent={() => { sent.current = true; back() }} />
+    return <RejectStep task={record.data} way={way} onBack={back} onSent={() => { sent.current = true; back() }} />
   }
   return (
-    <RecordContainer mode="page" backHref={recordLink} backLabel="Görev" onClose={back}>
+    <RecordContainer mode="page" backHref={way.href} backLabel={way.label} onClose={back}>
       {record.isError
         ? <ErrorBlock message="Görev alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />
         : <RecordSkeleton />}
@@ -45,15 +48,15 @@ export function TaskRejectPage({ id }: { id: string }) {
   )
 }
 
-function RejectStep({ task, recordLink, onBack, onSent }: { task: TaskRecordDto; recordLink: string; onBack: () => void; onSent: () => void }) {
+function RejectStep({ task, way, onBack, onSent }: { task: TaskRecordDto; way: { href: string; label: string }; onBack: () => void; onSent: () => void }) {
   const [reason, setReason] = useState('')
   const answer = useTaskAnswer(task, onSent)
   const send = () => answer.mutateAsync({ action: 'reject', rejectionReason: reason.trim() }).catch(() => undefined)
   return (
     <RecordContainer
       mode="page"
-      backHref={recordLink}
-      backLabel="Görev"
+      backHref={way.href}
+      backLabel={way.label}
       onClose={onBack}
       footer={(
         <ActionBar

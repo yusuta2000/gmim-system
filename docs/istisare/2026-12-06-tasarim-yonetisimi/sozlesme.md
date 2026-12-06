@@ -106,3 +106,79 @@ v1 sorunu belge katmanına indirdi. Hata zincirin altı halkasında oluşuyor; D
    - Halka 6: kalıp testi (ekran → tip → parça), görsel regresyon (Playwright ekran görüntüsü karşılaştırması), code-review üçüncü eksen "tasarım uyumu" işi çerçevelemeden.
    - Halka 7: düzeltme defteri (DÖF): her Fatih düzeltmesi → kök halka → eklenen kontrol → sonraki işte etkinliği. Bellek notu yetmez.
 4. E3.5'e uygulama, kaçış analizinden sonra: Sıra kuyruk/rehber parçasına; Görevler Peek'e; bilet 09 belgeleri en son.
+
+---
+
+## v3 — Ölçüm sonuçları ve önerilen kontroller (2026-12-06)
+
+**Kaçış analizi** (`kacis-analizi.md`): 30 Kas–6 Ara, 82 düzeltme; 59'u (%72) daha önce yapılmış bir düzeltmenin tekrarı; 16 dersin hepsi en az bir kez tekrar düzeltildi. İkinci okur (Sonnet, kör, `kacis-ikinci-okur.md`): uyum 57/82 (%70), Cohen kappa 0,64 (önemli ölçüde uyum). İki okurda halka sayıları: 1: 11/9 · 2: 5/12 · 3: 18/18 · 4: 12/13 · 5: 1/1 · 6: 15/11 · 7: 5/5 · 8 (insan arayüzü, yeni): 15/13. En sık ayrılık 3↔2 ve 6↔3. Sağlam sonuç: halka 3 birinci; 8, 4 ve 6 ikinci grup; 1+2 birlikte 16–21.
+
+**Arayüz envanteri** (`envanter.md`, görüntüler `local-artifacts/olcum/envanter/2026-12-06/yan-yana.html`): 6 kalıbın 5'inde birden fazla uygulama (tahmin: ≥3). Liste+kayıt masaüstünde 4 kap (kuyruk, Sıra yan kabı, Peek, tam sayfa) + Takvim açılır kartı; üzerine gelme zemini Onaylar %68 / Personel %93 (`row.tsx:106` bağlantıda, seçili zemin `:150` satırda); kuyruk ve 1280 Sıra satırı 61 px iki satır (DESIGN.md :288 44 px, :292 40 px — kendi içinde çelişki; E1'den açık); sayfa başlığı DESIGN.md :265 24/600, uygulama 13/500. Yeni hata: Temsilci Sıra yan kabında kişi bağlantısına basınca `/people/<id>` (menü değişir).
+
+**Tahminlerin sonucu:** halka 3 birinci — tuttu; halka 4 ikinci — tutmadı (dördüncü); halka 7 birincil değil ama tekrar oranı (%72) en büyük çarpan; envanter ≥3 kalıp — tuttu (5).
+
+**Önerilen kontroller (sıra: kaçış büyüklüğü × tekrar):**
+
+| # | Halka | Kontrol | Makine/insan | Etkinlik ölçüsü (E4'te) |
+|---|---|---|---|---|
+| K1 | 3 (+2) | Karar etki taraması: ADR ve spec'te zorunlu "Etki" tablosu (ekran tipi, kalıp, parça, değişen ADR, DESIGN.md satırı); `docs:check` bölümü ve değişen ADR'nin Status işaretini denetler; yazmayan bir ajan okur | docs:check + ikinci okur | Bir kararın 3 gün içinde başka kararla değişme sayısı |
+| K2 | 1+2 | Tek doğru: DESIGN.md arayüz+kullanım için tek güncel kaynak; ekran tipleri ve kalıp kataloğu (niyet → tip → parça) içinde; tuval otoritesi kalkar; mutabakat (envanter çelişkileri + DESIGN.md iç çelişkileri) | belge + docs:check | DESIGN.md ↔ ADR çelişen satır: ≥6 → 0 |
+| K3 | 6 | Kalıp uygunluk fonksiyonu: envanter betiği repoya (`scripts/olcum/envanter/`), kalıp başına farklı uygulama sayısı temel çizgiyle karşılaştırılır, artarsa kırmızı; ekran → kalıp → parça manifest testi | makine | Kalıp başına uygulama: 5 kalıpta >1 → 1 (adlı istisnalar hariç) |
+| K4 | 4 | Bağlam paketi: ekran işi brifi/şablonu DESIGN.md katalog satırını, parçaları, açık tasarım kararlarını ve "parça yoksa dur"u otomatik taşır (bilet şablonunda "Kalıp" bölümü) | şablon | Brifte katalog satırı olmayan ekran işi: 0 |
+| K5 | 8 | Geri okuma ve teslim kapısı: çok maddeli istek işe başlamadan madde madde geri okunur; teslim git içinde tıklanabilir yol; AGENTS.md'de (Codex da okur) | insan | "Yanlış anladın" türü düzeltme |
+| K6 | 7 | DÖF defteri: her Fatih düzeltmesi → kök halka → eklenen kontrol → sonraki işte etkinliği; bellek notu kontrole bağlanır | defter | Tekrar oranı %72 → < %30 |
+
+**E3.5'e uygulama (K2–K3 kurulduktan sonra, ilk etkinlik sınavı):** Sıra → kuyruk yerleşimi parçası; Görevler masaüstü → Peek (E4'e kadar); üzerine gelme zemini tam satır; satır yüksekliği ve sayfa başlığı mutabakatta karar; Sıra yan kabındaki kişi bağlantısı hatası; bilet 09 belgeleri en son.
+
+**Fatih (2026-12-06), doğrulama:** "evet olduğunu kanıtlaması gerekli" — "bitti" kanıtla söylenir: komut çıktısı, ekran görüntüsü, ve skill çağrısının kaydı (ajan konuşma kaydındaki Skill çağrısı makineyle sayılabilir). K3'e eklenir.
+
+**Kapsama (mevcut plan, `ekran-listesi.md` §4 ve §6, `gezinme-modeli.md` §8, E3.5 bilet 09):** K1 kısmen (§6 "etki alanı: aynı ekran tipindeki bütün ekranlar", "değişecek ADR"; parça/kalıp, DESIGN.md satırı, ikinci okur ve makine denetimi yok) · K2 kısmen-zayıf (bilet 09 DESIGN.md gezinme bölümünü günceller; mutabakat, katalog, tuval otoritesi yok) · K3 kısmen (§8.1 elle CSS taraması ve §8.2 yazı/renk sayımı token düzeyinde; kalıp düzeyinde ölçüm yok — dört kap bu kapıdan geçti; §8.3 bağımsız inceleme ve §8.4 Fatih'in gözü var ama E3.5'te henüz çalışmadı) · K4 yok · K5 yok · K6 yok · kanıt kapısı (skill çağrısı) yok.
+
+---
+
+## v4 — Yayılım: yeni düzen öbür spec ve biletlere nasıl geçer (2026-12-06)
+
+Fatih: "bu yeni yapı diğer spec ve ticketleri etkileyecek ama onlar hala eskisi gibi mi düşünecekler … 3.6 mı olacak … öneri sunup işten kaçma".
+
+**Çıta (menzil):** klas kuralı değişikliğinde yürürlük ve geriye dönük uygulama ayrımı (yeni inşalar için yürürlük tarihi; inşası süren gemiler için "değişiklik bildirimi" ve yeniden gözden geçirme); konfigürasyon yönetiminde temel çizgi (baseline) + açık iş kalemlerine değişiklik bildirimi (ISO 10007).
+
+**Gerçek durum (yoklandı):**
+- E4–E7'nin spec'i ve bileti **yok** (`docs/specs/` yalnız E1, E2, E3, E3.5; `.scratch/` yalnız e1, e2, e3, e3-5, urun-temeli). Onları yazacak oturum şu kaynaklardan düşünür: `ekran-listesi.md` satırı + §4 ortak kapı + §6 "Spec'te mutlaka bulunacaklar" → `docs/agents/domain.md` okuma sırası → `/to-spec` ve `/to-tickets` (Matt Pocock skill'leri, `docs/agents/*.md`'yi okur) → `issue-tracker.md`. **Bu kaynaklar değişmezse E4–E7 eski düzenle yazılır.**
+- Eski düzenle yazılmış ve açık olanlar: E3.5 (bilet 09 sürüyor; ADR-0029 madde 2 Sıra satırı; tasarım sapmaları), güvenlik/görünürlük spec'i (onay bekliyor), mimari derinleştirme spec'i (incelemeye açık), portal yenileme istişaresi (onay bekliyor), Ş1–Ş3 şema paketi.
+
+**Yayılım tablosu (her kontrol nereye yazılır ki sonraki her iş kendiliğinden uysun):**
+
+| Kontrol | Yazılacağı yer (enjeksiyon noktası) | Etkisi |
+|---|---|---|
+| K1 etki taraması | `ekran-listesi.md` §6 "mutlaka bulunacaklar" + `issue-tracker.md` spec bölümleri + `docs/decisions/TEMPLATE.md` "Etki" bölümü + `docs:check` | Her yeni spec/ADR etki tablosuz geçemez |
+| K2 tek kural kitabı | DESIGN.md (mutabakat sonrası) + `domain.md` "DESIGN.md tek güncel kaynak; ADR gerekçe" + AGENTS.md "Tasarım işi" | Okuma sırası tek kaynağa iner |
+| K3 kalıp kontrolü + kanıt | `scripts/olcum/envanter/` + kalıp manifest testi (`src/test/`) + `ekran-listesi.md` §4 ortak kapı + `gezinme-modeli.md` §8'e madde | Her iş "bitti" demeden makine kanıtı |
+| K4 brif/bağlam paketi | `issue-tracker.md` bilet şablonuna "Kalıp" bölümü (katalog satırı, parçalar, "parça yoksa dur"); AGENTS.md "Oturum" | Alt ajan aldığı bilette kuralı görür |
+| K5 geri okuma ve teslim | AGENTS.md (Codex da okur) | Her oturum |
+| K6 DÖF defteri | `docs/istisare/…/dof-defteri.md` → kalıcı yer E3.6'da; AGENTS.md "Sonda" maddesi | Her düzeltme kontrole bağlanır |
+
+**Açık işlere değişiklik bildirimi:** E3.6 kapanırken her açık iş için tek satır: "yeni düzene göre gözden geçirildi: değişiklik yok / şu değişti". E3.5'in tasarım düzeltmeleri E3.6'nın kabul sınavıdır (K2–K3 E3.5 üzerinde yeşil olmadan E3.6 bitmez).
+
+**Ad:** E3.6 (öneri). Gerekçe: ekran listesindeki sıra E1 → … → E3.5 → **E3.6** → E4; E3.5 de ekran değil, bütün ekranları kesen bir işti (gezinme kuralı); emsal aynı. E4'ün bağımlılığı "E3.6" olur.
+
+**Şimdi yapılan (onay beklemeden, geri alınabilir, yalnız çözümleme):** K2'nin ilk adımı mutabakat + kalıp kataloğu taslağı (Opus orta efor alt ajan, çıktı bu klasörde). Spec'i `/to-spec E3.6` ile Fatih başlatır (AGENTS.md: zincir skill'lerini model çağıramaz); spec'in girdisi bu sözleşme ve mutabakattır.
+
+---
+
+## v5 — Düzeltmeler nereye (Fatih: "3.5'i düzgünce bitirelim … düzeltme işlerini nereye koyacağımızı", 2026-12-06)
+
+Ölçüt: düzeltme, hatayı **üreten işin** içinde kapanır; o işten önce var olan sapma, doğru değeri seçecek mutabakatın içinde kapanır.
+
+| Düzeltme | Kaynağı | Nereye | Bilet |
+|---|---|---|---|
+| Sıra ayrı yan kap, 1280'de iki satır | E3.5 bilet 03 + ADR-0029 madde 2 | E3.5 | 10 |
+| Görevler masaüstü tam sayfa | E3.5 (benim brifim, `7aa8c85`) | E3.5 | 11 |
+| Sıra kabında kişi → Personel; Hesap'ta "‹ Gelen kutusu" | E3.5 | E3.5 | 12 |
+| Görsel kapı, kanıt (skill listesi, envanter yeniden koşusu), belgeler | E3.5 kabulü | E3.5 | 09 (güncellendi) |
+| Üzerine gelme zemini %68/%93 (`row.tsx:106`) | E1 öncesi/`Row` | E3.6 (K2 mutabakatı + K3'ün ilk hedefi) | — |
+| Kuyruk satırı 61 px; DESIGN.md 44/40 px iç çelişkisi | E1'den açık | E3.6 | — |
+| Sayfa başlığı DESIGN.md 24/600, uygulama 13/500 | ADR-0013/0016 ile DESIGN.md çelişkisi olabilir | E3.6 | — |
+| Takvim açılır kart, DESIGN.md "bloğa tıklayınca Peek" | E5 öncesi | E3.6 mutabakatı; uygulama E5 | — |
+| Duyuru kaynak ekranda açılmıyor (ADR-0029 istisnası) | E3.5 kapsam dışı | E4/E5 | — |
+
+E3.5'in kapanış sırası: 10 ve 11 (paralel) → 12 → 09 (ölçüm, görsel kapı, kanıt, belgeler) → Fatih'in gözü → main'e birleşme (Fatih) → E3.6. Envanter betiği geçici olarak `local-artifacts/olcum/envanter/betik/` (repoya E3.6 K3'te girer).

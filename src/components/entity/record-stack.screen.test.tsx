@@ -206,6 +206,23 @@ describe('Personel: kişiden göreve ve sınava', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(getByRole('link', { name: new RegExp(name), within: pane() })))
   })
 
+  // ADR-0029 madde 3: the bottom of the stack gives the source back with its scroll. The pane scrolls on its own (not
+  // main): a short step clamps it to the top, so the way back puts it where the row was pressed (yürüyüş G34, G35).
+  it('the way back gives the person\'s pane its scroll back', async () => {
+    await openPersonel()
+    const row = await vi.waitFor(() => getByRole('link', { name: new RegExp(lab.description), within: pane() }))
+    const scroller = (() => { let el = row.parentElement; while (el && !String(el.className).includes('overflow-y-auto')) el = el.parentElement; return el! })()
+    scroller.scrollTop = 240
+    await click(row)
+    await settle()
+    await vi.waitFor(() => expect(getByRole('heading', { name: lab.description, within: pane() })).toBeTruthy())
+    // What the browser does to the pane when the step is shorter than the scroll.
+    scroller.scrollTop = 0
+    await click(getByRole('link', { name: 'Emre Aydın', within: head() }))
+    await vi.waitFor(() => expect(address()).toBe('/people/u-emre'))
+    await vi.waitFor(() => expect(scroller.scrollTop).toBe(240))
+  })
+
   it('Esc closes the step and gives the person back', async () => {
     await openPersonel()
     await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(lab.description), within: pane() })))

@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
-import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen, sent, status, useScreenHistory } from '@/test/screen'
+import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen, sent, status, useScreenHistory, userOf } from '@/test/screen'
 import Link from 'next/link'
-import { departmentHref } from '@/components/app-shell/portal-context'
+import { departmentHref, PortalContextProvider } from '@/components/app-shell/portal-context'
 import { RecordNavigationSession, useRecordLink } from '@/components/entity/record-navigation-context'
 import { click, submit } from '@/test/render'
 
@@ -147,21 +147,30 @@ describe('account page', () => {
   // to the screen the Dekan opened it from.
   it('a Dekan switching department on Hesap still has the way back to the screen they came from', async () => {
     mockApi(noPoints)
-    function Flow() {
-      useScreenHistory()
+    function Screen() {
       // What the department menu does (portal-context setDepartment), at the current address.
       const switchDepartment = () => nav.replace(departmentHref(nav.pathname, nav.search, 'DUIM'))
       const account = useRecordLink()('/account?department=GMIM', 'account')
       if (nav.pathname !== '/account') return <main><h1>Görevler</h1><Link {...account}>Hesap</Link></main>
       return <><button type="button" onClick={switchDepartment}>Bölüm değiştir</button><AccountScreen /></>
     }
-    await renderScreen(<RecordNavigationSession><Flow /></RecordNavigationSession>, { role: 'dekan', path: '/tasks', search: 'department=GMIM' })
+    // The portal context reads the department from the address on every navigation, as the app's layout does.
+    function Flow() {
+      useScreenHistory()
+      return <PortalContextProvider user={userOf('dekan')}><RecordNavigationSession><Screen /></RecordNavigationSession></PortalContextProvider>
+    }
+    await renderScreen(<Flow />, { role: 'dekan', path: '/tasks', search: 'department=GMIM' })
     await click(getByRole('link', { name: 'Hesap' }))
     await flush()
     expect(nav.pathname).toBe('/account')
     await press('Bölüm değiştir')
     await vi.waitFor(() => expect(nav.search).toBe('department=DUIM'))
-    expect(getByRole('link', { name: 'Görevler' }).getAttribute('href')?.split('?')[0]).toBe('/tasks')
+    // The way back carries the department the Dekan is in now, and pressing it does not switch the department back.
+    const back = getByRole('link', { name: 'Görevler' })
+    expect(back.getAttribute('href')).toBe('/tasks?department=DUIM')
+    await click(back)
+    await vi.waitFor(() => expect(nav.pathname).toBe('/tasks'))
+    expect(nav.search).toBe('department=DUIM')
   })
 
   it('leads back to the inbox when opened directly', async () => {

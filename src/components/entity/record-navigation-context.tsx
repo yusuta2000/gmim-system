@@ -15,7 +15,8 @@ import { asDepartment, linkDepartment, personnelRecordId, recordOfHref, type Rec
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
-type Origin = Location & { entryId?: string; focusKey?: string; mainScroll?: number; windowScroll?: number }
+// `pane`: a pane that scrolls on its own (Personel's and Onaylar' record pane, a side container) and where it stood.
+type Origin = Location & { entryId?: string; focusKey?: string; mainScroll?: number; windowScroll?: number; pane?: { element: HTMLElement; top: number } }
 type Entry = { id: string; href: string; origin?: Origin }
 // `then`: a link pressed in a row that is not the screen's selection leaves from that row: the selection moves to it
 // first (a replace), then the link opens over it (G36b).
@@ -69,11 +70,22 @@ function focusTarget(key?: string) {
     || pageHeading()
 }
 
+// The scrolled pane around the opener, other than main (which the origin keeps on its own). A step shorter than the
+// pane's scroll clamps it to the top, so the way back puts it back (madde 3: kaydırmayla geri verir).
+function scrolledPane(focusKey?: string): Origin['pane'] {
+  const opener = focusKey ? [...document.querySelectorAll<HTMLElement>('[data-record-focus]')].find((target) => target.dataset.recordFocus === focusKey) : undefined
+  const main = document.querySelector('main')
+  for (let element = opener?.parentElement; element && element !== main && element !== document.body; element = element.parentElement) {
+    if (element.scrollTop > 0) return { element, top: element.scrollTop }
+  }
+}
+
 function restoreOrigin(origin: Origin) {
   // The shell resets the main scroller on a pathname change. Restore after the destination has committed.
   const frame = requestAnimationFrame(() => {
     const main = document.querySelector<HTMLElement>('main')
     if (main && origin.mainScroll !== undefined) main.scrollTop = origin.mainScroll
+    if (origin.pane?.element.isConnected) origin.pane.element.scrollTop = origin.pane.top
     if (origin.windowScroll !== undefined && origin.windowScroll !== window.scrollY) window.scrollTo({ top: origin.windowScroll })
     // Browser Back can reset focus after React commits. Keep any control the person has already reached.
     const active = document.activeElement
@@ -177,6 +189,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
       focusKey,
       mainScroll: document.querySelector('main')?.scrollTop,
       windowScroll: window.scrollY,
+      pane: scrolledPane(focusKey),
     }
     const withoutOpenRecord = openRecordOf(search) ? recognizedLocation(openRecordHref(pathname, search, null), user) : undefined
     const origin = mode === 'open' ? location : existing?.origin ?? withoutOpenRecord
