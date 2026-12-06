@@ -146,6 +146,9 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
 
     expect(nav.pathname).toBe('/tasks/t1')
     expect(window.history.length).toBe(depth + 1)
+    // Madde 5: the Peek it lands in names the way back to the preview, beside its close button.
+    const landed = await vi.waitFor(() => panel(supervision.description))
+    expect([...landed.querySelectorAll('a')].some((link) => link.getAttribute('href') === '/dashboard?acik=task:t1')).toBe(true)
     await click(await vi.waitFor(() => getByRole('button', { name: 'Paneli kapat (Esc)' })))
     await vi.waitFor(() => expect(address()).toBe('/dashboard?acik=task:t1'))
     await vi.waitFor(() => expect(panel(supervision.description)).toBeTruthy())
