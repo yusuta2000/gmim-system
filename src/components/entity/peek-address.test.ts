@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-address'
 
 describe('parsePeek', () => {
   it('reads <kind>:<id> for the three kinds with a Peek', () => {
@@ -18,10 +18,33 @@ describe('parsePeek', () => {
   })
 })
 
+// ADR-0029 madde 6: the record open in a screen rides in its own query name, `acik`; the screen's selection stays apart.
 describe('peekHref', () => {
-  it('sets or removes peek and keeps the other parameters', () => {
-    expect(peekHref('/points', 'department=DUIM', { kind: 'person', id: 'p1' })).toBe('/points?department=DUIM&peek=person:p1')
-    expect(peekHref('/points', 'department=DUIM&peek=person:p1', null)).toBe('/points?department=DUIM')
-    expect(peekHref('/points', 'peek=exam:e1', null)).toBe('/points')
+  it('sets or removes acik and keeps the other parameters', () => {
+    expect(peekHref('/points', 'department=DUIM', { kind: 'person', id: 'p1' })).toBe('/points?department=DUIM&acik=person:p1')
+    expect(peekHref('/points', 'department=DUIM&acik=person:p1', null)).toBe('/points?department=DUIM')
+    expect(peekHref('/points', 'acik=exam:e1', null)).toBe('/points')
+  })
+
+  it('keeps the screen selection beside the open record', () => {
+    expect(peekHref('/management/approvals', 'kayit=task:t1', { kind: 'exam', id: 'e1' })).toBe('/management/approvals?kayit=task:t1&acik=exam:e1')
+  })
+
+  it('drops an old peek parameter when it writes the address', () => {
+    expect(peekHref('/calendar', 'peek=exam:e1&date=2026-12-16', { kind: 'task', id: 't1' })).toBe('/calendar?date=2026-12-16&acik=task:t1')
+    expect(peekHref('/calendar', 'peek=exam:e1', null)).toBe('/calendar')
+  })
+})
+
+describe('openRecordOf', () => {
+  it('reads the open record from acik', () => {
+    expect(openRecordOf('acik=exam:e1&date=2026-12-16')).toEqual({ kind: 'exam', id: 'e1' })
+    expect(openRecordOf('date=2026-12-16')).toBeNull()
+    expect(openRecordOf('acik=exam:..')).toBeNull()
+  })
+
+  // Old addresses are redirected by the proxy (legacyOpenRecordAddress); the screens read one name only.
+  it('does not read the old peek name', () => {
+    expect(openRecordOf('peek=exam:e1')).toBeNull()
   })
 })

@@ -32,6 +32,24 @@ export function personnelRecordId(pathname: string): string | undefined {
 
 const RECORD_ID = /^[A-Za-z0-9_-]+$/
 
+// The record open in a screen rides in the screen's address under this name, `?acik=<kind>:<id>` (ADR-0029 madde 6);
+// the screen's own selection (Onaylar `kayit=`, Personel's person path) stays apart.
+export const OPEN_RECORD_PARAM = 'acik'
+
+// Before ADR-0029 the open record was `?peek=task:<id>` / `?peek=exam:<id>`: the same screen with the record under the
+// new name; in Onaylar, which never had a Peek, the selected notification (`kayit`, ADR-0024). null for every other
+// address (a person's old preview goes to legacyPersonAddress first).
+export function legacyOpenRecordAddress(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search)
+  const match = params.get('peek')?.match(/^(task|exam):(.+)$/)
+  if (!match || !RECORD_ID.test(match[2])) return null
+  params.delete('peek')
+  const name = pathname === '/management/approvals' && match[1] === 'task' ? 'kayit' : OPEN_RECORD_PARAM
+  params.delete(name)
+  const query = [params.toString(), `${name}=${match[1]}:${match[2]}`].filter(Boolean).join('&')
+  return `${pathname}?${query}`
+}
+
 // The person addresses used before ADR-0028, turned into the one record address (the department kept when it is valid):
 // the record page under the Görevlendirme sırası (`/points/<id>`) and a person preview on any screen (`?peek=person:<id>`).
 // null for every other address. Old mail and bookmarks keep working.

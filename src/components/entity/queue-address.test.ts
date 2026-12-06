@@ -47,4 +47,10 @@ describe('departmentHref', () => {
     expect(departmentHref('/management/approvals', 'department=GMIM&kayit=task:t1', 'DUIM')).toBe('/management/approvals?department=DUIM')
     expect(departmentHref('/management/approvals', 'department=GMIM&gorevler=ac&sayfa=2&ara=x&kayit=task:t1', 'DUIM')).toBe('/management/approvals?department=DUIM')
   })
+
+  // ADR-0029 madde 7: the open record closes, the screen stays with its own view.
+  it('closes the open record and keeps the screen', () => {
+    expect(departmentHref('/calendar', 'department=GMIM&date=2026-12-16&acik=exam:e1', 'DUIM')).toBe('/calendar?department=DUIM&date=2026-12-16')
+    expect(departmentHref('/dashboard', 'acik=task:t1', 'DUIM')).toBe('/dashboard?department=DUIM')
+  })
 })

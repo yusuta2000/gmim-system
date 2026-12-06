@@ -31,7 +31,7 @@ describe('EntityLink', () => {
     const event = new MouseEvent('click', { bubbles: true, cancelable: true })
     link.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(true)
-    expect(nav.push).toHaveBeenCalledWith('/tasks?department=DUIM&peek=task:t1', { scroll: false })
+    expect(nav.push).toHaveBeenCalledWith('/tasks?department=DUIM&acik=task:t1', { scroll: false })
   })
 
   // E3 (ADR-0028): a person has one record address and no Peek; a name goes there on every pointer.
@@ -41,7 +41,7 @@ describe('EntityLink', () => {
     const link = getByRole('link', { name: 'Can Öztürk' })
     expect(link.getAttribute('href')).toBe('/people/p1?department=DUIM')
     await click(link)
-    expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining('peek=person'), expect.anything())
+    expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining('acik=person'), expect.anything())
   })
 
   it('on a phone navigates to the record address from record-links', async () => {

@@ -9,7 +9,7 @@ import { SectionLabel } from '@/components/design-system/section-label'
 import { groupNotifications, sentenceCase, type NotificationGroup } from '@/components/app-shell/notification-list'
 import { SHELL_GAP_PX } from '@/components/app-shell/shell-geometry'
 import { useDesktopPointer } from '@/components/design-system/use-desktop-pointer'
-import { parsePeek } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/peek-address'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
@@ -124,7 +124,7 @@ function opensRecord(href: string | null, relatedId: string | null) {
   if (!href || !relatedId) return false
   const [path, search] = href.split('?')
   return recordKinds.some((kind) => recordHref(kind, relatedId) === path)
-    || parsePeek(new URLSearchParams(search).get('peek'))?.id === relatedId
+    || openRecordOf(search ?? '')?.id === relatedId
     || queueRecordOf(search ?? '') === relatedId
 }
 

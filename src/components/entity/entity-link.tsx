@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { HoverPreview, useDesktopPointer } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { EntityPreview } from '@/components/entity/entity-records'
-import { isPeekKind, peekHref } from '@/components/entity/peek-address'
+import { isPeekKind, openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { isPrimaryLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { recordHref, type RecordKind } from '@/lib/record-links'
 
@@ -29,7 +29,7 @@ export function EntityLink({ kind, id, children }: EntityLinkProps) {
 
   const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!isPrimaryLink(event)) return
-    const selected = new URLSearchParams(search).has('peek')
+    const selected = !!openRecordOf(search)
     // Onaylar has no Peek (a queue, ADR-0024): a name there opens its record page, and Back returns to the notification.
     const queue = pathname === '/management/approvals'
     if (!desktop || !panel || queue) {

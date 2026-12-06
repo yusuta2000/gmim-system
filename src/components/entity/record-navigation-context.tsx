@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 import { asDepartment, personnelRecordId } from '@/lib/record-links'
@@ -33,20 +33,13 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
   return item && { href: canonicalHref(path, params.toString()), label: item.label }
 }
 
-// One spelling per place, so a return address compares equal to the browser's: `peek` and a queue's `kayit` are written
-// raw at the end ("kayit=task:<id>"), and a `kayit` that names no record is left out (the queue drops it too).
+// One spelling per place, so a return address compares equal to the browser's: a queue's `kayit` and the open record
+// (`acik`) are written raw at the end ("kayit=task:<id>&acik=exam:<id>"), and a `kayit` or `acik` that names no record
+// is left out (the queue and the container drop it too).
 function canonicalHref(path: string, search: string) {
   const params = new URLSearchParams(search)
-  const peek = parsePeek(params.get('peek'))
-  const selected = queueRecordOf(search)
-  if (peek) params.delete('peek')
-  params.delete('kayit')
-  const query = [
-    params.toString(),
-    peek && `peek=${peek.kind}:${encodeURIComponent(peek.id)}`,
-    selected && `kayit=task:${encodeURIComponent(selected)}`,
-  ].filter(Boolean).join('&')
-  return query ? `${path}?${query}` : path
+  if (!queueRecordOf(search)) params.delete('kayit')
+  return peekHref(path, params.toString(), openRecordOf(search))
 }
 
 function browserHref() {
@@ -152,7 +145,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
       mainScroll: document.querySelector('main')?.scrollTop,
       windowScroll: window.scrollY,
     }
-    const withoutPeek = parsePeek(new URLSearchParams(search).get('peek')) ? recognizedLocation(peekHref(pathname, search, null), user) : undefined
+    const withoutPeek = openRecordOf(search) ? recognizedLocation(peekHref(pathname, search, null), user) : undefined
     const origin = mode === 'open' ? location : existing?.origin ?? withoutPeek
     entries.current.set(sourceId, sourceEntry)
     markEntry(sourceId)

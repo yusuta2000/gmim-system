@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } from '@/components/design-system'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { useApprovalDraft, useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
 import { recordHref } from '@/lib/record-links'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
@@ -69,7 +69,7 @@ export function InboxManager({ data }: { data: Data }) {
 
 // While a Peek is open its record owns the screen's one primary button (brief §9.9 K3).
 function usePeekOpen() {
-  return parsePeek(useSearchParams().get('peek')) !== null
+  return openRecordOf(useSearchParams().toString()) !== null
 }
 
 function ExamGap({ focus, moreCount }: { focus: Exam; moreCount: number }) {

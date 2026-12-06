@@ -13,7 +13,7 @@ export type PointRowProps =
       role?: string
       points: number
       href?: string
-      // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list (C6).
+      // false keeps the page where it is: a Peek link (`?acik=`) opens beside the list (C6).
       scroll?: boolean
       // The record-navigation click (the way back names this screen), as on Row.
       linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }

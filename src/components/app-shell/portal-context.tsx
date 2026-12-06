@@ -31,8 +31,8 @@ export function departmentHref(pathname: string, search: string, department: Dep
   const next = new URLSearchParams(search)
   next.set('department', department)
   next.delete('page')
-  // The selected record and its tasks view belong to one department.
-  for (const key of ['kayit', 'gorevler', 'sayfa', 'ara']) next.delete(key)
+  // The selected record, its tasks view and the open record (`acik`, ADR-0029 madde 7) belong to one department.
+  for (const key of ['kayit', 'gorevler', 'sayfa', 'ara', 'acik']) next.delete(key)
   return `${pathname}?${next.toString()}`
 }
 

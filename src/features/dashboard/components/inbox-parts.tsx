@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { EmptyLine, Row, SectionLabel } from '@/components/design-system'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { useRecordLinks } from '@/components/entity/record-navigation-context'
 import type { InboxUpdate } from '@/features/dashboard/types'
 import { formatDateTime, formatPoints, type Perspective } from '@/lib/format'
@@ -22,7 +22,7 @@ export function RecentUpdates({ updates, perspective }: { updates: InboxUpdate[]
   const pathname = usePathname()
   const params = useSearchParams()
   const search = params.toString()
-  const replace = !!parsePeek(params.get('peek'))
+  const replace = !!openRecordOf(params.toString())
   const recordLink = useRecordLinks()
   return (
     <section className={sectionGap}>

@@ -31,7 +31,7 @@ function PortalChrome({ children }: { children: ReactNode }) {
   useEffect(() => { recordPath(search ? `${pathname}?${search}` : pathname) }, [pathname, search])
   return (
     <AppShell user={user} department={department} topBar={<PortalToolbar />}>
-      {/* `?peek=` opens a record on any page: beside it on desktop, as the page on a phone. */}
+      {/* `?acik=` opens a record on any page: beside it on desktop, as the page on a phone. */}
       <PeekHost>{children}</PeekHost>
     </AppShell>
   )

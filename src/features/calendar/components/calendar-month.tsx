@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation'
 import { MonthGrid, useDesktopPointer, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { nearestEvent } from '@/features/calendar/nearest-event'
 import type { ExamCalendar } from '@/features/calendar/queries/use-calendar'
@@ -87,7 +87,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
   }
 
   // The record open in the Peek (the address carries it): its event is marked in the grid. A task's event id has a prefix.
-  const peek = parsePeek(params.get('peek'))
+  const peek = openRecordOf(params.toString())
   const openEventId = peek?.kind === 'exam' ? peek.id : peek?.kind === 'task' ? `task:${peek.id}` : undefined
 
   return (

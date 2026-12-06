@@ -7,7 +7,7 @@ import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/compo
 import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { peekHref, type Peek } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
 import { useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
@@ -94,12 +94,12 @@ export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext,
 
 const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
 
-// Kart 5. In the Peek the way out closes it (the same page without ?peek=); on a person's own page it is the points table.
+// Kart 5. In the Peek the way out closes it (the same page without ?acik=); on a person's own page it is the points table.
 function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: PersonnelContext; close?: PeekReturn }) {
   const portal = useOptionalPortalContext()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  const inPeek = new URLSearchParams(search).has('peek')
+  const inPeek = !!openRecordOf(search)
   if (personnel) {
     return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? personnel.headingLevel ?? 1 : 2} onBack={personnel.onBack} />
   }

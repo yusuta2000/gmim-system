@@ -103,7 +103,7 @@ describe('calendar for a manager', () => {
 
   it('marks the exam open in the Peek in the grid', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&peek=exam:exam-211` })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&acik=exam:exam-211` })
 
     expect(blocks().filter((b) => b.hasAttribute('data-open')).map((b) => b.textContent)).toEqual([expect.stringContaining('GMI 211')])
   })

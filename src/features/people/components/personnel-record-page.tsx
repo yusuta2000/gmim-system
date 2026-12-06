@@ -6,7 +6,7 @@ import { BackLink, RecordContainer } from '@/components/design-system'
 import { usePersonnelPane } from '@/features/people/components/personnel-pane'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
-import { parsePeek } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/peek-address'
 
 export function PersonnelRecordPage({ id }: { id: string }) {
   const { user, department } = usePortalContext()
@@ -18,7 +18,7 @@ export function PersonnelRecordPage({ id }: { id: string }) {
   const backLabel = manager ? 'Personel' : 'Görevlendirme sırası'
   const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()
-  const previewOpen = !!parsePeek(useSearchParams().get('peek'))
+  const previewOpen = !!openRecordOf(useSearchParams().toString())
   // The page underneath a preview still owns its Personel back link.
   const onBack = navigation ? () => navigation.close(backHref, !previewOpen) : undefined
   const record = useEntityRecord({ kind: 'person', id }, { personId: id, backHref, backLabel: manager ? 'Personele dön' : 'Görevlendirme sırasına dön', onBack, headingLevel: pane ? 2 : 1 })
