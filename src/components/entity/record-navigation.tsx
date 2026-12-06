@@ -1,10 +1,9 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { cameFrom } from '@/components/entity/previous-path'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { BackLink, RecordContainer, useDesktopPointer, useQueueSplit } from '@/components/design-system'
-import { useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
+import { useCameFrom, useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { openingFor, screenTypeOf, type Opening } from '@/components/entity/record-opening'
 
@@ -62,6 +61,7 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   // The whole page at every width (a list screen's record, ADR-0029 madde 2).
   const page = opening === 'sayfa'
   const navigation = useRecordNavigationSession()
+  const cameFrom = useCameFrom(pathname)
   // A record opened from Onaylar's notification goes back to it (E1). On the other screens only a tracked record follows
   // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.
   const fromQueue = navigation?.origin && navigation.origin.href.split('?')[0] === QUEUE_PATH ? navigation.origin : undefined
@@ -71,7 +71,7 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   if (open && desktop === null && !phoneSheet && !page) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
 
   if (open && (page || desktop === false) && !phoneSheet) {
-    const previous = returnToPrevious ? cameFrom(pathname) : null
+    const previous = returnToPrevious ? cameFrom : null
     const previousList = previous ? getNavigationItems(user).find((item) => isCurrentPath(previous.split('?')[0], item.href)) : undefined
     return (
       <RecordContainer mode="page" backHref={origin?.href ?? (previousList && previous ? previous : backHref)} backLabel={origin?.label ?? previousList?.label ?? backLabel} onClose={close} recordKey={tracked ? recordKey : undefined} footer={footer}>

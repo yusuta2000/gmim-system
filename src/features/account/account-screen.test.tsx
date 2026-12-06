@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
-import { forgetPaths, recordPath } from '@/components/entity/previous-path'
-import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen, sent, status } from '@/test/screen'
 import { click, submit } from '@/test/render'
 
 const noPoints = { 'GET /api/points': pointsResponse('user') }
@@ -135,16 +134,13 @@ describe('account page', () => {
   })
 
   it('leads back to the screen the person came from', async () => {
-    forgetPaths()
-    recordPath('/tasks?status=assigned')
     mockApi(noPoints)
-    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    await renderArrived(<AccountScreen />, { role: 'user', path: '/account', from: '/tasks?status=assigned' })
     const back = getByRole('link', { name: 'Görevler' })
     expect(back.getAttribute('href')).toBe('/tasks?status=assigned')
   })
 
   it('leads back to the inbox when opened directly', async () => {
-    forgetPaths()
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'dekan', path: '/account' })
     expect(getByRole('link', { name: 'Gelen kutusu' }).getAttribute('href')).toBe('/dashboard?department=GMIM')
@@ -159,17 +155,14 @@ describe('account page', () => {
   })
 
   it('the help of the page the person came from is first and open; the others stay closed', async () => {
-    forgetPaths()
-    recordPath('/calendar?view=week')
     mockApi(noPoints)
-    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    await renderArrived(<AccountScreen />, { role: 'user', path: '/account', from: '/calendar?view=week' })
     const details = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')]
     expect(details.map((el) => el.querySelector('summary')?.textContent)).toEqual(['Takvim', 'Gelen kutusu', 'Görevler', 'Görevlendirme sırası', 'Duyurular', 'Hesap'])
     expect(details.map((el) => el.open)).toEqual([true, false, false, false, false, false])
   })
 
   it('no help is open when the person came from nowhere', async () => {
-    forgetPaths()
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
     expect([...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')].some((el) => el.open)).toBe(false)

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act } from 'react'
+import { act, useEffect, useState } from 'react'
 
 const replace = vi.fn()
 const push = vi.fn()
 const back = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back }), usePathname: () => '/tasks/task-1', useSearchParams: () => new URLSearchParams() }))
+const at = { pathname: '/tasks/task-1' }
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back }), usePathname: () => at.pathname, useSearchParams: () => new URLSearchParams() }))
 const portal = { user: { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }, department: 'GMIM' }
 vi.mock('@/components/app-shell/portal-context', () => ({
   usePortalContext: () => portal,
@@ -18,7 +19,6 @@ vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => 
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TaskRejectPage } from '@/features/tasks/components/task-reject-page'
 import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
-import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
 
 // Brief §9.3 demo record.
@@ -40,6 +40,12 @@ async function show(id = 'task-1', Screen: (props: { id: string }) => React.Reac
   await flush()
   await flush()
 }
+// The navigation session saw the inbox, then the person arrived at the task's address.
+function CameFromInbox({ children }: { children: React.ReactNode }) {
+  const [arrived, setArrived] = useState(false)
+  useEffect(() => queueMicrotask(() => { at.pathname = '/tasks/task-1'; setArrived(true) }), [])
+  return arrived ? children : null
+}
 // As in the portal, the reject page sits in the navigation session, which finds the way back (ADR-0029 madde 4).
 const RejectPage = ({ id }: { id: string }) => <RecordNavigationSession><TaskRejectPage id={id} /></RecordNavigationSession>
 // The desktop panel renders under <body>, beside the page: read the whole document.
@@ -59,17 +65,17 @@ const value = (label: string) => {
 }
 
 beforeEach(() => {
+  at.pathname = '/tasks/task-1'
   vi.stubGlobal('fetch', fetchMock)
   portal.user = { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }
 })
-afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); back.mockReset(); forgetPaths(); vi.unstubAllGlobals() })
+afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); back.mockReset(); vi.unstubAllGlobals() })
 
 describe('task record', () => {
   it('a direct task address does not treat the previous inbox visit as an opening source', async () => {
-    recordPath('/dashboard')
-    recordPath('/tasks/task-1')
     fetchMock.mockResolvedValue(json(record))
-    await show()
+    at.pathname = '/dashboard'
+    await show('task-1', ({ id }) => <RecordNavigationSession><CameFromInbox><TaskRecord id={id} /></CameFromInbox></RecordNavigationSession>)
 
     const link = view.container.querySelector('a[href="/tasks"]')!
     expect(link.textContent).toBe('Görevler')

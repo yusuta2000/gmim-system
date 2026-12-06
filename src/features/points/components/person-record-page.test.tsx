@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { forgetPaths, recordPath } from '@/components/entity/previous-path'
+import { describe, expect, it, vi } from 'vitest'
 import { PersonRecordPage } from '@/features/points/components/person-record-page'
 import type { PersonSummary } from '@/features/points/types'
-import { findLink, getByRole, json, headings, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+import { findLink, getByRole, json, headings, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen } from '@/test/screen'
 
-afterEach(forgetPaths)
 
 // The person's record at /points/<id> (D7, brief §9.7). The summary endpoint shapes the answer per reader (ADR-0002;
 // its own tests in the visibility matrix); these tests show that the page draws exactly what came back. The old
@@ -67,8 +65,9 @@ describe('person record', () => {
   })
 
   it('on a phone the record is the page, with a back link to the table', async () => {
-    recordPath('/dashboard')
-    await open(colleague, 'user')
+    // Even arriving from the inbox, the way back is the table (the page's own list).
+    mockApi({ [`GET /api/people/${colleague.id}/summary`]: colleague, 'GET /api/tasks': periodTasks })
+    await renderArrived(<PersonRecordPage id={colleague.id} />, { role: 'user', path: `/points/${colleague.id}`, from: '/dashboard' })
 
     expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
     expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')

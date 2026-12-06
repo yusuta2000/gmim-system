@@ -6,7 +6,7 @@ import { useOptionalPortalContext, usePortalContext } from '@/components/app-she
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
-import { recordPath } from '@/components/entity/previous-path'
+import { pathMemory } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
 import { holdsChain, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
@@ -95,6 +95,8 @@ type Navigation = {
   // Madde 3: a record already in the chain under the open one is reached by going back to it, the steps above it
   // dropped. false when `href` is not in the chain.
   backTo: (href: string) => boolean
+  // The address before this page, for a page with no tab of its own (Hesap, a record page); null when there is none.
+  cameFrom: (pathname: string) => string | null
   draft: Draft
   setDraft: (update: (draft: Draft) => Draft) => void
 }
@@ -125,7 +127,8 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     return () => { if (names.current.get(at) === label) names.current.delete(at) }
   })
   // The second way back, for pages that name where the person came from (Hesap, kayıt sayfaları): the session keeps it.
-  useEffect(() => { recordPath(search ? `${pathname}?${search}` : pathname) }, [pathname, search])
+  const [paths] = useState(pathMemory)
+  useEffect(() => { paths.record(search ? `${pathname}?${search}` : pathname) }, [paths, pathname, search])
   const [approval, setApproval] = useState({ department, draft: emptyDraft })
   // A department switch discards the approval draft before the new department can use it.
   if (approval.department !== department) setApproval({ department, draft: emptyDraft })
@@ -235,7 +238,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
 
   return (
     <NavigationContext.Provider value={{
-      origin, open, replaceAddress, close, nameLocation, backTo,
+      origin, open, replaceAddress, close, nameLocation, backTo, cameFrom: paths.cameFrom,
       draft: approval.department === department ? approval.draft : emptyDraft,
       setDraft: (update) => setApproval((state) => state.department === department ? { department, draft: update(state.draft) } : state),
     }}>{children}</NavigationContext.Provider>
@@ -244,6 +247,11 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
 
 export function useRecordNavigationSession() {
   return useContext(NavigationContext)
+}
+
+// Where the person came from to `pathname` (Hesap, a record page's "‹ <previous list>"), null outside a session.
+export function useCameFrom(pathname: string): string | null {
+  return useContext(NavigationContext)?.cameFrom(pathname) ?? null
 }
 
 // A record drawn as a step of a container's chain (peek-host): a record link inside it is the next step.
