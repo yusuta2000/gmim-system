@@ -68,7 +68,7 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', neden: 'yanıtlanamayan görev kendi kaydına düzelir' },
   // The navigation part decides; the plain address is only the fallback with no session (madde 4: the record's own screen).
   { yer: 'src/components/app-shell/notification-panel.tsx › href={hrefFor(item)}', neden: 'linkTo ile açar; adres yalnız yedek (G4)' },
-  { yer: "src/features/account/account-screen.tsx › href={returnTo?.href ?? from ?? portalHref('/dashboard', user, department)}", neden: 'dönüş useRecordReturn; kaynaksız Gelen kutusu (G2)' },
+  { yer: "src/features/account/account-screen.tsx › href={inDepartment ?? target ?? portalHref('/dashboard', user, department)}", neden: 'dönüş useRecordReturn; kaynaksız Gelen kutusu (G2); Dekan bölüm değiştirdiyse aynı ekran şimdiki bölümde (madde 7)' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › href: openRecordHref(pathname, search, null)', neden: 'zincirin dibi: bildirim, useRecordStackStep alır' },
   { yer: 'src/features/people/components/personnel-record-page.tsx › href: openRecordHref(pathname, search, null)', neden: 'zincirin dibi: kişi, useRecordStackStep alır' },
   { yer: 'src/features/tasks/components/task-record-page.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G23)' },

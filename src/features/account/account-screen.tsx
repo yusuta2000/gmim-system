@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
-import { useCameFrom, useRecordReturn } from '@/components/entity/record-navigation-context'
+import { useCameFrom, useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { ErrorBlock, PageHeader, SectionLabel } from '@/components/design-system'
 import { PersonPointsBreakdown, PersonPointsSummary } from '@/components/design-system/person-points'
 import { HelpList } from '@/components/app-shell/page-help'
-import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { departmentName, getNavigationItems, getPhoneTabs, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -90,14 +90,22 @@ export function AccountScreen() {
 function BackLink() {
   const { user, department } = usePortalContext()
   const router = useRouter()
+  const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()
   const from = useCameFrom('/account')
   const destinations = [...getNavigationItems(user), ...getPhoneTabs(user)]
   const label = returnTo?.label ?? (from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : 'Gelen kutusu')
+  // A Dekan who switched department here goes back to that screen in the department they are in now (ADR-0029 madde 7):
+  // going back in history would switch the department back, so the link puts the screen in place of Hesap instead.
+  const target = returnTo?.href ?? from
+  const [targetPath, targetSearch = ''] = target?.split('?') ?? []
+  const inDepartment = target && user.role === 'dekan' && new URLSearchParams(targetSearch).get('department') !== department
+    ? departmentHref(targetPath, targetSearch, department)
+    : undefined
   return (
     <Link
-      href={returnTo?.href ?? from ?? portalHref('/dashboard', user, department)}
-      onClick={returnTo?.onClick ?? ((event) => { if (from) { event.preventDefault(); router.back() } })}
+      href={inDepartment ?? target ?? portalHref('/dashboard', user, department)}
+      onClick={inDepartment ? (event) => { if (navigation) { event.preventDefault(); navigation.close(inDepartment, false) } } : returnTo?.onClick ?? ((event) => { if (from) { event.preventDefault(); router.back() } })}
       className="-ml-1 mb-4 inline-flex min-h-11 items-center gap-1 text-list-title text-dept-ink hover:underline"
     >
       <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
