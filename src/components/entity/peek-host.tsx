@@ -26,8 +26,9 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  // Onaylar is a queue (ADR-0024): its record opens beside the list, never in a Peek.
-  const peek = pathname === QUEUE_PATH ? null : openRecordOf(search)
+  // Onaylar and a manager's Personel open a record in their own pane, a step of a chain (ADR-0029 madde 3), never in a Peek.
+  const ownPane = pathname === QUEUE_PATH || (screenTypeOf(pathname) === 'rehber' && user.role !== 'user')
+  const peek = ownPane ? null : openRecordOf(search)
   const closeHref = peekHref(pathname, search, null)
   const personId = personnelRecordId(pathname)
   const open = !!peek

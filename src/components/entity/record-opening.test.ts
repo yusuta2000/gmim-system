@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openingFor, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
+import { holdsChain, openingFor, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
 
 // ADR-0029 madde 2: the source screen's type decides how a record opens, beside it or as the page.
 describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
@@ -15,6 +15,14 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   it.each(table)('%s: yan yana eşiğinde %s, eşik altında %s', (screen, wide, narrow) => {
     expect(openingFor(screen, true)).toBe(wide)
     expect(openingFor(screen, false)).toBe(narrow)
+  })
+})
+
+// Madde 3: the containers that keep a chain of records today; bilet 06 adds the preview, the Sıra and the list pages.
+describe('holdsChain', () => {
+  it('is Onaylar and Personel', () => {
+    const types: ScreenType[] = ['kuyruk', 'rehber', 'sira', 'takvim', 'gelen-kutusu', 'liste', 'ayarlar']
+    expect(types.filter(holdsChain)).toEqual(['kuyruk', 'rehber'])
   })
 })
 
@@ -68,12 +76,28 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM&acik=person:p0' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points?department=DUIM&acik=person:p1')
   })
 
-  // Not in a source-screen container: Onaylar's pane for a task or an exam (bilet 05), an announcement. In Personel a
-  // person is the screen's own selection, its path (ADR-0028).
+  // An announcement has no container in another screen yet.
   it('goes to the record address where the source screen does not hold the record', () => {
-    expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9' }, { kind: 'exam', id: 'e1' })).toBe('/calendar/exams/e1')
-    expect(recordLinkHref({ pathname: '/people/p2', search: 'acik=task:t1' }, { kind: 'person', id: 'p1' }, 'GMIM')).toBe('/people/p1?department=GMIM')
     expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'announcement', id: 'a1' })).toBe('/announcements/a1')
+  })
+
+  // Bilet 05 (madde 3): Onaylar's and Personel's pane hold every record pressed in them, a step over the selection.
+  it("opens a task or an exam in Onaylar's pane, its notification kept (G15, G16)", () => {
+    expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9' }, { kind: 'exam', id: 'e1' })).toBe('/management/approvals?kayit=task:t9&acik=exam:e1')
+    expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9&acik=person:p1' }, { kind: 'task', id: 't3' })).toBe('/management/approvals?kayit=task:t9&acik=task:t3')
+  })
+
+  it("opens a task, an exam or another person in Personel's pane, the selected person kept (G34, G35)", () => {
+    expect(recordLinkHref({ pathname: '/people/p2', search: '' }, { kind: 'task', id: 't1' })).toBe('/people/p2?acik=task:t1')
+    expect(recordLinkHref({ pathname: '/people/p2', search: 'department=GMIM' }, { kind: 'exam', id: 'e1' }, 'GMIM')).toBe('/people/p2?department=GMIM&acik=exam:e1')
+    expect(recordLinkHref({ pathname: '/people/p2', search: 'acik=task:t1' }, { kind: 'person', id: 'p1' }, 'GMIM')).toBe('/people/p2?department=GMIM&acik=person:p1')
+  })
+
+  // The screen's own selection pressed inside a step is the bottom of the chain, so it shortens the chain to it.
+  it("is the screen's selection itself when the selected record is pressed", () => {
+    expect(recordLinkHref({ pathname: '/people/p2', search: 'acik=task:t1' }, { kind: 'person', id: 'p2' })).toBe('/people/p2')
+    expect(recordLinkHref({ pathname: '/people/p2', search: 'department=DUIM&acik=task:t1' }, { kind: 'person', id: 'p2' }, 'DUIM')).toBe('/people/p2?department=DUIM')
+    expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9&acik=person:p1' }, { kind: 'task', id: 't9' })).toBe('/management/approvals?kayit=task:t9')
   })
 })
 

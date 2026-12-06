@@ -460,11 +460,11 @@ const recordsRoutes = () => ({
 
 describe('approvals queue: to a person or an exam and back to the same notification (E1 bilet 07)', () => {
   it.each([
-    // E3.5 bilet 04: the person opens in the queue pane, the notification kept in the address.
+    // E3.5 bilet 04 and 05: the person and the exam open in the queue pane, the notification kept in the address.
     ['person', unscored.assistant.name, `/management/approvals?kayit=task:${unscored.id}&acik=person:${unscored.assistant.id}`, 'back link'],
     ['person', unscored.assistant.name, `/management/approvals?kayit=task:${unscored.id}&acik=person:${unscored.assistant.id}`, 'browser Back'],
-    ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'back link'],
-    ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'browser Back'],
+    ['exam', 'DUIM 201 Seyir', `/management/approvals?kayit=task:${unscored.id}&acik=exam:${examOfTask.id}`, 'back link'],
+    ['exam', 'DUIM 201 Seyir', `/management/approvals?kayit=task:${unscored.id}&acik=exam:${examOfTask.id}`, 'browser Back'],
   ])('the %s link (%s, %s) opens it; %s returns with the draft, the selection and focus', async (_kind, name, page, returnBy) => {
     windowOf(1440, 'fine')
     mockApi(recordsRoutes())
@@ -929,8 +929,8 @@ describe("the person's tasks of the term in the queue record (E1 bilet 05)", () 
     expect(termRows()[1].querySelector('[data-tag]')?.textContent).toBe('Onay bekliyor')
     expect(terms().textContent).toContain('Tümü (6)')
     expect(terms().textContent).not.toContain('Benzer görev yok')
-    // Each row opens the task's own record.
-    expect(termRows()[0].querySelector('a')?.getAttribute('href')).toContain('/tasks/t-25')
+    // Each row opens the task in the queue pane, over the notification (ADR-0029 madde 3).
+    expect(termRows()[0].querySelector('a')?.getAttribute('href')).toBe('/management/approvals?acik=task:t-25')
   })
 
   it('more than five similar: the first five and "N benzer daha"', async () => {
@@ -1069,9 +1069,9 @@ describe('every task of the person in the same record (E1 bilet 06)', () => {
   const toggle = () => queryAllByRole('button', { within: terms() }).find((button) => button.hasAttribute('aria-expanded')) as HTMLButtonElement
   const notice = `kayit=task:${mudek.id}`
 
-  async function openQueue(search = '') {
+  async function openQueue(search = '', routes: Record<string, unknown> = {}) {
     windowOf(1440, 'fine')
-    mockApi(queueRoutes({ 'GET /api/tasks': periodRoute }))
+    mockApi(queueRoutes({ 'GET /api/tasks': periodRoute, ...routes }))
     await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search })
     await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
     await vi.waitFor(() => expect(termRows().length).toBeGreaterThan(0))
@@ -1118,16 +1118,18 @@ describe('every task of the person in the same record (E1 bilet 06)', () => {
     expect(nav.push).not.toHaveBeenCalled()
   })
 
-  it('a task opens its own record and Back brings the notification, the page and the search back', async () => {
+  // E3.5 bilet 05 (ADR-0029 madde 3): the task opens in the queue pane, a step over the notification.
+  it('a task opens in the pane and Back brings the notification, the page and the search back', async () => {
     const source = `gorevler=ac&sayfa=2&ara=toplant%C4%B1&${notice}`
-    await openQueue(source)
+    const records = Object.fromEntries(everyTask.map((row) => [`GET /api/tasks/${row.id}`, { ...row, assignedBy: null, exam: null, department: 'GMIM', consequence: null }]))
+    await openQueue(source, records)
     await vi.waitFor(() => expect(terms().textContent).toContain('Sayfa 2 / 2'))
     expect(byLabel('Görevlerde ara').value).toBe('toplantı')
     const opened = termRows()[0].querySelector('a')!
-    const id = opened.getAttribute('href')!.split('/').at(-1)
+    const id = opened.getAttribute('href')!.split('acik=task:').at(-1)
 
     await click(opened)
-    await vi.waitFor(() => expect(address()).toBe(`/tasks/${id}`))
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?${source}&acik=task:${id}`))
     expect(nav.push).toHaveBeenCalledTimes(1)
     window.history.back()
     await vi.waitFor(() => expect(nav.search).toBe(source))

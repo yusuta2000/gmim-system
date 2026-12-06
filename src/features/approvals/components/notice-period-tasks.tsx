@@ -11,6 +11,6 @@ export function noticeTasksQuery(notice: { id: string; assistant: { id: string; 
 
 // The notified person's tasks of the term inside the queue record, those like the notice first (E1 bilet 05), so a
 // duplicate is seen before the decision. The same part as a person's record (E3, kişi kipi).
-export function NoticePeriodTasks({ notice, department, linkDepartment }: { notice: TaskRecordDto; department: string; linkDepartment?: 'GMIM' | 'DUIM' }) {
-  return <PeriodTasks subject={{ kind: 'notice', id: notice.id, person: notice.assistant }} department={notice.department ?? department} linkDepartment={linkDepartment} />
+export function NoticePeriodTasks({ notice, department }: { notice: TaskRecordDto; department: string }) {
+  return <PeriodTasks subject={{ kind: 'notice', id: notice.id, person: notice.assistant }} department={notice.department ?? department} />
 }

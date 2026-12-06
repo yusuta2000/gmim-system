@@ -1,0 +1,123 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { BackLink, RecordContainer } from '@/components/design-system'
+import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
+import { useEntityRecord } from '@/components/entity/entity-records'
+import type { Peek } from '@/components/entity/peek-address'
+import { isPrimaryLink, useRecordLinks, useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
+import { recordHref } from '@/lib/record-links'
+
+// A step of a record chain (ADR-0029 madde 3) in a screen's own container: the record pressed in the record under it.
+// The container decides only where it draws (Onaylar's and Personel's pane, or the page on a phone); the step brings
+// the way back ("‹ <the step under it>"), Esc for one step back, "Kendi ekranında aç", focus and the announcement.
+
+const nouns = { person: 'Kişi kaydı', task: 'Görev kaydı', exam: 'Sınav kaydı' } as const
+
+export type RecordChainStep = {
+  // The pane's name while the step is open ("Görev kaydı").
+  label: string
+  title?: string
+  key: string
+  view: (mode: 'pane' | 'page') => React.ReactNode
+}
+
+// `open` is the record open over the screen's selection (`acik`), null for none. `selection` is the screen with nothing
+// open over it, the chain's bottom, and its name: the way back when the step has no step under it in history (a reload,
+// a shared link).
+export function useRecordChainStep(open: Peek | null, selection: { href: string; label: string }): RecordChainStep | null {
+  const navigation = useRecordNavigationSession()
+  const portal = useOptionalPortalContext()
+  const links = useRecordLinks()
+  const returnTo = useRecordReturn()
+  const back = returnTo ?? { ...selection, onClick: undefined }
+  const close = () => navigation?.close(selection.href)
+  const record = useEntityRecord(open, undefined, { href: back.href, onClose: close, chained: true })
+  const step = useRef<HTMLDivElement>(null)
+  // A record opened from this step goes back by its name.
+  useRecordSourceLabel(open ? record.title : undefined)
+
+  const label = open ? nouns[open.kind] : ''
+  // The live region is in the page before its first words, or a screen reader may miss them.
+  useEffect(() => { announcer() }, [])
+  const said = open && record.title ? `${label} açıldı: ${record.title}` : ''
+  useEffect(() => { if (said) announcer().textContent = said }, [said])
+
+  // Esc closes one step. A layer over it (a dialog, a menu, a preview card) takes its own Escape first; a field outside the
+  // step keeps its own Escape.
+  const closeRef = useRef(close)
+  useLayoutEffect(() => { closeRef.current = close })
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]') && !step.current?.contains(target)) return
+      event.preventDefault()
+      closeRef.current()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  // In the pane focus moves to the record's name once it has arrived, as a record panel does; the page does it itself.
+  const key = open ? `${open.kind}:${open.id}` : ''
+  const ready = open && record.title ? key : null
+  useLayoutEffect(() => {
+    const heading = ready ? step.current?.querySelector<HTMLElement>('h1, h2') : null
+    if (!heading || step.current?.closest('[data-part="record-page"]')) return
+    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+  }, [ready])
+
+  if (!open) return null
+  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+  const { href: ownHref, ...ownLink } = links(recordHref(open.kind, open.id, department), `chain-own:${key}`)
+  const backClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!isPrimaryLink(event)) return
+    event.preventDefault()
+    close()
+  }
+  // "Kendi ekranında aç" (madde 5): the record in its own screen, a step in history whose way back is this step.
+  const own = (
+    <Link href={ownHref} {...ownLink} className="inline-flex min-h-11 shrink-0 items-center text-meta text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8">
+      Kendi ekranında aç
+    </Link>
+  )
+
+  return {
+    label,
+    title: record.title,
+    key,
+    view: (mode) => mode === 'pane' ? (
+      <div ref={step} data-part="chain-step" className="flex flex-col gap-4">
+        <div data-part="chain-head" className="flex min-w-0 items-center justify-between gap-3">
+          <BackLink href={back.href} label={back.label} onClick={backClick} />
+          {own}
+        </div>
+        {record.body}
+      </div>
+    ) : (
+      <RecordContainer mode="page" backHref={back.href} backLabel={back.label} onClose={close} recordKey={record.title ? key : undefined} footer={record.footer}>
+        <div ref={step} data-part="chain-step" className="flex flex-col gap-4">
+          {record.body}
+          <div className="flex">{own}</div>
+        </div>
+      </RecordContainer>
+    ),
+  }
+}
+
+// One polite live region for the whole page, there before its text changes, so a screen reader hears every new step.
+function announcer() {
+  let region = document.querySelector<HTMLElement>('[data-part="record-announcer"]')
+  if (!region) {
+    region = document.createElement('div')
+    region.dataset.part = 'record-announcer'
+    region.setAttribute('role', 'status')
+    region.className = 'sr-only'
+    document.body.append(region)
+  }
+  return region
+}
