@@ -1036,16 +1036,6 @@ describe('entering the queue from a bell notification or a mail (E1 bilet 08)', 
     expect(record().textContent).toContain('Bu bildirim işlendi')
     expect(queryAllByRole('button', { within: record() })).toEqual([])
   })
-
-  it('a notification link saved in the old ?peek=task: form becomes ?kayit= in place', async () => {
-    windowOf(1440, 'fine')
-    mockApi(queueRoutes())
-    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `department=GMIM&peek=task:${unscored.id}` })
-
-    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?department=GMIM&kayit=task:${unscored.id}`))
-    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
-    expect(nav.push).not.toHaveBeenCalled()
-  })
 })
 
 describe('every task of the person in the same record (E1 bilet 06)', () => {

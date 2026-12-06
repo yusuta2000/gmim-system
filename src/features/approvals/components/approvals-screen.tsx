@@ -7,7 +7,7 @@ import { Check } from 'lucide-react'
 import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { openRecordOf, parseOpenRecord, openRecordHref } from '@/components/entity/open-record-address'
+import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
 import { useRecordStackStep } from '@/components/entity/record-stack-step'
 import { ScreenReturn, useScreenOpening } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
@@ -102,15 +102,6 @@ export function ApprovalsScreen() {
     const to = queueRecordHref(pathname, search, null)
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [split, unusable, pathname, search, navigation, router])
-  // A notification link saved before the queue (?peek=task:<id>) names the same notification: turned into ?kayit= in place.
-  const savedPeek = parseOpenRecord(new URLSearchParams(search).get('peek'))
-  useEffect(() => {
-    if (savedPeek?.kind !== 'task') return
-    const params = new URLSearchParams(search)
-    params.delete('peek')
-    const to = queueRecordHref(pathname, params.toString(), savedPeek.id)
-    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
-  }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   const openTask = list.find((task) => task.id === openId)
   // The person's tasks are asked beside the record, not after it: the list already names the person (görsel inceleme 8).
   const openTasks = usePeriodTasks(department, noticeTasksQuery(openTask ?? { id: '', assistant: { id: '' } }, recordTasksOf(search)), !!openTask)

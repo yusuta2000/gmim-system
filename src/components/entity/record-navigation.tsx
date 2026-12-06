@@ -7,8 +7,6 @@ import { useCameFrom, useRecordNavigationSession, useRecordReturn } from '@/comp
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { openingFor, screenTypeOf, type Opening } from '@/components/entity/record-opening'
 
-export { useRecordLink, useRecordReturn } from '@/components/entity/record-navigation-context'
-
 // ADR-0029 madde 5: a screen reached by a command from another screen names the way back ("‹ Gelen kutusu",
 // "‹ Emre Aydın"). Nothing when the screen was opened from the menu, or while a record opened here is on top of it.
 export function ScreenReturn() {

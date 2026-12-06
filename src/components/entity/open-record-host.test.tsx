@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Link from 'next/link'
 import { EntityLink } from '@/components/entity/entity-link'
 import { OpenRecordHost } from '@/components/entity/open-record-host'
-import { useRecordLink } from '@/components/entity/record-navigation'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
 

@@ -59,7 +59,6 @@ const SERBEST: Entry[] = [
   { yer: 'src/components/app-shell/portal-toolbar.tsx › href: departmentHref(pathname, search, otherDepartment)', neden: 'Dekan bölüm değiştirir, ekran aynı (G3)' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar seçimi, oturum yoksa (G13)' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: bulunamayan seçim ilk bildirime iner' },
-  { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: eski ?peek=task: seçime çevrilir' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.push(listHref, { scroll: false })', neden: 'Onaylar telefonda seçimi kapatır, oturum yoksa (G17)' },
   { yer: 'src/features/calendar/components/calendar-screen.tsx › router.replace(to)', neden: '"Kimin takvimi" süzgeci, oturum yoksa (G30)' },
   { yer: 'src/features/people/components/people-screen.tsx › router.replace(to, { scroll: false })', neden: 'Personel seçimi, oturum yoksa (G33)' },
