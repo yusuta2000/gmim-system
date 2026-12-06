@@ -45,6 +45,15 @@ export function holdsChain(screen: ScreenType): boolean {
   return chained.includes(screen)
 }
 
+// Madde 3 and 9: a container over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's side container,
+// a list screen's record page) keeps a chain too, of the records pressed inside the open record. The screen's own list
+// still moves the container to another record in place.
+const stepped: ScreenType[] = ['takvim', 'gelen-kutusu', 'sira', 'liste']
+
+export function chainsInRecord(screen: ScreenType): boolean {
+  return stepped.includes(screen)
+}
+
 type Source = { pathname: string; search: string }
 
 // The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). The screen's

@@ -37,7 +37,7 @@ describe('PeekHost', () => {
     await vi.waitFor(() => expect(nav.pathname).toBe('/dashboard'))
     expect(document.activeElement).toBe(getByRole('link', { name: 'Gözetmenlik bildirimi' }))
   })
-  // A task still opens in the Peek (E4); a person's name is a page step since ADR-0028.
+  // Takvim keeps its preview container (ADR-0029 madde 9); Görevler opens a record as the page (madde 2).
   it('closes to the filtered list and returns focus to the link that opened it', async () => {
     pointer(true)
     const task = {
@@ -50,7 +50,7 @@ describe('PeekHost', () => {
       useScreenHistory()
       return <PeekHost><EntityLink kind="task" id="t7">Staj defteri kontrolü</EntityLink></PeekHost>
     }
-    await renderScreen(<FilteredList />, { path: '/tasks', search: 'status=assigned&search=final' })
+    await renderScreen(<FilteredList />, { path: '/calendar', search: 'view=week&date=2026-12-08' })
     const opener = getByRole('link', { name: 'Staj defteri kontrolü' })
     opener.focus()
     await click(opener)
@@ -60,7 +60,7 @@ describe('PeekHost', () => {
     const panel = getByRole('complementary', { name: 'Kayıt: Staj defteri kontrolü' })
     expect(panel.contains(document.activeElement)).toBe(true)
     await press('Paneli kapat (Esc)')
-    await vi.waitFor(() => expect(nav.search).toBe('status=assigned&search=final'))
+    await vi.waitFor(() => expect(nav.search).toBe('view=week&date=2026-12-08'))
     expect(queryAllByRole('complementary')).toEqual([])
     expect(document.activeElement).toBe(opener)
   })
@@ -135,7 +135,7 @@ describe('PeekHost', () => {
     expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Onayla'])
   })
 
-  it('keeps the task page link at touch height in the record', async () => {
+  it('keeps "Kendi ekranında aç" at touch height in the record', async () => {
     pointer(true)
     mockApi({ 'GET /api/tasks/t1': {
       id: 't1', description: 'Sınav gözetmenliği', status: 'approved', points: 5, date: '2026-12-11T00:00:00.000Z',
@@ -143,8 +143,8 @@ describe('PeekHost', () => {
     } })
     await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'acik=task:t1' })
 
-    const link = findLink('Görev sayfasını açın')!
-    expect([...link.classList]).toEqual(expect.arrayContaining(['min-h-11', 'lg:not-any-pointer-coarse:min-h-0']))
+    const link = await vi.waitFor(() => findLink('Kendi ekranında aç')!)
+    expect([...link.classList]).toEqual(expect.arrayContaining(['min-h-11', 'lg:not-any-pointer-coarse:min-h-8']))
   })
 
   it('draws no Triage footer when the reader cannot answer the task', async () => {
