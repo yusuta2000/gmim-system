@@ -15,8 +15,7 @@ import { menuItemClass } from './menu'
 import { useReducedMotion } from './use-reduced-motion'
 
 export type RecordContainerProps = {
-  // side: the panel's head and body standing in the screen beside its list, which narrows (Sıra, ADR-0029 madde 2).
-  mode: 'panel' | 'side' | 'page' | 'sheet'
+  mode: 'panel' | 'page' | 'sheet'
   // The panel or sheet's accessible title.
   title?: string
   // The name in a full record page's desktop breadcrumb.
@@ -91,7 +90,7 @@ export function RecordMenu({ label, items, ref, focusKey }: { label: string; ite
 // Canvas: the record container (brief §2). One part, two shapes: the Peek panel on desktop and the whole page on the
 // phone. The panel is not modal (Linear Peek): the list stays visible and usable, nothing is inert, Tab can leave.
 export function RecordContainer(props: RecordContainerProps) {
-  if (props.mode === 'panel' || props.mode === 'side') return <RecordPanel {...props} />
+  if (props.mode === 'panel') return <RecordPanel {...props} />
   if (props.mode === 'sheet') return <RecordSheet {...props} />
   return <RecordPage {...props} />
 }
@@ -110,7 +109,7 @@ export function BackLink({ href, label, onClick, inBar = false }: { href: string
   )
 }
 
-function RecordPanel({ mode, open = true, title, recordKey, backHref, backLabel, onClose, returnFocus, footer, children }: RecordContainerProps) {
+function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClose, returnFocus, footer, children }: RecordContainerProps) {
   const panel = useRef<HTMLElement>(null)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -185,8 +184,7 @@ function RecordPanel({ mode, open = true, title, recordKey, backHref, backLabel,
   }, [open])
 
   if (!present || !client) return null
-  const side = mode === 'side'
-  const aside = (
+  return createPortal(
     <aside
       ref={panel}
       aria-label={title ? `Kayıt: ${title}` : 'Kayıt'}
@@ -196,11 +194,7 @@ function RecordPanel({ mode, open = true, title, recordKey, backHref, backLabel,
       // While it slides out nothing in it can be reached; focus has already gone back to the list.
       inert={!open}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && !open) setPresent(false) }}
-      // Beside the list the record is part of the screen, not a layer: canvas, a hairline between, as tall as the panel
-      // under its edge and pinned there while the list scrolls.
-      className={side
-        ? 'sticky -top-6 -mt-6 -mr-8 -mb-8 flex h-[calc(var(--queue-h)+var(--panel-head))] min-w-0 flex-col self-start border-l border-hairline bg-canvas text-ink outline-none'
-        : 'ds-peek fixed z-30 flex w-(--peek-w) max-w-full flex-col bg-surface text-ink lg:surface-float outline-none'}
+      className="ds-peek fixed z-30 flex w-(--peek-w) max-w-full flex-col bg-surface text-ink lg:surface-float outline-none"
     >
       <div data-slot="record-head" className="flex h-(--panel-head) shrink-0 items-center gap-2 pr-3 pl-6">
         <span className="flex min-w-0 flex-1">{backHref && <BackLink href={backHref} label={backLabel} onClick={onClose ? (event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onClose() } } : undefined} />}</span>
@@ -220,9 +214,9 @@ function RecordPanel({ mode, open = true, title, recordKey, backHref, backLabel,
           content and only shrinks, scrolling, when the record is taller than the panel. */}
       <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-6 pb-8"><ActionsSlot.Provider value={slot}>{children}</ActionsSlot.Provider></div>
       {footer && <div data-part="record-footer" className="shrink-0 border-t border-hairline px-6 py-3">{footer}</div>}
-    </aside>
+    </aside>,
+    document.body,
   )
-  return side ? aside : createPortal(aside, document.body)
 }
 
 function RecordSheet({ open = true, title, onClose, returnFocus, footer, children }: RecordContainerProps) {

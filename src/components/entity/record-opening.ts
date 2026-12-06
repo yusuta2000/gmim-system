@@ -6,9 +6,9 @@ import { OPEN_RECORD_PARAM, personnelRecordId, QUEUE_PATH, recordHref, type Reco
 // (madde 4). The navigation session (record-navigation-context) and the record containers read it; screens do not.
 
 export type ScreenType = 'kuyruk' | 'rehber' | 'sira' | 'takvim' | 'gelen-kutusu' | 'liste' | 'ayarlar'
-// bolme: the screen's right pane · yan-kap: beside the list, the list narrows · onizleme: today's preview container
+// bolme: the screen's right pane, the queue layout (Onaylar, Personel, the Sıra) · onizleme: today's preview container
 // (madde 9) · sayfa: the whole page under the source screen's menu, "‹ kaynak".
-export type Opening = 'bolme' | 'yan-kap' | 'onizleme' | 'sayfa'
+export type Opening = 'bolme' | 'onizleme' | 'sayfa'
 
 const screens: [RegExp, ScreenType][] = [
   [new RegExp(`^${QUEUE_PATH}$`), 'kuyruk'],
@@ -27,7 +27,7 @@ export function screenTypeOf(pathname: string): ScreenType {
 const table: Record<ScreenType, Opening> = {
   kuyruk: 'bolme',
   rehber: 'bolme',
-  sira: 'yan-kap',
+  sira: 'bolme',
   takvim: 'onizleme',
   'gelen-kutusu': 'onizleme',
   liste: 'sayfa',
@@ -44,7 +44,7 @@ export function openingFor(screen: ScreenType, wide: boolean | null): Opening | 
 
 // Madde 3: where a screen's stack of records starts. `selection`: at the screen's own selection (Onaylar's notification,
 // Personel's person), so every record pressed in the screen is a step over it, in the screen's pane. `record`: at the
-// record open over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's side container, a list
+// record open over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's pane, a list
 // screen's record page), so only a record pressed inside it is a step; the list still moves the container to another
 // record in place. null: the screen keeps no stack.
 export type StackStart = 'selection' | 'record'

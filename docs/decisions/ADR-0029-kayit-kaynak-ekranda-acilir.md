@@ -25,14 +25,15 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 
    | Kaynak ekran | Yan yana eşiğinde | Eşik altında ve telefonda |
    |---|---|---|
-   | Kuyruk (Onaylar), Rehber (Personel) | Ekranın sağ bölmesinde | Tam sayfa, "‹ kaynak" |
-   | Sıra (Görevlendirme sırası) | Liste daralır, kayıt yanında | Tam sayfa, "‹ Görevlendirme sırası" |
+   | Kuyruk (Onaylar), Rehber (Personel), Sıra (Görevlendirme sırası) | Ekranın sağ bölmesinde, aynı kuyruk yerleşimiyle (`QueueLayout`: solda liste, sağda kayıt) | Tam sayfa, "‹ kaynak" ("‹ Görevlendirme sırası") |
    | Takvim, Gelen kutusu | Bugünkü önizleme kabında (geçici istisna, madde 9) | Tam sayfa, "‹ Takvim" / "‹ Gelen kutusu"; tarih, görünüm ve seçim korunur |
    | Liste ve kayıt sayfası (Görevler, Duyurular) ve bu ekranlardaki kayıt sayfaları | Tam sayfa, kaynak ekranın menüsü altında, "‹ liste" ya da "‹ önceki kaydın adı" | Aynı |
    | Ayarlar, Hesap | Tam sayfa, "‹ kaynak" | Aynı |
    | Pencere (görev penceresi, gerekçe ve onay pencereleri) | Pencere kayıt açmaz. Açarsa pencere kapanır, kayıt pencerenin açıldığı ekranda açılır | Aynı |
 
-   Yerleşim (bölme, yan kap, tam sayfa) bir etkileşim kararıdır ve bu tabloda durur. Görünüşü (genişlik, ayraç, kapatma, seçili satır) `impeccable` seçer (ADR-0027). Eşik geçilince (pencere daralır, cihaz döner) açık kayıt korunur, yalnız kabı değişir.
+   Sıra'da seçim açık kayıttır (`acik=person:<kimlik>`, kişi değişince adres yerinde değişir); seçim yokken liste tam genişliktedir ve kapat ya da Esc oraya döner. Sol bölmede Sıra satırı 768 px altındaki iki satırlı biçimindedir (E3.5 bilet 10).
+
+   Yerleşim (bölme, tam sayfa) bir etkileşim kararıdır ve bu tabloda durur. Görünüşü (genişlik, ayraç, kapatma, seçili satır) `impeccable` seçer (ADR-0027). Eşik geçilince (pencere daralır, cihaz döner) açık kayıt korunur, yalnız kabı değişir.
 3. **Kayıttan kayda geçiş aynı kapta yığılır.** Bir kayıttaki ada, göreve ya da sınava basınca yeni kayıt aynı kapta açılır; başında "‹ önceki kaydın adı" durur. Yığında zaten bulunan bir kayda basılırsa yığın o basamağa kadar kısalır. Kapta "Kendi ekranında aç" komutu kaydı kendi ekranında tam açar (madde 5). Yığının dibinde kapatmak kaynak ekranı, bırakılan seçim ve kaydırmayla geri verir. Esc kabı bir basamak kapatır. Kabın kapat düğmesi de Esc gibi bir basamak geri gider (madde 4: kapat ve Esc aynı yeri bulur); yığının dibinde kaynak ekranı verir.
 4. **Geri ve kapat her zaman kaynağa döner.** Tarayıcı geri tuşu, geri bağlantısı, kapat düğmesi ve Esc aynı yeri bulur. Kaynaksız açılışta (e-posta, yeni sekme, yer imi) kaydın kendi ekranı kullanılır: kişi yöneticide Personel, Ar.Gör'de Görevlendirme sırası; görev Görevler; sınav Takvim; duyuru Duyurular.
 5. **Başka ekrana yalnız açık komutla geçilir.** "Takvimini gör", "Gözetmen ekle", "Puan ver", "Kendi ekranında aç", Hesap: ekran değiştirir; hedefte "‹ kaynağın adı" ile geri yolu vardır.
@@ -53,10 +54,10 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 ## Consequences
 
 - Kopuk geçişlerin üç kök nedeni tek kuralla kapanır; E4–E7 spec'leri açılış biçimini bu tablodan alır, yorumlamaz.
-- Sıra'ya yan yana eşiğinde yan kap gerekir (E3.5). Takvim ve Gelen kutusu kabı madde 9'daki istisnayla kalır. Görevler E4'te tam sayfa kayıt ve "3 / 25" ile kalır.
+- Sıra yan yana eşiğinde Onaylar ve Personel'in kuyruk yerleşimini kullanır; ayrı bir yan kap yoktur (E3.5 bilet 10; envanter sapma 1, Fatih 2026-12-06). Takvim ve Gelen kutusu kabı madde 9'daki istisnayla kalır. Görevler E4'te tam sayfa kayıt ve "3 / 25" ile kalır.
 - ADR-0028 madde 1 kaynaksız açılış adresi olarak kalır; madde 2 ve 3 bu kararla değişir.
 - ADR-0024 madde 3 ve 10 (kayıttan kişi/görev/sınava geçişin sayfa geçişi olması) bu kararla değişir: geçiş Onaylar'ın sağ bölmesinde yığılır.
-- Gezinme modeli §3 kural 2 bu kararla değişir; §1'deki "Peek paneli kalkar" Sıra için geçerli kalır (yan kap listenin üstüne binmez).
+- Gezinme modeli §3 kural 2 bu kararla değişir; §1'deki "Peek paneli kalkar" Sıra için geçerli kalır (kuyruk yerleşimi listenin üstüne binmez).
 - Bakım: gezinme parçası tek yerde; yeni ekran kendi geçişini yazmaz. İkinci dönüş mekanizması (`previous-path.ts`, Hesap ve kayıt sayfaları) bu parçaya iner.
 
 ## Migration impact

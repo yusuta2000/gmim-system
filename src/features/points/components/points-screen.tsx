@@ -1,11 +1,14 @@
 'use client'
 
 import { Download } from 'lucide-react'
-import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, Row, SectionLabel } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, QueueLayout, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { useSearchParams } from 'next/navigation'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
+import { useOpenRecordPane } from '@/components/entity/record-navigation'
+import { recordNouns } from '@/components/entity/record-stack-step'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { usePoints } from '@/features/points/queries/use-points'
 import { deviationLabel, formatDay, formatDecimal, formatPoints, roleLabel } from '@/lib/format'
@@ -25,8 +28,10 @@ export function PointsScreen() {
   const recordLink = useRecordLink()
   const open = openRecordOf(useSearchParams().toString())
   const openId = open?.kind === 'person' ? open.id : undefined
-  // A row opens the person's one record in this screen (ADR-0029 madde 2): beside the list when it is wide, the page
-  // under the Sıra otherwise. The open person's row stays marked while the record is beside it.
+  // A row opens the person's one record in this screen (ADR-0029 madde 2): wide with a mouse the list and the record in
+  // the queue layout Onaylar and Personel use, the page under the Sıra otherwise. The open person's row stays marked
+  // while the record is beside it.
+  const pane = useOpenRecordPane()
   const recordOf = (id: string) => {
     const { href, ...linkProps } = recordLink({ kind: 'person', id }, `points-person:${id}`)
     return { href, linkProps, scroll: false, current: id === openId }
@@ -65,18 +70,17 @@ export function PointsScreen() {
   const own = active.find((person) => person.isCurrentUser)
   const fairShare = points.data.fairShare
 
-  return (
-    <div>
-      <PageHeader title={TITLE} actions={actions} />
-
+  const order = (
+    <>
       {/* The head of the order (Sıra screen type, gezinme modeli §1): who is next, the reader's own place when they are in
           the order, and the equal share with how it is worked out; one anatomy each (label, line, figure, meta), side by
           side, no boxes. The written rule sits under all three. */}
       {(next || fairShare) && (
         <div className="mb-8 lg:mb-10">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-3 lg:gap-x-8">
+          {/* In the queue's narrow list pane the head keeps the phone's two columns, as the rows keep their two lines. */}
+          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-6', !pane && 'md:grid-cols-3 lg:gap-x-8')}>
             {next && (
-              <section aria-label="Sıradaki kişi" className="col-span-2 flex min-w-0 flex-col gap-1 md:col-span-1">
+              <section aria-label="Sıradaki kişi" className={cn('col-span-2 flex min-w-0 flex-col gap-1', !pane && 'md:col-span-1')}>
                 <SectionLabel>Sıradaki kişi</SectionLabel>
                 <p className="mt-1 truncate text-list-title">{next.name}</p>
                 <p className="text-figure">{formatPoints(next.totalPoints)}</p>
@@ -137,6 +141,15 @@ export function PointsScreen() {
           </ul>
         </section>
       )}
+    </>
+  )
+
+  return (
+    <div>
+      <PageHeader title={TITLE} actions={actions} />
+      {pane ? (
+        <QueueLayout list={order} record={pane.record} recordLabel={open && open.kind !== 'person' ? recordNouns[open.kind] : 'Seçili kişi'} footer={pane.footer} />
+      ) : order}
     </div>
   )
 }
