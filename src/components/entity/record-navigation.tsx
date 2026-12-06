@@ -3,11 +3,20 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { cameFrom } from '@/components/entity/previous-path'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { RecordContainer, useDesktopPointer } from '@/components/design-system'
-import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { BackLink, RecordContainer, useDesktopPointer } from '@/components/design-system'
+import { useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 
 export { useRecordLink, useRecordReturn } from '@/components/entity/record-navigation-context'
+
+// ADR-0029 madde 5: a screen reached by a command from another screen names the way back ("‹ Gelen kutusu",
+// "‹ Emre Aydın"). Nothing when the screen was opened from the menu, or while a record opened here is on top of it.
+export function ScreenReturn() {
+  const pathname = usePathname()
+  const returnTo = useRecordReturn()
+  if (!returnTo || returnTo.href.split('?')[0] === pathname) return null
+  return <BackLink href={returnTo.href} label={returnTo.label} onClick={returnTo.onClick} />
+}
 
 const QUEUE_PATH = '/management/approvals'
 

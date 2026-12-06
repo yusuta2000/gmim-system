@@ -6,10 +6,13 @@ import { phoneBarSlot } from '@/components/design-system/phone-bar'
 // `meta` is one muted line under the title (what the page covers). Actions sit beside the title and wrap under it on a narrow phone; at most one of them is a filled primary button.
 // `view` is the desktop view row (ADR-0017 kart 2): tabs on the left, search and filter on the right, a second 44 px line
 // in the same sticky header. Desktop only: a screen passes it only when the desktop layout is on.
-export function PageHeader({ title, meta, actions, view }: { title: string; meta?: string; actions?: ReactNode; view?: ReactNode }) {
+// `back` is the way back of a screen reached by a command from another one (ADR-0029 madde 5, "‹ Gelen kutusu"): in
+// the head row before the title on a desktop, as on a record page; a line of its own above the rest on a phone.
+export function PageHeader({ title, meta, actions, view, back }: { title: string; meta?: string; actions?: ReactNode; view?: ReactNode; back?: ReactNode }) {
   const head = (
     <>
-      <div className="flex min-w-0 flex-col gap-1 max-lg:contents lg:flex-row lg:items-baseline lg:gap-2">
+      <div className="flex min-w-0 flex-col gap-1 max-lg:contents lg:flex-row lg:items-baseline lg:gap-2 lg:has-[[data-part=screen-back]>a]:items-center">
+        {back && <div data-part="screen-back" className="empty:hidden max-lg:basis-full lg:contents">{back}</div>}
         {/* Screens move focus here when what had it is gone (a closed dialog, rows that left); not a control, so no ring,
             as on RecordGrid's heading. */}
         {/* Phone: the title sits in the top bar, between the account (left) and the bell and pencil (right); a landscape

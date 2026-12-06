@@ -69,10 +69,11 @@ export type RecordMenuItem = { label: string; onSelect: () => void; danger?: boo
 
 // The "•••" in the record head. Delete is here, in the danger colour; its confirmation is the record's DecisionDialog,
 // which gets `ref` back as its returnFocus: the menu item that opened it is gone by the time it closes.
-export function RecordMenu({ label, items, ref }: { label: string; items: RecordMenuItem[]; ref?: React.Ref<HTMLButtonElement> }) {
+// `focusKey` marks the trigger for focus return when an item left for another screen (ADR-0029 madde 5).
+export function RecordMenu({ label, items, ref, focusKey }: { label: string; items: RecordMenuItem[]; ref?: React.Ref<HTMLButtonElement>; focusKey?: string }) {
   return (
     <MenuRoot>
-      <MenuTrigger ref={ref} aria-label={label} className={recordHeadButton}>
+      <MenuTrigger ref={ref} aria-label={label} data-record-focus={focusKey} className={recordHeadButton}>
         <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
       </MenuTrigger>
       <MenuContent align="end" sideOffset={4} className="z-50 min-w-52 surface-float p-1">
