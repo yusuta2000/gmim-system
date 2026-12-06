@@ -81,12 +81,9 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/points/components/points-screen.tsx › href: `/api/export-excel?type=ranking&department=${department}`', neden: 'Excel indirme' },
 ]
 
-// Today's violations (E3.5 audit 46d0d56: 22; after tickets 02–08: 2). Ticket 09 ends with this list empty.
-const IZIN: Ihlal[] = [
-  { yer: 'src/components/entity/entity-records.tsx › href: peekHref(pathname, search, null)', gecis: '— bulunamadı dönüşü (madde 6)', bilet: '02' },
-  { yer: "src/components/entity/entity-records.tsx › href: portalHref('/points', portal.user, portal.department)", gecis: '— bulunamadı dönüşü (madde 6)', bilet: '02' },
-]
-const TAVAN = 2
+// Today's violations (E3.5 audit 46d0d56: 22; after tickets 02–08 and the review fixes: 0). Keep it empty.
+const IZIN: Ihlal[] = []
+const TAVAN = 0
 
 const CALL = /router\.(push|replace)\(|location\.(assign|replace)\(|location\.href\s*=|\bredirect\(/g
 const PROP = /\b(href|(?!back|close|returnFocus)[a-z]\w*Href)(=\{|=["']|:\s)/g
