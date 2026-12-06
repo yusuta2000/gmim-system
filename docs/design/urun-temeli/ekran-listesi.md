@@ -62,6 +62,7 @@ Cevaplar bu belgeye ve bilete işlenir.
 Cevaplar (Fatih, 2026-12-04):
 - **S1, sıra:** evet. E1 → E2 → E3 → E4 → E5 → E6 → E7.
 - **Ek (Fatih, 2026-12-05):** E3 ile E4 arasına E3.5 (gezinme denetimi ve kuralı) girer. Gerekçe: E4–E7'nin hepsi gezinmeye dokunuyor; kural bugünkü hâliyle kalırsa aynı kopukluğu dördü de üretir. Yöntem: önce bütün kopukluklar bulunur, sonra tek spec ve toplu bilet; tek tek yama yapılmaz.
+- **Ek (2026-12-06):** E3.5 denetimi yapıldı: 42 geçiş, 35'i ölçüldü, 24'ü kopuk; üç kök neden. Fatih'in kararıyla kural [ADR-0029](../../decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md): kayıt kaynak ekranda açılır, menü değişmez. Uygulama [E3.5 spec'i](../../specs/2026-12-06-e3-5-gezinme-kurali.md). E4–E7 spec'leri açılış biçimini ADR-0029 tablosundan alır.
 - **S2, şema işleri:** evet. Ş1, Ş2 ve Ş3 repo sahibine tek pakette, ayrı bir hatta sunulur.
 - **S3, kurul sunumu:** bir tarih yok, yalnız bir ihtimal. Sıra değişmez.
 
