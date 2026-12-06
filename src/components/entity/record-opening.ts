@@ -42,20 +42,24 @@ export function openingFor(screen: ScreenType, wide: boolean | null): Opening | 
   return wide ? table[screen] : 'sayfa'
 }
 
-// Madde 3: the containers that keep a chain of records, a step over the screen's selection. Bilet 06 adds the rest.
-const chained: ScreenType[] = ['kuyruk', 'rehber']
+// Madde 3: where a screen's chain of records starts. `selection`: at the screen's own selection (Onaylar's notification,
+// Personel's person), so every record pressed in the screen is a step over it, in the screen's pane. `record`: at the
+// record open over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's side container, a list
+// screen's record page), so only a record pressed inside it is a step; the list still moves the container to another
+// record in place. null: the screen keeps no chain.
+export type ChainStart = 'selection' | 'record'
 
-export function holdsChain(screen: ScreenType): boolean {
-  return chained.includes(screen)
+const chainStarts: Partial<Record<ScreenType, ChainStart>> = {
+  kuyruk: 'selection',
+  rehber: 'selection',
+  takvim: 'record',
+  'gelen-kutusu': 'record',
+  sira: 'record',
+  liste: 'record',
 }
 
-// Madde 3 and 9: a container over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's side container,
-// a list screen's record page) keeps a chain too, of the records pressed inside the open record. The screen's own list
-// still moves the container to another record in place.
-const stepped: ScreenType[] = ['takvim', 'gelen-kutusu', 'sira', 'liste']
-
-export function chainsInRecord(screen: ScreenType): boolean {
-  return stepped.includes(screen)
+export function chainStartOf(screen: ScreenType): ChainStart | null {
+  return chainStarts[screen] ?? null
 }
 
 type Source = { pathname: string; search: string }

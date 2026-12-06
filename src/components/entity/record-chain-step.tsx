@@ -33,13 +33,8 @@ export function useRecordChainStep(open: Peek | null, selection: { href: string;
   const close = () => navigation?.close(selection.href)
   const record = useEntityRecord(open, undefined, { href: back.href, onClose: close, chained: true })
   const step = useRef<HTMLDivElement>(null)
-  // A record opened from this step goes back by its name.
-  useRecordSourceLabel(open ? record.title : undefined)
-
+  useChainStepDuties(open, record.title, close, () => step.current)
   const label = open ? recordNouns[open.kind] : ''
-  useRecordAnnouncement(label, record.title)
-
-  useStepEscape(!!open, close, () => step.current)
 
   // In the pane focus moves to the record's name once it has arrived, as a record panel does; the page does it itself.
   const key = open ? `${open.kind}:${open.id}` : ''
@@ -82,9 +77,19 @@ export function useRecordChainStep(open: Peek | null, selection: { href: string;
   }
 }
 
+// What every container does for the record open as a step of its chain (madde 3), whether the step is drawn in the
+// screen's pane (useRecordChainStep) or in the record container over its list (peek-host): a record opened from the
+// step goes back by its name, a screen reader hears which record the container holds now, and Esc closes one step.
+// `step` null while no step is open; `within` is the step's element, whose fields' Escape closes it too.
+export function useChainStepDuties(step: Peek | null, title: string | undefined, close: () => void, within: () => HTMLElement | null) {
+  useRecordSourceLabel(step ? title : undefined)
+  useRecordAnnouncement(step ? recordNouns[step.kind] : '', title)
+  useStepEscape(!!step, close, within)
+}
+
 // Esc closes one step (madde 3). A layer over it (a dialog, a menu, a preview card) takes its own Escape first; a field
 // outside the step (`within`) keeps its own Escape.
-export function useStepEscape(active: boolean, close: () => void, within: () => HTMLElement | null) {
+function useStepEscape(active: boolean, close: () => void, within: () => HTMLElement | null) {
   const latest = useRef({ close, within })
   useLayoutEffect(() => { latest.current = { close, within } })
   useEffect(() => {
@@ -121,7 +126,7 @@ export function useOwnScreenLink() {
 
 // Story 21: a screen reader hears which record a container holds now ("Görev kaydı açıldı: <başlık>"). `label` empty
 // while nothing is open.
-export function useRecordAnnouncement(label: string, title: string | undefined) {
+function useRecordAnnouncement(label: string, title: string | undefined) {
   // The live region is in the page before its first words, or a screen reader may miss them.
   useEffect(() => { announcer() }, [])
   const said = label && title ? `${label} açıldı: ${title}` : ''

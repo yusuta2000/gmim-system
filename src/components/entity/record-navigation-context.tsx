@@ -9,7 +9,7 @@ import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { pathMemory } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
-import { holdsChain, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
+import { chainStartOf, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 import { asDepartment, personnelRecordId, recordOfHref, type RecordKind } from '@/lib/record-links'
 
@@ -282,7 +282,7 @@ export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open
 
 // The record link (ADR-0029 madde 1, 8): the record opens in this screen, as the opening table says, and the way back
 // is remembered here. Its address is a real one, so a new tab or a copied link lands on the same screen and record.
-// In a screen that keeps a chain (madde 3; holdsChain) and inside a container's step (RecordStepScope) the record is a
+// In a screen whose chain starts at its selection (madde 3; chainStartOf) and inside a container's step (RecordStepScope) the record is a
 // new step over the open one, and a record already in the chain is reached by going back to it. Elsewhere a record
 // already open in the screen is replaced in place.
 export function useRecordLinkTo() {
@@ -296,7 +296,7 @@ export function useRecordLinkTo() {
   return (record: { kind: RecordKind; id: string }, focusKey = `record:${record.kind}:${record.id}`) => {
     const href = recordLinkHref({ pathname, search }, record, department)
     const here = href.split('?')[0] === pathname
-    const chained = here && (inStep || holdsChain(screenTypeOf(pathname)))
+    const chained = here && (inStep || chainStartOf(screenTypeOf(pathname)) === 'selection')
     // A record page's own list (Görevler under a task) moves the page to another record in place.
     const besideOwn = !here && recordOfHref(pathname)?.kind === record.kind && !!recordOfHref(href)
     const link = links(href, focusKey, (!chained && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')

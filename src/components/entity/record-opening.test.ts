@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdsChain, openingFor, ownRecordHref, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
+import { chainStartOf, openingFor, ownRecordHref, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
 
 // ADR-0029 madde 2: the source screen's type decides how a record opens, beside it or as the page.
 describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
@@ -26,11 +26,12 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   })
 })
 
-// Madde 3: the containers that keep a chain of records today; bilet 06 adds the preview, the Sıra and the list pages.
-describe('holdsChain', () => {
-  it('is Onaylar and Personel', () => {
+// Madde 3: Onaylar and Personel start the chain at their selection; the preview, the Sıra and the list pages at the
+// record open over their list.
+describe('chainStartOf', () => {
+  it('names where each screen type starts its chain', () => {
     const types: ScreenType[] = ['kuyruk', 'rehber', 'sira', 'takvim', 'gelen-kutusu', 'liste', 'ayarlar']
-    expect(types.filter(holdsChain)).toEqual(['kuyruk', 'rehber'])
+    expect(types.map(chainStartOf)).toEqual(['selection', 'selection', 'record', 'record', 'record', 'record', null])
   })
 })
 

@@ -7,9 +7,9 @@ import { getNavigationItems, getPhoneTabs, isCurrentPath } from '@/components/na
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
 import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
-import { OwnScreenLink, recordNouns, useRecordAnnouncement, useStepEscape } from '@/components/entity/record-chain-step'
-import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
-import { chainsInRecord, openingFor, screenTypeOf } from '@/components/entity/record-opening'
+import { OwnScreenLink, useChainStepDuties } from '@/components/entity/record-chain-step'
+import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { chainStartOf, openingFor, screenTypeOf } from '@/components/entity/record-opening'
 import { personnelRecordId } from '@/lib/record-links'
 
 export function PeekHost({ children }: { children: React.ReactNode }) {
@@ -40,19 +40,16 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   if (peek && (peek.kind !== shown?.kind || peek.id !== shown.id)) setShown(peek)
   const related = !!personId && shown?.kind === 'task'
   // Madde 3 and 9: a record pressed in the open record is a step over it in the same container (record-opening).
-  const chain = chainsInRecord(screen)
+  const chain = chainStartOf(screen) === 'record'
   const record = useEntityRecord(shown, related
     ? { personId, backHref: closeHref, onBack: close }
     : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close, chained: chain })
-  // A record opened from this one goes back by its name; the screen reader hears which record the container holds.
-  useRecordSourceLabel(chain && peek ? record.title : undefined)
-  useRecordAnnouncement(chain && peek ? recordNouns[peek.kind] : '', record.title)
   const [originPath, originSearch = ''] = navigation?.origin?.href.split('?') ?? []
   const stepBack = chain && peek && navigation?.origin && originPath === pathname && openRecordOf(originSearch) ? navigation.origin : undefined
   const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
   // Esc closes one step on the page as in a pane (madde 3). In the panel and the side container their own Escape does the
   // same; whichever hears it first marks it handled, so one Escape is one step.
-  useStepEscape(chain && !!peek, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
+  useChainStepDuties(chain ? peek : null, record.title, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
   const body = chain && shown ? (
     <RecordStepScope>
       <div className="flex flex-col gap-6">
