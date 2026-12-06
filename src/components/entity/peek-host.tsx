@@ -46,12 +46,16 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const sira = screenTypeOf(pathname) === 'sira'
   const opening = sira ? (split === null ? null : openingFor('sira', split)) : undefined
   const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
+  // A list screen and Ayarlar open a record as the whole page, on a wide window too (ADR-0029 madde 2). For a person
+  // only for now: a task or an exam there still opens beside it until bilet 06.
+  const page = shown?.kind === 'person' && openingFor(screenTypeOf(pathname), true) === 'sayfa'
 
   return (
     <RecordNavigation
       list={children}
       open={open}
       tracked
+      page={page}
       phoneSheet={related}
       backHref={closeHref}
       backLabel={list?.label ?? 'Geri'}

@@ -7,8 +7,7 @@ import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } 
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
-import { useApprovalDraft, useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
-import { recordHref } from '@/lib/record-links'
+import { useApprovalDraft, useRecordLink, useRecordLinkTo } from '@/components/entity/record-navigation-context'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
@@ -24,11 +23,11 @@ type Exam = Extract<ManagerFocus, { kind: 'exam' }>
 export function InboxManager({ data }: { data: Data }) {
   const focusKey = data.focus ? `${data.focus.kind}:${data.focus.id}` : 'none'
   const arrived = useArrived(focusKey)
-  const { user, department } = usePortalContext()
-  const recordLink = useRecordLinks()
-  // A name is a step to the person's one record page (ADR-0028).
+  const { user } = usePortalContext()
+  const recordLink = useRecordLinkTo()
+  // A name opens the person in the Gelen kutusu's preview container (ADR-0029 madde 9).
   const personLink = (id: string) => {
-    const { href, ...linkProps } = recordLink(recordHref('person', id, user.role === 'dekan' ? department : undefined), `inbox-person:${id}`)
+    const { href, ...linkProps } = recordLink({ kind: 'person', id }, `inbox-person:${id}`)
     return { href, linkProps }
   }
 
