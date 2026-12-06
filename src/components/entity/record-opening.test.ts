@@ -9,7 +9,7 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
     ['sira', 'bolme', 'sayfa'],
     ['takvim', 'onizleme', 'sayfa'],
     ['gelen-kutusu', 'onizleme', 'sayfa'],
-    ['liste', 'sayfa', 'sayfa'],
+    ['liste', 'onizleme', 'sayfa'],
     ['ayarlar', 'sayfa', 'sayfa'],
   ]
   it.each(table)('%s: yan yana eşiğinde %s, eşik altında %s', (screen, wide, narrow) => {
@@ -21,7 +21,7 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   it('is null while the threshold is unknown, unless the screen opens the same way on both sides', () => {
     expect(openingFor('kuyruk', null)).toBeNull()
     expect(openingFor('takvim', null)).toBeNull()
-    expect(openingFor('liste', null)).toBe('sayfa')
+    expect(openingFor('liste', null)).toBeNull()
     expect(openingFor('ayarlar', null)).toBe('sayfa')
   })
 })

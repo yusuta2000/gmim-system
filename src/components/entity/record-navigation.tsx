@@ -65,6 +65,9 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.
   const fromQueue = navigation?.origin && screenTypeOf(navigation.origin.href.split('?')[0]) === 'kuyruk' ? navigation.origin : undefined
   const origin = tracked ? navigation?.origin : fromQueue
+  // Madde 5: a tracked record reached by a command from another screen ("Kendi ekranında aç" in Gelen kutusu's preview)
+  // names that way back in its panel too (Görevler's Peek until E4, madde 9).
+  const fromScreen = tracked && origin && screenTypeOf(origin.href.split('?')[0]) !== screenTypeOf(pathname) ? origin : undefined
   const close = onClose ?? ((tracked || fromQueue) && navigation ? () => navigation.close(backHref) : undefined)
 
   if (open && desktop === null && !phoneSheet && !page) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
@@ -107,8 +110,8 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
           recordKey={recordKey}
           // Opened from another screen (Onaylar's notification) or over another record: the way back names it, beside the
           // close button.
-          backHref={desktop ? fromQueue?.href ?? stepBack?.href : undefined}
-          backLabel={desktop ? fromQueue?.label ?? stepBack?.label : undefined}
+          backHref={desktop ? fromQueue?.href ?? stepBack?.href ?? fromScreen?.href : undefined}
+          backLabel={desktop ? fromQueue?.label ?? stepBack?.label ?? fromScreen?.label : undefined}
           onClose={close ?? (() => router.push(backHref, { scroll: false }))}
           returnFocus={returnFocusHref ? () => [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].find((link) => link.getAttribute('href') === returnFocusHref) ?? null : undefined}
           footer={footer}

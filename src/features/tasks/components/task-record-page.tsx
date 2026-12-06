@@ -1,12 +1,13 @@
 'use client'
 
 import { Suspense, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { openRecordOf } from '@/components/entity/open-record-address'
 import { ownScreenHref } from '@/components/entity/record-opening'
-import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
+import { RecordNavigation } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
@@ -15,8 +16,8 @@ import { ApiError } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
 import { linkDepartment, recordHref } from '@/lib/record-links'
 
-// The task's own address (ADR-0006 item 4). Görevler is a list screen: its record is the whole page at every width,
-// under the list's menu, back to the list or the record the person came from (ADR-0029 madde 2).
+// The task's own address (ADR-0006 item 4). Desktop mouse: the task list with the record in the panel beside it.
+// Phone and tablet: the record is the whole page, back to the list the person came from.
 export function TaskRecord({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const router = useRouter()
@@ -38,7 +39,9 @@ export function TaskRecord({ id }: { id: string }) {
   }, [id, resolvedId, recordDepartment, replaceAddress, router])
 
   const listHref = ownScreenHref('task', user.role, recordDepartment)
-  const opening = useScreenOpening()
+  // A record pressed in this task's Peek is a step over it in its own panel (ADR-0029 madde 3 and 9): this panel closes
+  // under it, so one record is in reach at a time, and comes back with the step's "‹ <task>" or Esc.
+  const stepOver = !!openRecordOf(useSearchParams().toString())
   const close = navigation ? () => navigation.close(listHref) : undefined
   const footer = !record.isSuccess ? null : awaitsOwnAnswer(record.data, user.id)
     ? <TaskTriage task={record.data} viewerId={user.id} />
@@ -71,7 +74,7 @@ export function TaskRecord({ id }: { id: string }) {
       backHref={listHref}
       backLabel="Görevler"
       tracked
-      opening={opening}
+      open={!stepOver}
       title={record.data?.description}
       recordKey={`${id}:${record.data ? 'ready' : 'loading'}`}
       returnFocusHref={recordHref('task', id, recordDepartment)}

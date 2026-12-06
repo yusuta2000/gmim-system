@@ -7,7 +7,7 @@ import { OPEN_RECORD_PARAM, personnelRecordId, QUEUE_PATH, recordHref, type Reco
 
 export type ScreenType = 'kuyruk' | 'rehber' | 'sira' | 'takvim' | 'gelen-kutusu' | 'liste' | 'ayarlar'
 // bolme: the screen's right pane, the queue layout (Onaylar, Personel, the Sıra) · onizleme: today's preview container
-// (madde 9) · sayfa: the whole page under the source screen's menu, "‹ kaynak".
+// (madde 9; Görevler and Duyurular too until E4) · sayfa: the whole page under the source screen's menu, "‹ kaynak".
 export type Opening = 'bolme' | 'onizleme' | 'sayfa'
 
 const screens: [RegExp, ScreenType][] = [
@@ -30,7 +30,7 @@ const table: Record<ScreenType, Opening> = {
   sira: 'bolme',
   takvim: 'onizleme',
   'gelen-kutusu': 'onizleme',
-  liste: 'sayfa',
+  liste: 'onizleme',
   ayarlar: 'sayfa',
 }
 
