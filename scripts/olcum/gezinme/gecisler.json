@@ -10,7 +10,7 @@
       "tetik": { "secici": "a[data-part=account-row]:has-text('bölümüne geç'), [role=menuitem]:has-text('bölümüne geç')", "sira": 0 } },
     { "id": "G4", "ad": "Bildirim zili satırı → kayıt", "tur": "kayit", "roller": ["user", "admin", "baskan", "dekan"], "kaynak": "/dashboard",
       "hazirlik": [{ "tikla": { "rol": "button", "ad": "^Bildirimler" } }],
-      "tetik": { "secici": "a[data-record-focus^='notification:']", "sira": 0 },
+      "tetik": { "secici": "[data-part=notification-panel] a[data-record-focus='notifications']", "sira": 0 },
       "not": "Okundu işaretleme isteği ağ katmanında engellenir (yalnız GET geçer)." },
     { "id": "G5", "ad": "Gelen kutusu kişi adı → kişi kaydı", "tur": "kayit", "roller": ["admin", "baskan", "dekan"], "kaynak": "/dashboard",
       "tetik": { "secici": "main a[data-record-focus^='inbox-person:']", "sira": -1 } },

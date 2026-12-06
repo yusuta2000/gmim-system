@@ -18,6 +18,9 @@ import { formatDateTime } from '@/lib/format'
 import { recordHref, recordOfHref, type RecordKind } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 
+// The bell's focus key. A record opened from a notification returns focus here: the row is gone with the closed panel.
+export const NOTIFICATIONS_FOCUS = 'notifications'
+
 export type NotificationPanelProps = {
   trigger: React.ReactElement
   open: boolean
@@ -141,7 +144,7 @@ function NotificationRow({ item, href, onPress }: {
   // A notice about a record opens it in the screen the bell was pressed on (ADR-0029 madde 1); other notices go to a screen.
   const linkTo = useRecordLink()
   const record = href ? recordOfHref(href) : null
-  const recordLink = record ? linkTo(record, `notification:${item.id}`) : null
+  const recordLink = record ? linkTo(record, NOTIFICATIONS_FOCUS) : null
   const unread = !item.isRead
 
   useEffect(() => {

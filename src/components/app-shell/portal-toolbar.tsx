@@ -8,7 +8,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { notificationHref } from '@/components/app-shell/notification-link'
-import { NotificationPanel } from '@/components/app-shell/notification-panel'
+import { NOTIFICATIONS_FOCUS, NotificationPanel } from '@/components/app-shell/notification-panel'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { PageHelpDialog } from '@/components/app-shell/page-help'
@@ -147,7 +147,7 @@ export function PortalToolbar() {
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         trigger={
-          <Button type="button" variant="ghost" size="icon" className="relative text-ink-muted" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}>
+          <Button type="button" variant="ghost" size="icon" data-record-focus={NOTIFICATIONS_FOCUS} className="relative text-ink-muted" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}>
             <Bell aria-hidden="true" strokeWidth={1.75} className="size-5 lg:size-[18px]" />
             {unreadCount > 0 && <span data-part="unread-dot" aria-hidden="true" className="absolute right-3 top-2.5 size-2 rounded-full bg-ink ring-2 ring-surface lg:right-1.5 lg:top-1.5 lg:size-1.5" />}
           </Button>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NotificationPanel } from '@/components/app-shell/notification-panel'
+import { NOTIFICATIONS_FOCUS, NotificationPanel } from '@/components/app-shell/notification-panel'
 import { notificationHref } from '@/components/app-shell/notification-link'
 import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { RecordNavigationSession, useCameFrom } from '@/components/entity/record-navigation-context'
@@ -40,7 +40,8 @@ function Bell() {
   const [open, setOpen] = useState(false)
   return (
     <NotificationPanel
-      trigger={<button type="button">Bildirimler</button>}
+      // The bell as the toolbar draws it: the opener focus goes back to (ADR-0029 madde 6).
+      trigger={<button type="button" data-record-focus={NOTIFICATIONS_FOCUS}>Bildirimler</button>}
       open={open}
       onOpenChange={setOpen}
       state={{ kind: 'ready', items: [examNotice] }}
@@ -81,6 +82,8 @@ describe('G4: bildirim zilinden açılan kayıt bulunulan ekrana döner', () => 
     await press('Paneli kapat (Esc)')
     await vi.waitFor(() => expect(nav.search).toBe(''))
     expect(nav.pathname).toBe('/dashboard')
+    // The notification row is gone with the closed panel; focus goes back to the bell that opened it.
+    await vi.waitFor(() => expect(document.activeElement).toBe(getByRole('button', { name: 'Bildirimler' })))
   })
 
   it('on a phone is the page under the Gelen kutusu, "‹ Gelen kutusu" goes back there', async () => {
@@ -96,6 +99,7 @@ describe('G4: bildirim zilinden açılan kayıt bulunulan ekrana döner', () => 
     await click(back)
     await vi.waitFor(() => expect(nav.search).toBe(''))
     expect(nav.pathname).toBe('/dashboard')
+    await vi.waitFor(() => expect(document.activeElement).toBe(getByRole('button', { name: 'Bildirimler' })))
   })
 })
 
