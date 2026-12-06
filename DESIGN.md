@@ -366,7 +366,7 @@ Kişi, görev, sınav, duyuru ve barem adları bağlantıdır ama **ink** renkli
 
 ### Peek card / Peek panel
 
-Onaylar bu kalıbı kullanmaz; kuyruk tipidir (ADR-0024, aşağıda "Onaylar kuyruğu"). Önizleme paneli yalnız Takvim ve Gelen kutusunda kalır (ADR-0029 madde 9, geçici); Görevler ve Duyurular kaydı tam sayfadır, Görevlendirme sırası yan kap kullanır (aşağıda "Kayıt açılışı").
+Onaylar bu kalıbı kullanmaz; kuyruk tipidir (ADR-0024, aşağıda "Onaylar kuyruğu"). Diğer ekranlarda Peek E4'e kadar kalır.
 
 
 - **Önizleme kartı** (masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart; tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
@@ -430,7 +430,7 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 - **Sapma yalnız işaretli sayıdır** ("+25", "−175"; Fatih, 2026-12-05, ADR-0027'ye göre açık bırakılan biçim). Çubuk ya da dağılım görseli yok: sapmanın işi "payımın üstünde miyim, altında mı?" sorusuna cevap vermek, bunu sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunur. Renk yok: payın üstü kötü, altı iyi değildir. Hücre ekran okuyucuya sözle okunur ("eşit payın 25 puan üstünde").
 - **768 px altında iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
 - Her sayı hücresinde ekran okuyucu metni: "görev sayısı 72", "son görev 16 Aralık 2026". Sütun başlığı ekran okuyucudan gizli.
-- Bir kişiye tıklayınca kişinin tek kaydı Görevlendirme sırasının içinde açılır (ADR-0029): ≥ 1280 px ve ince imleçte liste daralır, kayıt yanında **yan kapta** (`--peek-w`, listenin üstüne binmez; seçili satır işaretli); altında ve telefonda tam sayfa, geri bağlantısı "‹ Görevlendirme sırası".
+- Bir kişiye tıklayınca kişinin tek kaydı sayfa olarak açılır (ADR-0028, yukarıda "Kişi kaydı ve Personel rehberi"); geri bağlantısı "‹ Görevlendirme sırası".
 - **Ar.Gör** başkasının kaydında ad, puan, sıra ve adalet şeridi (sapma, bu dönemki görev, son görev); kendi kaydında ayrıca barem dökümü ve bu dönemin görevleri.
 
 ### Hesap ve bildirimler
@@ -452,8 +452,6 @@ Tek toast sistemi: **Sonner**; telefonda alt sekme çubuğunun hemen üstünde, 
 
 ### Navigation
 
-**Kayıt açılışı (ADR-0029).** Kayıt basıldığı ekranın içinde açılır; menüde ve telefon sekmesinde kaynak ekran seçili kalır. Biçim ekran tipinden gelir, ekran kendisi seçmez: Onaylar ve Personel sağ bölmede; Görevlendirme sırası yan kapta; Takvim ve Gelen kutusu bugünkü önizleme panelinde; Görevler, Duyurular, Ayarlar ve Hesap tam sayfa. Yan yana eşiği altında ve telefonda hepsi tam sayfa, başında "‹ kaynağın adı". Kayıttan kayda geçiş aynı kapta yığılır: başta "‹ önceki kaydın adı" (`list-title`, `dept-ink`), sağında "Kendi ekranında aç"; Esc ve kapat düğmesi bir basamak geri. Dönüşte seçim, kaydırma ve odak yerinde. İstisna: duyuru kendi sayfasında açılır (ADR-0029 madde 1).
-
 Kenar çubuğu iki grup ("Çalışma", "Yönetim"); her öğe ikon + yazı (gelen kutusu tepsisi, onay kutulu liste, takvim, numaralı liste, megafon, onay işareti, üç nokta); seçili öğenin ikonu ve yazısı `accent-ink` + 600 ağırlık, zemin değişmez (sol kenar çizgisi yok: impeccable'ın "side-tab" kalıbı). Yönetim grubu yedi öğe; az kullanılanlar (Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi) "Ayarlar" altında toplanabilir (karar bekliyor, eleştiri belgesi).
 
 ## Bağlantılı içerik ve önizleme (ADR-0004 madde 5)
@@ -464,7 +462,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 | Varlık | Göründüğü yerler | Tıklayınca (panel) | "Sayfayı aç" |
 |---|---|---|---|
-| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, takvim kartı, Personel, gelen kutusu | Kaynak ekranın içinde (ADR-0029 madde 2 tablosu), geri bağlantısı kaynağın adıyla | `/people/<id>` her okuyucu için; eski `/points/<id>` ve `?peek=person:` buraya yönlenir |
+| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, takvim kartı, Personel, gelen kutusu | Panel yok (ADR-0028): kişi kaydı sayfası, geri bağlantısı kaynağın adıyla | `/people/<id>` her okuyucu için; eski `/points/<id>` ve `?peek=person:` buraya yönlenir |
 | **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi önizlemesi | Görev önizlemesi + satır içi eylem (Onaylar'da: listede `?kayit=task:<id>`, dönem görevlerinden görev kaydı sayfası) | `/tasks?peek=gorev:<id>` |
 | **Sınav** | Takvim, ana sayfa yaklaşan sınavlar, gözetmenlik görevi, Raporlar kontrol listesi | Sınav önizlemesi | `/calendar?domain=exams&peek=sinav:<id>` |
 | **Duyuru** | Duyurular, bildirim, ana sayfa | Duyuru önizlemesi | `/announcements?peek=duyuru:<id>` |
