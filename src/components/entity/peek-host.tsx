@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { getNavigationItems, getPhoneTabs, isCurrentPath } from '@/components/navigation/nav-config'
 import { useEntityRecord } from '@/components/entity/entity-records'
-import { parsePeek, peekHref, type Peek } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { RecordNavigationSession, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { personnelRecordId } from '@/lib/record-links'
@@ -25,7 +25,7 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const search = useSearchParams().toString()
   // Onaylar is a queue (ADR-0024): its record opens beside the list, never in a Peek.
-  const peek = pathname === QUEUE_PATH ? null : parsePeek(new URLSearchParams(search).get('peek'))
+  const peek = pathname === QUEUE_PATH ? null : openRecordOf(search)
   const closeHref = peekHref(pathname, search, null)
   const personId = personnelRecordId(pathname)
   const open = !!peek

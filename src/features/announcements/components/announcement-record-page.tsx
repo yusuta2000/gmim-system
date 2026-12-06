@@ -3,7 +3,8 @@
 import { Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
-import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { ownScreenHref } from '@/components/entity/record-opening'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { AnnouncementRecordBody } from '@/features/announcements/components/announcement-record'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
@@ -30,7 +31,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
   const announcement = inShown ?? other.data?.find((item) => item.id === id)
   const recordDepartment = inShown ? department : otherDepartment
   useMarkAnnouncementRead(announcement?.id)
-  const listHref = portalHref('/announcements', user, department)
+  const listHref = ownScreenHref('announcement', user.role, user.role === 'dekan' ? department : undefined)
 
   function renderBody(headingLevel: 1 | 2) {
     if (announcements.isPending || (!announcement && other.isFetching)) return <RecordSkeleton />

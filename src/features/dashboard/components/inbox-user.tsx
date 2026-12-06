@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, FormError, notify } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { parsePeek } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/peek-address'
 import { RecentUpdates, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { AssistantFocus, DashboardData } from '@/features/dashboard/types'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
@@ -44,7 +44,7 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   // While a Peek is open its record (and its Triage bar) owns the screen's one primary button (brief §9.9 K3).
-  const muted = parsePeek(useSearchParams().get('peek')) !== null
+  const muted = openRecordOf(useSearchParams().toString()) !== null
 
   const answer = useMutation({
     mutationFn: (input: TaskAnswer) => answerTask({ taskId: focus.id, ...input }),

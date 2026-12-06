@@ -4,7 +4,7 @@ import { RecordActions, RecordContainer, RecordMenu } from '@/components/design-
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { HoverPreview } from '@/components/design-system/hover-preview'
 import { Menu } from '@/components/design-system/menu'
-import { recordPath, forgetPaths } from '@/components/app-shell/previous-path'
+import { recordPath, forgetPaths } from '@/components/entity/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
 import { getByRole, nav, queryAllByRole } from '@/test/screen'
 

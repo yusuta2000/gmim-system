@@ -6,7 +6,7 @@ vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHo
 
 import { AnnouncementRecord } from '@/features/announcements/components/announcement-record-page'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
+import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { alerts, buttons, byLabel, click, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
 
 beforeEach(() => notified.mockClear())

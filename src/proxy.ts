@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { loginHref } from '@/lib/next-path'
-import { legacyPersonAddress } from '@/lib/record-links'
+import { legacyOpenRecordAddress, legacyPersonAddress } from '@/lib/record-links'
 
 // Runs before every portal page. It only checks that a session cookie exists (no database);
 // the portal layout still validates the session. Without a cookie the link goes to login with `next`,
@@ -15,6 +15,9 @@ export function proxy(request: NextRequest) {
   // A person's old addresses go to the one record address first (ADR-0028), on every screen.
   const person = legacyPersonAddress(pathname, search)
   if (person) return NextResponse.redirect(new URL(person, request.url))
+  // A task or exam preview saved before ADR-0029 stays on its screen, under the open record's name.
+  const open = legacyOpenRecordAddress(pathname, search)
+  if (open) return NextResponse.redirect(new URL(open, request.url))
 
   const path = `${pathname}${search}`
   if (!request.cookies.has(PROXY_SESSION_COOKIE)) {

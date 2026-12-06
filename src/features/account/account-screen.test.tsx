@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
+import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
 import { click, submit } from '@/test/render'
 

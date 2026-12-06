@@ -39,7 +39,8 @@ export type MonthGridEvent = {
 }
 
 // What the card that opens on an event shows (spec 2026-12-03 §2): its details, and one way on to the whole record.
-export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string } }
+// The action's click may take over the navigation (it prevents the default), as a record link does (ADR-0029).
+export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string; onClick?: (click: MouseEvent<HTMLAnchorElement>) => void } }
 
 export type MonthGridProps = {
   month: MonthGridMonth
@@ -415,6 +416,8 @@ function EventTarget({ event, eventHref, onOpenEvent, eventCard, openEventId, ca
     'data-tone': event.tone ?? 'default',
     'data-kind': event.kind ?? 'exam',
     'data-open': openEventId === event.id ? 'true' : undefined,
+    // Coming back from the record its card opened, focus returns to the event (ADR-0029 madde 6).
+    'data-record-focus': `event:${event.id}`,
   }
   if (eventCard && setCardKey) {
     const key = `${layout}:${event.id}`
@@ -483,7 +486,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
           {card.action && (
             // Going on to the record closes the card: the record opens beside the calendar or as its own page.
             <PopoverClose
-              render={<Link href={card.action.href} scroll={false} className={cn(buttonVariants({ variant: 'secondary' }), 'lg:not-any-pointer-coarse:min-h-7')} />}
+              render={<Link href={card.action.href} scroll={false} onClick={card.action.onClick} className={cn(buttonVariants({ variant: 'secondary' }), 'lg:not-any-pointer-coarse:min-h-7')} />}
             >
               {card.action.label}
             </PopoverClose>
@@ -517,7 +520,7 @@ function EventSheet({ event, card, onLeave }: { event: MonthGridEvent; card: Mon
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">{card.body}</div>
       <div className="shrink-0 px-5 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {card.action && (
-          <DrawerClose render={<Link href={card.action.href} scroll={false} onClick={onLeave} className={cn(buttonVariants({ variant: 'secondary' }), 'min-h-[var(--control-h)]')} />}>{card.action.label}</DrawerClose>
+          <DrawerClose render={<Link href={card.action.href} scroll={false} onClick={(click) => { onLeave(); card.action?.onClick?.(click) }} className={cn(buttonVariants({ variant: 'secondary' }), 'min-h-[var(--control-h)]')} />}>{card.action.label}</DrawerClose>
         )}
       </div>
     </>
