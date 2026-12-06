@@ -59,6 +59,14 @@ describe('announcement record', () => {
     expect(nav.push).toHaveBeenCalledWith('/announcements')
   })
 
+  it('on a phone focus moves to the announcement\'s title once it has arrived', async () => {
+    mockApi(base)
+    await renderScreen(<AnnouncementRecord id="ann-1" />, { path: '/announcements/ann-1' })
+
+    expect(document.activeElement?.tagName).toBe('H1')
+    expect(document.activeElement?.textContent).toBe('Final sınavları gözetmen müsaitliği')
+  })
+
   it('on a phone goes back to the inbox it was opened from', async () => {
     mockApi(base)
     await renderArrived(<AnnouncementRecord id="ann-1" />, { path: '/announcements/ann-1', from: '/dashboard' })

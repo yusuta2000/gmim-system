@@ -47,7 +47,7 @@ Her nesnenin tek bir kaydı vardır. Nereden açılırsa açılsın içerik ayn�
 ## 3. Üç gezinme kuralı
 
 1. **Kesilmiş liste yerinde genişler.** Bir kayıttaki ilişkili liste ilk birkaç satırı gösterir; altında "Tümü (80)" yazar. Buna basınca liste aynı kaydın içinde arama ve sayfalarla açılır; ekran değişmez.
-2. **Başka nesneye geçiş sayfa geçişidir, kaynak adıyla geri döner.** Bildirimdeki kişi adına basınca kişi kaydı açılır. Geri bağlantısı "‹ Burak'ın bildirimi" der. Dönünce kuyrukta aynı bildirim seçili kalır. Adres seçimi taşır, böylece tarayıcının geri tuşu da çalışır.
+2. **Değişti (2026-12-06, [ADR-0029](../../decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md)):** başka nesneye geçiş kaynak ekranın içinde açılır, menü değişmez; açılış biçimi ADR-0029 madde 2 tablosundan, kayıttan kayda geçiş aynı kapta yığılır (madde 3), geri, kapat ve Esc kaynağa döner. Geri bağlantısı yine kaynağın adını taşır ("‹ Burak'ın bildirimi"); dönünce kuyrukta aynı bildirim seçili kalır; adres seçimi ve açık kaydı taşır, tarayıcının geri tuşu da çalışır. Eski kural: ~~Başka nesneye geçiş sayfa geçişidir, kaynak adıyla geri döner.~~
 3. **Telefonda yan yana bölme yoktur.** Her ekran tipi telefonda "liste → tam sayfa kayıt → geri" olur. Bugünkü alttan açılan kayıt sayfası yalnız pencereler için kalır.
 
 ## 4. Sekmeler (telefon)

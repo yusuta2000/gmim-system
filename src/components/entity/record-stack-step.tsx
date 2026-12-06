@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { BackLink, RecordContainer } from '@/components/design-system'
+import { BackLink, QueueRecordFooter, RecordContainer } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import type { OpenRecord } from '@/components/entity/open-record-address'
@@ -66,6 +66,7 @@ export function useRecordStackStep(open: OpenRecord | null, selection: { href: s
           {own}
         </div>
         {record.body}
+        <QueueRecordFooter>{record.footer}</QueueRecordFooter>
       </div>
     ) : (
       <RecordContainer mode="page" backHref={back.href} backLabel={back.label} onClose={close} recordKey={record.title ? key : undefined} footer={record.footer}>
@@ -122,7 +123,8 @@ export function useOwnScreenLink() {
   const portal = useOptionalPortalContext()
   const links = useRecordLink()
   const department = portal ? linkDepartment(portal.user, portal.department) : undefined
-  return (record: OpenRecord, focusKey: string) => links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), focusKey)
+  // Its way back names the screen it leaves ("‹ Gelen kutusu"), not the record it opens again.
+  return (record: OpenRecord, focusKey: string) => links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), focusKey, { backNamesScreen: true })
 }
 
 // Story 21: a screen reader hears which record a container holds now ("Görev kaydı açıldı: <başlık>"). `label` empty

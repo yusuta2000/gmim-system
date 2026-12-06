@@ -106,7 +106,11 @@
       "adresler": ["/tasks/demo-task-demo-exam-1-0?department=GMIM", "/calendar/exams/demo-exam-1?department=GMIM", "/announcements/demo-ann-1?department=GMIM"],
       "not": "E-postanın kendisi açılamaz; e-postadaki adres biçimi (recordHref + department) yeni sekmede açılır." },
     { "id": "G40", "ad": "Eski kişi adresleri → kişi kaydı", "tur": "derin", "roller": ["user", "admin", "baskan", "dekan"],
-      "adresler": ["/points/demo-gmim-1", "/dashboard?peek=person:demo-gmim-1"], "beklenen": { "user": "/points", "varsayilan": "/people/demo-gmim-1" } },
+      "adresler": ["/dashboard?peek=person:demo-gmim-1"], "beklenen": { "user": "/points/demo-gmim-1", "varsayilan": "/people/demo-gmim-1" },
+      "not": "/points/<id> bilet 13'ten beri eski adres değil, Sıra'nın kişi yolu (ADR-0029 madde 6); Sıra'nın eski kişi adresleri G40b." },
+    { "id": "G40b", "ad": "Sıra'nın eski kişi adresleri → Sıra'nın kişi yolu", "tur": "derin", "roller": ["user", "admin", "baskan", "dekan"],
+      "adresler": ["/points?acik=person:demo-gmim-1", "/points?peek=person:demo-gmim-1"], "beklenen": "/points/demo-gmim-1",
+      "not": "ADR-0029 madde 6 (E3.5 bilet 13): eski Sıra kişi adresleri /points/<kimlik>'e yönlenir." },
     { "id": "G41", "ad": "Giriş next → istenen sayfa", "tur": "giris", "muaf": true, "roller": ["user"], "hedef": "/announcements/demo-ann-1" }
   ]
 }

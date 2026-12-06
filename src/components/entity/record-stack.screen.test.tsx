@@ -223,6 +223,25 @@ describe('Personel: kişiden göreve ve sınava', () => {
     await vi.waitFor(() => expect(scroller.scrollTop).toBe(240))
   })
 
+  // DESIGN.md Triage çubuğu: a task waiting for a manager's decision keeps its decision bar as a step of the stack, pinned
+  // under the pane (the queue's footer), as in Onaylar.
+  it('a pending task opened as a step keeps its decision bar under the pane', async () => {
+    const waiting = { ...emreTask, status: 'pending', consequence: { kind: 'approve', points: 2 } }
+    windowOf(1440, 'fine')
+    mockApi({ ...routes, 'GET /api/tasks': periodOf([waiting]), 'GET /api/tasks/t-lab': waiting })
+    await renderScreen(<Personel />, { role: 'admin', path: '/people/u-emre' })
+    await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(lab.description), within: pane() })))
+    await settle()
+    await vi.waitFor(() => expect(getByRole('heading', { name: lab.description, within: pane() })).toBeTruthy())
+    const approve = await vi.waitFor(() => getByRole('button', { name: 'Onayla' }))
+    const bar = approve.closest<HTMLElement>('[data-part="record-footer"]')
+    expect(bar).toBeTruthy()
+    expect(getByRole('button', { name: 'Reddet', within: bar! })).toBeTruthy()
+    // The bar is the pane's, not a part of the scrolled record.
+    expect(bar?.closest('[data-slot="queue-record"]')).toBeTruthy()
+    expect(pane().querySelector('[data-part="stack-step"]')!.contains(bar)).toBe(false)
+  })
+
   it('Esc closes the step and gives the person back', async () => {
     await openPersonel()
     await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(lab.description), within: pane() })))

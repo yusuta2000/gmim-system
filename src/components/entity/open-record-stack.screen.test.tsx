@@ -149,7 +149,10 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
     expect(window.history.length).toBe(depth + 1)
     // Madde 5: the Peek it lands in names the way back to the preview, beside its close button.
     const landed = await vi.waitFor(() => panel(supervision.description))
-    expect([...landed.querySelectorAll('a')].some((link) => link.getAttribute('href') === '/dashboard?acik=task:t1')).toBe(true)
+    const back = [...landed.querySelectorAll('a')].find((link) => link.getAttribute('href') === '/dashboard?acik=task:t1')
+    // "‹ kaynağın adı": the screen it came from, not the record it opens again (the task's own name).
+    expect(back?.textContent).toContain('Gelen kutusu')
+    expect(back?.textContent).not.toContain(supervision.description)
     await click(await vi.waitFor(() => getByRole('button', { name: 'Paneli kapat (Esc)' })))
     await vi.waitFor(() => expect(address()).toBe('/dashboard?acik=task:t1'))
     await vi.waitFor(() => expect(panel(supervision.description)).toBeTruthy())
@@ -251,6 +254,21 @@ describe('Sıra bölmesi: kayıttan kayda', () => {
     await click(back)
     await vi.waitFor(() => expect(address()).toBe('/points/u-emre'))
     await vi.waitFor(() => expect(pane('Seçili kişi', 'Emre Aydın')).toBeTruthy())
+  })
+
+  // DESIGN.md Triage çubuğu: as in Personel, a task waiting for a decision keeps its bar under the Sıra's pane.
+  it('a pending task opened from the person keeps its decision bar under the pane', async () => {
+    const waiting = { ...supervision, status: 'pending', consequence: { kind: 'approve', points: 4 } }
+    screenOf(1440, true)
+    mockApi({ ...routes, 'GET /api/points': pointsResponse('manager'), 'GET /api/tasks': periodOf([waiting]), 'GET /api/tasks/t1': waiting })
+    await renderScreen(<Sira />, { role: 'admin', path: '/points/u-emre' })
+    const person = await vi.waitFor(() => pane('Seçili kişi', 'Emre Aydın'))
+    await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(supervision.description), within: person })))
+    await settle()
+    const task = await vi.waitFor(() => pane('Görev kaydı', supervision.description))
+    const bar = (await vi.waitFor(() => getByRole('button', { name: 'Onayla', within: task }))).closest('[data-part="record-footer"]')
+    expect(bar).toBeTruthy()
+    expect(task.querySelector('[data-part="stack-step"]')!.contains(bar)).toBe(false)
   })
 
   // ADR-0029 madde 3 and 4: an Ar.Gör's person opened from nowhere is in the Görevlendirme sırası (the person address
