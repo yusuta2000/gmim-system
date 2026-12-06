@@ -154,6 +154,9 @@ describe.each(deletions)('$gecis: $noun silinince dönüş', (deletion) => {
 
     await remove(deletion)
     await vi.waitFor(() => expect(nav.pathname).toBe('/dashboard'))
+    await flush()
+    await flush()
+    expect(document.activeElement).toBe(findLink('Kaydı aç'))
   })
 
   it('opened at its own address, returns to its own screen', async () => {
@@ -163,5 +166,8 @@ describe.each(deletions)('$gecis: $noun silinince dönüş', (deletion) => {
 
     await remove(deletion)
     await vi.waitFor(() => expect(nav.pathname).toBe(deletion.own))
+    await flush()
+    await flush()
+    expect(document.activeElement).toBe(getByRole('heading', { name: deletion.own }))
   })
 })
