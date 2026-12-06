@@ -60,7 +60,7 @@ BASE=http://localhost:3007 scripts/olcum/gezinme/kosu.sh G18,G19    # yalnız bu
 - Yerinde seçim (`replace`: Onaylar ve Personel satırı, "Kimin takvimi", bölüme geç) için tarayıcı geri uygulanamaz sayılır.
 - Telefonda arama kutusu görünmüyorsa süzgeç ölçütü uygulanamaz.
 - Silme (G23, G31, G38) veri değiştirir: `olculemez`. Bunlar ve yürüyüşte görünmeyen durumlar birim testle kapanır (spec "Testing Decisions").
-- Gelen kutusunda aynı bölümde ya eksik gözetmenli sınav kartı ya onay kartı görünür; demo veride sınav kartı var, bu yüzden G8 ve G9 ölçülemez.
+- Gelen kutusunda aynı bölümde ya eksik gözetmenli sınav kartı ya onay kartı görünür; demo veride sınav kartı var, bu yüzden G8 ve G9 ölçülemez. G15 (Onaylar kaydındaki sınav) da ölçülemez: sınav bağlantısı yalnız sınav görevlendirmesinden gelen görevde çıkar ve bu görevler onay beklemez.
 
 ### Yeni geçiş eklemek
 
