@@ -29,7 +29,10 @@ const GEZINME_PARCASI = [
   'src/components/entity/queue-address.ts',
   'src/components/entity/record-navigation.tsx',
   'src/components/entity/peek-host.tsx',
-  'src/components/app-shell/previous-path.ts',
+  'src/components/entity/previous-path.ts',
+  'src/components/entity/record-opening.ts',
+  'src/components/entity/record-chain.ts',
+  'src/components/entity/record-chain-step.tsx',
 ]
 const KAPSAM_DISI_KLASOR = /^src\/(app\/api|app\/parcalar|test|components\/design-system|components\/navigation)\//
 
@@ -49,6 +52,7 @@ const SERBEST: Entry[] = [
   // Legacy addresses (G40, ADR-0029 Migration impact): the pure address functions redirect them.
   { yer: "src/app/(portal)/people/page.tsx › redirect(personnelRecordHref(peek.id, user.role === 'dekan' ? department ?? user.department : undefined))", neden: 'eski ?peek=person: adresi (G40)' },
   { yer: 'src/proxy.ts › redirect(new URL(person, request.url))', neden: 'eski kişi adresi (G40)' },
+  { yer: 'src/proxy.ts › redirect(new URL(open, request.url))', neden: 'ADR-0029 öncesi önizleme adresi (G40)' },
   // Same screen: selection, filter, department (ADR-0029 madde 8 dışı).
   { yer: 'src/components/app-shell/portal-context.tsx › router.replace(departmentHref(pathname, searchParams.toString(), nextDepartment))', neden: 'Dekan bölüm değiştirir, ekran aynı (G3)' },
   { yer: 'src/components/app-shell/portal-toolbar.tsx › href: departmentHref(pathname, search, otherDepartment)', neden: 'Dekan bölüm değiştirir, ekran aynı (G3)' },
@@ -56,42 +60,32 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: bulunamayan seçim ilk bildirime iner' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: eski ?peek=task: seçime çevrilir' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.push(listHref, { scroll: false })', neden: 'Onaylar telefonda seçimi kapatır, oturum yoksa (G17)' },
-  { yer: 'src/features/calendar/components/calendar-screen.tsx › router.replace(`/calendar?${next.toString()}`)', neden: '"Kimin takvimi" süzgeci (G30)' },
+  { yer: 'src/features/calendar/components/calendar-screen.tsx › router.replace(to)', neden: '"Kimin takvimi" süzgeci, oturum yoksa (G30)' },
   { yer: 'src/features/people/components/people-screen.tsx › router.replace(to, { scroll: false })', neden: 'Personel seçimi, oturum yoksa (G33)' },
   { yer: 'src/features/tasks/components/period-tasks.tsx › router.replace(to, { scroll: false })', neden: 'dönem görevleri görünüm seçimi, oturum yoksa' },
   { yer: 'src/features/tasks/components/tasks-screen.tsx › router.replace(href)', neden: 'Görevler arama ve süzgeç, oturum yoksa' },
   { yer: 'src/features/tasks/components/task-record-page.tsx › router.replace(href)', neden: 'eski sınav bildirimi adresi aynı göreve düzelir' },
   { yer: 'src/features/tasks/components/tasks-screen.tsx › href={taskHref(task.id)}', neden: 'TaskRow adresi useRecordLink ile açar (G18)' },
+  { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', neden: 'yanıtlanamayan görev kendi kaydına düzelir' },
+  // The navigation part decides; the plain address is only the fallback with no session (madde 4: the record's own screen).
+  { yer: 'src/components/app-shell/notification-panel.tsx › href={hrefFor(item)}', neden: 'linkTo ile açar; adres yalnız yedek (G4)' },
+  { yer: "src/features/account/account-screen.tsx › href={returnTo?.href ?? from ?? portalHref('/dashboard', user, department)}", neden: 'dönüş useRecordReturn; kaynaksız Gelen kutusu (G2)' },
+  { yer: 'src/features/approvals/components/approvals-screen.tsx › href: peekHref(pathname, search, null)', neden: 'zincirin dibi: bildirim, useRecordChainStep alır' },
+  { yer: 'src/features/people/components/personnel-record-page.tsx › href: peekHref(pathname, search, null)', neden: 'zincirin dibi: kişi, useRecordChainStep alır' },
+  { yer: 'src/features/tasks/components/task-record-page.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G23)' },
+  { yer: 'src/features/calendar/components/exam-record.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G31)' },
+  { yer: 'src/components/entity/entity-records.tsx › router.replace(peekHref(pathname, search, null), { scroll: false })', neden: 'önizlemede silme sonrası, kapatma yoksa (G31)' },
+  { yer: 'src/features/announcements/components/announcement-record.tsx › router.push(listHref)', neden: 'silme sonrası, oturum yoksa (G38)' },
   // Downloads.
   { yer: 'src/features/points/components/points-screen.tsx › href: `/api/export-excel?type=ranking&department=${department}`', neden: 'Excel indirme' },
 ]
 
-// Today's violations (E3.5 audit, e3-5-gezinme 46d0d56). Ticket 09 ends with this list empty.
+// Today's violations (E3.5 audit 46d0d56: 22; after tickets 02–08: 2). Ticket 09 ends with this list empty.
 const IZIN: Ihlal[] = [
-  { yer: 'src/components/app-shell/notification-panel.tsx › href={hrefFor(item)}', gecis: 'G4', bilet: '02' },
-  { yer: 'src/features/calendar/components/calendar-month.tsx › href: href(kind, id)', gecis: 'G26', bilet: '02' },
   { yer: 'src/components/entity/entity-records.tsx › href: peekHref(pathname, search, null)', gecis: '— bulunamadı dönüşü (madde 6)', bilet: '02' },
   { yer: "src/components/entity/entity-records.tsx › href: portalHref('/points', portal.user, portal.department)", gecis: '— bulunamadı dönüşü (madde 6)', bilet: '02' },
-  { yer: "src/features/account/account-screen.tsx › href={from ?? portalHref('/dashboard', user, department)}", gecis: 'G2', bilet: '07' },
-  { yer: "src/features/dashboard/components/inbox-manager.tsx › href={peekHref(pathname, search, { kind: 'exam', id: focus.id })}", gecis: 'G6', bilet: '07' },
-  { yer: "src/features/dashboard/components/inbox-manager.tsx › router.push(portalHref(`/calendar?domain=exams&view=agenda&date=${day}`, user, department))", gecis: 'G7', bilet: '07' },
-  { yer: 'src/features/dashboard/components/inbox-manager.tsx › router.push(approvalsHref)', gecis: 'G9', bilet: '07' },
-  { yer: "src/features/dashboard/components/inbox-manager.tsx › moreHref={portalHref('/calendar?domain=exams', user, department)}", gecis: 'G12', bilet: '07' },
-  { yer: "src/features/dashboard/components/inbox-user.tsx › moreHref={portalHref('/tasks?status=assigned', user, department)}", gecis: 'G12', bilet: '07' },
-  { yer: "src/features/tasks/components/task-record.tsx › router.push(taskRejectHref(task.id, user.role === 'dekan' ? department : undefined))", gecis: 'G22', bilet: '07' },
-  { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', gecis: 'G22', bilet: '07' },
-  { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', gecis: 'G22', bilet: '07' },
-  { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', gecis: 'G22', bilet: '07' },
-  { yer: 'src/features/people/components/person-actions.tsx › href: calendarHref(person)', gecis: 'G36', bilet: '07' },
-  { yer: 'src/features/people/components/person-actions.tsx › router.push(item.href)', gecis: 'G36b', bilet: '07' },
-  { yer: 'src/features/tasks/components/task-record-page.tsx › router.push(listHref, { scroll: false })', gecis: 'G23', bilet: '08' },
-  { yer: 'src/features/calendar/components/exam-record.tsx › router.push(listHref, { scroll: false })', gecis: 'G31', bilet: '08' },
-  { yer: 'src/components/entity/entity-records.tsx › router.replace(peekHref(pathname, search, null), { scroll: false })', gecis: 'G31', bilet: '08' },
-  { yer: "src/features/announcements/components/announcements-screen.tsx › href={recordHref('announcement', focus.id, linkDepartment)}", gecis: 'G37', bilet: '08' },
-  { yer: "src/features/announcements/components/announcements-screen.tsx › href={recordHref('announcement', announcement.id, linkDepartment)}", gecis: 'G37', bilet: '08' },
-  { yer: "src/features/announcements/components/announcement-record.tsx › router.push(portalHref('/announcements', user, shown))", gecis: 'G38', bilet: '08' },
 ]
-const TAVAN = 22
+const TAVAN = 2
 
 const CALL = /router\.(push|replace)\(|location\.(assign|replace)\(|location\.href\s*=|\bredirect\(/g
 const PROP = /\b(href|(?!back|close|returnFocus)[a-z]\w*Href)(=\{|=["']|:\s)/g
