@@ -73,25 +73,28 @@ describe('G37: Duyurular dönüşte odak satırda', () => {
     await flush()
     expect(nav.pathname).toBe('/announcements/ann-2')
 
-    // The announcement is the whole page at both widths (ADR-0029 madde 2): "‹ Duyurular" goes back.
-    await click(findLink('Duyurular')!)
+    if (wide) await press('Paneli kapat (Esc)')
+    else await click(findLink('Duyurular')!)
     await vi.waitFor(() => expect(nav.pathname).toBe('/announcements'))
     await flush()
     await flush()
     expect(document.activeElement).toBe(findLink(/^Bölüm kurulu toplantısı/))
   })
 
-  // ADR-0029 madde 2: Duyurular is a list screen; on a desktop too the list is not drawn beside the open announcement.
-  it('masaüstü: the announcement is the whole page, the list not drawn beside it', async () => {
+  it('masaüstü: another announcement chosen beside the open one replaces it, and closing still returns to the list', async () => {
     pointer(true)
     mockApi(announcementRoutes)
     await renderScreen(<AnnouncementRoutes />, { role: 'admin', path: '/announcements' })
     await click(findLink(/^Bölüm kurulu toplantısı/)!)
     await flush()
     await flush()
-    expect(nav.pathname).toBe('/announcements/ann-2')
-    expect(document.querySelector('[data-part="record-panel"]')).toBeNull()
-    expect(findLink(/^Final haftası gözetmen müsaitliği/)).toBeUndefined()
+    await click(findLink(/^Final haftası gözetmen müsaitliği/)!)
+    await flush()
+    await flush()
+    expect(nav.pathname).toBe('/announcements/ann-1')
+
+    await press('Paneli kapat (Esc)')
+    await vi.waitFor(() => expect(nav.pathname).toBe('/announcements'))
   })
 })
 
