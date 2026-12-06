@@ -232,6 +232,24 @@ describe('G22: Reddet on the phone and back', () => {
     expect(nav.back).toHaveBeenCalled()
     await vi.waitFor(() => expect(document.activeElement).toBe(findButton('Reddet')))
   })
+
+  // Reddet is a command (madde 5): the reject page names the place it left, here the task open in the Gelen kutusu,
+  // and goes back there, not to the task's own page under Görevler.
+  it('from the task open in the Gelen kutusu, the reject page names that task and goes back to the Gelen kutusu', async () => {
+    pointer(false)
+    const waiting = { ...task, id: 'task-gem', description: GEM_TASK.description }
+    mockApi({ 'GET /api/dashboard': dashboardAssistant, 'GET /api/tasks/task-gem': waiting })
+    await renderScreen(<Portal />, { role: 'user', path: '/dashboard' })
+    await click(await vi.waitFor(() => findLink(GEM_TASK.description)!))
+    await vi.waitFor(() => expect(nav.search).toBe('acik=task:task-gem'))
+    await click(await vi.waitFor(() => { const reject = findButton('Reddet'); if (!reject) throw new Error('no Reddet'); return reject }))
+    await vi.waitFor(() => expect(nav.pathname).toBe('/tasks/task-gem/reddet'))
+    const back = await returnLink(GEM_TASK.description)
+    expect(back.getAttribute('href')).toBe('/dashboard?acik=task:task-gem')
+    await click(back)
+    await vi.waitFor(() => expect(nav.pathname).toBe('/dashboard'))
+    expect(nav.search).toBe('acik=task:task-gem')
+  })
 })
 
 describe('G2: Hesap names where it was opened from', () => {
