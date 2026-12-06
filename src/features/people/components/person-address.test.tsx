@@ -30,16 +30,20 @@ function Portal() {
 }
 
 describe('one person address (ADR-0028)', () => {
-  it('a Görevlendirme sırası row opens the record page, which goes back by that name to the same place', async () => {
-    pointer(true)
+  // ADR-0029 madde 2 (E3.5 bilet 03): the Görevlendirme sırası keeps the person in its own address; the page under it on
+  // a phone goes back by that name to the same place. Every layout and role: points-person-record.test.tsx.
+  it('a Görevlendirme sırası row opens the record under the Sıra, which goes back by that name to the same place', async () => {
+    pointer(false)
     mockApi({ 'GET /api/points': pointsResponse('user'), 'GET /api/people/u-emre/summary': emre })
     await renderScreen(<Portal />, { role: 'user', path: '/points' })
     await click(getByRole('link', { name: /Emre Aydın/ }))
-    await vi.waitFor(() => expect(nav.pathname).toBe('/people/u-emre'))
+    await vi.waitFor(() => expect(nav.search).toBe('acik=person:u-emre'))
+    expect(nav.pathname).toBe('/points')
     const back = await vi.waitFor(() => getByRole('link', { name: 'Görevlendirme sırası', within: document.querySelector<HTMLElement>('[data-part="record-page"]')! }))
     expect(back.getAttribute('href')).toBe('/points')
     await click(back)
-    await vi.waitFor(() => expect(nav.pathname).toBe('/points'))
+    await vi.waitFor(() => expect(nav.search).toBe(''))
+    expect(nav.pathname).toBe('/points')
   })
 
   it("a task's person names the task on the way back", async () => {

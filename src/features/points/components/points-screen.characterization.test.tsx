@@ -63,13 +63,14 @@ describe('points table for an Ar.Gör', () => {
     expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/people/user-1')
   })
 
-  // ADR-0028: a person has one record address and no Peek, on a desktop mouse too.
-  it('on a desktop mouse a row goes to the same record address, never to a Peek', async () => {
+  // ADR-0029 madde 2 (bilet 03; was ADR-0028's one record page): the person opens in the Sıra itself, beside the list or as
+  // the page under it, so the address stays /points. The layouts are in points-person-record.test.tsx.
+  it('in the Görevlendirme sırası a row opens the person in the same screen', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points?acik=person:u-emre')
   })
 
   it('Excel download and inactive section are manager only (user)', async () => {

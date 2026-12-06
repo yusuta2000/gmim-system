@@ -29,10 +29,11 @@ describe('EntityLink', () => {
     expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks?department=DUIM&acik=task:t1')
   })
 
-  // E3 (ADR-0028): a person has one record address and no Peek; a name goes there on every pointer.
+  // E3 (ADR-0028): outside the Görevlendirme sırası (bilet 03) a person still has one record address and no Peek, on every
+  // pointer, until their source-screen containers (bilet 04).
   it('a person goes to the one record address on a desktop pointer too, never to a peek', async () => {
     pointer(true)
-    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/points', search: 'department=DUIM' })
+    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/calendar', search: 'department=DUIM' })
     const link = getByRole('link', { name: 'Can Öztürk' })
     expect(link.getAttribute('href')).toBe('/people/p1?department=DUIM')
     await click(link)
