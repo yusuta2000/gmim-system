@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
-import { RecordNavigation } from '@/components/entity/record-navigation'
+import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
 import { AnnouncementRecordBody } from '@/features/announcements/components/announcement-record'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
 import { useMarkAnnouncementRead } from '@/features/announcements/queries/use-announcement-notifications'
@@ -14,8 +14,8 @@ import { fetchAnnouncements, useAnnouncements } from '@/features/announcements/q
 import { FRESH } from '@/lib/query-freshness'
 import { linkDepartment, recordHref } from '@/lib/record-links'
 
-// The announcement's own address (mail and the bell link here). Desktop mouse: the list with the record in the panel
-// beside it. Phone and tablet: the record is the whole page, back to where the person came from.
+// The announcement's own address (mail and the bell link here). Duyurular is a list screen: its record is the whole page
+// at every width, under the list's menu, back to where the person came from (ADR-0029 madde 2).
 export function AnnouncementRecord({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const announcements = useAnnouncements(department)
@@ -31,6 +31,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
   const announcement = inShown ?? other.data?.find((item) => item.id === id)
   const recordDepartment = inShown ? department : otherDepartment
   useMarkAnnouncementRead(announcement?.id)
+  const opening = useScreenOpening()
   const listHref = ownScreenHref('announcement', user.role, linkDepartment(user, department))
 
   function renderBody(headingLevel: 1 | 2) {
@@ -46,6 +47,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
       backHref={listHref}
       backLabel="Duyurular"
       returnToPrevious
+      opening={opening}
       title={announcement?.title}
       recordKey={`${id}:${announcement ? 'ready' : 'loading'}`}
       returnFocusHref={recordHref('announcement', id, linkDepartment(user, department))}
