@@ -32,7 +32,7 @@ BASE=http://localhost:3007 scripts/olcum/gezinme/kosu.sh            # bütün ge
 BASE=http://localhost:3007 scripts/olcum/gezinme/kosu.sh G18,G19    # yalnız bu geçişler
 ```
 
-- Dört rol (`user`, `admin`, `baskan`, `dekan`; GMİM hesapları, Dekan `department=GMIM`) paralel koşar; her rol en çok 30 dakika. Tam koşu yaklaşık 10–15 dakika sürer: arka planda çalıştır.
+- Yalnız GMİM, `user` (Ar.Gör) ve `admin` (Temsilci) rolleri sırayla koşar (Fatih, 2026-12-06); Bölüm Başkanı, Dekan ve DUİM koşulmaz. Başka rol yalnız açık istekle: `ROLLER="user admin baskan" ./kosu.sh`. Her rol en çok 30 dakika; arka planda çalıştır.
 - Çıktı `local-artifacts/olcum/gezinme/<tarih>/` (gitignored): `ozet.md`, `sonuc.json`, `sonuc-<rol>.json`, `log/<rol>.log`, `ekran/` (yalnız kalan satırların görüntüleri; e-postalar maskelenir). `OLCUM_CIKTI` başka bir klasör verir; aynı gün ikinci tam koşu aynı klasörün üstüne yazar.
 - Kısmi koşu (`G18,G19`) önceki sonuçları silmez; `ozet.mjs` klasördeki bütün `sonuc-<rol>.json` dosyalarını birleştirir.
 - Elle gözlem gerekiyorsa `<çıktı>/elle-notlar.md` yazılır; `node scripts/olcum/gezinme/ozet.mjs` (aynı `OLCUM_CIKTI` ile) onu özetin sonuna ekler.
@@ -58,7 +58,8 @@ BASE=http://localhost:3007 scripts/olcum/gezinme/kosu.sh G18,G19    # yalnız bu
 Ölçüm sınırları:
 - Masaüstünde aynı ekranda açılan kayıt (bölme, önizleme) için geri bağlantısı aranmaz; dönüş kapatma düğmesiyle ölçülür.
 - Ayar ekranlarında (Ayarlar, Hesap) kayıt her genişlikte tam sayfadır (ADR-0029 madde 2): masaüstünde kaynak liste görünmese de menü aynı kalır ve "‹ kaynak" varsa ölçüt 1 geçer. Görevler ve Duyurular E4'e kadar masaüstünde bugünkü Peek panelinde açar (madde 9): kaynak liste görünür kalmalıdır.
-- Açık komut (`"komut": true`; madde 5: Hesap, "Gözetmen ekle", "Puan ver", Reddet, "tümü", "Takvimini gör") ve zilden duyuru (madde 1 istisnası) ekranı bilerek değiştirir: ölçüt 1 uygulanamaz, ölçüt 9 yalnız dönüşün kaynağa inip inmediğini ölçer; geri bağlantısının adı ve adresi yine ölçülür.
+- Açık komut (`"komut": true`; madde 5: Hesap, "Gözetmen ekle", "Puan ver", "tümü", "Takvimini gör", "Kendi ekranında aç", telefonda Reddet adımı; masaüstünde Reddet yerinde pencere açar) ve zilden duyuru (madde 1 istisnası) ekranı bilerek değiştirir: ölçüt 1 uygulanamaz, ölçüt 9 yalnız dönüşün kaynağa inip inmediğini ölçer; geri bağlantısının adı ve adresi yine ölçülür.
+- Hazırlıkta tıklanan ya da bulunan liste öğesi (`hazirlikYalnizGorunurluk`, G34/G35 ve hazırlıksız kolları G34b/G35b) yalnız kaynak listenin görünür olduğunu kanıtlar; odak ve kaydırma tetiğin kendisine bakar (madde 6).
 - `"satirSecer": true` (G36b): masaüstünde seçili olmayan satırdaki komut önce o satırı seçer; dönüş adresi, seçim ve tarayıcı geri o seçime göre ölçülür (bilet 07).
 - Tetik bir pencerenin ya da panelin içindeyse (takvim kartı, bildirim listesi) kaynaktaki seçim ve açan öğenin yeri pencerenin altındaki ekrandan okunur; dönüşte kaydırma açan öğenin (zil, takvim olayı) yerine göre ölçülür.
 - Derin bağlantıda `beklenen` role göre değişebilir (`{ "user": …, "varsayilan": … }`): Ar.Gör'ün kişi kaydı Görevlendirme sırasındadır (madde 4).

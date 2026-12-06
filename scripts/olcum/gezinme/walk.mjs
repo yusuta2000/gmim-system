@@ -117,6 +117,7 @@ async function prepare(page, t, cihaz, log) {
   for (const h of t.hazirlik ?? []) {
     try {
       if (h.tikla) { const k = await pick(page, typeof h.tikla === 'string' ? { secici: h.tikla } : h.tikla); if (!k) throw new Error('bulunamadı ' + JSON.stringify(h.tikla)); anchor = await k.l.evaluate((e) => window.__olc.key(e)); await press(page, k.l, cihaz); await settle(page, 900); log.push('tıkla ' + JSON.stringify(h.tikla)) }
+      if (h.bul) { const k = await pick(page, h.bul); if (!k) throw new Error('bulunamadı ' + JSON.stringify(h.bul)); anchor = await k.l.evaluate((e) => window.__olc.key(e)); log.push('bul ' + JSON.stringify(h.bul)) }
       if (h.yaz) { await loc(page, h.yaz).first().fill(h.deger, { timeout: 5000 }); await settle(page, 1200); log.push(`yaz "${h.deger}"`) }
       if (h.bekle) await page.waitForTimeout(h.bekle)
     } catch (e) { log.push('hazırlık uygulanamadı: ' + clean(e.message).slice(0, 80)) }
@@ -151,6 +152,8 @@ async function measureRecord(t, cihaz) {
     await goto(page, src)
     const base0 = await ev(page, () => ({ nav: __olc.navCur(), headings: __olc.headings(), panel: __olc.panelTitle() }))
     const anchor = await prepare(page, t, cihaz, r.hazirlik)
+    // hazirlikYalnizGorunurluk: the prepared element only proves the source list is visible; focus and scroll still need the trigger itself (madde 6).
+    const odakAnchor = t.hazirlikYalnizGorunurluk ? null : anchor
     const trig = await pick(page, t.tetik)
     if (!trig) { r.durum = 'olculemedi'; r.neden = `tetik bu rolde/ekranda yok (${JSON.stringify(t.tetik)})`; r.kanit.kaynak = rel(page.url()); r.ekran.push(await shot(page, base + '-tetik-yok')); return r }
     await trig.l.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {})
@@ -193,6 +196,7 @@ async function measureRecord(t, cihaz) {
     // ADR-0029 madde 5: an explicit command ("Takvimini gör", "Gözetmen ekle", "Puan ver", Reddet, Hesap, "tümü") changes
     // the screen on purpose; so does an announcement, the open exception of madde 1. There criteria 1 and 9 measure only
     // the return: the target must name the source (2) and the way back must land on it (3, 9).
+    // Duyuru istisnası ADR-0029 madde 1'den gelir; duyuru kapta açılabilir olunca (E4) bu kol kalkar.
     const command = !!t.komut || (/^\/announcements\/[^/]+$/.test(U1.split('?')[0]) && !U0.startsWith('/announcements'))
     if (command) r.kanit.komut = t.komut ? 'açık komut (madde 5)' : 'duyuru istisnası (madde 1)'
     r.olcutler.ekran_kimligi = command
@@ -214,7 +218,7 @@ async function measureRecord(t, cihaz) {
       for (const k of ['geri_baglantisi', 'geri_donus_adresi', 'tarayici_geri', 'derin_baglanti']) r.olcutler[k] = V('uygulanamaz', 'yerinde pencere açıldı, adres değişmedi')
       r.olcutler.secim_korundu = V(rel(page.url()) === U0 ? 'gecti' : 'kaldi', 'Escape sonrası ' + rel(page.url()))
       r.olcutler.kaydirma_korundu = V('uygulanamaz', 'sayfa değişmedi')
-      r.olcutler.odak_donusu = V(a.key === key || (anchor && a.key === anchor) ? 'gecti' : 'kaldi', a.desc)
+      r.olcutler.odak_donusu = V(a.key === key || (odakAnchor && a.key === odakAnchor) ? 'gecti' : 'kaldi', a.desc)
       r.olcutler.ekran_degisimi = V('gecti', '0')
       if (Object.values(r.olcutler).some((o) => o.durum === 'kaldi')) r.ekran.push(targetShot)
       r.durum = 'olculdu'
@@ -257,7 +261,7 @@ async function measureRecord(t, cihaz) {
 
     // 5 kaydırma (tetiğin ekrandaki yeri; seçimde açılış anı)
     // A trigger inside a closed sheet is gone on return: its place is the opener's (the bell, the calendar event).
-    const useAnchor = anchor && ret && (underSheet || ret.top === null || ret.top === undefined) && ret.atop !== null
+    const useAnchor = odakAnchor && ret && (underSheet || ret.top === null || ret.top === undefined) && ret.atop !== null
     const topAfter = useAnchor ? ret.atop : ret ? ret.top : post.top
     if (useAnchor) pre.top = pre.atop
     if (pre.scroll <= 0) r.olcutler.kaydirma_korundu = V('uygulanamaz', 'kaynak kaydırılmadı (liste kısa ya da tetik üstte)')
@@ -266,7 +270,7 @@ async function measureRecord(t, cihaz) {
 
     // 6 odak dönüşü
     if (!ret) r.olcutler.odak_donusu = V('uygulanamaz', 'dönüş yok')
-    else r.olcutler.odak_donusu = V(ret.active.key === key || (anchor && ret.active.key === anchor) ? 'gecti' : 'kaldi', ret.active.desc + (anchor && ret.active.key === anchor ? ' (tetiği açan öğe)' : ''))
+    else r.olcutler.odak_donusu = V(ret.active.key === key || (odakAnchor && ret.active.key === odakAnchor) ? 'gecti' : 'kaldi', ret.active.desc + (odakAnchor && ret.active.key === odakAnchor ? ' (tetiği açan öğe)' : ''))
 
     // 9 ekran değişimi
     const changes = (pre.nav !== post.nav ? 1 : 0) + (ret && post.nav !== ret.nav ? 1 : 0)
