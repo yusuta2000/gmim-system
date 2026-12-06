@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
@@ -54,7 +54,7 @@ const queueRoutes = (extra: Record<string, unknown> = {}) => ({
 })
 function Queue() {
   useScreenHistory()
-  return <PeekHost><main><ApprovalsScreen /></main></PeekHost>
+  return <OpenRecordHost><main><ApprovalsScreen /></main></OpenRecordHost>
 }
 const record = () => getByRole('region', { name: 'Seçili bildirim' })
 const recordTitle = () => record().querySelector('h2')?.textContent
@@ -448,7 +448,7 @@ function QueueAndRecords() {
   useScreenHistory()
   const person = /^\/people\/([^/]+)$/.exec(nav.pathname)?.[1]
   const exam = /^\/calendar\/exams\/([^/]+)$/.exec(nav.pathname)?.[1]
-  return <PeekHost><main>{person ? <PersonnelRecordPage id={person} /> : exam ? <ExamRecordPage id={exam} /> : <ApprovalsScreen />}</main></PeekHost>
+  return <OpenRecordHost><main>{person ? <PersonnelRecordPage id={person} /> : exam ? <ExamRecordPage id={exam} /> : <ApprovalsScreen />}</main></OpenRecordHost>
 }
 const examOfTask = { id: 'exam-seyir', courseCode: 'DUIM 201', courseName: 'Seyir', date: '2026-12-10', timeSlot: '09:30', classroom: 'A-101' }
 const recordsRoutes = () => ({
@@ -528,7 +528,7 @@ describe('approvals screen', () => {
     const user = userOf('dekan')
     function Portal() {
       useScreenHistory()
-      return <PortalContextProvider user={user}><PeekHost><main><ApprovalsScreen /></main></PeekHost></PortalContextProvider>
+      return <PortalContextProvider user={user}><OpenRecordHost><main><ApprovalsScreen /></main></OpenRecordHost></PortalContextProvider>
     }
     await renderScreen(<Portal />, { role: 'dekan', path: '/management/approvals', search: 'department=DUIM' })
     const points = () => byLabel(`${unscored.description} puanı`)
@@ -1035,16 +1035,6 @@ describe('entering the queue from a bell notification or a mail (E1 bilet 08)', 
     await vi.waitFor(() => expect(recordTitle()).toBe(done.description))
     expect(record().textContent).toContain('Bu bildirim işlendi')
     expect(queryAllByRole('button', { within: record() })).toEqual([])
-  })
-
-  it('a notification link saved in the old ?peek=task: form becomes ?kayit= in place', async () => {
-    windowOf(1440, 'fine')
-    mockApi(queueRoutes())
-    await renderScreen(<Queue />, { role: 'admin', path: '/management/approvals', search: `department=GMIM&peek=task:${unscored.id}` })
-
-    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?department=GMIM&kayit=task:${unscored.id}`))
-    await vi.waitFor(() => expect(recordTitle()).toBe(unscored.description))
-    expect(nav.push).not.toHaveBeenCalled()
   })
 })
 

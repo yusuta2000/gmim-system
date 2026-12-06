@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PortalToolbar } from '@/components/app-shell/portal-toolbar'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
@@ -52,7 +52,7 @@ function Portal() {
             : taskId ? <TaskRecord id={taskId} />
               : path.startsWith('/people') ? <PeopleScreen>{personId ? <PersonnelRecordPage id={personId} /> : null}</PeopleScreen>
                 : null
-  return <PeekHost><main>{screen}</main></PeekHost>
+  return <OpenRecordHost><main>{screen}</main></OpenRecordHost>
 }
 
 const menuItem = (label: string) => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === label)!

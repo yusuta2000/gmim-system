@@ -7,9 +7,10 @@ import { MoreHorizontal, Search } from 'lucide-react'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { openRecordOf } from '@/components/entity/peek-address'
-import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { openRecordOf } from '@/components/entity/open-record-address'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { useScreenOpening } from '@/components/entity/record-navigation'
+import { ownScreenHref } from '@/components/entity/record-opening'
 import { PersonnelPane } from '@/features/people/components/personnel-pane'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { rowMenuFocus, usePersonActions } from '@/features/people/components/person-actions'
@@ -18,7 +19,7 @@ import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
 import { roleLabel, type Role } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { personnelRecordHref, personnelRecordId } from '@/lib/record-links'
+import { linkDepartment, personnelRecordHref, personnelRecordId } from '@/lib/record-links'
 
 type Message = { message: string }
 
@@ -41,7 +42,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const opening = useScreenOpening()
   const split = opening === null ? null : opening === 'bolme'
   const selectedId = personnelRecordId(pathname) ?? null
-  // A record opened over the person (a chain step) names the pane for what it holds.
+  // A record opened over the person (a stack step) names the pane for what it holds.
   const opened = openRecordOf(useSearchParams().toString())
   const stepLabel = opened && { person: 'Kişi kaydı', task: 'Görev kaydı', exam: 'Sınav kaydı' }[opened.kind]
   const people = usePeople(department)
@@ -49,7 +50,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
   const list = useRef<HTMLDivElement>(null)
-  const recordLink = useRecordLinks()
+  const recordLink = useRecordLink()
   const actions = usePersonActions(department, people.data)
   const rowError = actions.error
 
@@ -61,9 +62,9 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const passive = all.filter((person) => ranked(person) && !person.isActive).sort(byName)
   const shownId = split ? selectedId ?? active[0]?.id ?? null : null
   const meta = (person: PersonDto) => [roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
-  const open = (person: PersonDto) => personnelRecordHref(person.id, user.role === 'dekan' ? department : undefined)
+  const open = (person: PersonDto) => personnelRecordHref(person.id, linkDepartment(user, department))
   // Beside the list a choice replaces the address (ADR-0024 madde 3); as its own page the record is a step.
-  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`, split ? 'replace' : 'open')
+  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`, { mode: split ? 'replace' : 'open' })
 
   // The open person removed (from the row or the record): the next one in the list as it was, else the first (bilet 07).
   const order = [...active, ...managers, ...passive].map((person) => person.id)
@@ -74,7 +75,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
     if (people.data) seenOrder.current = orderKey ? orderKey.split(',') : []
     if (!people.data || !selectedId || !before.includes(selectedId) || order.includes(selectedId)) return
     const next = before.slice(before.indexOf(selectedId) + 1).find((id) => order.includes(id)) ?? order[0]
-    const to = next ? personnelRecordHref(next, user.role === 'dekan' ? department : undefined) : (user.role === 'dekan' ? `/people?department=${department}` : '/people')
+    const to = next ? personnelRecordHref(next, linkDepartment(user, department)) : ownScreenHref('person', user.role, linkDepartment(user, department))
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
     // Only a new list asks the question; the order is read from it.
     // eslint-disable-next-line react-hooks/exhaustive-deps

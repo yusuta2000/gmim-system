@@ -1,7 +1,7 @@
 // The way back from a record page (E1): only a record opened from Onaylar names the notification it came from. On the
 // other screens (Görevler, Personel, Takvim) the record keeps the way back it had before the queue, until E4.
 import { describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { PersonRecordPage } from '@/features/points/components/person-record-page'
@@ -33,14 +33,14 @@ function Portal({ to }: { to: string }) {
   const examId = /^\/calendar\/exams\/([^/]+)$/.exec(nav.pathname)?.[1]
   const taskId = /^\/tasks\/([^/]+)$/.exec(nav.pathname)?.[1]
   return (
-    <PeekHost>
+    <OpenRecordHost>
       <main>
         {personId ? <PersonRecordPage id={personId} />
           : examId ? <ExamRecordPage id={examId} />
             : taskId ? <RecordNavigation list={<p>Görev listesi</p>} backHref="/tasks" backLabel="Görevler" tracked title="Görev" recordKey={taskId}><h2>Görev</h2></RecordNavigation>
               : <Opener to={to} />}
       </main>
-    </PeekHost>
+    </OpenRecordHost>
   )
 }
 const openFromTasks = async (to: string) => {

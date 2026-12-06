@@ -6,13 +6,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } from '@/components/design-system'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { openRecordOf } from '@/components/entity/peek-address'
-import { useApprovalDraft, useRecordLinks, useRecordLinkTo, useScreenCommand } from '@/components/entity/record-navigation-context'
+import { openRecordOf } from '@/components/entity/open-record-address'
+import { useApprovalDraft, useRecordLink, useScreenCommand } from '@/components/entity/record-navigation-context'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
+import { QUEUE_PATH } from '@/lib/record-links'
 
 type Data = Extract<DashboardData, { kind: 'manager' }>
 type Approval = Extract<ManagerFocus, { kind: 'approval' }>
@@ -24,7 +25,7 @@ export function InboxManager({ data }: { data: Data }) {
   const focusKey = data.focus ? `${data.focus.kind}:${data.focus.id}` : 'none'
   const arrived = useArrived(focusKey)
   const { user } = usePortalContext()
-  const recordLink = useRecordLinkTo()
+  const recordLink = useRecordLink()
   // A name opens the person in the Gelen kutusu's preview container (ADR-0029 madde 9).
   const personLink = (id: string) => {
     const { href, ...linkProps } = recordLink({ kind: 'person', id }, `inbox-person:${id}`)
@@ -74,8 +75,8 @@ function usePeekOpen() {
 function ExamGap({ focus, moreCount }: { focus: Exam; moreCount: number }) {
   const { user, department } = usePortalContext()
   const command = useScreenCommand()
-  const { href, ...linkProps } = useRecordLinkTo()({ kind: 'exam', id: focus.id }, `inbox:exam:${focus.id}`)
-  const { href: moreHref, ...moreLinkProps } = useRecordLinks()(portalHref('/calendar?domain=exams', user, department), 'inbox:more')
+  const { href, ...linkProps } = useRecordLink()({ kind: 'exam', id: focus.id }, `inbox:exam:${focus.id}`)
+  const { href: moreHref, ...moreLinkProps } = useRecordLink()(portalHref('/calendar?domain=exams', user, department), 'inbox:more')
   const muted = usePeekOpen()
   const missing = focus.requiredSupervisors - focus.supervisorCount
   // Supervisors are added on the calendar today; D6 moves this into the exam record.
@@ -106,11 +107,11 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
   const queryClient = useQueryClient()
   const muted = usePeekOpen()
   const { clearDraft } = useApprovalDraft()
-  const { href, ...linkProps } = useRecordLinkTo()({ kind: 'task', id: focus.id }, `inbox:approval:${focus.id}`)
+  const { href, ...linkProps } = useRecordLink()({ kind: 'task', id: focus.id }, `inbox:approval:${focus.id}`)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
-  const approvalsHref = portalHref('/management/approvals', user, department)
-  const { href: moreHref, ...moreLinkProps } = useRecordLinks()(approvalsHref, 'inbox:more')
+  const approvalsHref = portalHref(QUEUE_PATH, user, department)
+  const { href: moreHref, ...moreLinkProps } = useRecordLink()(approvalsHref, 'inbox:more')
 
   const review = useMutation({
     // A reject carries its reason (K25); the person reads it on their task.

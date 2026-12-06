@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
-import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen, sent, status } from '@/test/screen'
+import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen, sent, status, useScreenHistory } from '@/test/screen'
+import Link from 'next/link'
+import { departmentHref } from '@/components/app-shell/portal-context'
+import { RecordNavigationSession, useRecordLink } from '@/components/entity/record-navigation-context'
 import { click, submit } from '@/test/render'
 
 const noPoints = { 'GET /api/points': pointsResponse('user') }
@@ -138,6 +141,27 @@ describe('account page', () => {
     await renderArrived(<AccountScreen />, { role: 'user', path: '/account', from: '/tasks?status=assigned' })
     const back = getByRole('link', { name: 'Görevler' })
     expect(back.getAttribute('href')).toBe('/tasks?status=assigned')
+  })
+
+  // ADR-0029 madde 7: a Dekan's department switch keeps the screen and the navigation session, so Hesap still leads back
+  // to the screen the Dekan opened it from.
+  it('a Dekan switching department on Hesap still has the way back to the screen they came from', async () => {
+    mockApi(noPoints)
+    function Flow() {
+      useScreenHistory()
+      // What the department menu does (portal-context setDepartment), at the current address.
+      const switchDepartment = () => nav.replace(departmentHref(nav.pathname, nav.search, 'DUIM'))
+      const account = useRecordLink()('/account?department=GMIM', 'account')
+      if (nav.pathname !== '/account') return <main><h1>Görevler</h1><Link {...account}>Hesap</Link></main>
+      return <><button type="button" onClick={switchDepartment}>Bölüm değiştir</button><AccountScreen /></>
+    }
+    await renderScreen(<RecordNavigationSession><Flow /></RecordNavigationSession>, { role: 'dekan', path: '/tasks', search: 'department=GMIM' })
+    await click(getByRole('link', { name: 'Hesap' }))
+    await flush()
+    expect(nav.pathname).toBe('/account')
+    await press('Bölüm değiştir')
+    await vi.waitFor(() => expect(nav.search).toBe('department=DUIM'))
+    expect(getByRole('link', { name: 'Görevler' }).getAttribute('href')?.split('?')[0]).toBe('/tasks')
   })
 
   it('leads back to the inbox when opened directly', async () => {

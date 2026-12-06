@@ -25,14 +25,14 @@ const GEZINME_PARCASI = [
   'src/lib/record-links.ts',
   'src/components/entity/record-navigation-context.tsx',
   'src/components/entity/entity-link.tsx',
-  'src/components/entity/peek-address.ts',
+  'src/components/entity/open-record-address.ts',
   'src/components/entity/queue-address.ts',
   'src/components/entity/record-navigation.tsx',
-  'src/components/entity/peek-host.tsx',
+  'src/components/entity/open-record-host.tsx',
   'src/components/entity/previous-path.ts',
   'src/components/entity/record-opening.ts',
-  'src/components/entity/record-chain.ts',
-  'src/components/entity/record-chain-step.tsx',
+  'src/components/entity/record-stack.ts',
+  'src/components/entity/record-stack-step.tsx',
 ]
 const KAPSAM_DISI_KLASOR = /^src\/(app\/api|app\/parcalar|test|components\/design-system|components\/navigation)\//
 
@@ -59,7 +59,6 @@ const SERBEST: Entry[] = [
   { yer: 'src/components/app-shell/portal-toolbar.tsx › href: departmentHref(pathname, search, otherDepartment)', neden: 'Dekan bölüm değiştirir, ekran aynı (G3)' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar seçimi, oturum yoksa (G13)' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: bulunamayan seçim ilk bildirime iner' },
-  { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: eski ?peek=task: seçime çevrilir' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.push(listHref, { scroll: false })', neden: 'Onaylar telefonda seçimi kapatır, oturum yoksa (G17)' },
   { yer: 'src/features/calendar/components/calendar-screen.tsx › router.replace(to)', neden: '"Kimin takvimi" süzgeci, oturum yoksa (G30)' },
   { yer: 'src/features/people/components/people-screen.tsx › router.replace(to, { scroll: false })', neden: 'Personel seçimi, oturum yoksa (G33)' },
@@ -70,11 +69,11 @@ const SERBEST: Entry[] = [
   // The navigation part decides; the plain address is only the fallback with no session (madde 4: the record's own screen).
   { yer: 'src/components/app-shell/notification-panel.tsx › href={hrefFor(item)}', neden: 'linkTo ile açar; adres yalnız yedek (G4)' },
   { yer: "src/features/account/account-screen.tsx › href={returnTo?.href ?? from ?? portalHref('/dashboard', user, department)}", neden: 'dönüş useRecordReturn; kaynaksız Gelen kutusu (G2)' },
-  { yer: 'src/features/approvals/components/approvals-screen.tsx › href: peekHref(pathname, search, null)', neden: 'zincirin dibi: bildirim, useRecordChainStep alır' },
-  { yer: 'src/features/people/components/personnel-record-page.tsx › href: peekHref(pathname, search, null)', neden: 'zincirin dibi: kişi, useRecordChainStep alır' },
+  { yer: 'src/features/approvals/components/approvals-screen.tsx › href: openRecordHref(pathname, search, null)', neden: 'zincirin dibi: bildirim, useRecordStackStep alır' },
+  { yer: 'src/features/people/components/personnel-record-page.tsx › href: openRecordHref(pathname, search, null)', neden: 'zincirin dibi: kişi, useRecordStackStep alır' },
   { yer: 'src/features/tasks/components/task-record-page.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G23)' },
   { yer: 'src/features/calendar/components/exam-record.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G31)' },
-  { yer: 'src/components/entity/entity-records.tsx › router.replace(peekHref(pathname, search, null), { scroll: false })', neden: 'önizlemede silme sonrası, kapatma yoksa (G31)' },
+  { yer: 'src/components/entity/entity-records.tsx › router.replace(openRecordHref(pathname, search, null), { scroll: false })', neden: 'önizlemede silme sonrası, kapatma yoksa (G31)' },
   { yer: 'src/features/announcements/components/announcement-record.tsx › router.push(listHref)', neden: 'silme sonrası, oturum yoksa (G38)' },
   // Downloads.
   { yer: 'src/features/points/components/points-screen.tsx › href: `/api/export-excel?type=ranking&department=${department}`', neden: 'Excel indirme' },

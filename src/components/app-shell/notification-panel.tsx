@@ -9,9 +9,9 @@ import { SectionLabel } from '@/components/design-system/section-label'
 import { groupNotifications, sentenceCase, type NotificationGroup } from '@/components/app-shell/notification-list'
 import { SHELL_GAP_PX } from '@/components/app-shell/shell-geometry'
 import { useDesktopPointer } from '@/components/design-system/use-desktop-pointer'
-import { openRecordOf } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/open-record-address'
 import { queueRecordOf } from '@/components/entity/queue-address'
-import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { NotificationItem } from '@/features/notifications/types'
 import { formatDateTime } from '@/lib/format'
@@ -139,7 +139,7 @@ function NotificationRow({ item, href, onPress }: {
   const [clipped, setClipped] = useState(false)
   const canCollapse = opensRecord(href, item.relatedId)
   // A notice about a record opens it in the screen the bell was pressed on (ADR-0029 madde 1); other notices go to a screen.
-  const linkTo = useRecordLinkTo()
+  const linkTo = useRecordLink()
   const record = href ? recordOfHref(href) : null
   const recordLink = record ? linkTo(record, `notification:${item.id}`) : null
   const unread = !item.isRead

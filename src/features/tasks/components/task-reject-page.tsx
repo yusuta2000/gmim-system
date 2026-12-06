@@ -9,7 +9,7 @@ import { useRecordNavigationSession } from '@/components/entity/record-navigatio
 import { awaitsOwnAnswer, fetchTaskRecord, RejectReasonField, useTaskAnswer, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 // The phone's reject step (D2b, canvas T 04): a page of its own, so the keyboard never covers the reason.
 // After the server confirms, back to the record, which then reads "Reddettiniz" with the reason (canvas T 05).
@@ -18,7 +18,7 @@ export function TaskRejectPage({ id }: { id: string }) {
   const router = useRouter()
   const ready = useDesktopPointer() !== null
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
-  const recordLink = recordHref('task', record.data?.id ?? id, user.role === 'dekan' ? department : undefined)
+  const recordLink = recordHref('task', record.data?.id ?? id, linkDepartment(user, department))
   const answerable = record.data ? awaitsOwnAnswer(record.data, user.id) : null
   const navigation = useRecordNavigationSession()
   // Back to the record by history when Reddet opened this page (ADR-0029 madde 4), so the record keeps its place.

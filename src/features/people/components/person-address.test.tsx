@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { navigationPath } from '@/components/navigation/nav-config'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { PointsScreen } from '@/features/points/components/points-screen'
@@ -26,7 +26,7 @@ function Portal() {
   useScreenHistory()
   const person = /^\/people\/([^/]+)$/.exec(nav.pathname)?.[1]
   const taskId = /^\/tasks\/([^/]+)$/.exec(nav.pathname)?.[1]
-  return <PeekHost><main>{person ? <PersonnelRecordPage id={person} /> : taskId ? <TaskRecord id={taskId} /> : <PointsScreen />}</main></PeekHost>
+  return <OpenRecordHost><main>{person ? <PersonnelRecordPage id={person} /> : taskId ? <TaskRecord id={taskId} /> : <PointsScreen />}</main></OpenRecordHost>
 }
 
 describe('one person address (ADR-0028)', () => {
@@ -69,7 +69,7 @@ describe('one person address (ADR-0028)', () => {
   ] as const)('opened from nowhere, %s goes back to %s', async (role, label, href) => {
     pointer(false)
     mockApi({ 'GET /api/people/u-emre/summary': emre, 'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: null, to: null }, onayliSayi: 0 } })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-emre" /></main></PeekHost>, { role, path: '/people/u-emre' })
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="u-emre" /></main></OpenRecordHost>, { role, path: '/people/u-emre' })
     await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın' })).toBeTruthy())
     expect(findLink(label)?.getAttribute('href')).toBe(href)
   })
@@ -77,7 +77,7 @@ describe('one person address (ADR-0028)', () => {
   it('an Ar.Gör asking for a passive person is told it is not found, with the way back to the Görevlendirme sırası', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/u-gone/summary': json({ error: 'NOT_FOUND' }, 404) })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-gone" /></main></PeekHost>, { role: 'user', path: '/people/u-gone' })
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="u-gone" /></main></OpenRecordHost>, { role: 'user', path: '/people/u-gone' })
     await vi.waitFor(() => expect(getByRole('heading', { name: 'Kişi bulunamadı' })).toBeTruthy())
     expect(findLink('Görevlendirme sırasına dön')?.getAttribute('href')).toBe('/points')
   })
@@ -121,14 +121,14 @@ describe('the period tasks in a person record', () => {
   it('without a period start says the list holds every task', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/u-emre/summary': { ...emre, role: 'user', isActive: true }, 'GET /api/tasks': period(many, { donemAcik: false }) })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-emre" /></main></PeekHost>, { role: 'admin', path: '/people/u-emre' })
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="u-emre" /></main></OpenRecordHost>, { role: 'admin', path: '/people/u-emre' })
     await vi.waitFor(() => expect(getByRole('region', { name: 'Görevler (tüm kayıtlar)' })).toBeTruthy())
   })
 
   it('an Ar.Gör sees their own tasks in their record, and none in a colleague\'s', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/user-1/summary': { ...emre, id: 'user-1', name: 'Can Öztürk', breakdown: [] }, 'GET /api/tasks': period(many) })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="user-1" /></main></PeekHost>, { role: 'user', path: '/people/user-1' })
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="user-1" /></main></OpenRecordHost>, { role: 'user', path: '/people/user-1' })
     await vi.waitFor(() => expect(getByRole('region', { name: 'Bu dönemin görevleri' })).toBeTruthy())
   })
 })
@@ -149,7 +149,7 @@ describe('the record sections each reader sees', () => {
   it.each(cases)('%s', async (_who, role, reply, expected) => {
     pointer(false)
     mockApi({ [`GET /api/people/${reply.id}/summary`]: reply, 'GET /api/tasks': tasksReply })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id={reply.id} /></main></PeekHost>, { role, path: `/people/${reply.id}` })
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id={reply.id} /></main></OpenRecordHost>, { role, path: `/people/${reply.id}` })
     await vi.waitFor(() => expect(getByRole('heading', { name: reply.name })).toBeTruthy())
     await vi.waitFor(() => expect(regions()).toEqual(expected))
     expect(!!document.querySelector('[data-slot="fairness"]')).toBe('deviation' in reply)
@@ -158,7 +158,7 @@ describe('the record sections each reader sees', () => {
   it('shows a skeleton while the record loads', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/u-emre/summary': () => new Promise(() => {}) })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="u-emre" /></main></PeekHost>, { role: 'admin', path: '/people/u-emre' })
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="u-emre" /></main></OpenRecordHost>, { role: 'admin', path: '/people/u-emre' })
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
   })
 })

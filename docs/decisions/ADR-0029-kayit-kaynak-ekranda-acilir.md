@@ -61,7 +61,7 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 
 ## Migration impact
 
-- Kod: `src/components/entity/record-navigation-context.tsx`, `src/lib/record-links.ts` (saf adres; sunucu da kullanır), `src/components/entity/entity-link.tsx`, `peek-address.ts`, `queue-address.ts`, `src/components/app-shell/previous-path.ts`, kayıt kapları ve kopuk geçişlerin tetikleri (E3.5 spec'i).
+- Kod: `src/components/entity/record-navigation-context.tsx`, `src/lib/record-links.ts` (saf adres; sunucu da kullanır), `src/components/entity/entity-link.tsx`, `open-record-address.ts`, `queue-address.ts`, `previous-path.ts`, `record-stack.ts`, `record-stack-step.tsx`, kayıt kapları ve kopuk geçişlerin tetikleri (E3.5 spec'i).
 - Veri ve şema: yok.
 - Belgeler: gezinme modeli §3, ADR-0024 ve ADR-0028 Status satırları, ekran listesi E4–E7 satırları, `DESIGN.md` gezinme bölümü, yardım metinleri, değişiklik günlüğü.
 - Eski adresler (`/people/<id>`, `/points/<id>`, `?peek=`, `?kayit=`) çalışmaya devam eder.

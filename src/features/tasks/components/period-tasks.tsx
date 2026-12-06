@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ErrorBlock, ListSkeleton, RelatedTasks } from '@/components/design-system'
 import { recordTasksHref, recordTasksOf, type RecordTasksView } from '@/components/entity/queue-address'
-import { useRecordLinkTo, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { usePeriodTasks } from '@/features/tasks/queries/use-tasks'
 import type { PeriodTaskQuery } from '@/features/tasks/types'
 import { formatDay, formatPoints, nameWithGenitive, taskOrigin, type Status } from '@/lib/format'
@@ -35,7 +35,7 @@ export function periodTasksQuery(subject: PeriodTasksSubject, view: RecordTasksV
 // with a search; that view lives in the address and is replaced, never pushed, so Back from a task record brings it back
 // as it was. A task row is a step to the task's record, whose way back names this record.
 export function PeriodTasks({ subject, department, level }: { subject: PeriodTasksSubject; department: string; level?: 2 | 3 }) {
-  const recordLink = useRecordLinkTo()
+  const recordLink = useRecordLink()
   const navigation = useRecordNavigationSession()
   const router = useRouter()
   const pathname = usePathname()

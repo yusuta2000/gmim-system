@@ -10,7 +10,7 @@ import { departmentHref, portalHref, usePortalContext } from '@/components/app-s
 import { notificationHref } from '@/components/app-shell/notification-link'
 import { NotificationPanel } from '@/components/app-shell/notification-panel'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
-import { useRecordLinks } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { PageHelpDialog } from '@/components/app-shell/page-help'
 import { departmentName, isManager, roleLabel } from '@/components/navigation/nav-config'
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
@@ -88,7 +88,7 @@ export function PortalToolbar() {
   }
 
   // Hesap is a screen of its own reached by a command: it names the way back, and focus returns to the account menu.
-  const account = useRecordLinks()(portalHref('/account', user, department), ACCOUNT_FOCUS)
+  const account = useRecordLink()(portalHref('/account', user, department), ACCOUNT_FOCUS)
   // The one list: the desktop menu and the phone sheet both draw it (spec P1).
   // The dean's department switch lives here on desktop (ADR-0016 madde 4); the phone bar keeps its two links too.
   const otherDepartment = department === 'GMIM' ? 'DUIM' : 'GMIM'

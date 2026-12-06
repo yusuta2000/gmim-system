@@ -12,7 +12,7 @@ import { useMarkAnnouncementRead } from '@/features/announcements/queries/use-an
 import { announcementKeys } from '@/features/announcements/queries/announcement-keys'
 import { fetchAnnouncements, useAnnouncements } from '@/features/announcements/queries/use-announcements'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 // The announcement's own address (mail and the bell link here). Desktop mouse: the list with the record in the panel
 // beside it. Phone and tablet: the record is the whole page, back to where the person came from.
@@ -31,7 +31,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
   const announcement = inShown ?? other.data?.find((item) => item.id === id)
   const recordDepartment = inShown ? department : otherDepartment
   useMarkAnnouncementRead(announcement?.id)
-  const listHref = ownScreenHref('announcement', user.role, user.role === 'dekan' ? department : undefined)
+  const listHref = ownScreenHref('announcement', user.role, linkDepartment(user, department))
 
   function renderBody(headingLevel: 1 | 2) {
     if (announcements.isPending || (!announcement && other.isFetching)) return <RecordSkeleton />
@@ -48,7 +48,7 @@ export function AnnouncementRecord({ id }: { id: string }) {
       returnToPrevious
       title={announcement?.title}
       recordKey={`${id}:${announcement ? 'ready' : 'loading'}`}
-      returnFocusHref={recordHref('announcement', id, user.role === 'dekan' ? department : undefined)}
+      returnFocusHref={recordHref('announcement', id, linkDepartment(user, department))}
     >
       {renderBody}
     </RecordNavigation>

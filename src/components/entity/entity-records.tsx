@@ -7,9 +7,9 @@ import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/compo
 import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
-import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
-import { useOwnScreenLink } from '@/components/entity/record-chain-step'
+import { openRecordOf, openRecordHref, type OpenRecord } from '@/components/entity/open-record-address'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
+import { useOwnScreenLink } from '@/components/entity/record-stack-step'
 import { ownScreenHref } from '@/components/entity/record-opening'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
@@ -22,6 +22,7 @@ import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskRev
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+import { linkDepartment } from '@/lib/record-links'
 
 // What the Peek and the preview card draw for each kind. Each record asks its own read endpoint, which decides what
 // this reader may see (ADR-0002); a section the answer lacks is not drawn.
@@ -34,87 +35,87 @@ function usePortal() {
 }
 
 // `null` (no record open) keeps all three idle; hooks run in the same order either way.
-function useRecord(open: Peek | null) {
+function useRecord(open: OpenRecord | null) {
   const { department } = usePortal()
-  const peek = open ?? { kind: null, id: '' }
-  const id = encodeURIComponent(peek.id)
+  const entity = open ?? { kind: null, id: '' }
+  const id = encodeURIComponent(entity.id)
   // One query per kind keeps each kind's own key (and its invalidation rows); the other two stay idle.
   const person = useQuery({
-    queryKey: pointsKeys.person(department, peek.id),
+    queryKey: pointsKeys.person(department, entity.id),
     queryFn: () => apiFetch<PersonSummary>(`/api/people/${id}/summary`),
     staleTime: FRESH.short,
-    enabled: peek.kind === 'person',
+    enabled: entity.kind === 'person',
   })
   const exam = useQuery({
-    queryKey: calendarKeys.exam(department, peek.id),
+    queryKey: calendarKeys.exam(department, entity.id),
     queryFn: () => apiFetch<CalendarExam>(`/api/exams/${id}`),
     staleTime: FRESH.short,
-    enabled: peek.kind === 'exam',
+    enabled: entity.kind === 'exam',
   })
-  const task = useQuery({ queryKey: taskKeys.record(peek.id), queryFn: () => fetchTaskRecord(peek.id), staleTime: FRESH.short, enabled: peek.kind === 'task' })
-  return peek.kind === 'person' ? person : peek.kind === 'exam' ? exam : task
+  const task = useQuery({ queryKey: taskKeys.record(entity.id), queryFn: () => fetchTaskRecord(entity.id), staleTime: FRESH.short, enabled: entity.kind === 'task' })
+  return entity.kind === 'person' ? person : entity.kind === 'exam' ? exam : task
 }
 
 // The record's title for the panel's landmark name ("Kayıt: <title>"), once it has arrived.
-function recordTitle(peek: Peek, data: unknown): string | undefined {
+function recordTitle(entity: OpenRecord, data: unknown): string | undefined {
   if (!data) return undefined
-  if (peek.kind === 'person') return (data as PersonSummary).name
-  if (peek.kind === 'exam') return examTitle(data as CalendarExam)
+  if (entity.kind === 'person') return (data as PersonSummary).name
+  if (entity.kind === 'exam') return examTitle(data as CalendarExam)
   return (data as TaskRecordDto).description
 }
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
 type PersonnelContext = { personId: string; backHref: string; backLabel?: string; onBack?: () => void; headingLevel?: 1 | 2 }
-// `chained`: a step of a record chain (record-chain-step.tsx), which offers "Kendi ekranında aç" itself.
-type PeekReturn = { href: string; onClose: () => void; chained?: boolean }
+// `stacked`: a step of a record stack (record-stack-step.tsx), which offers "Kendi ekranında aç" itself.
+type RecordClose = { href: string; onClose: () => void; stacked?: boolean }
 
 // The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
 // under it (a task waiting for the reader's answer).
-export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext, close?: PeekReturn): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
-  const query = useRecord(peek)
+export function useEntityRecord(entity: OpenRecord | null, personnel?: PersonnelContext, close?: RecordClose): { title?: string; body: React.ReactNode; footer?: React.ReactNode } {
+  const query = useRecord(entity)
   const { userId } = usePortal()
-  if (!peek) return { body: null }
+  if (!entity) return { body: null }
   if (query.isPending) return { body: <RecordSkeleton /> }
   if (query.isError) {
     const missing = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 403)
     return {
       body: missing
-        ? <EntityMissing peek={peek} personnel={personnel} close={close} />
+        ? <EntityMissing entity={entity} personnel={personnel} close={close} />
         : <ErrorBlock message="Kayıt alınamadı." onRetry={() => query.refetch()} />,
     }
   }
-  const task = peek.kind === 'task' ? (query.data as TaskRecordDto) : null
-  if (task && personnel && task.assistant.id !== personnel.personId) return { body: <EntityMissing peek={peek} personnel={personnel} /> }
+  const task = entity.kind === 'task' ? (query.data as TaskRecordDto) : null
+  if (task && personnel && task.assistant.id !== personnel.personId) return { body: <EntityMissing entity={entity} personnel={personnel} /> }
   // The reader's own answer, or (D4) a manager's decision on a pending record. The API sends the approve consequence
   // only to managers, so awaitsReview never holds for an Ar.Gör.
   const footer = task && awaitsOwnAnswer(task, userId) ? <TaskTriage task={task} viewerId={userId!} /> : task && awaitsReview(task) ? <TaskReview task={task} /> : undefined
-  return { title: recordTitle(peek, query.data), body: <RecordBody peek={peek} data={query.data} headingLevel={personnel ? personnel.headingLevel ?? 1 : 2} close={close} />, footer }
+  return { title: recordTitle(entity, query.data), body: <RecordBody entity={entity} data={query.data} headingLevel={personnel ? personnel.headingLevel ?? 1 : 2} close={close} />, footer }
 }
 
 const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
 
 // Kart 5. In the Peek the way out closes it (the same page without ?acik=); on a person's own page it is the points table.
-function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: PersonnelContext; close?: PeekReturn }) {
+function EntityMissing({ entity, personnel, close }: { entity: OpenRecord; personnel?: PersonnelContext; close?: RecordClose }) {
   const portal = useOptionalPortalContext()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  const inPeek = !!openRecordOf(search)
+  const inOpenRecord = !!openRecordOf(search)
   if (personnel) {
-    return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? personnel.headingLevel ?? 1 : 2} onBack={personnel.onBack} />
+    return <RecordMissing noun={nouns[entity.kind]} backHref={personnel.backHref} backLabel={entity.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={entity.kind === 'person' ? personnel.headingLevel ?? 1 : 2} onBack={personnel.onBack} />
   }
   // In a container the way out closes it (the same screen without `acik`); a person's record page of its own goes back to
   // the person's own screen (ADR-0029 madde 4).
-  const own = inPeek || !portal || peek.kind !== 'person' ? undefined : ownScreenHref('person', portal.user.role, portal.user.role === 'dekan' ? portal.department : undefined)
-  const closed = peekHref(pathname, search, null)
+  const own = inOpenRecord || !portal || entity.kind !== 'person' ? undefined : ownScreenHref('person', portal.user.role, linkDepartment(portal.user, portal.department))
+  const closed = openRecordHref(pathname, search, null)
   const label = !own ? 'Kaydı kapat' : portal?.user.role === 'user' ? 'Görevlendirme sırasına dön' : 'Personele dön'
-  return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? own ?? closed} backLabel={label} onBack={close?.onClose} />
+  return <RecordMissing noun={nouns[entity.kind]} backHref={close?.href ?? own ?? closed} backLabel={label} onBack={close?.onClose} />
 }
 
-function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unknown; headingLevel: 1 | 2; close?: PeekReturn }) {
-  if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} headingLevel={headingLevel} />
-  if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
-  return <TaskBody task={data as TaskRecordDto} chained={!!close?.chained} />
+function RecordBody({ entity, data, headingLevel, close }: { entity: OpenRecord; data: unknown; headingLevel: 1 | 2; close?: RecordClose }) {
+  if (entity.kind === 'person') return <PersonBody person={data as PersonSummary} headingLevel={headingLevel} />
+  if (entity.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
+  return <TaskBody task={data as TaskRecordDto} stacked={!!close?.stacked} />
 }
 
 // The one person record (ADR-0028), the same wherever it is opened. What the summary endpoint returned for this reader is
@@ -122,7 +123,7 @@ function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unk
 // is in the order (Ar.Gör, Temsilci); a task or an exam row is a step to that record, whose way back names this person.
 function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLevel: 1 | 2 }) {
   const { department, manager, userId } = usePortal()
-  const recordLink = useRecordLinkTo()
+  const recordLink = useRecordLink()
   const taskDepartment = person.department ?? department
   const ranked = person.role ? person.role === 'user' || person.role === 'admin' : person.totalPoints !== undefined
   const showTasks = ranked && (manager || person.id === userId)
@@ -178,10 +179,10 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
 }
 
 // "Görev sayfasını açın" is a step in history (G24): going back gives the container back with the task in it.
-function TaskBody({ task, chained }: { task: TaskRecordDto; chained: boolean }) {
+function TaskBody({ task, stacked }: { task: TaskRecordDto; stacked: boolean }) {
   const { userId } = usePortal()
   const link = useOwnScreenLink()({ kind: 'task', id: task.id }, `task-page:${task.id}`)
-  if (chained) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
+  if (stacked) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
   return (
     <div className="flex flex-col gap-6">
       <TaskRecordBody task={task} viewerId={userId ?? ''} />
@@ -192,25 +193,25 @@ function TaskBody({ task, chained }: { task: TaskRecordDto; chained: boolean }) 
   )
 }
 
-function ExamBody({ exam, close }: { exam: CalendarExam; close?: PeekReturn }) {
+function ExamBody({ exam, close }: { exam: CalendarExam; close?: RecordClose }) {
   const router = useRouter()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  return <ExamRecordContent id={exam.id} onDeleted={close?.onClose ?? (() => router.replace(peekHref(pathname, search, null), { scroll: false }))} />
+  return <ExamRecordContent id={exam.id} onDeleted={close?.onClose ?? (() => router.replace(openRecordHref(pathname, search, null), { scroll: false }))} />
 }
 
 // The preview card over a linked name: the few facts the record leads with. Supplemental only (everything is also on
 // the record), so a failed or slow load just shows the name.
-export function EntityPreview({ peek, name }: { peek: Peek; name: React.ReactNode }) {
-  const query = useRecord(peek)
+export function EntityPreview({ entity, name }: { entity: OpenRecord; name: React.ReactNode }) {
+  const query = useRecord(entity)
   const { department } = usePortal()
   let line: string | null = null
-  if (query.data && peek.kind === 'person') {
+  if (query.data && entity.kind === 'person') {
     const person = query.data as PersonSummary
     const role = person.role && person.role !== 'user' ? roleLabel(person.role, department) : null
     const points = person.totalPoints === undefined ? null : person.rank ? `${formatPoints(person.totalPoints)}, sıra ${person.rank} / ${person.total}` : formatPoints(person.totalPoints)
     line = [role, points].filter(Boolean).join(', ') || null
-  } else if (query.data && peek.kind === 'exam') {
+  } else if (query.data && entity.kind === 'exam') {
     const exam = query.data as CalendarExam
     line = `${formatDay(exam.date, 'short')}, ${exam.timeSlot}`
   } else if (query.data) {

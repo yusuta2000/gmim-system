@@ -41,7 +41,8 @@ describe('G18: Görevler araması dönüşte yerinde', () => {
     expect(nav.pathname).toBe('/tasks/task-gem')
     expect(nav.search).toBe('status=assigned')
 
-    await press('Paneli kapat (Esc)')
+    // The task is the whole page (ADR-0029 madde 2): "‹ Görevler" goes back.
+    await click(getByRole('link', { name: 'Görevler', within: document.querySelector<HTMLElement>('[data-part="record-page"]')! }))
     await vi.waitFor(() => expect(nav.pathname).toBe('/tasks'))
     await flush()
     expect(nav.search).toBe('status=assigned')
@@ -100,7 +101,7 @@ describe('G37: Duyurular dönüşte odak satırda', () => {
 // Silme sonrası (ADR-0029 madde 4): back to the screen the record was opened from; with none, to the record's own screen.
 // The walk does not delete (it only reads), so these close G23, G31 and G38.
 function Inbox({ href }: { href: string }) {
-  const link = useRecordLink(href, 'inbox:record')
+  const link = useRecordLink()(href, 'inbox:record')
   return <><h1>Gelen kutusu</h1><Link {...link}>Kaydı aç</Link></>
 }
 

@@ -20,6 +20,7 @@ import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/type
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+import { linkDepartment } from '@/lib/record-links'
 
 // A supervisor of the exam teaches at the same weekday and time (their weekly programme).
 export function examConflict(exam: CalendarExam, schedules: WeeklyScheduleEntry[]) {
@@ -103,7 +104,7 @@ export function useExam(id: string) {
 // The record's body with its manager tools, or the not-found and error lines. Shared by the Peek and the page.
 export function ExamRecordContent({ id, headingLevel, onDeleted }: { id: string; headingLevel?: 1 | 2; onDeleted: () => void }) {
   const { user, department } = usePortalContext()
-  const calendarHref = ownScreenHref('exam', user.role, user.role === 'dekan' ? department : undefined)
+  const calendarHref = ownScreenHref('exam', user.role, linkDepartment(user, department))
   const exam = useExam(id)
   const schedule = useWeeklySchedule(department)
   const manager = user.role !== 'user'
@@ -134,7 +135,7 @@ export function ExamRecordPage({ id }: { id: string }) {
   const router = useRouter()
   const navigation = useRecordNavigationSession()
   const exam = useExam(id)
-  const listHref = ownScreenHref('exam', user.role, user.role === 'dekan' ? department : undefined)
+  const listHref = ownScreenHref('exam', user.role, linkDepartment(user, department))
   // A deleted exam goes back to where it was opened from, the calendar otherwise (ADR-0029 madde 4, E3.5 G31).
   const afterDelete = navigation ? () => navigation.close(listHref) : () => router.push(listHref, { scroll: false })
   // A supervisor opened from here offers the way back by the exam's name (ADR-0028).

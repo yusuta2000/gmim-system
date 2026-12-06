@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { PointsScreen } from '@/features/points/components/points-screen'
 import type { PersonSummary } from '@/features/points/types'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
@@ -25,8 +25,8 @@ const periodTasks = { items: [], page: 1, pageSize: 50, total: 0, totalPages: 0,
 
 function Sira() {
   useScreenHistory()
-  // As in the portal: the shell's <main> holds PeekHost, which holds the screen.
-  return <main><PeekHost><PointsScreen /></PeekHost></main>
+  // As in the portal: the shell's <main> holds OpenRecordHost, which holds the screen.
+  return <main><OpenRecordHost><PointsScreen /></OpenRecordHost></main>
 }
 
 async function openSira(role: (typeof ALL_ROLES)[number]) {

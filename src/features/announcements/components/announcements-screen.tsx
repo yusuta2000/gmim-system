@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, fieldTextarea, FormError, ListSkeleton, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { useRecordLinks } from '@/components/entity/record-navigation-context'
+import { useRecordLink, type RecordLinkProps } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import { useUnreadAnnouncementIds } from '@/features/announcements/queries/use-announcement-notifications'
 import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
@@ -14,7 +14,7 @@ import type { AnnouncementDto } from '@/features/announcements/types'
 import { apiFetch } from '@/lib/api-client'
 import { formatMomentDay } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 // Canvas T 13, M 14 (brief §9.4): the newest unread announcement leads, unboxed (title and two lines of its text); the
 // others are single lines. Reading, commenting and deleting happen on the record (/announcements/<id>).
@@ -24,12 +24,11 @@ export function AnnouncementsScreen() {
   const unread = useUnreadAnnouncementIds()
   const [creating, setCreating] = useState(false)
   const canManage = user.role !== 'user'
-  const linkDepartment = user.role === 'dekan' ? department : undefined
   // The way back from the record puts focus on the row that opened it (spec E3.5 G37). Beside an open record the list
   // replaces it, so closing still returns to the list, as in Görevler.
-  const links = useRecordLinks()
+  const links = useRecordLink()
   const pathname = usePathname()
-  const linkTo = (id: string) => links(recordHref('announcement', id, linkDepartment), `announcement:${id}`, pathname === '/announcements' ? 'open' : 'replace')
+  const linkTo = (id: string) => links(recordHref('announcement', id, linkDepartment(user, department)), `announcement:${id}`, { mode: pathname === '/announcements' ? 'open' : 'replace' })
 
   const list = announcements.data ?? []
   // The list arrives newest first, so the first unread one is the newest unread; everything read leaves the newest on top.
@@ -77,7 +76,7 @@ export function AnnouncementsScreen() {
   )
 }
 
-function FocusAnnouncement({ announcement, link }: { announcement: AnnouncementDto; link: ReturnType<ReturnType<typeof useRecordLinks>> }) {
+function FocusAnnouncement({ announcement, link }: { announcement: AnnouncementDto; link: RecordLinkProps }) {
   return (
     <Link {...link} data-part="focus-announcement" className="group block rounded-control outline-offset-4">
       <h2 title={announcement.title} className="text-focus-title text-balance wrap-anywhere group-hover:underline group-hover:underline-offset-3">{announcement.title}</h2>

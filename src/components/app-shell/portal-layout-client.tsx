@@ -6,7 +6,7 @@ import { PortalContextProvider, usePortalContext } from '@/components/app-shell/
 import { PortalQueryProvider } from '@/components/app-shell/query-provider'
 import { PortalSessionProvider } from '@/components/app-shell/portal-session'
 import { PortalToolbar } from '@/components/app-shell/portal-toolbar'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 
@@ -27,7 +27,7 @@ function PortalChrome({ children }: { children: ReactNode }) {
   return (
     <AppShell user={user} department={department} topBar={<PortalToolbar />}>
       {/* `?acik=` opens a record on any page: beside it on desktop, as the page on a phone. */}
-      <PeekHost>{children}</PeekHost>
+      <OpenRecordHost>{children}</OpenRecordHost>
     </AppShell>
   )
 }

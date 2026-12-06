@@ -7,11 +7,11 @@ import { Check } from 'lucide-react'
 import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-address'
-import { useRecordChainStep } from '@/components/entity/record-chain-step'
+import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
+import { useRecordStackStep } from '@/components/entity/record-stack-step'
 import { ScreenReturn, useScreenOpening } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
-import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useRecordLink, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { NoticePeriodTasks, noticeTasksQuery } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
@@ -54,7 +54,7 @@ export function ApprovalsScreen() {
   const tasks = usePendingTasks(department)
   const duties = usePendingDuties(department)
   const { draft: { selected, points: pointDrafts }, setDraft, clearDraft } = useApprovalDraft()
-  const recordLink = useRecordLinks()
+  const recordLink = useRecordLink()
   // Which decision the reason dialog is for: the chosen rows (the bar at the foot) or the open record (the queue's bar).
   const [rejecting, setRejecting] = useState<false | 'bulk' | 'single'>(false)
   const [reason, setReason] = useState('')
@@ -80,7 +80,7 @@ export function ApprovalsScreen() {
   // The queue's open record: the one the address names, else the first notification (shown, not written).
   const requested = queueRecordOf(search)
   const openId = split ? requested ?? list[0]?.id ?? null : requested
-  // A person, a task or an exam pressed in the notification opens in its place, a step of a chain over the notification
+  // A person, a task or an exam pressed in the notification opens in its place, a step of a stack over the notification
   // kept in the address (ADR-0029 madde 3, bilet 04 and 05).
   const openStep = openRecordOf(search)
   // The record as a page of its own, in place of the list.
@@ -102,22 +102,13 @@ export function ApprovalsScreen() {
     const to = queueRecordHref(pathname, search, null)
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [split, unusable, pathname, search, navigation, router])
-  // A notification link saved before the queue (?peek=task:<id>) names the same notification: turned into ?kayit= in place.
-  const savedPeek = parsePeek(new URLSearchParams(search).get('peek'))
-  useEffect(() => {
-    if (savedPeek?.kind !== 'task') return
-    const params = new URLSearchParams(search)
-    params.delete('peek')
-    const to = queueRecordHref(pathname, params.toString(), savedPeek.id)
-    if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
-  }, [savedPeek?.kind, savedPeek?.id, pathname, search, navigation, router])
   const openTask = list.find((task) => task.id === openId)
   // The person's tasks are asked beside the record, not after it: the list already names the person (görsel inceleme 8).
   const openTasks = usePeriodTasks(department, noticeTasksQuery(openTask ?? { id: '', assistant: { id: '' } }, recordTasksOf(search)), !!openTask)
   // A record opened from the notification offers the way back to it by its person's name.
   const noticeLabel = openId && opened.data ? `${nameWithGenitive(opened.data.assistant.name)} bildirimi` : undefined
   useRecordSourceLabel(openStep ? undefined : noticeLabel)
-  const step = useRecordChainStep(openStep, { href: peekHref(pathname, search, null), label: noticeLabel ?? 'Bildirime dön' })
+  const step = useRecordStackStep(openStep, { href: openRecordHref(pathname, search, null), label: noticeLabel ?? 'Bildirime dön' })
   const review = useMutation({
     mutationFn: (action: 'approve' | 'reject') => {
       const taskIds = chosen.map((task) => task.id)
@@ -303,7 +294,7 @@ export function ApprovalsScreen() {
                   {shown.map((task) => {
                     // The row itself opens the notification: beside the list in the queue (a selection, replaced),
                     // else as the record's own page (a step, pushed).
-                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, split ? 'replace' : 'open')
+                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, { mode: split ? 'replace' : 'open' })
                     return (
                     <Row
                       key={task.id}

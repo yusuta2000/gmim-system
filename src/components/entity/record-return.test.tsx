@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NotificationPanel } from '@/components/app-shell/notification-panel'
 import { notificationHref } from '@/components/app-shell/notification-link'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { RecordNavigationSession, useCameFrom } from '@/components/entity/record-navigation-context'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
@@ -55,7 +55,7 @@ function Bell() {
 
 function Inbox() {
   useScreenHistory()
-  return <PeekHost><main><h1>Gelen kutusu</h1><Bell /></main></PeekHost>
+  return <OpenRecordHost><main><h1>Gelen kutusu</h1><Bell /></main></OpenRecordHost>
 }
 
 async function openFromBell() {
@@ -108,7 +108,7 @@ describe('G21: görev kaydından sınav (telefon) göreve döner', () => {
   function Tasks() {
     useScreenHistory()
     const id = nav.pathname.split('/')[2]
-    return <PeekHost><main><TaskRecord id={id} /></main></PeekHost>
+    return <OpenRecordHost><main><TaskRecord id={id} /></main></OpenRecordHost>
   }
 
   it('opens the exam on the task page and "‹ görevin adı" returns to the task', async () => {
@@ -136,7 +136,7 @@ describe('G21: görev kaydından sınav (telefon) göreve döner', () => {
 describe('G26: takvim kartından sınav (telefon) aynı tarihe, görünüme ve olaya döner', () => {
   function Calendar() {
     useScreenHistory()
-    return <PeekHost><main><CalendarScreen /></main></PeekHost>
+    return <OpenRecordHost><main><CalendarScreen /></main></OpenRecordHost>
   }
 
   it('opens the exam under the Takvim and "‹ Takvim" keeps the date and view', async () => {
@@ -167,7 +167,7 @@ describe('Eşik geçişi (ADR-0029 madde 2): açık kayıt korunur, yalnız kab�
   it('keeps the open record when the window narrows past the threshold', async () => {
     pointer(true)
     mockApi(examRoutes(EXAM_GMI_211_FOR_CAN))
-    await renderScreen(<PeekHost><main><h1>Gelen kutusu</h1></main></PeekHost>, { path: '/dashboard', search: 'acik=exam:exam-211' })
+    await renderScreen(<OpenRecordHost><main><h1>Gelen kutusu</h1></main></OpenRecordHost>, { path: '/dashboard', search: 'acik=exam:exam-211' })
     expect(getByRole('complementary', { name: 'Kayıt: GMI 211 Termodinamik I' })).toBeTruthy()
 
     fine = false
@@ -183,7 +183,7 @@ describe('Bulunamayan açık kayıt (ADR-0029 madde 6)', () => {
   it('says not found and its way back keeps the screen selection', async () => {
     pointer(true)
     mockApi({ 'GET /api/exams/gone': () => new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 }) })
-    await renderScreen(<PeekHost><main /></PeekHost>, { path: '/calendar', search: 'date=2026-12-08&acik=exam:gone' })
+    await renderScreen(<OpenRecordHost><main /></OpenRecordHost>, { path: '/calendar', search: 'date=2026-12-08&acik=exam:gone' })
     expect(document.body.textContent).toContain('Sınav bulunamadı')
     expect(findLink('Kaydı kapat')?.getAttribute('href')).toBe('/calendar?date=2026-12-08')
   })

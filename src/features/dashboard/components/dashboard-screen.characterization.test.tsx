@@ -49,7 +49,7 @@ describe('inbox for an Ar.Gör', () => {
 
   it("draws the card's Kabul et as secondary while a Peek record owns the primary button", async () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
-    // The DashboardScreen alone: the Peek itself is the shell's (PeekHost), so only the address says it is open.
+    // The DashboardScreen alone: the Peek itself is the shell's (OpenRecordHost), so only the address says it is open.
     await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard', search: 'acik=task:task-lab' })
 
     expect(emphasis('Kabul et')).toBe('secondary')

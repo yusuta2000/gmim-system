@@ -6,23 +6,23 @@ import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
-import { RecordNavigation } from '@/components/entity/record-navigation'
+import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { ApiError } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
-// The task's own address (ADR-0006 item 4). Desktop mouse: the task list with the record in the panel beside it.
-// Phone and tablet: the record is the whole page, back to the list the person came from.
+// The task's own address (ADR-0006 item 4). Görevler is a list screen: its record is the whole page at every width,
+// under the list's menu, back to the list or the record the person came from (ADR-0029 madde 2).
 export function TaskRecord({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const router = useRouter()
   const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()
-  const recordDepartment = user.role === 'dekan' ? department : undefined
+  const recordDepartment = linkDepartment(user, department)
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
   // A person opened from this task offers the way back by the task's name (ADR-0028, gezinme modeli §3).
   useRecordSourceLabel(record.data?.description)
@@ -38,6 +38,7 @@ export function TaskRecord({ id }: { id: string }) {
   }, [id, resolvedId, recordDepartment, replaceAddress, router])
 
   const listHref = ownScreenHref('task', user.role, recordDepartment)
+  const opening = useScreenOpening()
   const close = navigation ? () => navigation.close(listHref) : undefined
   const footer = !record.isSuccess ? null : awaitsOwnAnswer(record.data, user.id)
     ? <TaskTriage task={record.data} viewerId={user.id} />
@@ -70,6 +71,7 @@ export function TaskRecord({ id }: { id: string }) {
       backHref={listHref}
       backLabel="Görevler"
       tracked
+      opening={opening}
       title={record.data?.description}
       recordKey={`${id}:${record.data ? 'ready' : 'loading'}`}
       returnFocusHref={recordHref('task', id, recordDepartment)}

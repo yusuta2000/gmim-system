@@ -7,8 +7,6 @@ import { useCameFrom, useRecordNavigationSession, useRecordReturn } from '@/comp
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { openingFor, screenTypeOf, type Opening } from '@/components/entity/record-opening'
 
-export { useRecordLink, useRecordReturn } from '@/components/entity/record-navigation-context'
-
 // ADR-0029 madde 5: a screen reached by a command from another screen names the way back ("‹ Gelen kutusu",
 // "‹ Emre Aydın"). Nothing when the screen was opened from the menu, or while a record opened here is on top of it.
 export function ScreenReturn() {
@@ -17,8 +15,6 @@ export function ScreenReturn() {
   if (!returnTo || returnTo.href.split('?')[0] === pathname) return null
   return <BackLink href={returnTo.href} label={returnTo.label} onClick={returnTo.onClick} />
 }
-
-const QUEUE_PATH = '/management/approvals'
 
 // How a record opens on the current screen (ADR-0029 madde 2), null until the window is measured. Every container reads
 // it here. The side-by-side threshold is ADR-0024's; Takvim's and Gelen kutusu's preview keeps its own (madde 9).
@@ -47,7 +43,7 @@ type RecordNavigationProps = {
   // The source screen's opening (ADR-0029 madde 2), null while the window is not measured yet. Without it a desktop
   // mouse gets the Peek panel and anything else the page, as before the table.
   opening?: Opening | null
-  // The step under the open record in a container's chain (ADR-0029 madde 3): "‹ <its name>" in the panel's head.
+  // The step under the open record in a container's stack (ADR-0029 madde 3): "‹ <its name>" in the panel's head.
   stepBack?: { href: string; label: string }
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }
@@ -64,7 +60,7 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   const cameFrom = useCameFrom(pathname)
   // A record opened from Onaylar's notification goes back to it (E1). On the other screens only a tracked record follows
   // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.
-  const fromQueue = navigation?.origin && navigation.origin.href.split('?')[0] === QUEUE_PATH ? navigation.origin : undefined
+  const fromQueue = navigation?.origin && screenTypeOf(navigation.origin.href.split('?')[0]) === 'kuyruk' ? navigation.origin : undefined
   const origin = tracked ? navigation?.origin : fromQueue
   const close = onClose ?? ((tracked || fromQueue) && navigation ? () => navigation.close(backHref) : undefined)
 

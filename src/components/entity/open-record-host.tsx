@@ -5,55 +5,52 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { getNavigationItems, getPhoneTabs, isCurrentPath } from '@/components/navigation/nav-config'
 import { useEntityRecord } from '@/components/entity/entity-records'
-import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
+import { openRecordOf, openRecordHref, type OpenRecord } from '@/components/entity/open-record-address'
 import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
-import { OwnScreenLink, recordNouns, useRecordAnnouncement, useStepEscape } from '@/components/entity/record-chain-step'
-import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
-import { chainsInRecord, openingFor, screenTypeOf } from '@/components/entity/record-opening'
+import { OwnScreenLink, useStackStepDuties } from '@/components/entity/record-stack-step'
+import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { stackStartOf, openingFor, screenTypeOf } from '@/components/entity/record-opening'
 import { personnelRecordId } from '@/lib/record-links'
 
-export function PeekHost({ children }: { children: React.ReactNode }) {
+export function OpenRecordHost({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
-  const content = <PortalPeek>{children}</PortalPeek>
+  const content = <PortalOpenRecord>{children}</PortalOpenRecord>
   return navigation ? content : <RecordNavigationSession>{content}</RecordNavigationSession>
 }
 
-// The address selects the Peek. Its display mode and return are shared with the other record surfaces.
-function PortalPeek({ children }: { children: React.ReactNode }) {
+// The address selects the open record (`acik`). Its display mode and return are shared with the other record surfaces.
+function PortalOpenRecord({ children }: { children: React.ReactNode }) {
   const { user } = usePortalContext()
   const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
   // How a record opens here (ADR-0029 madde 2). Onaylar and Personel open it in their own pane (bolme), a step of a
-  // chain (madde 3), never in this container.
+  // stack (madde 3), never in this container.
   const screen = screenTypeOf(pathname)
   const opening = useScreenOpening()
   const ownPane = openingFor(screen, true) === 'bolme'
-  const peek = ownPane ? null : openRecordOf(search)
-  const closeHref = peekHref(pathname, search, null)
+  const opened = ownPane ? null : openRecordOf(search)
+  const closeHref = openRecordHref(pathname, search, null)
   const personId = personnelRecordId(pathname)
-  const open = !!peek
+  const open = !!opened
   const close = () => navigation?.close(closeHref)
 
   // Keep the outgoing record visible until the panel finishes closing.
-  const [shown, setShown] = useState<Peek | null>(peek)
-  if (peek && (peek.kind !== shown?.kind || peek.id !== shown.id)) setShown(peek)
+  const [shown, setShown] = useState<OpenRecord | null>(opened)
+  if (opened && (opened.kind !== shown?.kind || opened.id !== shown.id)) setShown(opened)
   const related = !!personId && shown?.kind === 'task'
   // Madde 3 and 9: a record pressed in the open record is a step over it in the same container (record-opening).
-  const chain = chainsInRecord(screen)
+  const stack = stackStartOf(screen) === 'record'
   const record = useEntityRecord(shown, related
     ? { personId, backHref: closeHref, onBack: close }
-    : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close, chained: chain })
-  // A record opened from this one goes back by its name; the screen reader hears which record the container holds.
-  useRecordSourceLabel(chain && peek ? record.title : undefined)
-  useRecordAnnouncement(chain && peek ? recordNouns[peek.kind] : '', record.title)
+    : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close, stacked: stack })
   const [originPath, originSearch = ''] = navigation?.origin?.href.split('?') ?? []
-  const stepBack = chain && peek && navigation?.origin && originPath === pathname && openRecordOf(originSearch) ? navigation.origin : undefined
-  const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
+  const stepBack = stack && opened && navigation?.origin && originPath === pathname && openRecordOf(originSearch) ? navigation.origin : undefined
+  const list = opened ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
   // Esc closes one step on the page as in a pane (madde 3). In the panel and the side container their own Escape does the
   // same; whichever hears it first marks it handled, so one Escape is one step.
-  useStepEscape(chain && !!peek, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
-  const body = chain && shown ? (
+  useStackStepDuties(stack ? opened : null, record.title, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
+  const body = stack && shown ? (
     <RecordStepScope>
       <div className="flex flex-col gap-6">
         {record.body}

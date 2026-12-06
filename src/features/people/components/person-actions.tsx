@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
 import { DecisionDialog, EmptyLine, Field, fieldControl, FormError, notify, RecordMenu, type MenuItem, type RecordMenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { useRecordLinks, useScreenCommand } from '@/components/entity/record-navigation-context'
+import { useRecordLink, useScreenCommand } from '@/components/entity/record-navigation-context'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import type { PersonDuty } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
@@ -30,7 +30,7 @@ export type ActionPerson = { id: string; name: string; role: string; isActive: b
 // list after a change.
 export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPerson[]) {
   const { user } = usePortalContext()
-  const recordLinks = useRecordLinks()
+  const recordLinks = useRecordLink()
   const command = useScreenCommand()
   const queryClient = useQueryClient()
   const [passwordFor, setPasswordFor] = useState<ActionPerson | null>(null)
@@ -57,7 +57,7 @@ export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPer
   // and names this person on the way back (G36b).
   function actionsFor(person: ActionPerson, from?: { href: string; label: string }): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
-    const { href, onClick } = recordLinks(calendarHref(person), rowMenuFocus(person.id), 'open', from)
+    const { href, onClick } = recordLinks(calendarHref(person), rowMenuFocus(person.id), { from })
     const items: MenuItem[] = [{ label: 'Takvimini gör', href, onClick }]
     if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
     if (canChangeRole(user.role, person.role) && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })

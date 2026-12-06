@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
 import { LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
@@ -36,7 +36,7 @@ async function settle() {
 describe('G5: Gelen kutusunda kişi adı', () => {
   function Inbox() {
     useScreenHistory()
-    return <PeekHost><main><h1>Gelen kutusu</h1><InboxManager data={dashboardManager as Extract<typeof dashboardManager, { kind: 'manager' }>} /></main></PeekHost>
+    return <OpenRecordHost><main><h1>Gelen kutusu</h1><InboxManager data={dashboardManager as Extract<typeof dashboardManager, { kind: 'manager' }>} /></main></OpenRecordHost>
   }
   const routes = { ...period, 'GET /api/people/u-emre/summary': emre }
 
@@ -87,7 +87,7 @@ describe('G14: Onaylar kaydında kişi adı', () => {
   }
   function Queue() {
     useScreenHistory()
-    return <PeekHost><main><ApprovalsScreen /></main></PeekHost>
+    return <OpenRecordHost><main><ApprovalsScreen /></main></OpenRecordHost>
   }
   const source = '/management/approvals?kayit=task:task-erasmus'
 
@@ -143,7 +143,7 @@ describe('G19, G20: görev sayfasında Kişi ve Atayan', () => {
   }
   function Tasks() {
     useScreenHistory()
-    return <PeekHost><main><TaskRecord id="t1" /></main></PeekHost>
+    return <OpenRecordHost><main><TaskRecord id="t1" /></main></OpenRecordHost>
   }
 
   it.each([
@@ -204,7 +204,7 @@ describe('G28, G29: sınav kaydında gözetmenler Takvim\'de kalır', () => {
     mockApi({ ...calendarRoutes(EXAM_GMI_211), 'GET /api/people/u-emre/summary': emre })
     function ExamPage() {
       useScreenHistory()
-      return <PeekHost><main><ExamRecordPage id="exam-211" /></main></PeekHost>
+      return <OpenRecordHost><main><ExamRecordPage id="exam-211" /></main></OpenRecordHost>
     }
     await renderScreen(<ExamPage />, { role: 'admin', path: '/calendar/exams/exam-211' })
     const link = await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın' }))
@@ -246,7 +246,7 @@ describe('G27: takvim kartında kişi', () => {
     mockApi({ ...period, 'GET /api/people/u-emre/summary': emre })
     function Card() {
       useScreenHistory()
-      return <PeekHost><main><h1>Takvim</h1>{card}</main></PeekHost>
+      return <OpenRecordHost><main><h1>Takvim</h1>{card}</main></OpenRecordHost>
     }
     await renderScreen(<Card />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08&view=week' })
     const link = getByRole('link', { name: 'Emre Aydın' })
@@ -264,7 +264,7 @@ describe('G27: takvim kartında kişi', () => {
 
 function Calendar() {
   useScreenHistory()
-  return <PeekHost><main><h1>Takvim</h1></main></PeekHost>
+  return <OpenRecordHost><main><h1>Takvim</h1></main></OpenRecordHost>
 }
 
 // A window of this width, driven by a mouse ('fine') or a finger ('coarse'); the queue asks matchMedia.
