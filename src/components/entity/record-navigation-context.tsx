@@ -17,7 +17,9 @@ type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
 type Origin = Location & { entryId?: string; focusKey?: string; mainScroll?: number; windowScroll?: number }
 type Entry = { id: string; href: string; origin?: Origin }
-type Pending = { entry: Entry; restore?: Origin }
+// `then`: a link pressed in a row that is not the screen's selection leaves from that row: the selection moves to it
+// first (a replace), then the link opens over it (G36b).
+type Pending = { entry: Entry; restore?: Origin; then?: { to: string; focusKey?: string } }
 type Draft = { selected: string[]; points: Record<string, string> }
 const emptyDraft: Draft = { selected: [], points: {} }
 
@@ -84,7 +86,8 @@ function restoreOrigin(origin: Origin) {
 
 type Navigation = {
   origin?: Origin
-  open: (href: string, mode: Mode, focusKey?: string) => boolean
+  // `from`: the screen's selection to leave from, when the link is pressed in another row than the selected one.
+  open: (href: string, mode: Mode, focusKey?: string, from?: Location) => boolean
   replaceAddress: (href: string) => boolean
   // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
   nameLocation: (href: string, label: string) => () => void
@@ -115,6 +118,8 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
   const names = useRef(new Map<string, string>())
   // A step back over several entries (backTo): where to put the scroll and focus when it lands.
   const jump = useRef<Origin | undefined>(undefined)
+  // The link to open once the selection it leaves from has landed (Pending.then).
+  const leaving = useRef<Pending['then']>(undefined)
   const [nameLocation] = useState(() => (at: string, label: string) => {
     names.current.set(at, label)
     return () => { if (names.current.get(at) === label) names.current.delete(at) }
@@ -139,13 +144,22 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     const returned = intended?.restore ?? landed ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
     current.current = entry?.href === href ? entry : undefined
     setActive(current.current)
+    leaving.current = intended?.then
     if (returned) {
       queueMicrotask(() => focusTarget(returned.focusKey)?.focus({ preventScroll: true }))
       return restoreOrigin(returned)
     }
   }, [href])
 
-  function open(to: string, mode: Mode, focusKey?: string) {
+  function open(to: string, mode: Mode, focusKey?: string, from?: Location): boolean {
+    const [fromPath, fromSearch = ''] = from?.href.split('?') ?? []
+    const at = from && canonicalHref(fromPath, fromSearch)
+    if (from && at !== href) {
+      names.current.set(at!, from.label)
+      if (!open(from.href, 'replace')) return false
+      if (pending.current) pending.current.then = { to, focusKey }
+      return true
+    }
     const source = recognizedLocation(href, user)
     const destination = recognizedLocation(to, user)
     if (!source || !destination || browserHref() !== source.href) return false
@@ -170,6 +184,15 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     else router.replace(to, { scroll: false })
     return true
   }
+
+  // After the landing above: the selection has moved to the row, the link opens over it.
+  useLayoutEffect(() => {
+    const next = leaving.current
+    leaving.current = undefined
+    if (next) open(next.to, 'open', next.focusKey)
+    // Only a landing asks; `open` reads the current render's address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [href])
 
   function replaceAddress(to: string) {
     const entry = current.current
@@ -236,11 +259,11 @@ export function isPrimaryLink(event: MouseEvent<HTMLAnchorElement>) {
 
 export function useRecordLinks() {
   const navigation = useRecordNavigationSession()
-  return (href: string, focusKey: string, mode: Mode = 'open') => ({
+  return (href: string, focusKey: string, mode: Mode = 'open', from?: Location) => ({
     href,
     'data-record-focus': focusKey,
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey)) event.preventDefault()
+      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey, from)) event.preventDefault()
     },
   })
 }

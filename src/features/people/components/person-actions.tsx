@@ -53,9 +53,11 @@ export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPer
   const calendarHref = (person: ActionPerson) => portalHref(`/calendar?date=${istanbulDay()}&person=${encodeURIComponent(person.id)}`, user, department)
 
   // Spec 2026-12-03 §3 for "Takvimini gör" (the person's own calendar). The order is the record menu's too.
-  function actionsFor(person: ActionPerson): MenuItem[] {
+  // `from`: the person's selection in Personel when the row is not the selected one; the calendar then leaves from it
+  // and names this person on the way back (G36b).
+  function actionsFor(person: ActionPerson, from?: { href: string; label: string }): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
-    const { href, onClick } = recordLinks(calendarHref(person), rowMenuFocus(person.id))
+    const { href, onClick } = recordLinks(calendarHref(person), rowMenuFocus(person.id), 'open', from)
     const items: MenuItem[] = [{ label: 'Takvimini gör', href, onClick }]
     if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
     if (canChangeRole(user.role, person.role) && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })

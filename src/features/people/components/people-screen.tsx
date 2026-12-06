@@ -109,7 +109,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
                 <MoreHorizontal aria-hidden="true" className="size-4" />
               </Button>
             )}
-            items={actions.actionsFor(person)}
+            items={actions.actionsFor(person, split && person.id !== selectedId ? { href: open(person), label: person.name } : undefined)}
           />
         ) : undefined}
       />
