@@ -24,6 +24,7 @@ Sıralama ölçütleri:
 | **E1** | **Onaylar kuyruk olur.** Bildirim kaydında kişinin bu dönem görevleri durur, benzer olan üstte. "Tümü" yerinde açılır. Kişi adından kişi kaydına geçilir, geri dönülür. Peek kalkar | Kuyruk | T2: 5/80 görev ve 2 ekran değişimi → 80/80 görev ve 0 ekran değişimi | Paralel oturumun D bölümü (görev geçmişinin ortak ve sayfalı okuması) | Orta |
 | **E2** | **Görevlendirme sırası.** Puan Tablosu'nun adı ve dili değişir. ADR-0023 sütunları gelir: paydan sapma, görev sayısı, son görev. Yazılı sıra kuralı durur. Yöneticiye ek sütunlar | Sıra | H1 2/3 → 3/3; D1 hayır → evet; Y8 dil uyumu | Eşit pay ilk sürümde dönem puanı ÷ aktif kişi sayısı; süre düzeltmesi Ş3 ile gelir | Küçük–orta |
 | **E3** | **Tek kişi kaydı ve Personel rehberi.** Personel'de solda kişiler, sağda kayıt. Puan Tablosu, Onaylar ve görevden açılan kayıt bu kayıttır. Bütün görevler kaydın içinde. ADR-0022'nin yerine geçer | Rehber | T2, D2'nin kişi tarafı; "kişi kaydı dört biçimde" bulgusu → tek biçim | E1 ile aynı görev listesi parçası | Orta–büyük |
+| **E3.5** | **Gezinme denetimi ve kuralı.** Önce bul, sonra toplu düzelt: koddaki bütün geçişler (ekran → kayıt/ekran, menü işleri dahil) rol bazında haritalanır; her geçiş tarayıcıda sınanır (kaynak yerinde kalıyor mu, dönüş bağlantısı var mı, dönünce seçim/kaydırma/arama korunuyor mu, kaç ekran değişiyor); kopukluklar iş envanteri sıklığına göre sıralanır. Tek spec ve biletler: gezinme kuralı (ADR; örn. "liste ekranında kayıt yerinde açılır, liste olmayan ekranda sayfa geçişi ve dönüş") ve yapılmış ekranlardaki (E1–E3, Görevler, Takvim) kopuklukların düzeltmesi. E4–E7 kendi spec'lerinde bu kurala uyar | Tüm ekran tipleri | "Kişi kaydı tek adres" ile doğan kopukluk: Görevlendirme sırası → kişi ve Personel → "Takvimini gör" kaynaktan koparıyor (Fatih, 2026-12-05) → 0 kopuk geçiş | E3'ün birleşmesi | Orta |
 | **E4** | **Görevler: liste ve kayıt sayfası.** Peek kalkar. Kayıt tam sayfada açılır ve "3 / 25" ile gezilir. Telefonda arama sayfanın üstünde durur | Liste ve kayıt sayfası | A3 telefonda 3 → 0 dokunuş | E3'ün kişi bağlantısı | Orta |
 | **E5** | **Takvim ve sekmeler.** Takvim açılışta gün gün çizelge gösterir, iki cihazda da. Yöneticinin telefonuna Takvim sekmesi gelir | Takvim | A1 masaüstünde 2, telefonda yok → 1 dokunuş, ikisinde de | — | Küçük–orta |
 | **E6** | **Görev penceresinde "kim uygun".** Kişi listesine o gün sınav ya da ders çakışması ve son görev tarihi eklenir. Gözetmen seçici ve "Uygun gözetmenleri ata" aynı ölçütü kullanır | Pencere | T1 0/10 satırda → 10/10 satırda; "üç yerde üç ölçüt" → tek ölçüt | Paralel oturumun B bölümü (aynı gün gözetmenliği tek yerde) | Orta |
@@ -60,6 +61,7 @@ Cevaplar bu belgeye ve bilete işlenir.
 
 Cevaplar (Fatih, 2026-12-04):
 - **S1, sıra:** evet. E1 → E2 → E3 → E4 → E5 → E6 → E7.
+- **Ek (Fatih, 2026-12-05):** E3 ile E4 arasına E3.5 (gezinme denetimi ve kuralı) girer. Gerekçe: E4–E7'nin hepsi gezinmeye dokunuyor; kural bugünkü hâliyle kalırsa aynı kopukluğu dördü de üretir. Yöntem: önce bütün kopukluklar bulunur, sonra tek spec ve toplu bilet; tek tek yama yapılmaz.
 - **S2, şema işleri:** evet. Ş1, Ş2 ve Ş3 repo sahibine tek pakette, ayrı bir hatta sunulur.
 - **S3, kurul sunumu:** bir tarih yok, yalnız bir ihtimal. Sıra değişmez.
 
@@ -89,7 +91,10 @@ Her ekran işinin spec'i ayrı bir oturumda yazılabilir. Bağlam bu belgelerde 
 - "Skill sırası";
 - dosya sahipliği;
 - değişecek ADR;
-- yürüyüş betiğiyle yeniden ölçüm.
+- yürüyüş betiğiyle yeniden ölçüm;
+- **görsel biçim kuralı (ADR-0027):** spec, bir bilginin ekranda nasıl görüneceğini (grafik, çubuk, yerleşim, bileşen seçimi) iki yoldan biriyle yazar:
+  - **açık bırakır:** ihtiyacı ve ölçütü yazar; "biçimi `impeccable` seçer, sayı görseli gerekiyorsa `dataviz` çizer, seçim ve gerekçe bilete yazılır" der;
+  - **karar olarak yazar:** yalnız spec yazılmadan önce `impeccable` (`shape` ya da `critique`) ve gerekiyorsa `dataviz` çalıştıysa; çıta örnekleri kaynağından açılıp bakıldıysa; gerekçe ve elenen seçenekler spec'te duruyorsa.
 
 **Sıra kuralı.** Bir sonraki ekranın spec'i, öncekinin uygulaması bitince yazılır. Uygulamadan öğrenilen spec'e girer.
 
