@@ -151,6 +151,16 @@ _Avoid_: profil, kişi önizlemesi
 Personel ekranı: yöneticinin kişileri bulup kayıtlarını incelediği yer. Geniş ekranda solda kişiler, sağda seçili kişinin kaydı; telefonda liste ve kayıt ayrı sayfalar.
 _Avoid_: personel listesi (yalnız sol bölme)
 
+**Kaynak ekran**
+
+Bir kaydın açıldığı ekran. Kayıt bu ekranın içinde açılır, menüde bu ekran seçili kalır; geri yolu kaynak ekranın adını taşır ve oraya, bırakılan seçim ve kaydırmayla döner.
+_Avoid_: önceki sayfa, geri sayfası
+
+**Kopuk geçiş**
+
+Bir kayda ya da ekrana geçişte kaynak ekranın kaybolması: menü başka ekrana geçer, geri yolu yoktur ya da kaynağa değil başka bir listeye döner, dönünce seçim, kaydırma ya da odak yerinde değildir.
+_Avoid_: kırık bağlantı (adres çalışıyor olabilir)
+
 **Kayıt başı eylemleri**
 
 Önizleme panelinin ya da kayıt sayfasının başında, kapatma düğmesinin yanında duran düzenle düğmesi ve "•••" menüsü. Silme her zaman bu menüdedir.

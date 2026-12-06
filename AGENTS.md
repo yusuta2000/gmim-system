@@ -117,6 +117,7 @@ Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tek
 5. **Production'da test yok.** Test hesabı ve deneme verisi yalnız staging'de.
 6. **Kırık build yayınlanmaz.** `bun run build` geçmeden push yok.
 7. **Açtığını kapat.** Chrome, Playwright, remote-debugging pencereleri ve süreçleri iş bitince kapatılır.
+8. **Kopuk geçiş yok (ADR-0029).** Kayıt kaynak ekranda açılır, menü değişmez; açılış biçimi ADR'nin tablosundan alınır. Geçiş ekleyen ya da değiştiren iş, gezinme yürüyüşüne satır ekler ve yürüyüşü geçirir (`docs/specs/2026-12-06-e3-5-gezinme-kurali.md`).
 
 ## Oturum
 
