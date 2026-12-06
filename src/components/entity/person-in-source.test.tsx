@@ -149,7 +149,7 @@ describe('G19, G20: görev sayfasında Kişi ve Atayan', () => {
   it.each([
     ['Kişi', 'Emre Aydın', 'u-emre'],
     ['Atayan', 'Zeynep Arslan', 'admin-2'],
-  ])('%s opens as the whole page under Görevler, "‹ görevin adı" returns to the task', async (_row, name, id) => {
+  ])('%s opens as a step in the task\'s Peek under Görevler, "‹ görevin adı" returns to the task', async (_row, name, id) => {
     pointer(true)
     mockApi({ ...period, 'GET /api/people': [], 'GET /api/categories': [], 'GET /api/tasks/t1': task, [`GET /api/people/${id}/summary`]: summary(id, name) })
     await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
@@ -160,10 +160,11 @@ describe('G19, G20: görev sayfasında Kişi ve Atayan', () => {
 
     expect(nav.pathname).toBe('/tasks/t1')
     expect(menu('admin')).toBe('Görevler')
-    // A list screen opens a record as the page, even on a wide window (ADR-0029 madde 2).
-    expect(queryAllByRole('complementary')).toEqual([])
-    await vi.waitFor(() => expect(getByRole('heading', { name, within: recordPage()! })).toBeTruthy())
-    const back = getByRole('link', { name: task.description })
+    // Görevler keeps today's Peek until E4 (ADR-0029 madde 9): the person is a step in it, the task's panel closed under it.
+    expect(recordPage()).toBeNull()
+    const step = await vi.waitFor(() => panel(name))
+    expect(queryAllByRole('complementary', { name: `Kayıt: ${task.description}` })).toEqual([])
+    const back = getByRole('link', { name: task.description, within: step })
     expect(back.getAttribute('href')).toBe('/tasks/t1')
     await click(back)
     await vi.waitFor(() => expect(nav.search).toBe(''))

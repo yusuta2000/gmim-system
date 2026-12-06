@@ -12,7 +12,7 @@ import { click, flush, getByRole, mockApi, nav, queryAllByRole, renderScreen, us
 // of Gelen kutusu and Takvim, the Görevlendirme sırası's side container and a list screen's record page: a record pressed
 // in the open record is a new step, "‹ <previous record>" at its head; Esc closes one step; "Kendi ekranında aç" opens
 // the record in its own screen, a step whose way back is the container (G24); the screen reader hears the change.
-// G21 (desktop): an exam pressed on a task's page is the page under Görevler, not a preview over it.
+// G21 (desktop): Görevler keeps today's Peek until E4 (madde 9), so an exam pressed in a task's Peek is a step in it.
 
 // A window `width` px wide, driven by a mouse (`fine`) or a finger; media queries are answered from the two.
 function screenOf(width: number, fine: boolean) {
@@ -54,13 +54,13 @@ const routes = {
   'GET /api/people/u-emre/summary': summaryOf('u-emre', 'Emre Aydın'),
 }
 
-describe('G21 (masaüstü): görev sayfasından sınav', () => {
+describe('G21 (masaüstü): görev Peek\'inden sınav', () => {
   function Tasks() {
     useScreenHistory()
     return <OpenRecordHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></OpenRecordHost>
   }
 
-  it('is the whole page under Görevler, not a preview over the task; "‹ görevin adı" returns with focus on the exam', async () => {
+  it('is a step in the Peek under Görevler, not a page; "‹ görevin adı" returns with focus on the exam', async () => {
     screenOf(1440, true)
     mockApi(routes)
     await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
@@ -71,9 +71,12 @@ describe('G21 (masaüstü): görev sayfasından sınav', () => {
 
     expect(nav.pathname).toBe('/tasks/t1')
     expect(menu('admin')).toBe('Görevler')
-    expect(queryAllByRole('complementary', { name: /GMI 211/ })).toEqual([])
-    await vi.waitFor(() => expect(getByRole('heading', { name: 'GMI 211 Termodinamik I', within: recordPage()! })).toBeTruthy())
-    const back = getByRole('link', { name: supervision.description, within: recordPage()! })
+    expect(recordPage()).toBeNull()
+    const step = await vi.waitFor(() => panel('GMI 211 Termodinamik I'))
+    // One record in reach at a time: the task's Peek under the step is closed, not hidden behind it (WCAG 2.4.11).
+    expect([...document.querySelectorAll('[data-part="record-panel"][data-state="open"]')]).toEqual([step])
+    expect(document.activeElement).toBe(getByRole('heading', { name: 'GMI 211 Termodinamik I', within: step }))
+    const back = getByRole('link', { name: supervision.description, within: step })
     expect(back.getAttribute('href')).toBe('/tasks/t1')
     await click(back)
     await vi.waitFor(() => expect(address()).toBe('/tasks/t1'))
@@ -87,25 +90,25 @@ describe('G21 (masaüstü): görev sayfasından sınav', () => {
     await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
     await click(await vi.waitFor(() => getByRole('link', { name: 'GMI 211 Termodinamik I' })))
     await settle()
-    const supervisor = await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın', within: recordPage()! }))
+    const supervisor = await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın', within: panel('GMI 211 Termodinamik I') }))
     await click(supervisor)
     await settle()
 
     expect(address()).toBe('/tasks/t1?acik=person:u-emre')
-    await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın', within: recordPage()! })).toBeTruthy())
-    await click(getByRole('link', { name: 'GMI 211 Termodinamik I', within: recordPage()! }))
+    const person = await vi.waitFor(() => panel('Emre Aydın'))
+    await click(getByRole('link', { name: 'GMI 211 Termodinamik I', within: person }))
     await vi.waitFor(() => expect(address()).toBe('/tasks/t1?acik=exam:exam-211'))
   })
 
-  it('Esc closes one step of the page too', async () => {
+  it('Esc closes one step of the Peek', async () => {
     screenOf(1440, true)
     mockApi(routes)
     await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
     await click(await vi.waitFor(() => getByRole('link', { name: 'GMI 211 Termodinamik I' })))
     await settle()
-    await click(await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın', within: recordPage()! })))
+    await click(await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın', within: panel('GMI 211 Termodinamik I') })))
     await settle()
-    await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın', within: recordPage()! })).toBeTruthy())
+    await vi.waitFor(() => expect(panel('Emre Aydın')).toBeTruthy())
     await escape()
     await vi.waitFor(() => expect(address()).toBe('/tasks/t1?acik=exam:exam-211'))
     await escape()

@@ -10,7 +10,7 @@ import { RecordNavigation, useScreenOpening } from '@/components/entity/record-n
 import { OwnScreenLink, useStackStepDuties } from '@/components/entity/record-stack-step'
 import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { stackStartOf, openingFor, screenTypeOf } from '@/components/entity/record-opening'
-import { personnelRecordId } from '@/lib/record-links'
+import { personnelRecordId, recordOfHref } from '@/lib/record-links'
 
 export function OpenRecordHost({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
@@ -45,7 +45,9 @@ function PortalOpenRecord({ children }: { children: React.ReactNode }) {
     ? { personId, backHref: closeHref, onBack: close }
     : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close, stacked: stack })
   const [originPath, originSearch = ''] = navigation?.origin?.href.split('?') ?? []
-  const stepBack = stack && opened && navigation?.origin && originPath === pathname && openRecordOf(originSearch) ? navigation.origin : undefined
+  // The step under: a record open over the screen (`acik`), or the record that is the screen's own page (a task's Peek in
+  // Görevler until E4, madde 9).
+  const stepBack = stack && opened && navigation?.origin && originPath === pathname && (openRecordOf(originSearch) || recordOfHref(originPath)) ? navigation.origin : undefined
   const list = opened ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
   // Esc closes one step on the page as in a pane (madde 3). In the panel and the side container their own Escape does the
   // same; whichever hears it first marks it handled, so one Escape is one step.
