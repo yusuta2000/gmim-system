@@ -116,6 +116,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`E3.6 tasarım düzeni spec'i`](specs/2026-12-06-e3-6-tasarim-duzeni.md) | Tek kural kitabı, kalıp kataloğu, etki taraması, kanıtlı "bitti", düzeltme defteri; yayılım | ready-for-agent | E3.6 biletleri yazılırken ve uygulanırken |
 | [`E3.5 Gezinme kuralı spec'i`](specs/2026-12-06-e3-5-gezinme-kurali.md) | 24 kopuk geçişin düzeltmesi, tek gezinme modülü, Sıra'da yan kap, kalıcı gezinme yürüyüşü | ready-for-agent | Gezinme, kayıt kabı ya da geçiş değişirken |
 | [`E3.5 kayıt (logbook)`](logbook/2026/2026-12-06-e3-5-gezinme-denetimi.md) | Gezinme denetimi: envanter, yürüyüş ölçümü, kümeler, kök nedenler, kural kararı | Append-only | E3.5'in kanıtı aranırken |
+| [`E3.5 uygulama kaydı (logbook)`](logbook/2026/2026-12-06-e3-5-gezinme-uygulama.md) | Bilet 09 kabulü: yürüyüş 0 kopuk, düzeltmeler, ölçülemeyen satırların birim testleri | Append-only | E3.5'in kabul kanıtı aranırken |
 | [`İş envanteri`](design/urun-temeli/isler.md) | Ürün temeli: rol × iş × cihaz × sıklık, 6 çekirdek akış, Excel'den gerçek hacim | Onaylı | Bir ekranın hangi işe hizmet ettiği sorulurken |
 | [`Nesne haritası`](design/urun-temeli/nesne-haritasi.md) | Ürün temeli: 9 nesne, görevin 5 durumu, ilişkiler, rol × eylem, şemayla çelişkiler | Onaylı | Nesne, durum ya da ekranlar arası ilişki tasarlanırken |
 | [`Değişmezler`](design/urun-temeli/degismezler.md) | Ürün temeli: 21 değişmez kural, 8 açılabilir karar, 4 güncellenmeli metin | Onaylı | Bir ADR ya da DESIGN.md kuralını değiştirmeden önce |
