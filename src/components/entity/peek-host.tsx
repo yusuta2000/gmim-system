@@ -8,6 +8,7 @@ import { useEntityRecord } from '@/components/entity/entity-records'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { RecordNavigationSession, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { openingFor, screenTypeOf } from '@/components/entity/record-opening'
 import { personnelRecordId } from '@/lib/record-links'
 
 const QUEUE_PATH = '/management/approvals'
@@ -39,12 +40,16 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
     ? { personId, backHref: closeHref, onBack: close }
     : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close })
   const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
+  // A list screen and Ayarlar open a record as the whole page, on a wide window too (ADR-0029 madde 2). For a person
+  // only for now: a task or an exam there still opens beside it until bilet 06.
+  const page = shown?.kind === 'person' && openingFor(screenTypeOf(pathname), true) === 'sayfa'
 
   return (
     <RecordNavigation
       list={children}
       open={open}
       tracked
+      page={page}
       phoneSheet={related}
       backHref={closeHref}
       backLabel={list?.label ?? 'Geri'}

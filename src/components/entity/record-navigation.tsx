@@ -22,6 +22,8 @@ type RecordNavigationProps = {
   recordKey?: string
   title?: string
   open?: boolean
+  // The record is the whole page at every width (a list screen's record, ADR-0029 madde 2).
+  page?: boolean
   phoneSheet?: boolean
   onClose?: () => void
   returnFocusHref?: string
@@ -29,7 +31,7 @@ type RecordNavigationProps = {
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }
 
-export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, phoneSheet, onClose, returnFocusHref, footer, children }: RecordNavigationProps) {
+export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, page = false, phoneSheet, onClose, returnFocusHref, footer, children }: RecordNavigationProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user } = usePortalContext()
@@ -41,9 +43,9 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   const origin = tracked ? navigation?.origin : fromQueue
   const close = onClose ?? ((tracked || fromQueue) && navigation ? () => navigation.close(backHref) : undefined)
 
-  if (open && desktop === null && !phoneSheet) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
+  if (open && desktop === null && !phoneSheet && !page) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
 
-  if (open && desktop === false && !phoneSheet) {
+  if (open && (page || desktop === false) && !phoneSheet) {
     const previous = returnToPrevious ? cameFrom(pathname) : null
     const previousList = previous ? getNavigationItems(user).find((item) => isCurrentPath(previous.split('?')[0], item.href)) : undefined
     return (
