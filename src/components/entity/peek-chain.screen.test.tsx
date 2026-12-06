@@ -96,6 +96,21 @@ describe('G21 (masaüstü): görev sayfasından sınav', () => {
     await click(getByRole('link', { name: 'GMI 211 Termodinamik I', within: recordPage()! }))
     await vi.waitFor(() => expect(address()).toBe('/tasks/t1?acik=exam:exam-211'))
   })
+
+  it('Esc closes one step of the page too', async () => {
+    screenOf(1440, true)
+    mockApi(routes)
+    await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
+    await click(await vi.waitFor(() => getByRole('link', { name: 'GMI 211 Termodinamik I' })))
+    await settle()
+    await click(await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın', within: recordPage()! })))
+    await settle()
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın', within: recordPage()! })).toBeTruthy())
+    await escape()
+    await vi.waitFor(() => expect(address()).toBe('/tasks/t1?acik=exam:exam-211'))
+    await escape()
+    await vi.waitFor(() => expect(address()).toBe('/tasks/t1'))
+  })
 })
 
 describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {

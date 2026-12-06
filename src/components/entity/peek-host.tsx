@@ -7,7 +7,7 @@ import { getNavigationItems, getPhoneTabs, isCurrentPath } from '@/components/na
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
 import { RecordNavigation } from '@/components/entity/record-navigation'
-import { OwnScreenLink, recordNouns, useRecordAnnouncement } from '@/components/entity/record-chain-step'
+import { OwnScreenLink, recordNouns, useRecordAnnouncement, useStepEscape } from '@/components/entity/record-chain-step'
 import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { chainsInRecord, openingFor, screenTypeOf } from '@/components/entity/record-opening'
 import { useQueueSplit } from '@/components/design-system'
@@ -57,6 +57,9 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
   // A list screen and Ayarlar open a record as the whole page, on a wide window too (ADR-0029 madde 2).
   const page = openingFor(screenTypeOf(pathname), true) === 'sayfa'
+  // Esc closes one step on the page as in a pane (madde 3). In the panel and the side container their own Escape does the
+  // same; whichever hears it first marks it handled, so one Escape is one step.
+  useStepEscape(chain && !!peek, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
   const body = chain && shown ? (
     <RecordStepScope>
       <div className="flex flex-col gap-6">

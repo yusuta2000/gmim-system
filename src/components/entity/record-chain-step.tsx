@@ -39,22 +39,7 @@ export function useRecordChainStep(open: Peek | null, selection: { href: string;
   const label = open ? recordNouns[open.kind] : ''
   useRecordAnnouncement(label, record.title)
 
-  // Esc closes one step. A layer over it (a dialog, a menu, a preview card) takes its own Escape first; a field outside the
-  // step keeps its own Escape.
-  const closeRef = useRef(close)
-  useLayoutEffect(() => { closeRef.current = close })
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      const target = event.target as HTMLElement | null
-      if (target?.closest?.('input, textarea, select, [contenteditable="true"]') && !step.current?.contains(target)) return
-      event.preventDefault()
-      closeRef.current()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open])
+  useStepEscape(!!open, close, () => step.current)
 
   // In the pane focus moves to the record's name once it has arrived, as a record panel does; the page does it itself.
   const key = open ? `${open.kind}:${open.id}` : ''
@@ -95,6 +80,25 @@ export function useRecordChainStep(open: Peek | null, selection: { href: string;
       </RecordContainer>
     ),
   }
+}
+
+// Esc closes one step (madde 3). A layer over it (a dialog, a menu, a preview card) takes its own Escape first; a field
+// outside the step (`within`) keeps its own Escape.
+export function useStepEscape(active: boolean, close: () => void, within: () => HTMLElement | null) {
+  const latest = useRef({ close, within })
+  useLayoutEffect(() => { latest.current = { close, within } })
+  useEffect(() => {
+    if (!active) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]') && !latest.current.within()?.contains(target)) return
+      event.preventDefault()
+      latest.current.close()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [active])
 }
 
 // "Kendi ekranında aç" (madde 5): the record in its own screen, a step in history whose way back is the step it was in.
