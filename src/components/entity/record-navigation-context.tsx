@@ -99,7 +99,8 @@ function restoreOrigin(origin: Origin) {
 type Navigation = {
   origin?: Origin
   // `from`: the screen's selection to leave from, when the link is pressed in another row than the selected one.
-  open: (href: string, mode: Mode, focusKey?: string, from?: Location) => boolean
+  // `screenName`: the way back names the screen, not what it shows ("Kendi ekranında aç", madde 5).
+  open: (href: string, mode: Mode, focusKey?: string, from?: Location, screenName?: boolean) => boolean
   replaceAddress: (href: string) => boolean
   // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
   nameLocation: (href: string, label: string) => () => void
@@ -166,7 +167,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     }
   }, [href])
 
-  function open(to: string, mode: Mode, focusKey?: string, from?: Location): boolean {
+  function open(to: string, mode: Mode, focusKey?: string, from?: Location, screenName = false): boolean {
     const [fromPath, fromSearch = ''] = from?.href.split('?') ?? []
     const at = from && canonicalHref(fromPath, fromSearch)
     if (from && at !== href) {
@@ -184,7 +185,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     const sourceEntry = existing ?? { id: sourceId, href: source.href }
     const location = {
       ...source,
-      label: names.current.get(source.href) ?? source.label,
+      label: (!screenName && names.current.get(source.href)) || source.label,
       entryId: sourceId,
       focusKey,
       mainScroll: document.querySelector('main')?.scrollTop,
@@ -278,7 +279,8 @@ export function isPrimaryLink(event: MouseEvent<HTMLAnchorElement>) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
-type LinkOptions = { mode?: Mode; from?: Location }
+// `screenName`: the way back names the screen the link leaves, not the record it shows (madde 5, "Kendi ekranında aç").
+type LinkOptions = { mode?: Mode; from?: Location; screenName?: boolean }
 
 // The one link of the navigation part (ADR-0029 madde 1, 5, 8). It returns the props of a `<Link>`: a real address (a
 // new tab or a copied link lands on the same screen and record), `data-record-focus` for the way back, and a click that
@@ -300,16 +302,16 @@ export function useRecordLink() {
   const inStep = useContext(RecordStep)
   const department = portal ? linkDepartment(portal.user, portal.department) : undefined
 
-  const addressLink = (href: string, focusKey: string, mode: Mode, from?: Location) => ({
+  const addressLink = (href: string, focusKey: string, mode: Mode, from?: Location, screenName?: boolean) => ({
     href,
     'data-record-focus': focusKey,
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey, from)) event.preventDefault()
+      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey, from, screenName)) event.preventDefault()
     },
   })
 
   return (target: { kind: RecordKind; id: string } | string, focusKey?: string, options: LinkOptions = {}) => {
-    if (typeof target === 'string') return addressLink(target, focusKey ?? target, options.mode ?? 'open', options.from)
+    if (typeof target === 'string') return addressLink(target, focusKey ?? target, options.mode ?? 'open', options.from, options.screenName)
     const record = target
     const key = focusKey ?? `record:${record.kind}:${record.id}`
     const href = recordLinkHref({ pathname, search }, record, department)
