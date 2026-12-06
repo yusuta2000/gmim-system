@@ -7,8 +7,8 @@ import { BackLink, RecordContainer } from '@/components/design-system'
 import { usePersonnelPane } from '@/features/people/components/personnel-pane'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
-import { openRecordOf, peekHref } from '@/components/entity/peek-address'
-import { useRecordChainStep } from '@/components/entity/record-chain-step'
+import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
+import { useRecordStackStep } from '@/components/entity/record-stack-step'
 import { linkDepartment } from '@/lib/record-links'
 
 export function PersonnelRecordPage({ id }: { id: string }) {
@@ -30,8 +30,8 @@ export function PersonnelRecordPage({ id }: { id: string }) {
   const record = useEntityRecord({ kind: 'person', id }, { personId: id, backHref, backLabel: manager ? 'Personele dön' : 'Görevlendirme sırasına dön', onBack, headingLevel: pane ? 2 : 1 })
 
   // A task or an exam opened from the record goes back by the person's name ("‹ Emre Aydın"). For a manager it opens in
-  // Personel's own pane, or as the page on a phone, a step of a chain over the person (ADR-0029 madde 3).
-  const step = useRecordChainStep(manager ? opened : null, { href: peekHref(pathname, search, null), label: record.title ?? backLabel })
+  // Personel's own pane, or as the page on a phone, a step of a stack over the person (ADR-0029 madde 3).
+  const step = useRecordStackStep(manager ? opened : null, { href: openRecordHref(pathname, search, null), label: record.title ?? backLabel })
   useRecordSourceLabel(step ? undefined : record.title)
   if (step) return step.view(pane ? 'pane' : 'page')
   // Beside Personel's list the record has no page frame; opened from another screen it still names the way back.

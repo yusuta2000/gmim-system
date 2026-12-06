@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Link from 'next/link'
 import { EntityLink } from '@/components/entity/entity-link'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { useRecordLink } from '@/components/entity/record-navigation'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
@@ -15,7 +15,7 @@ const list = <ol aria-label="Görevlendirme sırası"><li>Can Öztürk</li></ol>
 // What GET /api/people/[id]/summary answers an Ar.Gör about a colleague (ADR-0002): name, total, rank.
 const colleague = { id: 'p3', name: 'Can Öztürk', totalPoints: 10, rank: 3, total: 10 }
 
-describe('PeekHost', () => {
+describe('OpenRecordHost', () => {
   it('replaces an old exam task address and preserves its opening screen and focus', async () => {
     pointer(false)
     const task = { id: 'actual-task', description: 'Sınav gözetmenliği', assistant: { id: 'user-1', name: 'Can Öztürk' }, status: 'approved', date: '2026-12-04', points: 4, source: 'auto_assigned' }
@@ -27,7 +27,7 @@ describe('PeekHost', () => {
     function Portal() {
       useScreenHistory()
       const id = nav.pathname.startsWith('/tasks/') ? nav.pathname.split('/').at(-1) : undefined
-      return <PeekHost><main>{id ? <TaskRecord id={id} /> : <NotificationOpener />}</main></PeekHost>
+      return <OpenRecordHost><main>{id ? <TaskRecord id={id} /> : <NotificationOpener />}</main></OpenRecordHost>
     }
     await renderScreen(<Portal />, { path: '/dashboard' })
     await click(getByRole('link', { name: 'Gözetmenlik bildirimi' }))
@@ -48,7 +48,7 @@ describe('PeekHost', () => {
     mockApi({ 'GET /api/tasks/t7': task })
     function FilteredList() {
       useScreenHistory()
-      return <PeekHost><EntityLink kind="task" id="t7">Staj defteri kontrolü</EntityLink></PeekHost>
+      return <OpenRecordHost><EntityLink kind="task" id="t7">Staj defteri kontrolü</EntityLink></OpenRecordHost>
     }
     await renderScreen(<FilteredList />, { path: '/calendar', search: 'view=week&date=2026-12-08' })
     const opener = getByRole('link', { name: 'Staj defteri kontrolü' })
@@ -68,7 +68,7 @@ describe('PeekHost', () => {
   it('opens the record named in ?acik= and closes by removing it', async () => {
     pointer(true)
     mockApi({ 'GET /api/people/p3/summary': colleague })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'acik=person:p3' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/points', search: 'acik=person:p3' })
 
     // The list stays; the record is a landmark beside it, named after the record.
     expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
@@ -85,7 +85,7 @@ describe('PeekHost', () => {
     mockApi({ 'GET /api/exams/e1': { id: 'e1', courseCode: 'GEM 312E', courseName: 'Gemi Dinamiği', instructor: 'Hoca', date: '2026-12-11T00:00:00.000Z', day: 'Cuma', timeSlot: '09:30-11:30', classroom: 'D-101', requiredSupervisors: 2, notes: null, supervisors: [], declined: [], categoryId: null },
       // A manager's exam record carries the supervisor tools (D5b): people, baremler and the weekly programme.
       'GET /api/people': [], 'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [] })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'dekan', path: '/calendar', search: 'department=DUIM&acik=exam:e1' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { role: 'dekan', path: '/calendar', search: 'department=DUIM&acik=exam:e1' })
     expect(getByRole('complementary', { name: 'Kayıt: GEM 312E Gemi Dinamiği' })).toBeTruthy()
     await press('Paneli kapat (Esc)')
     expect(nav.replace).toHaveBeenCalledWith('/calendar?department=DUIM', { scroll: false })
@@ -94,7 +94,7 @@ describe('PeekHost', () => {
   it('on a phone shows the record as the page, with a back link to the list', async () => {
     pointer(false)
     mockApi({ 'GET /api/people/p3/summary': colleague })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'acik=person:p3' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/points', search: 'acik=person:p3' })
     expect(queryAllByRole('list', { name: 'Görevlendirme sırası' })).toEqual([])
     expect(getByRole('heading', { name: 'Can Öztürk' })).toBeTruthy()
     expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
@@ -111,7 +111,7 @@ describe('PeekHost', () => {
       assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
     }
     mockApi({ 'GET /api/tasks/t1': task })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'acik=task:t1' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/dashboard', search: 'acik=task:t1' })
     const panel = getByRole('complementary', { name: `Kayıt: ${task.description}` })
     // The bar is after the record (Tab reaches the decision last), outside its scrolling body.
     const bar = panel.querySelector('[data-part="action-bar"]')!
@@ -127,7 +127,7 @@ describe('PeekHost', () => {
       consequence: { kind: 'approve', points: 0, totalAfter: 10 },
     }
     mockApi({ 'GET /api/tasks/t1': task })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'admin', path: '/dashboard', search: 'acik=task:t1' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { role: 'admin', path: '/dashboard', search: 'acik=task:t1' })
 
     const panel = getByRole('complementary', { name: `Kayıt: ${task.description}` })
     const bar = panel.querySelector('[data-part="action-bar"]')!
@@ -141,7 +141,7 @@ describe('PeekHost', () => {
       id: 't1', description: 'Sınav gözetmenliği', status: 'approved', points: 5, date: '2026-12-11T00:00:00.000Z',
       source: 'auto_assigned', assistant: { id: 'user-1', name: 'Can Öztürk' },
     } })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'acik=task:t1' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/dashboard', search: 'acik=task:t1' })
 
     const link = await vi.waitFor(() => findLink('Kendi ekranında aç')!)
     expect([...link.classList]).toEqual(expect.arrayContaining(['min-h-11', 'lg:not-any-pointer-coarse:min-h-8']))
@@ -157,7 +157,7 @@ describe('PeekHost', () => {
     for (const fine of [true, false]) {
       pointer(fine)
       mockApi({ 'GET /api/tasks/t2': task })
-      await renderScreen(<PeekHost>{list}</PeekHost>, { role: 'admin', path: '/dashboard', search: 'acik=task:t2' })
+      await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { role: 'admin', path: '/dashboard', search: 'acik=task:t2' })
       expect(document.querySelector('h2')?.textContent).toBe(task.description)
       expect(document.querySelector('[data-part="record-footer"]')).toBeNull()
     }
@@ -170,7 +170,7 @@ describe('PeekHost', () => {
       hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
       assignedBy: { id: 'admin-1', name: 'Zeynep Arslan' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
     } })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/dashboard', search: 'acik=task:t3' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/dashboard', search: 'acik=task:t3' })
     expect(document.querySelector('[data-status="approved"]')?.textContent).toBe('Kabul ettiniz')
     expect(document.querySelector('[data-part="record-footer"]')).toBeNull()
   })
@@ -178,7 +178,7 @@ describe('PeekHost', () => {
   it('says the record is not there when the server answers 404', async () => {
     pointer(true)
     mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 }) })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/calendar', search: 'acik=exam:e9' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/calendar', search: 'acik=exam:e9' })
     expect(pageText()).toContain('Sınav bulunamadı')
     expect(pageText()).toContain('Silinmiş olabilir ya da görme yetkiniz yok.')
     // The way out closes the Peek: the same page without ?acik=.
@@ -188,13 +188,13 @@ describe('PeekHost', () => {
   it('says the record could not be fetched when the request fails', async () => {
     pointer(true)
     mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'X' }), { status: 500 }) })
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/calendar', search: 'acik=exam:e9' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/calendar', search: 'acik=exam:e9' })
     expect(pageText()).toContain('Kayıt alınamadı.')
   })
 
   it('draws only the page when ?acik= is absent or names no known kind', async () => {
     pointer(true)
-    await renderScreen(<PeekHost>{list}</PeekHost>, { path: '/points', search: 'acik=announcement:a1' })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/points', search: 'acik=announcement:a1' })
     expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
     expect(queryAllByRole('complementary')).toEqual([])
   })

@@ -7,8 +7,8 @@ import { Check } from 'lucide-react'
 import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-address'
-import { useRecordChainStep } from '@/components/entity/record-chain-step'
+import { openRecordOf, parseOpenRecord, openRecordHref } from '@/components/entity/open-record-address'
+import { useRecordStackStep } from '@/components/entity/record-stack-step'
 import { ScreenReturn, useScreenOpening } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLink, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
@@ -80,7 +80,7 @@ export function ApprovalsScreen() {
   // The queue's open record: the one the address names, else the first notification (shown, not written).
   const requested = queueRecordOf(search)
   const openId = split ? requested ?? list[0]?.id ?? null : requested
-  // A person, a task or an exam pressed in the notification opens in its place, a step of a chain over the notification
+  // A person, a task or an exam pressed in the notification opens in its place, a step of a stack over the notification
   // kept in the address (ADR-0029 madde 3, bilet 04 and 05).
   const openStep = openRecordOf(search)
   // The record as a page of its own, in place of the list.
@@ -103,7 +103,7 @@ export function ApprovalsScreen() {
     if (!navigation?.open(to, 'replace')) router.replace(to, { scroll: false })
   }, [split, unusable, pathname, search, navigation, router])
   // A notification link saved before the queue (?peek=task:<id>) names the same notification: turned into ?kayit= in place.
-  const savedPeek = parsePeek(new URLSearchParams(search).get('peek'))
+  const savedPeek = parseOpenRecord(new URLSearchParams(search).get('peek'))
   useEffect(() => {
     if (savedPeek?.kind !== 'task') return
     const params = new URLSearchParams(search)
@@ -117,7 +117,7 @@ export function ApprovalsScreen() {
   // A record opened from the notification offers the way back to it by its person's name.
   const noticeLabel = openId && opened.data ? `${nameWithGenitive(opened.data.assistant.name)} bildirimi` : undefined
   useRecordSourceLabel(openStep ? undefined : noticeLabel)
-  const step = useRecordChainStep(openStep, { href: peekHref(pathname, search, null), label: noticeLabel ?? 'Bildirime dön' })
+  const step = useRecordStackStep(openStep, { href: openRecordHref(pathname, search, null), label: noticeLabel ?? 'Bildirime dön' })
   const review = useMutation({
     mutationFn: (action: 'approve' | 'reject') => {
       const taskIds = chosen.map((task) => task.id)

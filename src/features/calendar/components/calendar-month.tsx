@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation'
 import { MonthGrid, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
-import { openRecordOf } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { nearestEvent } from '@/features/calendar/nearest-event'

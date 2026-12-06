@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { click, findLink, getByRole, mockApi, nav, renderScreen, useScreenHistory } from '@/test/screen'
@@ -16,7 +16,7 @@ const tasks = { items: [{ ...task, benzer: false }], page: 1, pageSize: 50, tota
 function Portal() {
   useScreenHistory()
   const taskId = /^\/tasks\/([^/]+)$/.exec(nav.pathname)?.[1]
-  return <PeekHost><main>{taskId ? <TaskRecord id={taskId} /> : <PersonnelRecordPage id="can" />}</main></PeekHost>
+  return <OpenRecordHost><main>{taskId ? <TaskRecord id={taskId} /> : <PersonnelRecordPage id="can" />}</main></OpenRecordHost>
 }
 
 describe('tasks in the person record', () => {

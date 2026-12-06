@@ -156,6 +156,16 @@ _Avoid_: personel listesi (yalnız sol bölme)
 Bir kaydın açıldığı ekran. Kayıt bu ekranın içinde açılır, menüde bu ekran seçili kalır; geri yolu kaynak ekranın adını taşır ve oraya, bırakılan seçim ve kaydırmayla döner.
 _Avoid_: önceki sayfa, geri sayfası
 
+**Açık kayıt**
+
+Kaynak ekranın içinde açık duran kayıt. Ekranın kendi seçiminden ayrı durur ve adreste taşınır; geri, ileri, yeniden yükleme ve paylaşılan bağlantı aynı ekranı aynı kayıtla açar.
+_Avoid_: peek, önizleme (önizleme paneli kayıt kaplarından yalnız biri)
+
+**Yığın**
+
+Bir kapta kayıttan kayda geçişlerin sırası. Açık kayıttaki bir ada, göreve ya da sınava basınca yeni kayıt aynı kapta, öncekinin üstünde açılır; başında önceki kaydın adı durur. Esc ve kapat bir basamak geri gider; yığında zaten olan bir kayda basmak yığını o basamağa kısaltır.
+_Avoid_: zincir, chain
+
 **Kopuk geçiş**
 
 Bir kayda ya da ekrana geçişte kaynak ekranın kaybolması: menü başka ekrana geçer, geri yolu yoktur ya da kaynağa değil başka bir listeye döner, dönünce seçim, kaydırma ya da odak yerinde değildir.

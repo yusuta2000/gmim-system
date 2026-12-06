@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { ApprovalsScreen } from '@/features/approvals/components/approvals-screen'
 import { PeopleScreen } from '@/features/people/components/people-screen'
@@ -9,7 +9,7 @@ import { EXAM_GMI_211, person } from '@/test/fixtures'
 import { click, findLink, flush, getByRole, mockApi, nav, queryAllByRole, renderScreen, userOf, useScreenHistory, type Role } from '@/test/screen'
 
 // E3.5 bilet 05 (ADR-0029 madde 3): in Onaylar's and Personel's pane a task, an exam or a person pressed in the open
-// record opens as a new step of the same pane, "‹ <previous record>" at its head. A record already in the chain shortens
+// record opens as a new step of the same pane, "‹ <previous record>" at its head. A record already in the stack shortens
 // it; Esc closes one step; "Kendi ekranında aç" opens the record in its own screen; a screen reader hears the change.
 // G15, G16, G34, G35.
 
@@ -34,7 +34,7 @@ async function escape() {
   await settle()
 }
 // The step's head row: the way back and "Kendi ekranında aç".
-const head = () => document.querySelector<HTMLElement>('[data-part="chain-head"]')!
+const head = () => document.querySelector<HTMLElement>('[data-part="stack-head"]')!
 const announced = () => document.querySelector('[data-part="record-announcer"]')?.textContent ?? ''
 
 const lab = {
@@ -64,7 +64,7 @@ describe('Onaylar: kayıttan kayda', () => {
   }
   function Queue() {
     useScreenHistory()
-    return <PeekHost><main><ApprovalsScreen /></main></PeekHost>
+    return <OpenRecordHost><main><ApprovalsScreen /></main></OpenRecordHost>
   }
   const source = '/management/approvals?kayit=task:task-erasmus'
   const pane = () => document.querySelector<HTMLElement>('[data-slot="queue-record"]')!
@@ -108,7 +108,7 @@ describe('Onaylar: kayıttan kayda', () => {
     await vi.waitFor(() => expect(announced()).toBe(`Görev kaydı açıldı: ${lab.description}`))
   })
 
-  it('a chain (bildirim → kişi → görev) names the step under it, Esc closes one step, the person pressed again shortens it', async () => {
+  it('a stack (bildirim → kişi → görev) names the step under it, Esc closes one step, the person pressed again shortens it', async () => {
     await openQueue()
     await click(await vi.waitFor(() => getByRole('link', { name: 'Elif Şahin', within: pane() })))
     await settle()
@@ -122,11 +122,11 @@ describe('Onaylar: kayıttan kayda', () => {
     await vi.waitFor(() => expect(address()).toBe(`${source}&acik=person:u-elif`))
     await vi.waitFor(() => expect(getByRole('heading', { name: 'Elif Şahin', within: pane() })).toBeTruthy())
 
-    // Forward again, then the person's name in the task: the chain goes back to the person, it does not grow.
+    // Forward again, then the person's name in the task: the stack goes back to the person, it does not grow.
     await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(lab.description), within: pane() })))
     await vi.waitFor(() => expect(address()).toBe(`${source}&acik=task:t-lab`))
     const depth = window.history.length
-    const kisi = await vi.waitFor(() => [...pane().querySelectorAll('a')].find((link) => link.textContent === 'Elif Şahin' && !link.closest('[data-part="chain-head"]'))!)
+    const kisi = await vi.waitFor(() => [...pane().querySelectorAll('a')].find((link) => link.textContent === 'Elif Şahin' && !link.closest('[data-part="stack-head"]'))!)
     await click(kisi)
     await vi.waitFor(() => expect(address()).toBe(`${source}&acik=person:u-elif`))
     expect(window.history.length).toBe(depth)
@@ -174,7 +174,7 @@ describe('Personel: kişiden göreve ve sınava', () => {
   function Personel() {
     useScreenHistory()
     const id = /^\/people\/([^/]+)$/.exec(nav.pathname)?.[1]
-    return <PeekHost><main><PeopleScreen>{id ? <PersonnelRecordPage id={id} /> : null}</PeopleScreen></main></PeekHost>
+    return <OpenRecordHost><main><PeopleScreen>{id ? <PersonnelRecordPage id={id} /> : null}</PeopleScreen></main></OpenRecordHost>
   }
   const pane = () => getByRole('region', { name: /kaydı$|Seçili kişi/ })
   async function openPersonel(kind: 'fine' | 'coarse' = 'fine') {

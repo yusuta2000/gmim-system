@@ -5,11 +5,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useOptionalPortalContext, usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
-import { openRecordOf, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
 import { pathMemory } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
-import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
-import { chainStartOf, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
+import { stackOf, stepsBackTo } from '@/components/entity/record-stack'
+import { stackStartOf, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 import { asDepartment, linkDepartment, personnelRecordId, recordOfHref, type RecordKind } from '@/lib/record-links'
 
@@ -46,7 +46,7 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
 function canonicalHref(path: string, search: string) {
   const params = new URLSearchParams(search)
   if (!queueRecordOf(search)) params.delete('kayit')
-  return peekHref(path, params.toString(), openRecordOf(search))
+  return openRecordHref(path, params.toString(), openRecordOf(search))
 }
 
 function browserHref() {
@@ -92,8 +92,8 @@ type Navigation = {
   // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
   nameLocation: (href: string, label: string) => () => void
   close: (fallbackHref: string, useOrigin?: boolean) => void
-  // Madde 3: a record already in the chain under the open one is reached by going back to it, the steps above it
-  // dropped. false when `href` is not in the chain.
+  // Madde 3: a record already in the stack under the open one is reached by going back to it, the steps above it
+  // dropped. false when `href` is not in the stack.
   backTo: (href: string) => boolean
   // The address before this page, for a page with no tab of its own (Hesap, a record page); null when there is none.
   cameFrom: (pathname: string) => string | null
@@ -178,8 +178,8 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
       mainScroll: document.querySelector('main')?.scrollTop,
       windowScroll: window.scrollY,
     }
-    const withoutPeek = openRecordOf(search) ? recognizedLocation(peekHref(pathname, search, null), user) : undefined
-    const origin = mode === 'open' ? location : existing?.origin ?? withoutPeek
+    const withoutOpenRecord = openRecordOf(search) ? recognizedLocation(openRecordHref(pathname, search, null), user) : undefined
+    const origin = mode === 'open' ? location : existing?.origin ?? withoutOpenRecord
     entries.current.set(sourceId, sourceEntry)
     markEntry(sourceId)
     pending.current = { entry: { id: mode === 'open' ? crypto.randomUUID() : sourceId, href: destination.href, origin } }
@@ -226,11 +226,11 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
 
   function backTo(to: string) {
     const [path, query] = to.split('?')
-    const chain = chainOf(origin, (id) => entries.current.get(id)?.origin)
-    const steps = stepsBackTo([...chain.map((step) => step.href), href], canonicalHref(path, query ?? ''))
+    const stack = stackOf(origin, (id) => entries.current.get(id)?.origin)
+    const steps = stepsBackTo([...stack.map((step) => step.href), href], canonicalHref(path, query ?? ''))
     if (steps === undefined) return false
     if (steps > 0) {
-      jump.current = chain[chain.length - steps]
+      jump.current = stack[stack.length - steps]
       window.history.go(-steps)
     }
     return true
@@ -254,7 +254,7 @@ export function useCameFrom(pathname: string): string | null {
   return useContext(NavigationContext)?.cameFrom(pathname) ?? null
 }
 
-// A record drawn as a step of a container's chain (peek-host): a record link inside it is the next step.
+// A record drawn as a step of a container's stack (open-record-host): a record link inside it is the next step.
 const RecordStep = createContext(false)
 
 export function RecordStepScope({ children }: { children: React.ReactNode }) {
@@ -271,9 +271,9 @@ type LinkOptions = { mode?: Mode; from?: Location }
 // new tab or a copied link lands on the same screen and record), `data-record-focus` for the way back, and a click that
 // the navigation session takes over, remembering where the person was.
 //
-// `target` a record ({ kind, id }): the record opens in this screen, as the opening table says. In a screen whose chain
-// starts at its selection (madde 3; chainStartOf) and inside a container's step (RecordStepScope) the record is a new
-// step over the open one, and a record already in the chain is reached by going back to it. Elsewhere a record already
+// `target` a record ({ kind, id }): the record opens in this screen, as the opening table says. In a screen whose stack
+// starts at its selection (madde 3; stackStartOf) and inside a container's step (RecordStepScope) the record is a new
+// step over the open one, and a record already in the stack is reached by going back to it. Elsewhere a record already
 // open in the screen is replaced in place, and a record page's own list moves the page to another record in place.
 //
 // `target` an address (another screen, "Tümünü gör", a screen's own selection): it opens over this screen (`mode`
@@ -301,11 +301,11 @@ export function useRecordLink() {
     const key = focusKey ?? `record:${record.kind}:${record.id}`
     const href = recordLinkHref({ pathname, search }, record, department)
     const here = href.split('?')[0] === pathname
-    const chained = here && (inStep || chainStartOf(screenTypeOf(pathname)) === 'selection')
+    const stacked = here && (inStep || stackStartOf(screenTypeOf(pathname)) === 'selection')
     // A record page's own list (Görevler under a task) moves the page to another record in place.
     const besideOwn = !here && recordOfHref(pathname)?.kind === record.kind && !!recordOfHref(href)
-    const link = addressLink(href, key, (!chained && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')
-    if (!chained) return link
+    const link = addressLink(href, key, (!stacked && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')
+    if (!stacked) return link
     return {
       ...link,
       onClick: (event: MouseEvent<HTMLAnchorElement>) => {

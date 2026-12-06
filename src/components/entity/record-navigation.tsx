@@ -45,7 +45,7 @@ type RecordNavigationProps = {
   // The source screen's opening (ADR-0029 madde 2), null while the window is not measured yet. Without it a desktop
   // mouse gets the Peek panel and anything else the page, as before the table.
   opening?: Opening | null
-  // The step under the open record in a container's chain (ADR-0029 madde 3): "‹ <its name>" in the panel's head.
+  // The step under the open record in a container's stack (ADR-0029 madde 3): "‹ <its name>" in the panel's head.
   stepBack?: { href: string; label: string }
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }

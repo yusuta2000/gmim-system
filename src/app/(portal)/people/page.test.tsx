@@ -17,7 +17,7 @@ describe('personnel page is for managers only', () => {
   })
 
   // E3 (ADR-0028): the person record has one address. An Ar.Gör has no Personel, so it opens the person in their own
-  // screen for a person, the Görevlendirme sırası (ADR-0029 madde 4), where the chain and the way back work.
+  // screen for a person, the Görevlendirme sırası (ADR-0029 madde 4), where the stack and the way back work.
   it("an Ar.Gör's person address opens the person in the Görevlendirme sırası", async () => {
     sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
     await expect(PersonPage({ params: Promise.resolve({ id: 'user-2' }) })).rejects.toThrow('NEXT_REDIRECT /points?acik=person:user-2')

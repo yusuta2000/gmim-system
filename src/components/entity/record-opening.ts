@@ -1,4 +1,4 @@
-import { peekHref } from '@/components/entity/peek-address'
+import { openRecordHref } from '@/components/entity/open-record-address'
 import { OPEN_RECORD_PARAM, personnelRecordId, QUEUE_PATH, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
 
 // ADR-0029: a record opens in the screen it was opened from. This file is the rule as data: which type each screen
@@ -42,14 +42,14 @@ export function openingFor(screen: ScreenType, wide: boolean | null): Opening | 
   return wide ? table[screen] : 'sayfa'
 }
 
-// Madde 3: where a screen's chain of records starts. `selection`: at the screen's own selection (Onaylar's notification,
+// Madde 3: where a screen's stack of records starts. `selection`: at the screen's own selection (Onaylar's notification,
 // Personel's person), so every record pressed in the screen is a step over it, in the screen's pane. `record`: at the
 // record open over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's side container, a list
 // screen's record page), so only a record pressed inside it is a step; the list still moves the container to another
-// record in place. null: the screen keeps no chain.
-export type ChainStart = 'selection' | 'record'
+// record in place. null: the screen keeps no stack.
+export type StackStart = 'selection' | 'record'
 
-const chainStarts: Partial<Record<ScreenType, ChainStart>> = {
+const stackStarts: Partial<Record<ScreenType, StackStart>> = {
   kuyruk: 'selection',
   rehber: 'selection',
   takvim: 'record',
@@ -58,15 +58,15 @@ const chainStarts: Partial<Record<ScreenType, ChainStart>> = {
   liste: 'record',
 }
 
-export function chainStartOf(screen: ScreenType): ChainStart | null {
-  return chainStarts[screen] ?? null
+export function stackStartOf(screen: ScreenType): StackStart | null {
+  return stackStarts[screen] ?? null
 }
 
 type Source = { pathname: string; search: string }
 
 // The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). The screen's
 // own selection pressed inside a record (Onaylar's notification, Personel's person) is the screen with nothing open over
-// it, the bottom of the chain. Still going to its own address: an announcement. `department` is passed for dekan only,
+// it, the bottom of the stack. Still going to its own address: an announcement. `department` is passed for dekan only,
 // as for recordHref.
 export function recordLinkHref(source: Source, record: { kind: RecordKind; id: string }, department?: RecordDepartment): string {
   const { kind, id } = record
@@ -80,7 +80,7 @@ export function recordLinkHref(source: Source, record: { kind: RecordKind; id: s
     return `${recordHref(kind, id)}${query ? `?${query}` : ''}`
   }
   const selected = (kind === 'person' && personnelRecordId(source.pathname) === id) || (kind === 'task' && params.get('kayit') === `task:${id}`)
-  return peekHref(source.pathname, params.toString(), selected ? null : { kind, id })
+  return openRecordHref(source.pathname, params.toString(), selected ? null : { kind, id })
 }
 
 const ownScreen: Record<RecordKind, string> = { task: '/tasks', exam: '/calendar', announcement: '/announcements', person: '/people' }
@@ -93,8 +93,8 @@ export function ownScreenHref(kind: RecordKind, role: string, department?: Recor
 }
 
 // Madde 4 and 5: the record in its own screen ("Kendi ekranında aç", the address from nowhere). An Ar.Gör has no
-// Personel: their person is open in the Görevlendirme sırası, a container that keeps the chain (madde 3).
+// Personel: their person is open in the Görevlendirme sırası, a container that keeps the stack (madde 3).
 export function ownRecordHref(kind: RecordKind, id: string, role: string, department?: RecordDepartment): string {
-  if (kind === 'person' && role === 'user') return peekHref('/points', department ? `department=${department}` : '', { kind, id })
+  if (kind === 'person' && role === 'user') return openRecordHref('/points', department ? `department=${department}` : '', { kind, id })
   return recordHref(kind, id, department)
 }

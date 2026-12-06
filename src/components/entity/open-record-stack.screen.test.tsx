@@ -1,14 +1,14 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EntityLink } from '@/components/entity/entity-link'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { PointsScreen } from '@/features/points/components/points-screen'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { EXAM_GMI_211, pointsResponse } from '@/test/fixtures'
 import { click, flush, getByRole, mockApi, nav, queryAllByRole, renderScreen, userOf, useScreenHistory, type Role } from '@/test/screen'
 
-// E3.5 bilet 06 (ADR-0029 madde 2, 3, 9): the chain of records holds in the other containers too. The preview container
+// E3.5 bilet 06 (ADR-0029 madde 2, 3, 9): the stack of records holds in the other containers too. The preview container
 // of Gelen kutusu and Takvim, the Görevlendirme sırası's side container and a list screen's record page: a record pressed
 // in the open record is a new step, "‹ <previous record>" at its head; Esc closes one step; "Kendi ekranında aç" opens
 // the record in its own screen, a step whose way back is the container (G24); the screen reader hears the change.
@@ -57,7 +57,7 @@ const routes = {
 describe('G21 (masaüstü): görev sayfasından sınav', () => {
   function Tasks() {
     useScreenHistory()
-    return <PeekHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></PeekHost>
+    return <OpenRecordHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></OpenRecordHost>
   }
 
   it('is the whole page under Görevler, not a preview over the task; "‹ görevin adı" returns with focus on the exam', async () => {
@@ -118,9 +118,9 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
     useScreenHistory()
     const task = nav.pathname.startsWith('/tasks/')
     return (
-      <PeekHost>
+      <OpenRecordHost>
         <main>{task ? <TaskRecord id={nav.pathname.split('/')[2]} /> : <><h1>Gelen kutusu</h1><EntityLink kind="task" id="t1">Gözetmenlik işi</EntityLink></>}</main>
-      </PeekHost>
+      </OpenRecordHost>
     )
   }
   async function openInbox() {
@@ -172,7 +172,7 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
     await vi.waitFor(() => expect(address()).toBe('/dashboard?acik=task:t1'))
   })
 
-  it('a record already in the chain shortens it: the task pressed again in the person goes back, history does not grow', async () => {
+  it('a record already in the stack shortens it: the task pressed again in the person goes back, history does not grow', async () => {
     await openInbox()
     await click(getByRole('link', { name: 'Emre Aydın', within: panel(supervision.description) }))
     await settle()
@@ -188,7 +188,7 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
 describe('Görevler: görevin tek adresi', () => {
   function Tasks() {
     useScreenHistory()
-    return <PeekHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></PeekHost>
+    return <OpenRecordHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></OpenRecordHost>
   }
 
   // ADR-0029 madde 2 and 8: a row of the list under a task's page moves the page to that task, at its own address, in place.
@@ -209,7 +209,7 @@ describe('Görevler: görevin tek adresi', () => {
 describe('Sıra yan kabı: kayıttan kayda', () => {
   function Sira() {
     useScreenHistory()
-    return <main><PeekHost><PointsScreen /></PeekHost></main>
+    return <main><OpenRecordHost><PointsScreen /></OpenRecordHost></main>
   }
   const list = () => getByRole('list', { name: 'Görevlendirme sırası' })
   const rowLink = (name: string) => [...list().querySelectorAll<HTMLAnchorElement>('a')].find((link) => link.textContent?.includes(name))!
@@ -237,7 +237,7 @@ describe('Sıra yan kabı: kayıttan kayda', () => {
   })
 
   // ADR-0029 madde 3 and 4: an Ar.Gör's person opened from nowhere is in the Görevlendirme sırası (the person address
-  // sends it there), and the chain works in it as in every container.
+  // sends it there), and the stack works in it as in every container.
   it("an Ar.Gör's own record from nowhere: an exam in it is a step under \"‹ Can Öztürk\", Esc one step back, \"Kendi ekranında aç\"", async () => {
     screenOf(1440, true)
     const own = { ...summaryOf('user-1', 'Can Öztürk'), upcomingSupervisions: [{ id: 'exam-211', courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08', timeSlot: '10:00-12:00', status: 'approved' }] }

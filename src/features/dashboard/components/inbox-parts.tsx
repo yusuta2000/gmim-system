@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { EmptyLine, Row, SectionLabel } from '@/components/design-system'
-import { openRecordOf, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import type { InboxUpdate } from '@/features/dashboard/types'
 import { formatDateTime, formatPoints, type Perspective } from '@/lib/format'
@@ -33,7 +33,7 @@ export function RecentUpdates({ updates, perspective }: { updates: InboxUpdate[]
         <ul aria-label="Son güncellemeler" className="any-pointer-coarse:[&_a>span]:min-h-11">
           {updates.map((update) => {
             const when = formatDateTime(update.updatedAt, 'relative')
-            const { href, ...linkProps } = recordLink(peekHref(pathname, search, { kind: 'task', id: update.id }), `inbox:update:${update.id}`, { mode: replace ? 'replace' : 'open' })
+            const { href, ...linkProps } = recordLink(openRecordHref(pathname, search, { kind: 'task', id: update.id }), `inbox:update:${update.id}`, { mode: replace ? 'replace' : 'open' })
             return (
               <Row
                 key={update.id}
