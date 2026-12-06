@@ -11,7 +11,7 @@ Betikler `scripts/olcum/gezinme/`: `gecisler.json` geçiş listesi, `walk.mjs` b
 - Dev sunucusu staging veritabanıyla çalışıyor (`.env.local`). Port serbest; `BASE` ile verilir.
 - Repo kökünde `local-e2e-credentials.json`: betik hesapları koddan okur.
 - Yerel araç klasörü `local-artifacts/olcum-araclari/` (`playwright-core` 1.57.0) ve `~/Library/Caches/ms-playwright/chromium-*`. Playwright repo bağımlılığı değildir. Worktree'de klasör yoksa `OLCUM_ARACLARI=<ana checkout>/local-artifacts/olcum-araclari` verilir.
-- Staging demo verisi (`bun scripts/seed-staging-demo.ts`, `docs/runbooks/staging-e2e.md`): geçiş listesindeki kaynaklar `demo-exam-1`, `demo-ann-1` gibi demo kayıtları kullanır.
+- Staging demo verisi (`bun scripts/seed-staging-demo.ts`, `docs/runbooks/staging-e2e.md`): geçiş listesindeki kaynaklar `demo-exam-1` (GMI 211, 8 Aralık 2026), `demo-ann-1` gibi demo kayıtları kullanır. Demo veri değişirse `gecisler.json`'daki adresler ve tarihler de değişir.
 
 ## Target environment
 

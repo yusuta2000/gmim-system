@@ -74,10 +74,6 @@ async function main() {
     }
   }
 
-  // A supervision reported by the assistant, waiting on Onaylar: the record links its exam (gezinme yürüyüşü G15).
-  // No supervisor row, so the exam's gap on the inbox stays as it is.
-  tasks.push({ id: 'demo-task-demo-exam-2-bildirim', assistantId: 'demo-gmim-7', number: 2100, description: 'GMI 305 Gemi Dizel Motorları sınav gözetmenliği', date: day('2026-12-10'), points: categories[1].points, status: 'pending', source: 'external', categoryId: categories[1].id, notes: examMarker('demo-exam-2'), hoursWorked: '18:00-20:00' })
-
   const totals = new Map<string, number>()
   for (const t of tasks) if (t.status === 'approved') totals.set(t.assistantId, (totals.get(t.assistantId) ?? 0) + t.points)
   const author = (dept: Dept) => e2e.find((a) => a.role === 'admin' && a.department === dept)?.id
