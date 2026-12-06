@@ -6,6 +6,7 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { RecordContainer, useDesktopPointer } from '@/components/design-system'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
+import type { Opening } from '@/components/entity/record-opening'
 
 export { useRecordLink, useRecordReturn } from '@/components/entity/record-navigation-context'
 
@@ -28,14 +29,18 @@ type RecordNavigationProps = {
   onClose?: () => void
   returnFocusHref?: string
   footer?: React.ReactNode
+  // The source screen's opening (ADR-0029 madde 2), null while the window is not measured yet. Without it a desktop
+  // mouse gets the Peek panel and anything else the page, as before the table.
+  opening?: Opening | null
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }
 
-export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, page = false, phoneSheet, onClose, returnFocusHref, footer, children }: RecordNavigationProps) {
+export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, page = false, phoneSheet, onClose, returnFocusHref, footer, opening, children }: RecordNavigationProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user } = usePortalContext()
-  const desktop = useDesktopPointer()
+  const pointer = useDesktopPointer()
+  const desktop = opening === undefined ? pointer : opening === null ? null : opening !== 'sayfa'
   const navigation = useRecordNavigationSession()
   // A record opened from Onaylar's notification goes back to it (E1). On the other screens only a tracked record follows
   // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.
@@ -53,6 +58,22 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
         {pageTitle && <h1 className="sr-only">{pageTitle}</h1>}
         {typeof children === 'function' ? children(1) : children}
       </RecordContainer>
+    )
+  }
+
+  // Yan kap: the list narrows and the record stands beside it. The list keeps its place in the tree, so its scroll,
+  // selection and focus stay while records open, change and close.
+  if (opening === 'yan-kap') {
+    const shown = open && !!recordKey
+    return (
+      <div data-part="side-layout" className={shown ? 'grid grid-cols-[minmax(0,1fr)_var(--peek-w)] gap-x-8' : undefined}>
+        <div className="min-w-0">{list}</div>
+        {shown && (
+          <RecordContainer mode="side" title={title} recordKey={recordKey} onClose={close ?? (() => router.push(backHref, { scroll: false }))} footer={footer}>
+            {typeof children === 'function' ? children(2) : children}
+          </RecordContainer>
+        )}
+      </div>
     )
   }
 

@@ -42,12 +42,11 @@ type Source = { pathname: string; search: string }
 
 // The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). Still going to
 // the record's own address: an announcement; a task or an exam pressed in Onaylar (bilet 05); a person pressed in
-// Personel, where the person is the screen's own selection (its path, ADR-0028), and in the Görevlendirme sırası (bilet
-// 03). `department` is passed for dekan only, as for recordHref.
+// Personel, where the person is the screen's own selection (its path, ADR-0028). `department` is passed for dekan only.
 export function recordLinkHref(source: Source, record: { kind: RecordKind; id: string }, department?: RecordDepartment): string {
   const { kind, id } = record
   const screen = screenTypeOf(source.pathname)
-  const held = kind === 'person' ? screen !== 'rehber' && screen !== 'sira' : screen !== 'kuyruk'
+  const held = kind === 'person' ? screen !== 'rehber' : screen !== 'kuyruk'
   if (kind === 'announcement' || !held) return recordHref(kind, id, department)
   const params = new URLSearchParams(source.search)
   if (department && !params.has('department')) params.set('department', department)

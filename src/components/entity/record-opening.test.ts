@@ -62,11 +62,16 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/calendar', search: 'acik=exam:e1' }, { kind: 'person', id: 'p1' })).toBe('/calendar?acik=person:p1')
   })
 
-  // Not in a source-screen container: Onaylar's pane for a task or an exam (bilet 05), the Görevlendirme sırası (bilet
-  // 03), an announcement. In Personel a person is the screen's own selection, its path (ADR-0028).
+  // Bilet 03: the Görevlendirme sırası holds a person beside the list (wide) or as the page under it (narrow).
+  it('opens a person pressed in the Görevlendirme sırası in the same screen', () => {
+    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/points?acik=person:p1')
+    expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM&acik=person:p0' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points?department=DUIM&acik=person:p1')
+  })
+
+  // Not in a source-screen container: Onaylar's pane for a task or an exam (bilet 05), an announcement. In Personel a
+  // person is the screen's own selection, its path (ADR-0028).
   it('goes to the record address where the source screen does not hold the record', () => {
     expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9' }, { kind: 'exam', id: 'e1' })).toBe('/calendar/exams/e1')
-    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/people/p1')
     expect(recordLinkHref({ pathname: '/people/p2', search: 'acik=task:t1' }, { kind: 'person', id: 'p1' }, 'GMIM')).toBe('/people/p1?department=GMIM')
     expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'announcement', id: 'a1' })).toBe('/announcements/a1')
   })
