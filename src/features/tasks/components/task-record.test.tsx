@@ -402,21 +402,20 @@ describe('task record', () => {
     expect(replace).toHaveBeenCalledWith('/tasks/task-1')
   })
 
-  it('desktop record page shows the tasks list and the panel', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  // ADR-0029 madde 2: a list screen's record page is the whole page at every width, under the list's menu, "‹ Görevler".
+  it('desktop record page is the whole page, back to the tasks list', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px') || query.includes('min-width: 1280px') || query.includes('pointer: fine'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     fetchMock.mockImplementation(async (url: string) => {
       if (url === '/api/tasks/task-1') return json(record)
       if (url.startsWith('/api/tasks?')) return json({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 })
       return json([])
     })
     await show()
-    // The list is the page (its own h1), the record is the panel beside it with an h2 and the bar at its foot.
-    expect(view.container.querySelector('h1')?.textContent).toBe('Görevler')
-    const panel = document.querySelector('[data-part="record-panel"]')
-    expect(panel?.getAttribute('aria-label')).toBe(`Kayıt: ${record.description}`)
-    expect(panel?.querySelector('h2')?.textContent).toBe(record.description)
-    expect(panel?.querySelector('[data-part="action-bar"]')).not.toBeNull()
-    await click(panel!.querySelector('button[aria-label="Paneli kapat (Esc)"]')!)
-    expect(push).toHaveBeenCalledWith('/tasks', { scroll: false })
+    expect(document.querySelector('[data-part="record-panel"]')).toBeNull()
+    const page = view.container.querySelector('[data-part="record-page"]')
+    expect(page?.querySelector('h1:not(.sr-only)')?.textContent).toBe(record.description)
+    expect(document.querySelector('[data-part="action-bar"]')).not.toBeNull()
+    const back = view.container.querySelector<HTMLAnchorElement>('a[href="/tasks"]')
+    expect(back?.textContent).toContain('Görevler')
   })
 })

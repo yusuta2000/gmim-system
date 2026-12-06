@@ -41,7 +41,8 @@ describe('G18: Görevler araması dönüşte yerinde', () => {
     expect(nav.pathname).toBe('/tasks/task-gem')
     expect(nav.search).toBe('status=assigned')
 
-    await press('Paneli kapat (Esc)')
+    // The task is the whole page (ADR-0029 madde 2): "‹ Görevler" goes back.
+    await click(getByRole('link', { name: 'Görevler', within: document.querySelector<HTMLElement>('[data-part="record-page"]')! }))
     await vi.waitFor(() => expect(nav.pathname).toBe('/tasks'))
     await flush()
     expect(nav.search).toBe('status=assigned')
