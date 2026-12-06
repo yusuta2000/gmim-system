@@ -126,6 +126,10 @@ async function prepare(page, t, cihaz, log) {
 const sourceOf = (t) => (typeof t.kaynak === 'object' && t.kaynak ? t.kaynak[ROL] ?? t.kaynak.varsayilan : t.kaynak)
 const V = (durum, kanit) => ({ durum, kanit: clean(typeof kanit === 'string' ? kanit : JSON.stringify(kanit)).slice(0, 300) })
 const navName = (href, cihaz) => (href ? (NAV_LABELS[href] ?? [href]).join('/') : '(yok)')
+// ADR-0029 madde 2: on a list screen (Görevler, Duyurular) and a settings screen the record is the whole page at every
+// width, under the source screen's menu, with "‹ kaynak". There the source list is not drawn beside it; the screen keeps
+// its identity through the menu and the way back. Same screen types as src/components/entity/record-opening.ts.
+const wholePageScreen = (url) => !/^\/(management\/approvals|people|points|calendar|dashboard)(\/|$|\?)/.test(url)
 
 // ---------------------------------------------------------------- kayıt geçişi (ana ölçüm)
 async function measureRecord(t, cihaz) {
@@ -170,8 +174,9 @@ async function measureRecord(t, cihaz) {
     const hedefBaslik = post.panel ?? (cihaz === 'telefon' ? post.headings.find((h) => !navWords.includes(h)) : post.headings.filter((h) => !navWords.includes(h)).slice(-1)[0]) ?? post.headings.slice(-1)[0] ?? null
 
     // 1 ekran kimliği
-    r.olcutler.ekran_kimligi = post.nav === pre.nav && (cihaz === 'telefon' || post.srcVisible)
-      ? V('gecti', `menü ${navName(pre.nav)} → ${navName(post.nav)}${cihaz === 'masaustu' ? ', kaynak listesi görünür' : ''}`)
+    const wholePage = cihaz === 'masaustu' && !post.srcVisible && wholePageScreen(U0) && !!post.back
+    r.olcutler.ekran_kimligi = post.nav === pre.nav && (cihaz === 'telefon' || post.srcVisible || wholePage)
+      ? V('gecti', `menü ${navName(pre.nav)} → ${navName(post.nav)}${cihaz === 'masaustu' ? (wholePage ? ', tam sayfa, geri bağlantısı var (madde 2)' : ', kaynak listesi görünür') : ''}`)
       : V('kaldi', `menü ${navName(pre.nav)} → ${navName(post.nav)}${cihaz === 'masaustu' ? `, kaynak listesi ${post.srcVisible ? 'görünür' : 'görünmüyor'}` : ''}`)
 
     if (acilis === 'degismedi') {
