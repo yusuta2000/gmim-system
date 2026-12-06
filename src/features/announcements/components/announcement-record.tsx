@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, EmptyLine, Field, fieldTextarea, FormError, notify, RecordActions, RecordGrid, RecordMenu, SectionLabel } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { AnnouncementDto } from '@/features/announcements/types'
 import { apiFetch } from '@/lib/api-client'
@@ -89,6 +90,7 @@ function CommentForm({ announcementId, department }: { announcementId: string; d
 function DeleteAnnouncement({ announcement, department }: { announcement: AnnouncementDto; department: string }) {
   const { user, department: shown } = usePortalContext()
   const router = useRouter()
+  const navigation = useRecordNavigationSession()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
@@ -97,7 +99,10 @@ function DeleteAnnouncement({ announcement, department }: { announcement: Announ
     onSuccess: async () => {
       notify('Duyuru silindi.')
       setOpen(false)
-      router.push(portalHref('/announcements', user, shown))
+      // Back to where it was opened from, the list otherwise (ADR-0029 madde 4, E3.5 G38).
+      const listHref = portalHref('/announcements', user, shown)
+      if (navigation) navigation.close(listHref)
+      else router.push(listHref)
       await invalidateFor(queryClient, 'announcementChanged', department)
     },
   })
