@@ -8,7 +8,7 @@ import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, 
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf } from '@/components/entity/peek-address'
-import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { useScreenOpening } from '@/components/entity/record-navigation'
 import { PersonnelPane } from '@/features/people/components/personnel-pane'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
@@ -49,7 +49,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
   const list = useRef<HTMLDivElement>(null)
-  const recordLink = useRecordLinks()
+  const recordLink = useRecordLink()
   const actions = usePersonActions(department, people.data)
   const rowError = actions.error
 
@@ -63,7 +63,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const meta = (person: PersonDto) => [roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
   const open = (person: PersonDto) => personnelRecordHref(person.id, user.role === 'dekan' ? department : undefined)
   // Beside the list a choice replaces the address (ADR-0024 madde 3); as its own page the record is a step.
-  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`, split ? 'replace' : 'open')
+  const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`, { mode: split ? 'replace' : 'open' })
 
   // The open person removed (from the row or the record): the next one in the list as it was, else the first (bilet 07).
   const order = [...active, ...managers, ...passive].map((person) => person.id)

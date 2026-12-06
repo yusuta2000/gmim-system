@@ -100,7 +100,7 @@ describe('G37: Duyurular dönüşte odak satırda', () => {
 // Silme sonrası (ADR-0029 madde 4): back to the screen the record was opened from; with none, to the record's own screen.
 // The walk does not delete (it only reads), so these close G23, G31 and G38.
 function Inbox({ href }: { href: string }) {
-  const link = useRecordLink(href, 'inbox:record')
+  const link = useRecordLink()(href, 'inbox:record')
   return <><h1>Gelen kutusu</h1><Link {...link}>Kaydı aç</Link></>
 }
 

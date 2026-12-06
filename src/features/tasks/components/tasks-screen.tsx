@@ -10,7 +10,7 @@ import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
-import { useRecordLinkTo, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
 import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
@@ -175,7 +175,7 @@ export function TasksScreen() {
 
 function TaskRow({ task, viewerId, manager, tagged }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean }) {
   // The address and the opening come from the navigation part (ADR-0029 madde 8): the task's page under Görevler.
-  const { href: target, ...linkProps } = useRecordLinkTo()({ kind: 'task', id: task.id }, `task:${task.id}`)
+  const { href: target, ...linkProps } = useRecordLink()({ kind: 'task', id: task.id }, `task:${task.id}`)
   const own = task.assistantId === viewerId
   const waiting = isWaiting(task.status)
   const day = formatDay(task.date, waiting ? 'weekday' : 'short')

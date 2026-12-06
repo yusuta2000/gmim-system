@@ -21,7 +21,7 @@ describe('PeekHost', () => {
     const task = { id: 'actual-task', description: 'Sınav gözetmenliği', assistant: { id: 'user-1', name: 'Can Öztürk' }, status: 'approved', date: '2026-12-04', points: 4, source: 'auto_assigned' }
     mockApi({ 'GET /api/tasks/old-exam': task, 'GET /api/tasks/actual-task': task })
     function NotificationOpener() {
-      const link = useRecordLink('/tasks/old-exam', 'old-exam-notice')
+      const link = useRecordLink()('/tasks/old-exam', 'old-exam-notice')
       return <Link {...link}>Gözetmenlik bildirimi</Link>
     }
     function Portal() {

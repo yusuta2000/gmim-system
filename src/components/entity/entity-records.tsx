@@ -8,7 +8,7 @@ import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
-import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { useOwnScreenLink } from '@/components/entity/record-chain-step'
 import { ownScreenHref } from '@/components/entity/record-opening'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
@@ -122,7 +122,7 @@ function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unk
 // is in the order (Ar.Gör, Temsilci); a task or an exam row is a step to that record, whose way back names this person.
 function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLevel: 1 | 2 }) {
   const { department, manager, userId } = usePortal()
-  const recordLink = useRecordLinkTo()
+  const recordLink = useRecordLink()
   const taskDepartment = person.department ?? department
   const ranked = person.role ? person.role === 'user' || person.role === 'admin' : person.totalPoints !== undefined
   const showTasks = ranked && (manager || person.id === userId)

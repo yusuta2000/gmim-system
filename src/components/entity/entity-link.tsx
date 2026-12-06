@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { HoverPreview } from '@/components/design-system'
 import { EntityPreview } from '@/components/entity/entity-records'
 import { isPeekKind } from '@/components/entity/peek-address'
-import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import type { RecordKind } from '@/lib/record-links'
 
 export type EntityLinkProps = { kind: RecordKind; id: string; children: React.ReactNode }
@@ -15,7 +15,7 @@ export type EntityLinkProps = { kind: RecordKind; id: string; children: React.Re
 // the Görevlendirme sırası (record-opening.ts).
 export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const focusKey = `entity:${kind}:${id}`
-  const { href, ...link } = useRecordLinkTo()({ kind, id }, focusKey)
+  const { href, ...link } = useRecordLink()({ kind, id }, focusKey)
   const peek = isPeekKind(kind) ? { kind, id } : null
 
   const anchor = (

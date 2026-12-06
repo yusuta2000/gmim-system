@@ -5,7 +5,7 @@ import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, Row, S
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { useSearchParams } from 'next/navigation'
 import { openRecordOf } from '@/components/entity/peek-address'
-import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import { usePoints } from '@/features/points/queries/use-points'
 import { deviationLabel, formatDay, formatDecimal, formatPoints, roleLabel } from '@/lib/format'
@@ -22,7 +22,7 @@ const TITLE = 'Görevlendirme sırası'
 export function PointsScreen() {
   const { department } = usePortalContext()
   const points = usePoints(department)
-  const recordLink = useRecordLinkTo()
+  const recordLink = useRecordLink()
   const open = openRecordOf(useSearchParams().toString())
   const openId = open?.kind === 'person' ? open.id : undefined
   // A row opens the person's one record in this screen (ADR-0029 madde 2): beside the list when it is wide, the page

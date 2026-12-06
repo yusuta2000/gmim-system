@@ -265,41 +265,46 @@ export function isPrimaryLink(event: MouseEvent<HTMLAnchorElement>) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
 
-export function useRecordLinks() {
+type LinkOptions = { mode?: Mode; from?: Location }
+
+// The one link of the navigation part (ADR-0029 madde 1, 5, 8). It returns the props of a `<Link>`: a real address (a
+// new tab or a copied link lands on the same screen and record), `data-record-focus` for the way back, and a click that
+// the navigation session takes over, remembering where the person was.
+//
+// `target` a record ({ kind, id }): the record opens in this screen, as the opening table says. In a screen whose chain
+// starts at its selection (madde 3; chainStartOf) and inside a container's step (RecordStepScope) the record is a new
+// step over the open one, and a record already in the chain is reached by going back to it. Elsewhere a record already
+// open in the screen is replaced in place, and a record page's own list moves the page to another record in place.
+//
+// `target` an address (another screen, "Tümünü gör", a screen's own selection): it opens over this screen (`mode`
+// 'open') or in its place ('replace'). `from`: the screen's selection to leave from, when the link is pressed in another
+// row than the selected one (G36b).
+export function useRecordLink() {
+  const portal = useOptionalPortalContext()
   const navigation = useRecordNavigationSession()
-  return (href: string, focusKey: string, mode: Mode = 'open', from?: Location) => ({
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  const inStep = useContext(RecordStep)
+  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+
+  const addressLink = (href: string, focusKey: string, mode: Mode, from?: Location) => ({
     href,
     'data-record-focus': focusKey,
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
       if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey, from)) event.preventDefault()
     },
   })
-}
 
-export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open') {
-  return useRecordLinks()(href, focusKey, mode)
-}
-
-// The record link (ADR-0029 madde 1, 8): the record opens in this screen, as the opening table says, and the way back
-// is remembered here. Its address is a real one, so a new tab or a copied link lands on the same screen and record.
-// In a screen whose chain starts at its selection (madde 3; chainStartOf) and inside a container's step (RecordStepScope) the record is a
-// new step over the open one, and a record already in the chain is reached by going back to it. Elsewhere a record
-// already open in the screen is replaced in place.
-export function useRecordLinkTo() {
-  const portal = useOptionalPortalContext()
-  const navigation = useRecordNavigationSession()
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
-  const links = useRecordLinks()
-  const inStep = useContext(RecordStep)
-  const department = portal?.user.role === 'dekan' ? portal.department : undefined
-  return (record: { kind: RecordKind; id: string }, focusKey = `record:${record.kind}:${record.id}`) => {
+  return (target: { kind: RecordKind; id: string } | string, focusKey?: string, options: LinkOptions = {}) => {
+    if (typeof target === 'string') return addressLink(target, focusKey ?? target, options.mode ?? 'open', options.from)
+    const record = target
+    const key = focusKey ?? `record:${record.kind}:${record.id}`
     const href = recordLinkHref({ pathname, search }, record, department)
     const here = href.split('?')[0] === pathname
     const chained = here && (inStep || chainStartOf(screenTypeOf(pathname)) === 'selection')
     // A record page's own list (Görevler under a task) moves the page to another record in place.
     const besideOwn = !here && recordOfHref(pathname)?.kind === record.kind && !!recordOfHref(href)
-    const link = links(href, focusKey, (!chained && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')
+    const link = addressLink(href, key, (!chained && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')
     if (!chained) return link
     return {
       ...link,
@@ -310,6 +315,8 @@ export function useRecordLinkTo() {
     }
   }
 }
+
+export type RecordLinkProps = ReturnType<ReturnType<typeof useRecordLink>>
 
 // ADR-0029 madde 5: a button that leaves for another screen ("Gözetmen ekle", "Puan ver", "Takvimini gör" in a menu).
 // The target names the way back; coming back, focus returns to the element marked `data-record-focus={focusKey}`.

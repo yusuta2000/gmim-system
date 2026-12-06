@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation'
 import { MonthGrid, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
 import { openRecordOf } from '@/components/entity/peek-address'
-import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { nearestEvent } from '@/features/calendar/nearest-event'
 import type { ExamCalendar } from '@/features/calendar/queries/use-calendar'
@@ -62,7 +62,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, v
   onReplace: (changes: Record<string, string | null>) => void
 }) {
   const params = useSearchParams()
-  const linkTo = useRecordLinkTo()
+  const linkTo = useRecordLink()
   const { period: { month, monthDays, selectedDay, today }, exams, tasks, tasksError } = calendar
   const examEvents = exams.map((exam) => examEvent(exam, viewerId, manager))
   const lessons = person ? lessonEvents(schedule.filter((entry) => entry.assistantId === person), monthDays) : []

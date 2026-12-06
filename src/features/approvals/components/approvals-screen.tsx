@@ -11,7 +11,7 @@ import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-addr
 import { useRecordChainStep } from '@/components/entity/record-chain-step'
 import { ScreenReturn, useScreenOpening } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
-import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useRecordLink, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
 import { NoticePeriodTasks, noticeTasksQuery } from '@/features/approvals/components/notice-period-tasks'
 import { approveNote, fetchTaskRecord, RejectReasonField, TaskRecordBody, type TaskRecordDto } from '@/features/tasks/components/task-record'
@@ -54,7 +54,7 @@ export function ApprovalsScreen() {
   const tasks = usePendingTasks(department)
   const duties = usePendingDuties(department)
   const { draft: { selected, points: pointDrafts }, setDraft, clearDraft } = useApprovalDraft()
-  const recordLink = useRecordLinks()
+  const recordLink = useRecordLink()
   // Which decision the reason dialog is for: the chosen rows (the bar at the foot) or the open record (the queue's bar).
   const [rejecting, setRejecting] = useState<false | 'bulk' | 'single'>(false)
   const [reason, setReason] = useState('')
@@ -303,7 +303,7 @@ export function ApprovalsScreen() {
                   {shown.map((task) => {
                     // The row itself opens the notification: beside the list in the queue (a selection, replaced),
                     // else as the record's own page (a step, pushed).
-                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, split ? 'replace' : 'open')
+                    const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, { mode: split ? 'replace' : 'open' })
                     return (
                     <Row
                       key={task.id}

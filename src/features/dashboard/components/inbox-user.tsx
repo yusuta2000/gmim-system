@@ -12,7 +12,7 @@ import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { answerTask, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { useRecordLinks, useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 
 type Data = Extract<DashboardData, { kind: 'assistant' }>
 
@@ -37,9 +37,9 @@ export function InboxUser({ data }: { data: Data }) {
 
 function WaitingJob({ focus, moreCount }: { focus: AssistantFocus; moreCount: number }) {
   const { user, department } = usePortalContext()
-  const { href, ...linkProps } = useRecordLinkTo()({ kind: 'task', id: focus.id }, `inbox:${focus.id}`)
+  const { href, ...linkProps } = useRecordLink()({ kind: 'task', id: focus.id }, `inbox:${focus.id}`)
   // The other waiting jobs are on Görevler, which names the way back ("‹ Gelen kutusu").
-  const { href: moreLink, ...moreLinkProps } = useRecordLinks()(portalHref('/tasks?status=assigned', user, department), 'inbox:more')
+  const { href: moreLink, ...moreLinkProps } = useRecordLink()(portalHref('/tasks?status=assigned', user, department), 'inbox:more')
   const queryClient = useQueryClient()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
