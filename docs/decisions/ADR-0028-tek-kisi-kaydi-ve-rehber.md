@@ -1,6 +1,6 @@
 # ADR-0028 — Tek kişi kaydı ve Personel rehberi
 
-**Status:** Accepted
+**Status:** Accepted; madde 2 ve 3 [ADR-0029](ADR-0029-kayit-kaynak-ekranda-acilir.md) ile değişti (2026-12-06): kişi kaydı basıldığı ekranın içinde açılır, menü değişmez; geri ve kapat kaynağa döner. Madde 1 (tek kişi kaydı, `/people/<id>`) kaynaksız açılış adresi olarak kalır.
 
 **Date:** 2026-12-05
 
