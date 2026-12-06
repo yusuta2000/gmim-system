@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { cameFrom } from '@/components/app-shell/previous-path'
+import { cameFrom } from '@/components/entity/previous-path'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { RecordContainer, useDesktopPointer } from '@/components/design-system'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'

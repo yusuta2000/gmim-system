@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { Menu as MenuRoot, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
-import { cameFrom } from '@/components/app-shell/previous-path'
+import { cameFrom } from '@/components/entity/previous-path'
 import { pageHeading } from './decision-dialog'
 import { phoneBarSlot } from './phone-bar'
 import { cn } from '@/lib/utils'

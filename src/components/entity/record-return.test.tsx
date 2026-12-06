@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NotificationPanel } from '@/components/app-shell/notification-panel'
 import { notificationHref } from '@/components/app-shell/notification-link'
 import { PeekHost } from '@/components/entity/peek-host'
+import { cameFrom, forgetPaths } from '@/components/entity/previous-path'
+import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import type { NotificationItem } from '@/features/notifications/types'
@@ -185,5 +187,21 @@ describe('Bulunamayan açık kayıt (ADR-0029 madde 6)', () => {
     await renderScreen(<PeekHost><main /></PeekHost>, { path: '/calendar', search: 'date=2026-12-08&acik=exam:gone' })
     expect(document.body.textContent).toContain('Sınav bulunamadı')
     expect(findLink('Kaydı kapat')?.getAttribute('href')).toBe('/calendar?date=2026-12-08')
+  })
+})
+
+// Bilet 02: the second way back (Hesap and record pages) is kept by the navigation session, not by the shell.
+describe('Önceki sayfa oturumda', () => {
+  it('remembers the screen the person left for Hesap', async () => {
+    forgetPaths()
+    function Shell() {
+      useScreenHistory()
+      return <RecordNavigationSession><button type="button" onClick={() => nav.push('/account')}>Hesap</button></RecordNavigationSession>
+    }
+    await renderScreen(<Shell />, { path: '/tasks', search: 'status=assigned' })
+    await click(getByRole('button', { name: 'Hesap' }))
+    await flush()
+    expect(cameFrom('/account')).toBe('/tasks?status=assigned')
+    forgetPaths()
   })
 })

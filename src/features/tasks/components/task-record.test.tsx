@@ -17,7 +17,7 @@ vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => 
 
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TaskRejectPage } from '@/features/tasks/components/task-reject-page'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
+import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
 
 // Brief §9.3 demo record.

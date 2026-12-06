@@ -6,6 +6,7 @@ import { useOptionalPortalContext, usePortalContext } from '@/components/app-she
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
+import { recordPath } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import { recordLinkHref } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
@@ -110,6 +111,8 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     names.current.set(at, label)
     return () => { if (names.current.get(at) === label) names.current.delete(at) }
   })
+  // The second way back, for pages that name where the person came from (Hesap, kayıt sayfaları): the session keeps it.
+  useEffect(() => { recordPath(search ? `${pathname}?${search}` : pathname) }, [pathname, search])
   const [approval, setApproval] = useState({ department, draft: emptyDraft })
   // A department switch discards the approval draft before the new department can use it.
   if (approval.department !== department) setApproval({ department, draft: emptyDraft })

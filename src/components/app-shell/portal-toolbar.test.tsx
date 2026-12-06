@@ -109,6 +109,18 @@ describe('sidebar head on desktop (ADR-0016 madde 4)', () => {
     const item = [...document.querySelectorAll<HTMLAnchorElement>('a[role="menuitem"]')].find((el) => el.textContent === 'DUİM bölümüne geç')!
     expect(item.getAttribute('href')).toBe('/calendar?view=week&department=DUIM')
   })
+
+  // ADR-0029 madde 7: the open record belongs to the department left behind; the screen stays.
+  it('the dean switching department closes the open record and keeps the screen', async () => {
+    ctx.user = { id: 'dekan-1', name: 'Özcan Dekan', role: 'dekan', department: 'GMIM' }
+    nav.pathname = '/calendar'
+    nav.search = 'view=week&department=GMIM&acik=exam:e1'
+    noNotifications()
+    await renderToolbar()
+    await openAccountMenu()
+    const item = [...document.querySelectorAll<HTMLAnchorElement>('a[role="menuitem"]')].find((el) => el.textContent === 'DUİM bölümüne geç')!
+    expect(item.getAttribute('href')).toBe('/calendar?view=week&department=DUIM')
+  })
 })
 
 describe('account in the top bar', () => {

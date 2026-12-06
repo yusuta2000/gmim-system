@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
+import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { PersonRecordPage } from '@/features/points/components/person-record-page'
 import type { PersonSummary } from '@/features/points/types'
 import { findLink, getByRole, headings, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'

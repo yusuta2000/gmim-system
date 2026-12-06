@@ -1,4 +1,5 @@
-// The portal address before the current one, for back links on pages with no tab of their own (account).
+// The portal address before the current one, for back links on pages with no tab of their own (account). Part of the
+// navigation session (record-navigation-context records it); the session is the one place that knows the way back.
 // Kept in memory only: a reload or a link from outside starts empty, and the page falls back to the inbox.
 let current: string | null = null
 let previous: string | null = null
