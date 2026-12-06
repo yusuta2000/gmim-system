@@ -68,7 +68,7 @@ Bunu tek bir gezinme parçası yapar. Ekranlar kayıt açmak ya da başka ekrana
 - Bugünkü parçalar bu iki parçaya iner ya da iç dikiş olur: `record-navigation-context.tsx` (oturum, kaynak, kaydırma, odak), `entity-link.tsx`, `peek-address.ts`, `queue-address.ts`, `src/components/app-shell/previous-path.ts` (ikinci dönüş mekanizması: Hesap ve kayıt sayfaları), kayıt kapları (`record-container.tsx`, `record-navigation.tsx`, `peek-host.tsx`). Hangisinin kalacağına uygulayan oturum `codebase-design` ile karar verir ve bilete yazar.
 - Adreste iki katman (ADR-0029 madde 6): ekranın kendi seçimi kendi yerinde (Onaylar `kayit=task:`, Personel kişi yolu); kaynak ekranda açık kayıt ayrı bir sorgu adında. Ad ve biçim bilet 02'de seçilir. Eski `peek` ve kişi adresleri yönlenir.
 - Kapat, geri bağlantısı, tarayıcı geri ve Esc oturumun kaynağını kullanır; kaynak yoksa kaydın kendi ekranı (madde 4). Bölüm değişince açık kayıt ve yığın kapanır (madde 7). Eşik geçişinde açık kayıt korunur (madde 2).
-- Kural testi (madde 8): ekran kodunda kayıt açan ya da başka ekrana geçen düz itme veya düz bağlantı bulunursa düşer. Aynı ekranda seçim ve süzgeç (`calendar-screen.tsx` "Kimin takvimi", Onaylar ve Personel seçimi, arama) kapsam dışıdır. Test bugünkü ihlalleri bir izin listesinde taşır ve yeşil başlar; her bilet listeyi küçültür; listeye yeni satır eklemek testi düşürür. Bilet 08'de liste boştur.
+- Kural testi (madde 8): ekran kodunda kayıt açan ya da başka ekrana geçen düz itme veya düz bağlantı bulunursa düşer. Aynı ekranda seçim ve süzgeç (`calendar-screen.tsx` "Kimin takvimi", Onaylar ve Personel seçimi, arama) kapsam dışıdır. Test bugünkü ihlalleri bir izin listesinde taşır ve yeşil başlar; her bilet listeyi küçültür; listeye yeni satır eklemek testi düşürür. Bilet 09'da liste boştur.
 
 **Kişi kaydı kaynak ekranda (R1).**
 - Sıra'da masaüstünde kişi kaydı listenin yanında açılır; liste daralır, üstüne binmez. Biçimi (genişlik, ayraç, kapatma, satır seçili görünümü) `impeccable` seçer ve bilete yazar (ADR-0027). Telefonda tam sayfa, Sıra menüsü seçili.
@@ -94,9 +94,9 @@ Bunu tek bir gezinme parçası yapar. Ekranlar kayıt açmak ya da başka ekrana
 **Sınama sınırları (üç):**
 1. **Gezinme modülü**, saf adres ve tablo fonksiyonlarıyla: her kaynak ekran tipi × hedef tür için açılış biçimi ve adres; kaynaksız açılışta kaydın kendi ekranı; eski adreslerin yönlenmesi; dekan bölüm parametresi.
 2. **Ekran testleri**, sahte API ve `src/test/screen.tsx` gezinme sahtesiyle: her kopuk geçiş için önce kırmızı test (menü seçimi değişmiyor, geri adı kaynağın adı, kapat ve geri kaynağa dönüyor, seçim/kaydırma/arama/odak yerinde). Örnek: mevcut `person-address.test.tsx`, `record-navigation.test.tsx`, Onaylar ve Personel karakterizasyon testleri.
-3. **Kural testi:** izin listesi yalnız küçülür; bilet 08'de boş.
+3. **Kural testi:** izin listesi yalnız küçülür; bilet 09'da boş.
 
-**Yürüyüşte ölçülemeyenler birim testle kapanır (koşulsuz):** G8, G9 (onay odak kartı; bilet 06), G15 (sınava bağlı onay; bilet 05), G27 (takvim kartında kişi; bilet 04), G23, G31, G38 (silme sonrası dönüş; bilet 07), G12 (yöneticide "tümü"; bilet 06). Staging verisine eksik kayıtlar eklenebilirse seed betiği önce dry-run, sayılar bilete yazılır; yürüyüş de ölçer.
+**Yürüyüşte ölçülemeyenler birim testle kapanır (koşulsuz):** G8, G9 (onay odak kartı; bilet 07), G15 (sınava bağlı onay; bilet 05), G27 (takvim kartında kişi; bilet 04), G23, G31, G38 (silme sonrası dönüş; bilet 08), G12 (yöneticide "tümü"; bilet 07). Staging verisine eksik kayıtlar eklenebilirse seed betiği önce dry-run, sayılar bilete yazılır; yürüyüş de ölçer.
 
 **Ölçüm ve kabul.**
 - Önce ölçümü: `local-artifacts/olcum/e3-5-gezinme/ozet.md` (main `1aaaf99`): 24 / 35 kopuk.
@@ -117,6 +117,6 @@ Bunu tek bir gezinme parçası yapar. Ekranlar kayıt açmak ya da başka ekrana
 
 - **Ölçüt (bugün → hedef):** kopuk geçiş 24 / 35 → 0; atama işindeki dört geçişte menü değişimi 2 → 0.
 - **Değişecek belgeler:** gezinme modeli §3 kural 2 (ADR-0029'a bağlanır); ADR-0028 Status satırı "madde 2 ADR-0029 ile değişti"; ekran listesi E4–E7 satırlarına "açılış biçimi ADR-0029 tablosundan"; DESIGN.md gezinme bölümü; yardım metinleri (Görevlendirme sırası, Personel, Onaylar); değişiklik günlüğü.
-- **Bilet haritası:** 01 yürüyüş ve kural testi · 02 gezinme modülü (G4, G21 telefon, G26) · 03 Sıra yan kabı (G32) · 04 kişi diğer kaynaklarda (G5, G14, G19, G20, G27, G28, G29) · 05 kayıttan kayda (G15, G16, G21 masaüstü, G24, G34, G35) · 06 açık komutlar (G2, G6, G7, G8, G9, G11, G12, G22, G36, G36b) · 07 durum ve silme dönüşü (G18, G37, G23, G31, G38) · 08 kabul.
+- **Bilet haritası (to-tickets, Fatih onayı 2026-12-06):** 01 ölçüm ve kural testi · 02 ortak gezinme parçası (G4, G21 telefon, G26) · 03 Sıra'da kişi yanda (G32) · 04 kişi diğer kaynaklarda (G5, G14, G19, G20, G27, G28, G29) · 05 Onaylar ve Personel bölmesinde zincir (G15, G16, G34, G35) · 06 önizleme, Sıra kabı ve Görevler sayfasında zincir (G21 masaüstü, G24) · 07 başka ekrana götüren komutlar (G2, G6, G7, G8, G9, G11, G12, G22, G36, G36b) · 08 dönüşte durum ve silme (G18, G37, G23, G31, G38) · 09 kabul. Paralel: 01 ve 02; sonra 03, 04, 07, 08.
 - **Skill sırası** (her bilet kendi bölümünü taşır): `tdd` (önce kırmızı ekran ve kural testleri) → `codebase-design` (gezinme modülü, iç dikişler) → `impeccable` (Sıra yan kabı, ADR-0027) → `ui-sdk` (bölme klavyesi ve odak) → `modern-web-guidance` (geçmiş ve kaydırma geri yükleme) → `better-accessibility` (odak dönüşü, geri adları, ekran değişimi duyurusu) → `better-writing` (geri adları, yardım) → `code-review`.
 - **Kalıcı önlem:** AGENTS.md altın kural 8; proje belleği "kopuk geçiş önlemi". İsteğe bağlı sonraki adım: yürüyüşü çağıran bir proje skill'i (Fatih'in kararı).

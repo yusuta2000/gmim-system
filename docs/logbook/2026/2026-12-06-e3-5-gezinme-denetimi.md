@@ -22,7 +22,7 @@ main `644f1b3`; ADR-0026, ADR-0027 ve ana oturum belgeleri commit'siz; E3 `claud
 - **Yürüyüş ölçümü** (alt ajan, Opus 5.5 orta efor): 42 geçiş (G36 ikiye bölündü), 253 satır (geçiş × 4 rol × 2 genişlik), 203 ölçüldü, 9 ölçüt; veri yazan istekler ağ katmanında durduruldu. Çıktı `local-artifacts/olcum/e3-5-gezinme/` (`kosu.sh`, `ozet.md`, `sonuc.json`, `elle-notlar.md`, `ekran/`).
 - **Bulgular:** 24 / 35 geçiş kopuk; dört küme (geri yolu kopuk 12, durum 1, ekran değişiyor 8, yalnız odak 3); üç kök neden 18/24 (%75; ilk sayım %83 yanlıştı, bağımsız okuma düzeltti): `.scratch/e3-5-gezinme-denetimi/bulgular.md`.
 - **Kural:** Fatih "kayıt açıldığı ekranın içinde açılır, menü değişmez" seçeneğini seçti → ADR-0029. GLOSSARY'ye "Kaynak ekran" ve "Kopuk geçiş".
-- **Spec ve biletler:** `docs/specs/2026-12-06-e3-5-gezinme-kurali.md`; 8 bilet `.scratch/e3-5-gezinme-denetimi/issues/`.
+- **Spec ve biletler:** `docs/specs/2026-12-06-e3-5-gezinme-kurali.md`; 9 bilet `.scratch/e3-5-gezinme-denetimi/issues/`.
 - **Kalıcı önlem:** AGENTS.md altın kural 8; proje belleği "kopuk geçiş önlemi"; spec'te kural testi ve repoya taşınan yürüyüş.
 
 ## Why these choices were made
@@ -42,7 +42,7 @@ Ambition sözleşmesi (`.scratch/e3-5-gezinme-denetimi/sozlesme.md`) → çıta 
 - Tahmin (ölçümden önce, sözleşme §6) ile sonuç: geçiş sayısı tuttu (42); kopuk payı tutmadı (%25 tahmin → %69); kök neden yoğunluğu tuttu (%75); en sık kopan ölçüt tutmadı (seçim/kaydırma değil, ekran kimliği ve geri yolu).
 - Öğrenilen: statik okumada oturumdan geçen görünen geçişlerin bir kısmının dönüşü tarayıcıda kopuk (G4, G34, G35).
 
-- **Bağımsız okuma** (Sonnet 5.5 orta efor): 3 engelleyici (iki katmanlı adres eksikti; G29 yanlış ekrana bağlanmıştı; kural testi 02–04'ü kırmızı bırakıyordu), 11 önemli (izin listesi dar, G8 bağsız, G6/G22 iki bilette, tabloda pencere/zil/barem/bölüm değişimi/eşik yoktu, yığın kuralı, sunucu tarafı adresler, ikinci dönüş mekanizması `previous-path.ts`, bilet 01 yol hataları) ve kök neden sayısı hatası (%83 → %75). Hepsi kodda doğrulandı ve ADR-0029, spec ve biletlere işlendi; biletler 7'den 8'e çıktı (Sıra yan kabı ayrı bilet). İlk taslak biletler scratchpad'de.
+- **Bağımsız okuma** (Sonnet 5.5 orta efor): 3 engelleyici (iki katmanlı adres eksikti; G29 yanlış ekrana bağlanmıştı; kural testi 02–04'ü kırmızı bırakıyordu), 11 önemli (izin listesi dar, G8 bağsız, G6/G22 iki bilette, tabloda pencere/zil/barem/bölüm değişimi/eşik yoktu, yığın kuralı, sunucu tarafı adresler, ikinci dönüş mekanizması `previous-path.ts`, bilet 01 yol hataları) ve kök neden sayısı hatası (%83 → %75). Hepsi kodda doğrulandı ve ADR-0029, spec ve biletlere işlendi; biletler 7'den 8'e, `to-tickets` ile 9'a çıktı (Sıra yan kabı ve önizleme/Görevler zinciri ayrı bilet). İlk taslak biletler scratchpad'de.
 
 ## Data, security, and environment impact
 
@@ -59,7 +59,7 @@ Production'a yazma yok. Staging'e yazma yok (yürüyüş GET dışı istekleri d
 ## Remaining work and explicit blockers
 
 1. Bu oturumun belgelerinin commit'i: Fatih'in onayı.
-2. E3.5 uygulaması: biletler 01–08, yan oturumda (01 ve 02 paralel başlayabilir).
+2. E3.5 uygulaması: biletler 01–09, yan oturumda (01 ve 02 paralel başlayabilir).
 3. Push: iş bitince bir kez, Fatih'in onayıyla.
 4. İsteğe bağlı: yürüyüşü çağıran proje skill'i (Fatih'in kararı).
 
