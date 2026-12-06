@@ -20,7 +20,7 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 
 ## Decision
 
-1. **Kaynak ekranda açılış.** Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın içinde açılır; menüde ve telefon sekmesinde kaynak ekran seçili kalır. Bildirim zili ve Hesap menüsü gibi her ekranda duran tetiklerde kaynak ekran, o an bulunulan ekrandır. Barem bir kayıt türü değildir (kendi kayıt görünümü yok); gelirse tabloya satır eklenir.
+1. **Kaynak ekranda açılış.** Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın içinde açılır; menüde ve telefon sekmesinde kaynak ekran seçili kalır. Bildirim zili ve Hesap menüsü gibi her ekranda duran tetiklerde kaynak ekran, o an bulunulan ekrandır. Barem bir kayıt türü değildir (kendi kayıt görünümü yok); gelirse tabloya satır eklenir. **Açık istisna: duyuru.** Duyuru bugün kendi adresinde açılır (bildirim zilinden de) ve menü Duyurular'a geçer: kayıt kapları duyuruyu gösteremez, çünkü duyurunun tek kayıt ucu yok (listeden okunur), okundu işareti, Dekan'ın diğer bölüm araması ve silme sonrası dönüş duyuru sayfasına bağlı. Duyuru kapta açılabilir hâle gelince istisna kalkar ve tabloya uyar.
 2. **Açılış biçimi kaynak ekranın tipine bağlıdır.** Yan yana eşiği ADR-0024 madde 1 ve 8 (≥1280 px ve ince imleç):
 
    | Kaynak ekran | Yan yana eşiğinde | Eşik altında ve telefonda |
