@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountScreen } from '@/features/account/account-screen'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
-import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status } from '@/test/screen'
+import { byLabel, fill, findButton, flush, getByRole, json, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen, sent, status, useScreenHistory, userOf } from '@/test/screen'
+import Link from 'next/link'
+import { departmentHref, PortalContextProvider } from '@/components/app-shell/portal-context'
+import { RecordNavigationSession, useRecordLink } from '@/components/entity/record-navigation-context'
 import { click, submit } from '@/test/render'
 
 const noPoints = { 'GET /api/points': pointsResponse('user') }
@@ -135,19 +137,49 @@ describe('account page', () => {
   })
 
   it('leads back to the screen the person came from', async () => {
-    forgetPaths()
-    recordPath('/tasks?status=assigned')
     mockApi(noPoints)
-    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    await renderArrived(<AccountScreen />, { role: 'user', path: '/account', from: '/tasks?status=assigned' })
     const back = getByRole('link', { name: 'Görevler' })
     expect(back.getAttribute('href')).toBe('/tasks?status=assigned')
   })
 
-  it('leads back to the inbox when opened directly', async () => {
-    forgetPaths()
+  // ADR-0029 madde 7: a Dekan's department switch keeps the screen and the navigation session, so Hesap still leads back
+  // to the screen the Dekan opened it from.
+  it('a Dekan switching department on Hesap still has the way back to the screen they came from', async () => {
     mockApi(noPoints)
-    await renderScreen(<AccountScreen />, { role: 'dekan', path: '/account' })
-    expect(getByRole('link', { name: 'Gelen kutusu' }).getAttribute('href')).toBe('/dashboard?department=GMIM')
+    function Screen() {
+      // What the department menu does (portal-context setDepartment), at the current address.
+      const switchDepartment = () => nav.replace(departmentHref(nav.pathname, nav.search, 'DUIM'))
+      const account = useRecordLink()('/account?department=GMIM', 'account')
+      if (nav.pathname !== '/account') return <main><h1>Görevler</h1><Link {...account}>Hesap</Link></main>
+      return <><button type="button" onClick={switchDepartment}>Bölüm değiştir</button><AccountScreen /></>
+    }
+    // The portal context reads the department from the address on every navigation, as the app's layout does.
+    function Flow() {
+      useScreenHistory()
+      return <PortalContextProvider user={userOf('dekan')}><RecordNavigationSession><Screen /></RecordNavigationSession></PortalContextProvider>
+    }
+    await renderScreen(<Flow />, { role: 'dekan', path: '/tasks', search: 'department=GMIM' })
+    await click(getByRole('link', { name: 'Hesap' }))
+    await flush()
+    expect(nav.pathname).toBe('/account')
+    await press('Bölüm değiştir')
+    await vi.waitFor(() => expect(nav.search).toBe('department=DUIM'))
+    // The way back carries the department the Dekan is in now, and pressing it does not switch the department back.
+    const back = getByRole('link', { name: 'Görevler' })
+    expect(back.getAttribute('href')).toBe('/tasks?department=DUIM')
+    await click(back)
+    await vi.waitFor(() => expect(nav.pathname).toBe('/tasks'))
+    expect(nav.search).toBe('department=DUIM')
+  })
+
+  // E3.5 bilet 12 (envanter satır 45): Hesap opened from the address bar, a bookmark or a new tab came from no screen, so
+  // it names none (ADR-0029 madde 4: no source, no "‹ kaynak"; the menu is the way on). It used to say "‹ Gelen kutusu".
+  it.each(ALL_ROLES)('names no way back when opened directly (%s)', async (role) => {
+    mockApi(noPoints)
+    await renderScreen(<AccountScreen />, { role, path: '/account' })
+    const backs = queryAllByRole('link').filter((link) => link.querySelector('svg.lucide-chevron-left'))
+    expect(backs.map((link) => link.textContent)).toEqual([])
   })
 
   it('help on the account page covers each screen the person can open, in their role', async () => {
@@ -159,17 +191,14 @@ describe('account page', () => {
   })
 
   it('the help of the page the person came from is first and open; the others stay closed', async () => {
-    forgetPaths()
-    recordPath('/calendar?view=week')
     mockApi(noPoints)
-    await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
+    await renderArrived(<AccountScreen />, { role: 'user', path: '/account', from: '/calendar?view=week' })
     const details = [...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')]
     expect(details.map((el) => el.querySelector('summary')?.textContent)).toEqual(['Takvim', 'Gelen kutusu', 'Görevler', 'Görevlendirme sırası', 'Duyurular', 'Hesap'])
     expect(details.map((el) => el.open)).toEqual([true, false, false, false, false, false])
   })
 
   it('no help is open when the person came from nowhere', async () => {
-    forgetPaths()
     mockApi(noPoints)
     await renderScreen(<AccountScreen />, { role: 'user', path: '/account' })
     expect([...getByRole('region', { name: 'Yardım' }).querySelectorAll('details')].some((el) => el.open)).toBe(false)

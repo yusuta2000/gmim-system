@@ -1,5 +1,4 @@
-import { PointsScreen } from '@/features/points/components/points-screen'
-
+// The order is the layout's (points/layout.tsx); this address selects no one.
 export default function PointsPage() {
-  return <PointsScreen />
+  return null
 }

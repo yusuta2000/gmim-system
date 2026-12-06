@@ -20,26 +20,27 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 
 ## Decision
 
-1. **Kaynak ekranda açılış.** Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın içinde açılır; menüde ve telefon sekmesinde kaynak ekran seçili kalır. Bildirim zili ve Hesap menüsü gibi her ekranda duran tetiklerde kaynak ekran, o an bulunulan ekrandır. Barem bir kayıt türü değildir (kendi kayıt görünümü yok); gelirse tabloya satır eklenir.
+1. **Kaynak ekranda açılış.** Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın içinde açılır; menüde ve telefon sekmesinde kaynak ekran seçili kalır. Bildirim zili ve Hesap menüsü gibi her ekranda duran tetiklerde kaynak ekran, o an bulunulan ekrandır. Barem bir kayıt türü değildir (kendi kayıt görünümü yok); gelirse tabloya satır eklenir. **Açık istisna: duyuru.** Duyuru bugün kendi adresinde açılır (bildirim zilinden de) ve menü Duyurular'a geçer: kayıt kapları duyuruyu gösteremez, çünkü duyurunun tek kayıt ucu yok (listeden okunur), okundu işareti, Dekan'ın diğer bölüm araması ve silme sonrası dönüş duyuru sayfasına bağlı. Duyuru kapta açılabilir hâle gelince istisna kalkar ve tabloya uyar.
 2. **Açılış biçimi kaynak ekranın tipine bağlıdır.** Yan yana eşiği ADR-0024 madde 1 ve 8 (≥1280 px ve ince imleç):
 
    | Kaynak ekran | Yan yana eşiğinde | Eşik altında ve telefonda |
    |---|---|---|
-   | Kuyruk (Onaylar), Rehber (Personel) | Ekranın sağ bölmesinde | Tam sayfa, "‹ kaynak" |
-   | Sıra (Görevlendirme sırası) | Liste daralır, kayıt yanında | Tam sayfa, "‹ Görevlendirme sırası" |
+   | Kuyruk (Onaylar), Rehber (Personel), Sıra (Görevlendirme sırası) | Ekranın sağ bölmesinde, aynı kuyruk yerleşimiyle (`QueueLayout`: solda liste, sağda kayıt) | Tam sayfa, "‹ kaynak" ("‹ Görevlendirme sırası") |
    | Takvim, Gelen kutusu | Bugünkü önizleme kabında (geçici istisna, madde 9) | Tam sayfa, "‹ Takvim" / "‹ Gelen kutusu"; tarih, görünüm ve seçim korunur |
-   | Liste ve kayıt sayfası (Görevler, Duyurular) ve bu ekranlardaki kayıt sayfaları | Tam sayfa, kaynak ekranın menüsü altında, "‹ liste" ya da "‹ önceki kaydın adı" | Aynı |
+   | Liste ve kayıt sayfası (Görevler, Duyurular) ve bu ekranlardaki kayıt sayfaları | Tam sayfa, kaynak ekranın menüsü altında, "‹ liste" ya da "‹ önceki kaydın adı" (E4'ten önce bugünkü Peek paneli, geçici istisna, madde 9) | Aynı |
    | Ayarlar, Hesap | Tam sayfa, "‹ kaynak" | Aynı |
    | Pencere (görev penceresi, gerekçe ve onay pencereleri) | Pencere kayıt açmaz. Açarsa pencere kapanır, kayıt pencerenin açıldığı ekranda açılır | Aynı |
 
-   Yerleşim (bölme, yan kap, tam sayfa) bir etkileşim kararıdır ve bu tabloda durur. Görünüşü (genişlik, ayraç, kapatma, seçili satır) `impeccable` seçer (ADR-0027). Eşik geçilince (pencere daralır, cihaz döner) açık kayıt korunur, yalnız kabı değişir.
-3. **Kayıttan kayda geçiş aynı kapta yığılır.** Bir kayıttaki ada, göreve ya da sınava basınca yeni kayıt aynı kapta açılır; başında "‹ önceki kaydın adı" durur. Yığında zaten bulunan bir kayda basılırsa yığın o basamağa kadar kısalır. Kapta "Kendi ekranında aç" komutu kaydı kendi ekranında tam açar (madde 5). Yığının dibinde kapatmak kaynak ekranı, bırakılan seçim ve kaydırmayla geri verir. Esc kabı bir basamak kapatır.
-4. **Geri ve kapat her zaman kaynağa döner.** Tarayıcı geri tuşu, geri bağlantısı, kapat düğmesi ve Esc aynı yeri bulur. Kaynaksız açılışta (e-posta, yeni sekme, yer imi) kaydın kendi ekranı kullanılır: kişi yöneticide Personel, Ar.Gör'de Görevlendirme sırası; görev Görevler; sınav Takvim; duyuru Duyurular.
-5. **Başka ekrana yalnız açık komutla geçilir.** "Takvimini gör", "Gözetmen ekle", "Puan ver", "Kendi ekranında aç", Hesap: ekran değiştirir; hedefte "‹ kaynağın adı" ile geri yolu vardır.
-6. **Adreste iki katman.** Ekranın kendi seçimi kendi yerinde kalır (Onaylar `kayit=task:`, ADR-0024; Personel kişi yolu, ADR-0028). Kaynak ekranda açık olan kayıt ayrı bir sorgu adıyla taşınır. Yeniden yükleme, yeni sekme ve paylaşılan bağlantı seçimi ve açık kaydı geri getirir; yığının ara basamakları tarayıcı geçmişindedir, yeniden yüklemede geri yolu ekranın seçimine iner. Seçim adresi bulunamayan bir kayda giderse ADR-0024 madde 5 geçerlidir; açık kayıt bulunamazsa kap "bulunamadı" der ve geri yolu seçime iner. Dönüşte odak, kaydı açan öğeye döner.
-7. **Bölüm değişince** (Dekan) açık kayıt ve yığın kapanır; ekran yeni bölümde aynı kalır.
+   Sıra'nın kişisi ekranın kendi seçimidir ve Personel'in kişisi gibi davranır (E3.5 bilet 13): adres yolu `/points/<kimlik>`, kişi değişince adres yerinde değişir, ↑/↓ her adımda seçer, kişinin içinden açılan görev ya da sınav `acik=` ile yığın basamağıdır ve listede kişi seçili kalır. Kapat düğmesi kişinin ad satırındadır (Personel'deki "•••"nin yanında). Personel'den tek farkı: seçim yokken liste tam genişliktedir ve kapat ya da Esc oraya döner. Sol bölmede Sıra satırı 768 px altındaki iki satırlı biçimindedir (E3.5 bilet 10).
+
+   Yerleşim (bölme, tam sayfa) bir etkileşim kararıdır ve bu tabloda durur. Görünüşü (genişlik, ayraç, kapatma, seçili satır) `impeccable` seçer (ADR-0027). Eşik geçilince (pencere daralır, cihaz döner) açık kayıt korunur, yalnız kabı değişir.
+3. **Kayıttan kayda geçiş aynı kapta yığılır.** Bir kayıttaki ada, göreve ya da sınava basınca yeni kayıt aynı kapta açılır; başında "‹ önceki kaydın adı" durur. Yığında zaten bulunan bir kayda basılırsa yığın o basamağa kadar kısalır. Kapta "Kendi ekranında aç" komutu kaydı kendi ekranında tam açar (madde 5). Yığının dibinde kapatmak kaynak ekranı, bırakılan seçim ve kaydırmayla geri verir. Esc kabı bir basamak kapatır. Kabın kapat düğmesi de Esc gibi bir basamak geri gider (madde 4: kapat ve Esc aynı yeri bulur); yığının dibinde kaynak ekranı verir.
+4. **Geri ve kapat her zaman kaynağa döner.** Tarayıcı geri tuşu, geri bağlantısı, kapat düğmesi ve Esc aynı yeri bulur. Kaynaksız açılışta (e-posta, yeni sekme, yer imi) kaydın kendi ekranı kullanılır: kişi yöneticide Personel, Ar.Gör'de Görevlendirme sırası; görev Görevler; sınav Takvim; duyuru Duyurular. Kendi menü öğesi olmayan bir ekran (Hesap) kaynaksız açılınca geri bağlantısı göstermez; yol menüdür (E3.5 bilet 12; önceden "‹ Gelen kutusu" yazıyordu).
+5. **Başka ekrana yalnız açık komutla geçilir.** "Takvimini gör", "Gözetmen ekle", "Puan ver", "Kendi ekranında aç", Pano odak kartlarındaki "tümü" bağlantıları, telefonda görevin Reddet adımı (masaüstünde yerinde pencere), Hesap: ekran değiştirir; hedefte "‹ kaynağın adı" ile geri yolu vardır.
+6. **Adreste iki katman.** Ekranın kendi seçimi kendi yerinde kalır (Onaylar `kayit=task:`, ADR-0024; Personel kişi yolu, ADR-0028; Sıra kişi yolu `/points/<kimlik>`, E3.5 bilet 13). Kaynak ekranda açık olan kayıt ayrı bir sorgu adıyla taşınır: `acik=<tür>:<kimlik>` (ör. `/calendar?date=2026-12-16&acik=exam:<id>`; E3.5 bilet 02). Eski `?peek=task:` ve `?peek=exam:` adresleri aynı ekranda `acik`'a, Onaylar'da `kayit`'a yönlenir. Sıra'nın eski kişi adresleri (`/points?acik=person:<kimlik>`, `/points?peek=person:<kimlik>`) Sıra'nın kişi yoluna yönlenir. Yeniden yükleme, yeni sekme ve paylaşılan bağlantı seçimi ve açık kaydı geri getirir; yığının ara basamakları tarayıcı geçmişindedir, yeniden yüklemede geri yolu ekranın seçimine iner. Seçim adresi bulunamayan bir kayda giderse ADR-0024 madde 5 geçerlidir; açık kayıt bulunamazsa kap "bulunamadı" der ve geri yolu seçime iner. Dönüşte odak, kaydı açan öğeye döner.
+7. **Bölüm değişince** (Dekan) açık kayıt ve yığın kapanır; ekran yeni bölümde aynı kalır. Dekan diğer bölümün kaydına basınca kayıt yine kaynak ekranda açılır (madde 1); kayıttaki işlemler (onay, ret, silme) kaydın kendi bölümünün listelerini tazeler.
 8. **Her kayıt bağlantısı tek gezinme parçasından geçer.** Kayıt adresini, açılış biçimini ve dönüş yolunu bu parça verir; ekranlar kayıt açmak ya da başka ekrana geçmek için adrese kendileri itmez. Aynı ekranda seçim ve süzgeç değiştirmek (Onaylar ve Personel seçimi, "Kimin takvimi", arama) bu kuralın dışındadır. Kural testle korunur. Sunucunun e-posta ve bildirim adresleri aynı saf adres fonksiyonlarını kullanır.
-9. **Geçici istisna.** Takvim'in ve Gelen kutusunun bugünkü önizleme kabı, kendi ekran işlerine (E5 ve gelen kutusu kuyruğu) kadar kendi eşiği ve davranışıyla kalır (ADR-0009 madde 5, ADR-0017 madde 2: 1024–1279 px'te listenin üstüne biner). Bu kap madde 3, 4, 6 ve 7'ye uyar. Kişi kaydı bu kapta da açılır.
+9. **Geçici istisna.** Takvim'in ve Gelen kutusunun bugünkü önizleme kabı, kendi ekran işlerine (E5 ve gelen kutusu kuyruğu) kadar kendi eşiği ve davranışıyla kalır (ADR-0009 madde 5, ADR-0017 madde 2: 1024–1279 px'te listenin üstüne biner). Bu kap madde 3, 4, 6 ve 7'ye uyar. Kişi kaydı bu kapta da açılır. Görevler ve Duyurular da kendi ekran işlerine (E4, tam sayfa kayıt ve "3 / 25") kadar kaydı bugünkü Peek panelinde, listenin yanında açar (kendi eşiği: ≥1024 px ve ince imleç); bunun altında ve telefonda tam sayfa. Görev zinciri (madde 3) bu panelde yığılır: görevde basılan kayıt panelde bir basamak olur, başında "‹ görevin adı"; görevin paneli altında kapanır, Esc ve geri bağlantısı onu geri verir.
 10. **Kalıcı ölçüm.** Geçiş ekleyen ya da değiştiren her iş, gezinme yürüyüşüne satır ekler ve yürüyüşü geçirir.
 
 ## Alternatives considered
@@ -53,18 +54,18 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 ## Consequences
 
 - Kopuk geçişlerin üç kök nedeni tek kuralla kapanır; E4–E7 spec'leri açılış biçimini bu tablodan alır, yorumlamaz.
-- Sıra'ya yan yana eşiğinde yan kap gerekir (E3.5). Takvim ve Gelen kutusu kabı madde 9'daki istisnayla kalır. Görevler E4'te tam sayfa kayıt ve "3 / 25" ile kalır.
+- Sıra yan yana eşiğinde Onaylar ve Personel'in kuyruk yerleşimini kullanır; ayrı bir yan kap yoktur (E3.5 bilet 10; envanter sapma 1, Fatih 2026-12-06). Takvim ve Gelen kutusu kabı madde 9'daki istisnayla kalır. Görevler E4'te tam sayfa kayıt ve "3 / 25" ile kalır.
 - ADR-0028 madde 1 kaynaksız açılış adresi olarak kalır; madde 2 ve 3 bu kararla değişir.
 - ADR-0024 madde 3 ve 10 (kayıttan kişi/görev/sınava geçişin sayfa geçişi olması) bu kararla değişir: geçiş Onaylar'ın sağ bölmesinde yığılır.
-- Gezinme modeli §3 kural 2 bu kararla değişir; §1'deki "Peek paneli kalkar" Sıra için geçerli kalır (yan kap listenin üstüne binmez).
+- Gezinme modeli §3 kural 2 bu kararla değişir; §1'deki "Peek paneli kalkar" Sıra için geçerli kalır (kuyruk yerleşimi listenin üstüne binmez).
 - Bakım: gezinme parçası tek yerde; yeni ekran kendi geçişini yazmaz. İkinci dönüş mekanizması (`previous-path.ts`, Hesap ve kayıt sayfaları) bu parçaya iner.
 
 ## Migration impact
 
-- Kod: `src/components/entity/record-navigation-context.tsx`, `src/lib/record-links.ts` (saf adres; sunucu da kullanır), `src/components/entity/entity-link.tsx`, `peek-address.ts`, `queue-address.ts`, `src/components/app-shell/previous-path.ts`, kayıt kapları ve kopuk geçişlerin tetikleri (E3.5 spec'i).
+- Kod: `src/components/entity/record-navigation-context.tsx`, `src/lib/record-links.ts` (saf adres; sunucu da kullanır), `src/components/entity/entity-link.tsx`, `open-record-address.ts`, `queue-address.ts`, `previous-path.ts`, `record-stack.ts`, `record-stack-step.tsx`, kayıt kapları ve kopuk geçişlerin tetikleri (E3.5 spec'i).
 - Veri ve şema: yok.
 - Belgeler: gezinme modeli §3, ADR-0024 ve ADR-0028 Status satırları, ekran listesi E4–E7 satırları, `DESIGN.md` gezinme bölümü, yardım metinleri, değişiklik günlüğü.
-- Eski adresler (`/people/<id>`, `/points/<id>`, `?peek=`, `?kayit=`) çalışmaya devam eder.
+- Eski adresler (`/people/<id>`, `?peek=`, `?kayit=`) çalışmaya devam eder. `/points/<id>` ADR-0028'de Personel'e yönleniyordu; E3.5 bilet 13'ten beri Sıra'nın kişi seçimidir (aynı kişi, aynı kayıt, menü Sıra'da kalır).
 
 ## Evidence
 

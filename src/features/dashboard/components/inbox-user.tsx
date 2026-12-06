@@ -5,21 +5,19 @@ import { useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, FormError, notify } from '@/components/design-system'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { parsePeek } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/open-record-address'
 import { RecentUpdates, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { AssistantFocus, DashboardData } from '@/features/dashboard/types'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { answerTask, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { recordHref } from '@/lib/record-links'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 
 type Data = Extract<DashboardData, { kind: 'assistant' }>
 
 // The Ar.Gör's inbox: the job waiting for their answer with the nearest date, answered right here.
 export function InboxUser({ data }: { data: Data }) {
-  const { user, department } = usePortalContext()
   const arrived = useArrived(data.focus?.id ?? '')
 
   return (
@@ -27,7 +25,7 @@ export function InboxUser({ data }: { data: Data }) {
       {/* Keyed by the job: a new job brings a fresh answer state and fades in. */}
       <div key={data.focus?.id ?? 'none'} className={arrived ? 'ds-arrive' : undefined}>
         {data.focus ? (
-          <WaitingJob focus={data.focus} moreCount={data.moreCount} moreHref={portalHref('/tasks?status=assigned', user, department)} />
+          <WaitingJob focus={data.focus} moreCount={data.moreCount} />
         ) : (
           <FocusCard />
         )}
@@ -37,14 +35,16 @@ export function InboxUser({ data }: { data: Data }) {
   )
 }
 
-function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; moreCount: number; moreHref: string }) {
-  const { href, ...linkProps } = useRecordLink(recordHref('task', focus.id), `inbox:${focus.id}`)
-  const { department } = usePortalContext()
+function WaitingJob({ focus, moreCount }: { focus: AssistantFocus; moreCount: number }) {
+  const { user, department } = usePortalContext()
+  const { href, ...linkProps } = useRecordLink()({ kind: 'task', id: focus.id }, `inbox:${focus.id}`)
+  // The other waiting jobs are on Görevler, which names the way back ("‹ Gelen kutusu").
+  const { href: moreLink, ...moreLinkProps } = useRecordLink()(portalHref('/tasks?status=assigned', user, department), 'inbox:more')
   const queryClient = useQueryClient()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   // While a Peek is open its record (and its Triage bar) owns the screen's one primary button (brief §9.9 K3).
-  const muted = parsePeek(useSearchParams().get('peek')) !== null
+  const muted = openRecordOf(useSearchParams().toString()) !== null
 
   const answer = useMutation({
     mutationFn: (input: TaskAnswer) => answerTask({ taskId: focus.id, ...input }),
@@ -73,7 +73,8 @@ function WaitingJob({ focus, moreCount, moreHref }: { focus: AssistantFocus; mor
         secondary={{ label: 'Reddet', onClick: () => { answer.reset(); setRejecting(true) }, disabled: answer.isPending }}
         primary={{ label: 'Kabul et', onClick: () => send({ action: 'accept' }), pending: accepting }}
         moreCount={moreCount}
-        moreHref={moreHref}
+        moreHref={moreLink}
+        moreLinkProps={moreLinkProps}
         muted={muted}
       />
       {answer.isError && !rejecting && <FormError className="mt-3">{answer.error.message}</FormError>}

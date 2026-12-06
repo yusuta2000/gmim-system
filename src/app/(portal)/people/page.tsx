@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { parsePeek } from '@/components/entity/peek-address'
+import { parseOpenRecord } from '@/components/entity/open-record-address'
 import { getSessionUser } from '@/lib/auth/session'
 import { asDepartment, personnelRecordHref } from '@/lib/record-links'
 
@@ -9,7 +9,7 @@ export default async function PeoplePage({ searchParams }: { searchParams?: Prom
   const user = await getSessionUser()
   if (!user || user.role === 'user') redirect('/tasks')
   const query = await searchParams
-  const peek = parsePeek(typeof query?.peek === 'string' ? query.peek : null)
+  const peek = parseOpenRecord(typeof query?.peek === 'string' ? query.peek : null)
   if (peek?.kind === 'person') {
     const department = typeof query?.department === 'string' ? asDepartment(query.department) : undefined
     redirect(personnelRecordHref(peek.id, user.role === 'dekan' ? department ?? user.department : undefined))

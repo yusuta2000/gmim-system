@@ -4,11 +4,10 @@ import { useEffect, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ErrorBlock, ListSkeleton, RelatedTasks } from '@/components/design-system'
 import { recordTasksHref, recordTasksOf, type RecordTasksView } from '@/components/entity/queue-address'
-import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { usePeriodTasks } from '@/features/tasks/queries/use-tasks'
 import type { PeriodTaskQuery } from '@/features/tasks/types'
 import { formatDay, formatPoints, nameWithGenitive, taskOrigin, type Status } from '@/lib/format'
-import { recordHref } from '@/lib/record-links'
 
 const PAGE_SIZE = 20
 // The first view needs every similar task, so it asks for one large page.
@@ -35,8 +34,8 @@ export function periodTasksQuery(subject: PeriodTasksSubject, view: RecordTasksV
 // A person's tasks of the period beside a record (E1 bilet 05–06, E3 bilet 04). "Tümü" opens every task in place, in pages
 // with a search; that view lives in the address and is replaced, never pushed, so Back from a task record brings it back
 // as it was. A task row is a step to the task's record, whose way back names this record.
-export function PeriodTasks({ subject, department, linkDepartment, level }: { subject: PeriodTasksSubject; department: string; linkDepartment?: 'GMIM' | 'DUIM'; level?: 2 | 3 }) {
-  const recordLink = useRecordLinks()
+export function PeriodTasks({ subject, department, level }: { subject: PeriodTasksSubject; department: string; level?: 2 | 3 }) {
+  const recordLink = useRecordLink()
   const navigation = useRecordNavigationSession()
   const router = useRouter()
   const pathname = usePathname()
@@ -89,7 +88,7 @@ export function PeriodTasks({ subject, department, linkDepartment, level }: { su
         onCollapse: () => show({ open: false, page: 1, search: '' }),
       } : undefined}
       rows={items.map((task) => {
-        const { href, ...linkProps } = recordLink(recordHref('task', task.id, linkDepartment), `period-task:${task.id}`)
+        const { href, ...linkProps } = recordLink({ kind: 'task', id: task.id }, `period-task:${task.id}`)
         return {
           title: task.description,
           href,

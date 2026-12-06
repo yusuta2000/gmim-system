@@ -57,19 +57,20 @@ describe('points table for an Ar.Gör', () => {
 
   it("each row opens the person's record", async () => {
     mockApi({ 'GET /api/points': pointsResponse('user') })
-    await renderScreen(<PointsScreen />, { role: 'user' })
+    await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre')
-    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/people/user-1')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre')
+    expect(rowOf('Can Öztürk').querySelector('a')?.getAttribute('href')).toBe('/points/user-1')
   })
 
-  // ADR-0028: a person has one record address and no Peek, on a desktop mouse too.
-  it('on a desktop mouse a row goes to the same record address, never to a Peek', async () => {
+  // ADR-0029 madde 2 and 6 (bilet 03, 13): the person opens in the Sıra itself, beside the list or as the page under it;
+  // the person is the Sıra's selection, /points/<id>. The layouts are in points-person-record.test.tsx.
+  it('in the Görevlendirme sırası a row opens the person in the same screen', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     mockApi({ 'GET /api/points': pointsResponse('user') })
     await renderScreen(<PointsScreen />, { role: 'user', path: '/points' })
 
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre')
   })
 
   it('Excel download and inactive section are manager only (user)', async () => {
@@ -99,11 +100,11 @@ describe('points table for a manager', () => {
 
   it('dekan keeps the department in the Excel link and in record links', async () => {
     mockApi({ 'GET /api/points': { ...pointsResponse('manager'), department: 'DUIM' } })
-    await renderScreen(<PointsScreen />, { role: 'dekan', department: 'DUIM', search: 'department=DUIM' })
+    await renderScreen(<PointsScreen />, { role: 'dekan', department: 'DUIM', path: '/points', search: 'department=DUIM' })
 
     await openMenu('İndir')
     expect(findLink(POINTS.download)?.getAttribute('href')).toBe('/api/export-excel?type=ranking&department=DUIM')
-    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/people/u-emre?department=DUIM')
+    expect(rowOf('Emre Aydın').querySelector('a')?.getAttribute('href')).toBe('/points/u-emre?department=DUIM')
     expect(sent('GET', '/api/points')[0].query.get('department')).toBe('DUIM')
   })
 })

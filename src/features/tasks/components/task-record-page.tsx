@@ -1,10 +1,12 @@
 'use client'
 
 import { Suspense, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
-import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { openRecordOf } from '@/components/entity/open-record-address'
+import { ownScreenHref } from '@/components/entity/record-opening'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
@@ -12,7 +14,7 @@ import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { ApiError } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 // The task's own address (ADR-0006 item 4). Desktop mouse: the task list with the record in the panel beside it.
 // Phone and tablet: the record is the whole page, back to the list the person came from.
@@ -21,7 +23,7 @@ export function TaskRecord({ id }: { id: string }) {
   const router = useRouter()
   const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()
-  const recordDepartment = user.role === 'dekan' ? department : undefined
+  const recordDepartment = linkDepartment(user, department)
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
   // A person opened from this task offers the way back by the task's name (ADR-0028, gezinme modeli §3).
   useRecordSourceLabel(record.data?.description)
@@ -36,7 +38,10 @@ export function TaskRecord({ id }: { id: string }) {
     }
   }, [id, resolvedId, recordDepartment, replaceAddress, router])
 
-  const listHref = portalHref('/tasks', user, department)
+  const listHref = ownScreenHref('task', user.role, recordDepartment)
+  // A record pressed in this task's Peek is a step over it in its own panel (ADR-0029 madde 3 and 9): this panel closes
+  // under it, so one record is in reach at a time, and comes back with the step's "‹ <task>" or Esc.
+  const stepOver = !!openRecordOf(useSearchParams().toString())
   const close = navigation ? () => navigation.close(listHref) : undefined
   const footer = !record.isSuccess ? null : awaitsOwnAnswer(record.data, user.id)
     ? <TaskTriage task={record.data} viewerId={user.id} />
@@ -69,6 +74,7 @@ export function TaskRecord({ id }: { id: string }) {
       backHref={listHref}
       backLabel="Görevler"
       tracked
+      open={!stepOver}
       title={record.data?.description}
       recordKey={`${id}:${record.data ? 'ready' : 'loading'}`}
       returnFocusHref={recordHref('task', id, recordDepartment)}

@@ -1,18 +1,17 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ActionBar, DecisionDialog, Field, fieldTextarea, FormError, notify, RecordActions, RecordGrid, RecordMenu, timeRange, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
-import { useApprovalDraft } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useScreenCommand } from '@/components/entity/record-navigation-context'
 import { answerTask, reviewTaskDecision, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import type { TaskStatus } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, numberWithCase, taskOrigin } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 export type TaskRecordDto = {
   id: string
@@ -105,7 +104,7 @@ export function useTaskAnswer(task: TaskRecordDto, onDone?: (answer: TaskAnswer)
     onSuccess: (result, input) => {
       notify(taskDecisionNotice(input.action, result, task.id, 'Görev reddedildi.'))
       onDone?.(input)
-      return invalidateFor(queryClient, 'taskResponded', department)
+      return invalidateFor(queryClient, 'taskResponded', task.department ?? department)
     },
   })
 }
@@ -138,7 +137,7 @@ export function RejectReasonField({ id, value, onChange, disabled, error, autoFo
 // the phone opens the reject page.
 export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: string }) {
   const { user, department } = usePortalContext()
-  const router = useRouter()
+  const command = useScreenCommand()
   const desktop = useDesktopPointer()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
@@ -151,14 +150,15 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
   const reject = () => {
     answer.reset()
     if (desktop) setRejecting(true)
-    else router.push(taskRejectHref(task.id, user.role === 'dekan' ? department : undefined))
+    // The reject page goes back to this record by history, and focus comes back to Reddet (ADR-0029 madde 5).
+    else command(taskRejectHref(task.id, linkDepartment(user, department)), `task-reject:${task.id}`)
   }
   return (
     <>
       {answer.isError && !rejecting && <FormError className="mb-2">{answer.error.message}</FormError>}
       <ActionBar
         note={acceptNote(task.consequence)}
-        secondary={{ label: 'Reddet', onClick: reject, disabled: answer.isPending }}
+        secondary={{ label: 'Reddet', focusKey: `task-reject:${task.id}`, onClick: reject, disabled: answer.isPending }}
         primary={{ label: 'Kabul et', onClick: () => send({ action: 'accept' }), pending: accepting }}
       />
       <DecisionDialog
@@ -188,7 +188,7 @@ export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDe
       notify('Görev silindi.')
       setAsking(false)
       afterDelete()
-      await invalidateFor(queryClient, 'taskDeleted', department)
+      await invalidateFor(queryClient, 'taskDeleted', task.department ?? department)
     },
     onError: () => setAsking(false),
   })
@@ -237,7 +237,7 @@ export function TaskReview({ task }: { task: TaskRecordDto }) {
       clearDraft(result.tasks.map(({ id }) => id))
       setRejecting(false)
       setReason('')
-      return invalidateFor(queryClient, 'taskApproved', department)
+      return invalidateFor(queryClient, 'taskApproved', task.department ?? department)
     },
   })
   if (!awaitsReview(task)) return null

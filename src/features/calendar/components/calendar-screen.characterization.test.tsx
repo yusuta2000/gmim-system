@@ -24,7 +24,7 @@ const blocks = () => [...desktop().querySelectorAll<HTMLButtonElement>('[data-pa
 // Spec 2026-12-03 §2: an event opens its card in place; the card's action is the way on to the record.
 const cardAction = async (block: Element) => {
   await click(block)
-  return document.querySelector<HTMLAnchorElement>('[data-part="event-card"] a[href^="/calendar/exams/"]')!
+  return document.querySelector<HTMLAnchorElement>('[data-part="event-card"] a[href*="acik=exam:"]')!
 }
 
 describe('calendar for an Ar.Gör', () => {
@@ -59,7 +59,8 @@ describe('calendar for an Ar.Gör', () => {
     expect(block.getAttribute('data-tone')).toBe('own')
     expect(block.textContent).not.toContain('eksik')
     const action = await cardAction(block)
-    expect(action.getAttribute('href')).toBe('/calendar/exams/exam-211')
+    // The exam opens in the Takvim, its date kept (ADR-0029).
+    expect(action.getAttribute('href')).toBe(`/calendar?${DEC}&acik=exam:exam-211`)
     expect(action.textContent).toBe('Aç')
     const card = document.querySelector('[data-part="event-card"]')!.textContent!
     expect(card).toContain('Yanıtınızı bekliyor')
@@ -76,7 +77,7 @@ describe('calendar for an Ar.Gör', () => {
     await click(block)
     const card = document.querySelector('[data-part="event-card"]')!
     expect(card.textContent).toContain('Onay bekliyor')
-    expect(card.querySelector('a')!.getAttribute('href')).toBe('/tasks/task-1')
+    expect(card.querySelector('a')!.getAttribute('href')).toMatch(/^\/calendar\?.*acik=task:task-1$/)
   })
 
   it('user empty state does not suggest adding an exam', async () => {
@@ -103,7 +104,7 @@ describe('calendar for a manager', () => {
 
   it('marks the exam open in the Peek in the grid', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&peek=exam:exam-211` })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&acik=exam:exam-211` })
 
     expect(blocks().filter((b) => b.hasAttribute('data-open')).map((b) => b.textContent)).toEqual([expect.stringContaining('GMI 211')])
   })
@@ -115,7 +116,8 @@ describe('calendar for a manager', () => {
     const gmi = blocks().find((b) => b.textContent?.includes('GMI 211'))!
     expect(gmi.textContent).toContain('1 eksik')
     const action = await cardAction(gmi)
-    expect(action.getAttribute('href')).toBe('/calendar/exams/exam-211')
+    // The exam opens in the Takvim, its date kept (ADR-0029).
+    expect(action.getAttribute('href')).toBe(`/calendar?${DEC}&acik=exam:exam-211`)
     expect(action.textContent).toBe('Aç')
     const card = document.querySelector('[data-part="event-card"]')!.textContent!
     expect(card).toContain('Ne zaman')
@@ -137,7 +139,7 @@ describe('calendar for a manager', () => {
     mockApi(routes([EXAM_GMI_211]))
     await renderScreen(<CalendarScreen />, { role: 'dekan', department: 'DUIM', path: '/calendar', search: DEC })
 
-    expect((await cardAction(blocks()[0])).getAttribute('href')).toBe('/calendar/exams/exam-211?department=DUIM')
+    expect((await cardAction(blocks()[0])).getAttribute('href')).toBe(`/calendar?${DEC}&department=DUIM&acik=exam:exam-211`)
   })
 
   it('keeps calendar controls at touch size', async () => {

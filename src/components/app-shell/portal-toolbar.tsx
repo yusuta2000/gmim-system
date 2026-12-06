@@ -8,8 +8,9 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { departmentHref, portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { notificationHref } from '@/components/app-shell/notification-link'
-import { NotificationPanel } from '@/components/app-shell/notification-panel'
+import { NOTIFICATIONS_FOCUS, NotificationPanel } from '@/components/app-shell/notification-panel'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { PageHelpDialog } from '@/components/app-shell/page-help'
 import { departmentName, isManager, roleLabel } from '@/components/navigation/nav-config'
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
@@ -25,6 +26,7 @@ import { notificationKeys } from '@/features/notifications/queries/notification-
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
 
 // -mx-3 + px-3: the hover surface bleeds 12 px, the label stays on the sheet's one left edge (title, divider).
+const ACCOUNT_FOCUS = 'account-menu'
 const sheetRowClass = '-mx-3 flex min-h-12 items-center rounded-control px-3 text-left text-body text-ink hover:bg-surface-hover'
 
 function getNotifications(userId: string): Promise<NotificationResponse> {
@@ -85,13 +87,14 @@ export function PortalToolbar() {
     setNotificationsOpen(false)
   }
 
-  const accountHref = portalHref('/account', user, department)
+  // Hesap is a screen of its own reached by a command: it names the way back, and focus returns to the account menu.
+  const account = useRecordLink()(portalHref('/account', user, department), ACCOUNT_FOCUS)
   // The one list: the desktop menu and the phone sheet both draw it (spec P1).
   // The dean's department switch lives here on desktop (ADR-0016 madde 4); the phone bar keeps its two links too.
   const otherDepartment = department === 'GMIM' ? 'DUIM' : 'GMIM'
   const accountItems: MenuItem[] = [
     ...(user.role === 'dekan' ? [{ label: `${departmentName(otherDepartment)} bölümüne geç`, href: departmentHref(pathname, search, otherDepartment) }, 'separator' as const] : []),
-    { label: 'Hesap', href: accountHref },
+    { label: 'Hesap', href: account.href, onClick: account.onClick },
     'separator',
     { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
     { label: 'Tema', choices: THEME_CHOICES, value: themeChoice, onChange: (value) => setThemeChoice(toThemeChoice(value)) },
@@ -110,6 +113,7 @@ export function PortalToolbar() {
         ref={phoneTrigger}
         type="button"
         aria-label={`Hesabım: ${user.name}`}
+        data-record-focus={ACCOUNT_FOCUS}
         aria-haspopup="dialog"
         onClick={() => setSheetOpen(true)}
         className="pressable flex size-11 items-center justify-center rounded-control hover:bg-surface-hover lg:hidden"
@@ -126,6 +130,7 @@ export function PortalToolbar() {
             ref={desktopTrigger}
             type="button"
             aria-label={`Hesap menüsü: ${user.name}`}
+            data-record-focus={ACCOUNT_FOCUS}
             className="pressable mr-auto hidden min-h-11 min-w-0 items-center gap-2 rounded-control px-1.5 text-list-title hover:bg-surface-hover lg:flex lg:not-any-pointer-coarse:min-h-8"
           >
             <Avatar name={user.name} />
@@ -142,7 +147,7 @@ export function PortalToolbar() {
         open={notificationsOpen}
         onOpenChange={setNotificationsOpen}
         trigger={
-          <Button type="button" variant="ghost" size="icon" className="relative text-ink-muted" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}>
+          <Button type="button" variant="ghost" size="icon" data-record-focus={NOTIFICATIONS_FOCUS} className="relative text-ink-muted" aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}>
             <Bell aria-hidden="true" strokeWidth={1.75} className="size-5 lg:size-[18px]" />
             {unreadCount > 0 && <span data-part="unread-dot" aria-hidden="true" className="absolute right-3 top-2.5 size-2 rounded-full bg-ink ring-2 ring-surface lg:right-1.5 lg:top-1.5 lg:size-1.5" />}
           </Button>
@@ -182,7 +187,7 @@ export function PortalToolbar() {
               )
             }
             if ('href' in item) {
-              return <Link key={item.label} data-part="account-row" href={item.href} onClick={() => setSheetOpen(false)} className={sheetRowClass}>{item.label}</Link>
+              return <Link key={item.label} data-part="account-row" href={item.href} onClick={(event) => { item.onClick?.(event); setSheetOpen(false) }} className={sheetRowClass}>{item.label}</Link>
             }
             return <button key={item.label} type="button" data-part="account-row" onClick={() => { setSheetOpen(false); item.onSelect() }} className={sheetRowClass}>{item.label}</button>
           })}

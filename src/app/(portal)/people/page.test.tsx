@@ -16,9 +16,15 @@ describe('personnel page is for managers only', () => {
     await expect(PeoplePage()).rejects.toThrow('NEXT_REDIRECT /tasks')
   })
 
-  // E3 (ADR-0028): the person record has one address, and an Ar.Gör opens it too (the record endpoint decides what they see).
-  it('an Ar.Gör opens a person record by its address', async () => {
+  // E3 (ADR-0028): the person record has one address. An Ar.Gör has no Personel, so it opens the person in their own
+  // screen for a person, the Görevlendirme sırası (ADR-0029 madde 4), where the stack and the way back work.
+  it("an Ar.Gör's person address opens the person in the Görevlendirme sırası", async () => {
     sessionUser.mockResolvedValue({ id: 'user-1', role: 'user', department: 'GMIM' })
+    await expect(PersonPage({ params: Promise.resolve({ id: 'user-2' }) })).rejects.toThrow('NEXT_REDIRECT /points/user-2')
+  })
+
+  it('a manager opens a person record by its address', async () => {
+    sessionUser.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })
     await expect(PersonPage({ params: Promise.resolve({ id: 'user-2' }) })).resolves.toBeTruthy()
   })
 

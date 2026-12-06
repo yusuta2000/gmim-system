@@ -1,12 +1,12 @@
 'use client'
 
 import { useRef, useState, type FormEvent } from 'react'
-import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { DecisionDialog, EmptyLine, Field, fieldControl, FormError, notify, RecordMenu, type MenuItem, type RecordMenuItem } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { useRecordLink, useScreenCommand } from '@/components/entity/record-navigation-context'
 import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
 import type { PersonDuty } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
@@ -15,6 +15,9 @@ import { invalidateFor, type InvalidationEvent } from '@/lib/query-invalidation'
 
 type Message = { message: string }
 const RECORD_MENU = 'Kişi işlemleri'
+// The "⋯" a command left from: coming back from "Takvimini gör", focus returns to it (ADR-0029 madde 5).
+export const rowMenuFocus = (id: string) => `personnel-menu:${id}`
+const recordMenuFocus = (id: string) => `person-menu:${id}`
 
 // What an action needs to know about the person: the list row (GET /api/people) and the record (the summary, for a
 // manager) both carry it. Duties are read when the duties dialog opens.
@@ -27,7 +30,8 @@ export type ActionPerson = { id: string; name: string; role: string; isActive: b
 // list after a change.
 export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPerson[]) {
   const { user } = usePortalContext()
-  const router = useRouter()
+  const recordLinks = useRecordLink()
+  const command = useScreenCommand()
   const queryClient = useQueryClient()
   const [passwordFor, setPasswordFor] = useState<ActionPerson | null>(null)
   const [removing, setRemoving] = useState<ActionPerson | null>(null)
@@ -49,9 +53,12 @@ export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPer
   const calendarHref = (person: ActionPerson) => portalHref(`/calendar?date=${istanbulDay()}&person=${encodeURIComponent(person.id)}`, user, department)
 
   // Spec 2026-12-03 §3 for "Takvimini gör" (the person's own calendar). The order is the record menu's too.
-  function actionsFor(person: ActionPerson): MenuItem[] {
+  // `from`: the person's selection in Personel when the row is not the selected one; the calendar then leaves from it
+  // and names this person on the way back (G36b).
+  function actionsFor(person: ActionPerson, from?: { href: string; label: string }): MenuItem[] {
     const manageable = canManageAccount(user.role, person.role)
-    const items: MenuItem[] = [{ label: 'Takvimini gör', href: calendarHref(person) }]
+    const { href, onClick } = recordLinks(calendarHref(person), rowMenuFocus(person.id), { from })
+    const items: MenuItem[] = [{ label: 'Takvimini gör', href, onClick }]
     if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
     if (canChangeRole(user.role, person.role) && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
     if (manageable) items.push({ label: person.isActive ? 'Pasife al' : 'Aktif et', onSelect: () => toggleActive.mutate({ id: person.id, isActive: !person.isActive }) })
@@ -64,7 +71,7 @@ export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPer
   function recordActionsFor(person: ActionPerson): RecordMenuItem[] {
     return actionsFor(person).flatMap((item): RecordMenuItem[] => {
       if (item === 'separator' || 'choices' in item) return []
-      if ('href' in item) return [{ label: item.label, onSelect: () => router.push(item.href) }]
+      if ('href' in item) return [{ label: item.label, onSelect: () => command(item.href, recordMenuFocus(person.id)) }]
       return [{ label: item.label, onSelect: item.onSelect, danger: item.label === 'Kaldır' }]
     })
   }
@@ -96,7 +103,7 @@ export function PersonRecordMenu({ person, department }: { person: ActionPerson;
   return (
     <>
       {/* Beside the name, not in the container's head row: on a phone that row would push the name down (görsel inceleme). */}
-      <RecordMenu label={RECORD_MENU} items={actions.recordActionsFor(person)} />
+      <RecordMenu label={RECORD_MENU} items={actions.recordActionsFor(person)} focusKey={recordMenuFocus(person.id)} />
       {actions.dialogs}
     </>
   )

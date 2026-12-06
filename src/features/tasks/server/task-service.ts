@@ -2,7 +2,7 @@ import type { Exam, PointCategory, Prisma, Task } from '@prisma/client'
 import { db } from '@/lib/db'
 import { sendEmail } from '@/lib/email'
 import { queueRecordHref } from '@/components/entity/queue-address'
-import { asDepartment, recordHref } from '@/lib/record-links'
+import { asDepartment, QUEUE_PATH, recordHref } from '@/lib/record-links'
 import { examIdInNotes, linkedExamId } from '@/features/calendar/server/exam-task'
 import { isExamRelated } from '@/features/calendar/barem'
 import { lockExamRow } from '@/features/calendar/server/exam-lock'
@@ -30,7 +30,7 @@ function taskMailLink(task: { id: string; assistant: { department: string } }) {
 // The temsilci's mail opens Onaylar on this notification (E1, ADR-0024), still only the id and the department.
 function approvalMailLink(task: { id: string; assistant: { department: string } }) {
   const department = asDepartment(task.assistant.department)
-  return queueRecordHref('/management/approvals', department ? `department=${department}` : '', task.id)
+  return queueRecordHref(QUEUE_PATH, department ? `department=${department}` : '', task.id)
 }
 
 async function getTaskForMutation(client: Pick<TaskTransaction, 'task'>, taskId: string) {

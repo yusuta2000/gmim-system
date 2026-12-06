@@ -39,6 +39,7 @@ Kod gerekenler: mevcut baremi değiştirme/silme, düzensiz/tek seferlik veri ak
 | Kararlar · operasyonlar · oturum kanıtı | `docs/decisions/` · `docs/runbooks/` · `docs/logbook/YYYY/` |
 | Mimari, görünürlük matrisi | `docs/architecture/` |
 | Spec ve planlar (niyet; durum kanıtı değil) · eski belgeler | `docs/superpowers/` · `docs/archive/` |
+| İstişare: karar öncesi çözümleme, `ambition` sözleşmesi, ölçüm (ADR-0030) | `docs/istisare/<tarih>-<konu>/` |
 | Derin teknik ayrıntı, API listesi | `SISTEM_DOKUMANTASYONU.md` |
 | Yöneticinin okuduğu değişiklik listesi | `src/features/reports/changelog.ts` |
 

@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { PeopleScreen } from '@/features/people/components/people-screen'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { person } from '@/test/fixtures'
@@ -37,7 +37,7 @@ afterEach(() => vi.unstubAllGlobals())
 function Personel() {
   useScreenHistory()
   const id = /^\/people\/([^/]+)$/.exec(nav.pathname)?.[1]
-  return <PeekHost><main><PeopleScreen>{id ? <PersonnelRecordPage id={id} /> : null}</PeopleScreen></main></PeekHost>
+  return <OpenRecordHost><main><PeopleScreen>{id ? <PersonnelRecordPage id={id} /> : null}</PeopleScreen></main></OpenRecordHost>
 }
 const searchField = () => { const field = document.querySelector<HTMLInputElement>('input[aria-label="Kişilerde ara"]'); if (!field) throw new Error('no search field'); return field }
 const personLink = (name: string) => queryAllByRole('link').find((link) => link.querySelector('[data-slot="title"]')?.textContent === name)

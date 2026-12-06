@@ -1,13 +1,13 @@
 'use client'
 
-import { usePathname, useSearchParams } from 'next/navigation'
-import { MonthGrid, useDesktopPointer, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { useSearchParams } from 'next/navigation'
+import { MonthGrid, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
+import { openRecordOf } from '@/components/entity/open-record-address'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { nearestEvent } from '@/features/calendar/nearest-event'
 import type { ExamCalendar } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
-import { recordHref, type RecordDepartment } from '@/lib/record-links'
 
 // The address keeps its old words (spec invariant 7): no view is the month, `view=week`, and `view=agenda` is the list.
 const viewOf = (value: string | null): MonthGridView => (value === 'week' ? 'week' : value === 'agenda' || value === 'list' ? 'list' : 'month')
@@ -51,29 +51,30 @@ function lessonEvents(entries: WeeklyScheduleEntry[], days: string[]): MonthGrid
 // The exams, tasks and (on a person calendar) lessons as a month, a week or a list (canvas T 09, M 04). Day, month and
 // view live in the address (`date`, `view`), so back, reload and a copied link land on the same place. Without a date
 // the calendar opens on the nearest exam. An event opens its card in place; the card's action opens the record.
-export function CalendarMonth({ calendar, schedule, person, viewerId, manager, linkDepartment, viewSlot, onReplace }: {
+export function CalendarMonth({ calendar, schedule, person, viewerId, manager, viewSlot, onReplace }: {
   calendar: ExamCalendar
   schedule: WeeklyScheduleEntry[]
   // A manager's person calendar: only this person's exams, tasks and lessons.
   person: string | null
   viewerId: string
   manager: boolean
-  linkDepartment?: RecordDepartment
   viewSlot?: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
 }) {
   const params = useSearchParams()
-  const pathname = usePathname()
-  const desktop = useDesktopPointer()
+  const linkTo = useRecordLink()
   const { period: { month, monthDays, selectedDay, today }, exams, tasks, tasksError } = calendar
   const examEvents = exams.map((exam) => examEvent(exam, viewerId, manager))
   const lessons = person ? lessonEvents(schedule.filter((entry) => entry.assistantId === person), monthDays) : []
   const events = [...examEvents, ...tasks.map(taskEvent), ...lessons]
 
-  // On a desktop mouse a record opens in the Peek beside the calendar; elsewhere it is its own page.
-  const href = (kind: 'exam' | 'task', id: string) => (desktop ? peekHref(pathname, params.toString(), { kind, id }) : recordHref(kind, id, linkDepartment))
+  // A record opens in the Takvim (ADR-0029): beside the calendar on a desktop mouse, as the page under it elsewhere.
+  // Coming back gives focus to the event it was opened from.
   const cardOf = (event: MonthGridEvent): MonthGridEventCard => {
-    const action = (kind: 'exam' | 'task', id: string) => ({ label: 'Aç', href: href(kind, id) })
+    const action = (kind: 'exam' | 'task', id: string) => {
+      const { href, onClick } = linkTo({ kind, id }, `event:${event.id}`)
+      return { label: 'Aç', href, onClick }
+    }
     if (event.kind === 'task') {
       const task = tasks.find((item) => `task:${item.id}` === event.id)
       return { body: task ? <TaskCardBody task={task} manager={manager} /> : null, action: task ? action('task', task.id) : undefined }
@@ -87,7 +88,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, l
   }
 
   // The record open in the Peek (the address carries it): its event is marked in the grid. A task's event id has a prefix.
-  const peek = parsePeek(params.get('peek'))
+  const peek = openRecordOf(params.toString())
   const openEventId = peek?.kind === 'exam' ? peek.id : peek?.kind === 'task' ? `task:${peek.id}` : undefined
 
   return (

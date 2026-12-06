@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 export type QueueLayoutProps = {
   list: ReactNode
@@ -20,6 +23,7 @@ export type QueueLayoutProps = {
 // pages otherwise.
 export function QueueLayout({ list, listFooter, record, recordLabel, listLabel, footer }: QueueLayoutProps) {
   const ListPane = listLabel ? 'section' : 'div'
+  const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null)
   return (
     <div data-part="queue-layout" className="-mx-8 -mt-6 -mb-8 grid h-(--queue-h) grid-cols-[var(--queue-w)_minmax(0,1fr)] border-t border-hairline">
       <ListPane data-slot="queue-list" aria-label={listLabel} className="flex min-h-0 flex-col border-r border-hairline">
@@ -29,14 +33,22 @@ export function QueueLayout({ list, listFooter, record, recordLabel, listLabel, 
       </ListPane>
       <section data-slot="queue-record" aria-label={recordLabel} className="flex min-h-0 min-w-0 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 pt-6 pb-8">
-          <div className="max-w-(--read-w)">{record}</div>
+          <div className="max-w-(--read-w)"><FooterSlot.Provider value={footerSlot}>{record}</FooterSlot.Provider></div>
         </div>
-        {footer && (
-          <div data-part="record-footer" className="shrink-0 border-t border-hairline px-8 py-3">
-            <div className="max-w-(--read-w)">{footer}</div>
-          </div>
-        )}
+        {/* The record's own bar (QueueRecordFooter) lands here too; with nothing in it the bar is not drawn. */}
+        <div ref={setFooterSlot} data-part={footer ? 'record-footer' : undefined} className="shrink-0 border-t border-hairline px-8 py-3 empty:hidden">
+          {footer && <div className="max-w-(--read-w)">{footer}</div>}
+        </div>
       </section>
     </div>
   )
+}
+
+const FooterSlot = createContext<HTMLElement | null>(null)
+
+// A record drawn in the queue's record pane whose decision bar is its own (a task awaiting a decision, opened as a step
+// of the stack in Personel or the Sıra): the bar is pinned under the pane, as the screen's own `footer` is.
+export function QueueRecordFooter({ children }: { children: ReactNode }) {
+  const slot = useContext(FooterSlot)
+  return slot && children ? createPortal(<div data-part="record-footer" className="max-w-(--read-w)">{children}</div>, slot) : null
 }

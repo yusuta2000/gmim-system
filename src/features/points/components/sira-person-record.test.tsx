@@ -1,12 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
-import { PersonRecordPage } from '@/features/points/components/person-record-page'
+import { describe, expect, it, vi } from 'vitest'
+import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import type { PersonSummary } from '@/features/points/types'
-import { findLink, getByRole, headings, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+import { findLink, getByRole, json, headings, mockApi, pageText, queryAllByRole, renderArrived, renderScreen } from '@/test/screen'
 
-afterEach(forgetPaths)
 
-// The person's record at /points/<id> (D7, brief §9.7). The summary endpoint shapes the answer per reader (ADR-0002;
+// The person selected in the Görevlendirme sırası, /points/<id> (D7, brief §9.7; E3.5 bilet 13). The summary endpoint shapes the answer per reader (ADR-0002;
 // its own tests in the visibility matrix); these tests show that the page draws exactly what came back. The old
 // PointRow tests ("an Ar.Gör opens only their own breakdown") moved here.
 const colleague: PersonSummary = { id: 'u-mehmet', name: 'Mehmet Kaplan', totalPoints: 10, rank: 2, total: 10, deviation: -5.2, periodTaskCount: 12, lastTaskDate: '2026-12-03T00:00:00.000Z' }
@@ -27,7 +25,7 @@ const periodTasks = {
 }
 const open = (summary: PersonSummary, role: 'user' | 'admin' | 'baskan' | 'dekan') => {
   mockApi({ [`GET /api/people/${summary.id}/summary`]: summary, 'GET /api/tasks': periodTasks })
-  return renderScreen(<PersonRecordPage id={summary.id} />, { role, path: `/points/${summary.id}` })
+  return renderScreen(<PersonnelRecordPage id={summary.id} />, { role, path: `/points/${summary.id}` })
 }
 const breakdownTable = () => queryAllByRole('table', { name: 'Onaylı görevler (tüm kayıtlar)' })
 
@@ -66,25 +64,22 @@ describe('person record', () => {
     expect(pageText()).toContain('emre.aydin@ornek.test')
   })
 
-  it('on a phone the record is the page, with a back link to the table', async () => {
-    recordPath('/dashboard')
-    await open(colleague, 'user')
+  it('on a phone the record is the page, with a back link to the order', async () => {
+    // Arriving with no source the way back is the Sıra, the screen the person is selected in.
+    mockApi({ [`GET /api/people/${colleague.id}/summary`]: colleague, 'GET /api/tasks': periodTasks })
+    await renderArrived(<PersonnelRecordPage id={colleague.id} />, { role: 'user', path: `/points/${colleague.id}`, from: '/dashboard' })
 
-    expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
+    expect(document.querySelector('h1')?.textContent).toBe('Mehmet Kaplan')
     expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')
   })
 
-  it('on desktop leaves the points table visible and closes to it', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
-    mockApi({
-      [`GET /api/people/${colleague.id}/summary`]: colleague,
-      'GET /api/points': { people: [{ ...colleague, isActive: true }], canViewDetails: false },
-    })
-    await renderScreen(<PersonRecordPage id={colleague.id} />, { path: `/points/${colleague.id}` })
-
-    expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
-    expect(getByRole('complementary', { name: 'Kayıt: Mehmet Kaplan' })).toBeTruthy()
-    await press('Paneli kapat (Esc)')
-    expect(nav.push).toHaveBeenCalledWith('/points', { scroll: false })
+  // ADR-0024 madde 5: a selected person not found goes back to the screen they were selected in, for every role.
+  it.each([
+    ['user', 'Görevlendirme sırasına dön', '/points'],
+    ['admin', 'Görevlendirme sırasına dön', '/points'],
+  ] as const)('a person not found goes back, for %s, to %s', async (role, label, href) => {
+    mockApi({ 'GET /api/people/u-gone/summary': json({ error: 'NOT_FOUND' }, 404) })
+    await renderScreen(<PersonnelRecordPage id="u-gone" />, { role, path: '/points/u-gone' })
+    expect(findLink(label)?.getAttribute('href')).toBe(href)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { PeekHost } from '@/components/entity/peek-host'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { getByRole, mockApi, queryAllByRole, renderScreen, sent } from '@/test/screen'
 
@@ -13,21 +13,21 @@ const tasks = {
 const historyLink = { name: 'Tüm görevleri gör' }
 
 describe('a person’s task history', () => {
-  it('reads a DUİM person’s tasks in DUİM for the Dekan viewing GMİM, and links them with that department', async () => {
+  it('reads a DUİM person’s tasks in DUİM for the Dekan viewing GMİM; a task opens over the record, in the screen (ADR-0029)', async () => {
     mockApi({ 'GET /api/people/deniz/summary': person, 'GET /api/tasks': tasks })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="deniz" /></main></PeekHost>, {
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="deniz" /></main></OpenRecordHost>, {
       role: 'dekan', path: '/people/deniz', search: 'department=GMIM',
     })
 
     const section = await vi.waitFor(() => getByRole('region', { name: 'Bu dönemin görevleri' }))
     expect(sent('GET', '/api/tasks')[0].query.get('department')).toBe('DUIM')
-    expect(getByRole('link', { name: /Laboratuvar raporu/, within: section }).getAttribute('href')).toBe('/tasks/t1?department=DUIM')
+    expect(getByRole('link', { name: /Laboratuvar raporu/, within: section }).getAttribute('href')).toBe('/people/deniz?department=GMIM&acik=task:t1')
     expect(queryAllByRole('link', historyLink)).toHaveLength(0)
   })
 
   it('shows an Ar.Gör no tasks of a colleague and asks for none', async () => {
     mockApi({ 'GET /api/people/deniz/summary': { id: person.id, name: person.name, totalPoints: 20, rank: 1, total: 3 } })
-    await renderScreen(<PeekHost><main><PersonnelRecordPage id="deniz" /></main></PeekHost>, {
+    await renderScreen(<OpenRecordHost><main><PersonnelRecordPage id="deniz" /></main></OpenRecordHost>, {
       role: 'user', department: 'DUIM', path: '/people/deniz',
     })
 

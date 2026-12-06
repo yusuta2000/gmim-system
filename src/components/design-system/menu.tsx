@@ -1,12 +1,13 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import * as MenuPrimitive from '@radix-ui/react-dropdown-menu'
 
 // `download` is a file from an API route: a plain link, so the router never prefetches (and builds) the file.
 // `choices` is a labelled group of radio items (the theme): one is checked, picking another calls onChange.
-export type MenuItem = { label: string; onSelect: () => void } | { label: string; choices: readonly { key: string; label: string }[]; value: string; onChange: (value: string) => void } | { label: string; href: string; download?: boolean } | 'separator'
+export type MenuItem = { label: string; onSelect: () => void } | { label: string; choices: readonly { key: string; label: string }[]; value: string; onChange: (value: string) => void } | { label: string; href: string; download?: boolean; onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void } | 'separator'
 
 // One menu item look, shared by the Radix menu here and the ui-sdk record menu (record-container.tsx).
 export const menuItemClass =
@@ -16,9 +17,12 @@ export const menuItemClass =
 // `trigger` must be a button that forwards its ref. Radix gives arrows, typeahead, Escape and focus return today; when
 // @ui-sdk/react lands (spec §5 decision 8) only this body changes.
 // `align` lines the menu up with the trigger's start (a trigger at the left of the sidebar) or end (a "⋯" at a row's end).
+// A link's `onClick` may take the press over (the navigation session); Radix then skips its own select, so the menu
+// closes here.
 export function Menu({ trigger, items, align = 'end' }: { trigger: React.ReactElement; items: MenuItem[]; align?: 'start' | 'end' }) {
+  const [open, setOpen] = useState(false)
   return (
-    <MenuPrimitive.Root modal={false}>
+    <MenuPrimitive.Root modal={false} open={open} onOpenChange={setOpen}>
       <MenuPrimitive.Trigger asChild>{trigger}</MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
         <MenuPrimitive.Content
@@ -44,7 +48,7 @@ export function Menu({ trigger, items, align = 'end' }: { trigger: React.ReactEl
               </MenuPrimitive.Group>
             ) : 'href' in item ? (
               <MenuPrimitive.Item key={item.label} asChild className={menuItemClass}>
-                {item.download ? <a href={item.href} download>{item.label}</a> : <Link href={item.href}>{item.label}</Link>}
+                {item.download ? <a href={item.href} download>{item.label}</a> : <Link href={item.href} onClick={item.onClick && ((event) => { item.onClick?.(event); if (event.defaultPrevented) setOpen(false) })}>{item.label}</Link>}
               </MenuPrimitive.Item>
             ) : (
               <MenuPrimitive.Item key={item.label} onSelect={item.onSelect} className={menuItemClass}>

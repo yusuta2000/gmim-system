@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const notified = vi.hoisted(() => vi.fn())
 vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHost: () => null }))
 
 import { AnnouncementRecord } from '@/features/announcements/components/announcement-record-page'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
-import { forgetPaths, recordPath } from '@/components/app-shell/previous-path'
-import { alerts, buttons, byLabel, click, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
+import { alerts, buttons, byLabel, click, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderArrived, renderScreen, sent } from '@/test/screen'
 
 beforeEach(() => notified.mockClear())
-afterEach(forgetPaths)
 
 const longUrl = `https://example.test/${'a'.repeat(120)}`
 const announcements = [
@@ -61,11 +59,17 @@ describe('announcement record', () => {
     expect(nav.push).toHaveBeenCalledWith('/announcements')
   })
 
-  it('on a phone goes back to the inbox it was opened from', async () => {
-    recordPath('/dashboard')
-    recordPath('/announcements/ann-1')
+  it('on a phone focus moves to the announcement\'s title once it has arrived', async () => {
     mockApi(base)
     await renderScreen(<AnnouncementRecord id="ann-1" />, { path: '/announcements/ann-1' })
+
+    expect(document.activeElement?.tagName).toBe('H1')
+    expect(document.activeElement?.textContent).toBe('Final sınavları gözetmen müsaitliği')
+  })
+
+  it('on a phone goes back to the inbox it was opened from', async () => {
+    mockApi(base)
+    await renderArrived(<AnnouncementRecord id="ann-1" />, { path: '/announcements/ann-1', from: '/dashboard' })
 
     const link = findLink('Gelen kutusu')!
     expect(link.getAttribute('href')).toBe('/dashboard')

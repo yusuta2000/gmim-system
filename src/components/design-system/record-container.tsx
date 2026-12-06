@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { Menu as MenuRoot, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
-import { cameFrom } from '@/components/app-shell/previous-path'
+import { useCameFrom } from '@/components/entity/record-navigation-context'
 import { pageHeading } from './decision-dialog'
 import { phoneBarSlot } from './phone-bar'
 import { cn } from '@/lib/utils'
@@ -61,6 +61,12 @@ export function RecordActions({ children }: { children: React.ReactNode }) {
   return slot ? createPortal(children, slot) : null
 }
 
+// A pane's close button, drawn by the record in its own head row beside its actions (the Sıra's pane, E3.5 bilet 13),
+// so the record's name starts at the pane's top as in Personel's. null: the record's container has its own close.
+const HeadClose = createContext<React.ReactNode>(null)
+export const RecordHeadClose = HeadClose.Provider
+export const useRecordHeadClose = () => useContext(HeadClose)
+
 // The head's icon buttons: 32 px with a mouse, 44 px with any touch pointer, like the close button.
 export const recordHeadButton =
   'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink any-pointer-coarse:size-11'
@@ -69,10 +75,11 @@ export type RecordMenuItem = { label: string; onSelect: () => void; danger?: boo
 
 // The "•••" in the record head. Delete is here, in the danger colour; its confirmation is the record's DecisionDialog,
 // which gets `ref` back as its returnFocus: the menu item that opened it is gone by the time it closes.
-export function RecordMenu({ label, items, ref }: { label: string; items: RecordMenuItem[]; ref?: React.Ref<HTMLButtonElement> }) {
+// `focusKey` marks the trigger for focus return when an item left for another screen (ADR-0029 madde 5).
+export function RecordMenu({ label, items, ref, focusKey }: { label: string; items: RecordMenuItem[]; ref?: React.Ref<HTMLButtonElement>; focusKey?: string }) {
   return (
     <MenuRoot>
-      <MenuTrigger ref={ref} aria-label={label} className={recordHeadButton}>
+      <MenuTrigger ref={ref} aria-label={label} data-record-focus={focusKey} className={recordHeadButton}>
         <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
       </MenuTrigger>
       <MenuContent align="end" sideOffset={4} className="z-50 min-w-52 surface-float p-1">
@@ -242,7 +249,7 @@ function RecordSheet({ open = true, title, onClose, returnFocus, footer, childre
 
 function RecordPage({ backHref, backLabel, pageCrumb, onClose, recordKey, footer, children }: RecordContainerProps) {
   const router = useRouter()
-  const pathname = usePathname()
+  const cameFrom = useCameFrom(usePathname())
   const [instant] = useState(() => !userOpened())
   const [leaving, setLeaving] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
@@ -265,7 +272,7 @@ function RecordPage({ backHref, backLabel, pageCrumb, onClose, recordKey, footer
     setLeaving(true)
     try {
       if (onClose) onClose()
-      else if (cameFrom(pathname) === backHref) router.back()
+      else if (cameFrom === backHref) router.back()
       else router.push(backHref)
     } catch {
       setLeaving(false)

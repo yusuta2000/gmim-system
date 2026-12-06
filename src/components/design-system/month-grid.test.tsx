@@ -490,11 +490,14 @@ describe('MonthGrid', () => {
     })
 
     it('keeps its title and body while it leaves, even when its record is gone', async () => {
-      // Hold the sheet's exit until the test lets it finish, as a running animation would.
+      // Hold the sheet's exit until the test lets it finish, as a running animation would. It says how long it has left:
+      // ui-sdk's presence removes the element anyway after that time (plus 50 ms), so an animation with no timing would
+      // be cut after 50 ms, before the assertions on a busy machine.
       let finish!: () => void
       const exit = new Promise<void>((resolve) => { finish = resolve })
+      const running = { finished: exit, effect: { getComputedTiming: () => ({ endTime: 60_000, localTime: 0 }) } }
       const original = Element.prototype.getAnimations
-      Element.prototype.getAnimations = function (this: Element) { return this.hasAttribute('data-sheet') ? [{ finished: exit } as unknown as Animation] : [] }
+      Element.prototype.getAnimations = function (this: Element) { return this.hasAttribute('data-sheet') ? [running as unknown as Animation] : [] }
       try {
         // The card is read from the current data, as the calendar does: a record that is gone has no body.
         let current = events
