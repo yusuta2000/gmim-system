@@ -15,7 +15,7 @@ import { asDepartment, linkDepartment, personnelRecordId, recordOfHref, type Rec
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
-// `pane`: a pane that scrolls on its own (Personel's and Onaylar' record pane, a side container) and where it stood.
+// `pane`: a pane that scrolls on its own (Personel's and Onaylar' record pane, the Sıra's) and where it stood.
 type Origin = Location & { entryId?: string; focusKey?: string; mainScroll?: number; windowScroll?: number; pane?: { element: HTMLElement; top: number } }
 type Entry = { id: string; href: string; origin?: Origin }
 // `then`: a link pressed in a row that is not the screen's selection leaves from that row: the selection moves to it

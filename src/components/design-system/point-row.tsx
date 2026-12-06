@@ -15,7 +15,7 @@ export type PointRowProps =
       href?: string
       // false keeps the page where it is: a Peek link (`?acik=`) opens beside the list (C6).
       scroll?: boolean
-      // The person whose record is open beside the list (Sıra's side container): marked as Row marks its selection.
+      // The person whose record is open beside the list (the Sıra's queue layout): marked as Row marks its selection.
       current?: boolean
       // The record-navigation click (the way back names this screen), as on Row.
       linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }
@@ -34,8 +34,8 @@ export type PointRowProps =
 // Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The table fills the
 // panel like every list (ADR-0017 1-A); an embedded strip sizes the points to their words.
 // The Görevlendirme sırası (queue) adds deviation (a signed number only, no picture; Fatih 2026-12-05), task count
-// and last task. From a 640 px wide list (the row's own width, `@container/point`, so the Sıra's list narrowed beside a
-// record takes two lines like a phone): one line, six columns. Narrower the row takes two lines: rank, name, points on
+// and last task. From a 640 px wide list (the row's own width, `@container/point`, so the Sıra's list in the queue layout's
+// pane takes two lines like a phone): one line, six columns. Narrower the row takes two lines: rank, name, points on
 // top; the three queue cells under the name, separated by space, not by dots (DESIGN.md "Bırakılanlar"); the wrapper
 // becomes `contents` when wide so its cells join the row's grid.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
