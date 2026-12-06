@@ -178,7 +178,7 @@ const calendarRoutes = (record: unknown) => ({
 })
 
 describe('G28, G29: sınav kaydında gözetmenler Takvim\'de kalır', () => {
-  it('G28 (yönetici): a supervisor opens in the same preview container; closing returns to the Takvim', async () => {
+  it('G28 (yönetici): a supervisor opens as a step of the same preview container; closing goes back a step, then to the Takvim', async () => {
     pointer(true)
     mockApi({ ...calendarRoutes(EXAM_GMI_211), 'GET /api/people/u-emre/summary': emre })
     await renderScreen(<Calendar />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08&acik=exam:exam-211' })
@@ -190,6 +190,10 @@ describe('G28, G29: sınav kaydında gözetmenler Takvim\'de kalır', () => {
     expect(nav.pathname).toBe('/calendar')
     expect(menu('admin')).toBe('Takvim')
     await vi.waitFor(() => expect(panel('Emre Aydın')).toBeTruthy())
+    // The person is a step over the exam (ADR-0029 madde 3, bilet 06): close gives the exam back, then the Takvim.
+    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    await vi.waitFor(() => expect(nav.search).toBe('date=2026-12-08&acik=exam:exam-211'))
+    await vi.waitFor(() => expect(panel('GMI 211 Termodinamik I')).toBeTruthy())
     await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
     await vi.waitFor(() => expect(nav.search).toBe('date=2026-12-08'))
     expect(nav.pathname).toBe('/calendar')

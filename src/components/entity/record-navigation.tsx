@@ -41,10 +41,12 @@ type RecordNavigationProps = {
   // The source screen's opening (ADR-0029 madde 2), null while the window is not measured yet. Without it a desktop
   // mouse gets the Peek panel and anything else the page, as before the table.
   opening?: Opening | null
+  // The step under the open record in a container's chain (ADR-0029 madde 3): "‹ <its name>" in the panel's head.
+  stepBack?: { href: string; label: string }
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }
 
-export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, page = false, phoneSheet, onClose, returnFocusHref, footer, opening, children }: RecordNavigationProps) {
+export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, page = false, phoneSheet, onClose, returnFocusHref, footer, opening, stepBack, children }: RecordNavigationProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user } = usePortalContext()
@@ -78,7 +80,7 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
       <div data-part="side-layout" className={shown ? 'grid grid-cols-[minmax(0,1fr)_var(--peek-w)] gap-x-8' : undefined}>
         <div className="min-w-0">{list}</div>
         {shown && (
-          <RecordContainer mode="side" title={title} recordKey={recordKey} onClose={close ?? (() => router.push(backHref, { scroll: false }))} footer={footer}>
+          <RecordContainer mode="side" title={title} recordKey={recordKey} backHref={stepBack?.href} backLabel={stepBack?.label} onClose={close ?? (() => router.push(backHref, { scroll: false }))} footer={footer}>
             {typeof children === 'function' ? children(2) : children}
           </RecordContainer>
         )}
@@ -95,9 +97,10 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
           open={open}
           title={title}
           recordKey={recordKey}
-          // Opened from another screen (Onaylar's notification): the way back names it, beside the close button.
-          backHref={desktop ? fromQueue?.href : undefined}
-          backLabel={desktop ? fromQueue?.label : undefined}
+          // Opened from another screen (Onaylar's notification) or over another record: the way back names it, beside the
+          // close button.
+          backHref={desktop ? fromQueue?.href ?? stepBack?.href : undefined}
+          backLabel={desktop ? fromQueue?.label ?? stepBack?.label : undefined}
           onClose={close ?? (() => router.push(backHref, { scroll: false }))}
           returnFocus={returnFocusHref ? () => [...document.querySelectorAll<HTMLAnchorElement>('main a[href]')].find((link) => link.getAttribute('href') === returnFocusHref) ?? null : undefined}
           footer={footer}

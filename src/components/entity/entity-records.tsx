@@ -113,7 +113,7 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
 function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unknown; headingLevel: 1 | 2; close?: PeekReturn }) {
   if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} headingLevel={headingLevel} />
   if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
-  return <TaskBody task={data as TaskRecordDto} inPeek={!!close} chained={!!close?.chained} />
+  return <TaskBody task={data as TaskRecordDto} chained={!!close?.chained} />
 }
 
 // The one person record (ADR-0028), the same wherever it is opened. What the summary endpoint returned for this reader is
@@ -176,9 +176,10 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
   )
 }
 
-function TaskBody({ task, inPeek, chained }: { task: TaskRecordDto; inPeek: boolean; chained: boolean }) {
+// "Görev sayfasını açın" is a step in history (G24): going back gives the container back with the task in it.
+function TaskBody({ task, chained }: { task: TaskRecordDto; chained: boolean }) {
   const { linkDepartment, userId } = usePortal()
-  const link = useRecordLink(recordHref('task', task.id, linkDepartment), `task-page:${task.id}`, inPeek ? 'replace' : 'open')
+  const link = useRecordLink(recordHref('task', task.id, linkDepartment), `task-page:${task.id}`)
   if (chained) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
   return (
     <div className="flex flex-col gap-6">

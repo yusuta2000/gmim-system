@@ -223,6 +223,13 @@ export function useRecordNavigationSession() {
   return useContext(NavigationContext)
 }
 
+// A record drawn as a step of a container's chain (peek-host): a record link inside it is the next step.
+const RecordStep = createContext(false)
+
+export function RecordStepScope({ children }: { children: React.ReactNode }) {
+  return <RecordStep.Provider value>{children}</RecordStep.Provider>
+}
+
 export function isPrimaryLink(event: MouseEvent<HTMLAnchorElement>) {
   return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 }
@@ -244,19 +251,21 @@ export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open
 
 // The record link (ADR-0029 madde 1, 8): the record opens in this screen, as the opening table says, and the way back
 // is remembered here. Its address is a real one, so a new tab or a copied link lands on the same screen and record.
-// In a screen that keeps a chain (madde 3; holdsChain) the record is a new step over the open one, and a record already
-// in the chain is reached by going back to it. Elsewhere a record already open in the screen is replaced in place.
+// In a screen that keeps a chain (madde 3; holdsChain) and inside a container's step (RecordStepScope) the record is a
+// new step over the open one, and a record already in the chain is reached by going back to it. Elsewhere a record
+// already open in the screen is replaced in place.
 export function useRecordLinkTo() {
   const portal = useOptionalPortalContext()
   const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const links = useRecordLinks()
+  const inStep = useContext(RecordStep)
   const department = portal?.user.role === 'dekan' ? portal.department : undefined
   return (record: { kind: RecordKind; id: string }, focusKey = `record:${record.kind}:${record.id}`) => {
     const href = recordLinkHref({ pathname, search }, record, department)
     const here = href.split('?')[0] === pathname
-    const chained = here && holdsChain(screenTypeOf(pathname))
+    const chained = here && (inStep || holdsChain(screenTypeOf(pathname)))
     const link = links(href, focusKey, !chained && here && openRecordOf(search) ? 'replace' : 'open')
     if (!chained) return link
     return {
