@@ -9,7 +9,7 @@ import { openRecordOf, openRecordHref, type OpenRecord } from '@/components/enti
 import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
 import { OwnScreenLink, useStackStepDuties } from '@/components/entity/record-stack-step'
 import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
-import { stackStartOf, openingFor, screenTypeOf } from '@/components/entity/record-opening'
+import { stackStartOf, screenTypeOf } from '@/components/entity/record-opening'
 import { personnelRecordId } from '@/lib/record-links'
 
 export function OpenRecordHost({ children }: { children: React.ReactNode }) {
@@ -24,11 +24,12 @@ function PortalOpenRecord({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  // How a record opens here (ADR-0029 madde 2). Onaylar and Personel open it in their own pane (bolme), a step of a
-  // stack (madde 3), never in this container.
+  // How a record opens here (ADR-0029 madde 2). Onaylar and Personel open it in their own pane over their selection, a
+  // step of a stack (madde 3), never in this container. The Sıra's open record is its selection: drawn here, in the
+  // screen's pane (useOpenRecordPane).
   const screen = screenTypeOf(pathname)
   const opening = useScreenOpening()
-  const ownPane = openingFor(screen, true) === 'bolme'
+  const ownPane = stackStartOf(screen) === 'selection'
   const opened = ownPane ? null : openRecordOf(search)
   const closeHref = openRecordHref(pathname, search, null)
   const personId = personnelRecordId(pathname)
@@ -47,9 +48,9 @@ function PortalOpenRecord({ children }: { children: React.ReactNode }) {
   const [originPath, originSearch = ''] = navigation?.origin?.href.split('?') ?? []
   const stepBack = stack && opened && navigation?.origin && originPath === pathname && openRecordOf(originSearch) ? navigation.origin : undefined
   const list = opened ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
-  // Esc closes one step on the page as in a pane (madde 3). In the panel and the side container their own Escape does the
-  // same; whichever hears it first marks it handled, so one Escape is one step.
-  useStackStepDuties(stack ? opened : null, record.title, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
+  // Esc closes one step on the page and in the Sıra's pane (madde 3). In the panel its own Escape does the same; whichever
+  // hears it first marks it handled, so one Escape is one step.
+  useStackStepDuties(stack ? opened : null, record.title, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"], [data-part="open-record-pane"]'))
   const body = stack && shown ? (
     <RecordStepScope>
       <div className="flex flex-col gap-6">

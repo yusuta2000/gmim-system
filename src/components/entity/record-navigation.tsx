@@ -1,8 +1,11 @@
 'use client'
 
+import { createContext, useContext, useLayoutEffect, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { X } from 'lucide-react'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { BackLink, RecordContainer, useDesktopPointer, useQueueSplit } from '@/components/design-system'
+import { BackLink, RecordContainer, recordHeadButton, useDesktopPointer, useQueueSplit } from '@/components/design-system'
+import { isPrimaryLink } from '@/components/entity/record-navigation-context'
 import { useCameFrom, useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
 import { openingFor, screenTypeOf, type Opening } from '@/components/entity/record-opening'
@@ -77,20 +80,20 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
     )
   }
 
-  // Yan kap: the list narrows and the record stands beside it. The list keeps its place in the tree, so its scroll,
-  // selection and focus stay while records open, change and close.
-  if (opening === 'yan-kap') {
+  // Bölme (the Sıra, ADR-0029 madde 2): the screen draws its list and this record in the queue layout Onaylar and
+  // Personel use (QueueLayout); the list keeps its place in the tree, so its scroll, selection and focus stay while
+  // records open, change and close.
+  if (opening === 'bolme') {
     const shown = open && !!recordKey
-    return (
-      <div data-part="side-layout" className={shown ? 'grid grid-cols-[minmax(0,1fr)_var(--peek-w)] gap-x-8' : undefined}>
-        <div className="min-w-0">{list}</div>
-        {shown && (
-          <RecordContainer mode="side" title={title} recordKey={recordKey} backHref={stepBack?.href} backLabel={stepBack?.label} onClose={close ?? (() => router.push(backHref, { scroll: false }))} footer={footer}>
-            {typeof children === 'function' ? children(2) : children}
-          </RecordContainer>
-        )}
-      </div>
-    )
+    const pane = shown ? {
+      record: (
+        <OpenRecordPaneView recordKey={recordKey} stepBack={stepBack} onClose={close ?? (() => router.push(backHref, { scroll: false }))}>
+          {typeof children === 'function' ? children(2) : children}
+        </OpenRecordPaneView>
+      ),
+      footer,
+    } : null
+    return <OpenRecordPane.Provider value={pane}>{list}</OpenRecordPane.Provider>
   }
 
   return (
@@ -114,5 +117,37 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
         </RecordContainer>
       )}
     </>
+  )
+}
+
+// The record open in a screen that draws it in its own pane (the Sıra's QueueLayout), null while none is open. The
+// screen places `record` in the pane and `footer` under it; the head, focus and close are the record's.
+type OpenRecordPaneValue = { record: React.ReactNode; footer?: React.ReactNode }
+const OpenRecordPane = createContext<OpenRecordPaneValue | null>(null)
+export const useOpenRecordPane = () => useContext(OpenRecordPane)
+
+// The pane's head: the step under it ("‹ Emre Aydın", madde 3) and the close button (Esc does the same, madde 4). Focus
+// follows the record to its heading, so a screen reader starts at its name; closing gives it back to the row
+// (navigation session).
+function OpenRecordPaneView({ recordKey, stepBack, onClose, children }: { recordKey?: string; stepBack?: { href: string; label: string }; onClose: () => void; children: React.ReactNode }) {
+  const pane = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const heading = pane.current?.querySelector<HTMLElement>('h1, h2, h3')
+    if (!heading) return
+    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+  }, [recordKey])
+  return (
+    <div ref={pane} data-part="open-record-pane" className="flex flex-col gap-4">
+      <div data-slot="record-head" className="flex min-w-0 items-center gap-2">
+        <span className="flex min-w-0 flex-1">
+          {stepBack && <BackLink href={stepBack.href} label={stepBack.label} onClick={(event) => { if (isPrimaryLink(event)) { event.preventDefault(); onClose() } }} />}
+        </span>
+        <button type="button" aria-label="Paneli kapat (Esc)" onClick={onClose} className={recordHeadButton}>
+          <X aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+        </button>
+      </div>
+      {children}
+    </div>
   )
 }

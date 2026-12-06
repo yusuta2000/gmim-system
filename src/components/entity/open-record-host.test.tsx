@@ -68,7 +68,8 @@ describe('OpenRecordHost', () => {
   it('opens the record named in ?acik= and closes by removing it', async () => {
     pointer(true)
     mockApi({ 'GET /api/people/p3/summary': colleague })
-    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/points', search: 'acik=person:p3' })
+    // Gelen kutusu's preview container (madde 9); the Sıra draws its record in its own pane (points-person-record.test).
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/dashboard', search: 'acik=person:p3' })
 
     // The list stays; the record is a landmark beside it, named after the record.
     expect(getByRole('list', { name: 'Görevlendirme sırası' })).toBeTruthy()
@@ -77,7 +78,7 @@ describe('OpenRecordHost', () => {
     expect(queryAllByRole('region', { name: 'İletişim', within: panel })).toEqual([])
 
     await press('Paneli kapat (Esc)')
-    expect(nav.replace).toHaveBeenCalledWith('/points', { scroll: false })
+    expect(nav.replace).toHaveBeenCalledWith('/dashboard', { scroll: false })
   })
 
   it('keeps the other parameters when it closes', async () => {

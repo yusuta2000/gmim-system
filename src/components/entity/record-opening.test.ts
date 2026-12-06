@@ -6,7 +6,7 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   const table: [ScreenType, string, string][] = [
     ['kuyruk', 'bolme', 'sayfa'],
     ['rehber', 'bolme', 'sayfa'],
-    ['sira', 'yan-kap', 'sayfa'],
+    ['sira', 'bolme', 'sayfa'],
     ['takvim', 'onizleme', 'sayfa'],
     ['gelen-kutusu', 'onizleme', 'sayfa'],
     ['liste', 'sayfa', 'sayfa'],
