@@ -73,7 +73,7 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
     const previous = returnToPrevious ? cameFrom : null
     const previousList = previous ? getNavigationItems(user).find((item) => isCurrentPath(previous.split('?')[0], item.href)) : undefined
     return (
-      <RecordContainer mode="page" backHref={origin?.href ?? (previousList && previous ? previous : backHref)} backLabel={origin?.label ?? previousList?.label ?? backLabel} onClose={close} recordKey={tracked ? recordKey : undefined} footer={footer}>
+      <RecordContainer mode="page" backHref={origin?.href ?? (previousList && previous ? previous : backHref)} backLabel={origin?.label ?? previousList?.label ?? backLabel} onClose={close} recordKey={recordKey} footer={footer}>
         {pageTitle && <h1 className="sr-only">{pageTitle}</h1>}
         {typeof children === 'function' ? children(1) : children}
       </RecordContainer>
