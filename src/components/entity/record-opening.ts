@@ -1,5 +1,5 @@
 import { openRecordHref } from '@/components/entity/open-record-address'
-import { OPEN_RECORD_PARAM, personnelRecordId, QUEUE_PATH, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
+import { OPEN_RECORD_PARAM, personnelRecordId, pointsRecordHref, pointsRecordId, POINTS_PATH, QUEUE_PATH, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
 
 // ADR-0029: a record opens in the screen it was opened from. This file is the rule as data: which type each screen
 // is, how a record opens there (madde 2), the address of a record link (madde 1, 6) and the way back with no source
@@ -13,7 +13,7 @@ export type Opening = 'bolme' | 'onizleme' | 'sayfa'
 const screens: [RegExp, ScreenType][] = [
   [new RegExp(`^${QUEUE_PATH}$`), 'kuyruk'],
   [/^\/people(\/|$)/, 'rehber'],
-  [/^\/points$/, 'sira'],
+  [/^\/points(\/|$)/, 'sira'],
   [/^\/calendar(\/|$)/, 'takvim'],
   [/^\/dashboard$/, 'gelen-kutusu'],
   [/^\/(tasks|announcements)(\/|$)/, 'liste'],
@@ -43,18 +43,18 @@ export function openingFor(screen: ScreenType, wide: boolean | null): Opening | 
 }
 
 // Madde 3: where a screen's stack of records starts. `selection`: at the screen's own selection (Onaylar's notification,
-// Personel's person), so every record pressed in the screen is a step over it, in the screen's pane. `record`: at the
-// record open over the screen's own list (Takvim's and Gelen kutusu's preview, the Sıra's pane, a list
-// screen's record page), so only a record pressed inside it is a step; the list still moves the container to another
-// record in place. null: the screen keeps no stack.
+// Personel's and the Sıra's person), so every record pressed in the screen is a step over it, in the screen's pane.
+// `record`: at the record open over the screen's own list (Takvim's and Gelen kutusu's preview, a list screen's record
+// page), so only a record pressed inside it is a step; the list still moves the container to another record in place.
+// null: the screen keeps no stack.
 export type StackStart = 'selection' | 'record'
 
 const stackStarts: Partial<Record<ScreenType, StackStart>> = {
   kuyruk: 'selection',
   rehber: 'selection',
+  sira: 'selection',
   takvim: 'record',
   'gelen-kutusu': 'record',
-  sira: 'record',
   liste: 'record',
 }
 
@@ -79,7 +79,14 @@ export function recordLinkHref(source: Source, record: { kind: RecordKind; id: s
     const query = params.toString()
     return `${recordHref(kind, id)}${query ? `?${query}` : ''}`
   }
-  const selected = (kind === 'person' && personnelRecordId(source.pathname) === id) || (kind === 'task' && params.get('kayit') === `task:${id}`)
+  // The Sıra with no one selected: a person pressed there is its selection (bilet 13).
+  if (kind === 'person' && source.pathname === POINTS_PATH) {
+    params.delete(OPEN_RECORD_PARAM)
+    const query = params.toString()
+    return `${pointsRecordHref(id)}${query ? `?${query}` : ''}`
+  }
+  const selectedPerson = personnelRecordId(source.pathname) ?? pointsRecordId(source.pathname)
+  const selected = (kind === 'person' && selectedPerson === id) || (kind === 'task' && params.get('kayit') === `task:${id}`)
   return openRecordHref(source.pathname, params.toString(), selected ? null : { kind, id })
 }
 
@@ -93,8 +100,8 @@ export function ownScreenHref(kind: RecordKind, role: string, department?: Recor
 }
 
 // Madde 4 and 5: the record in its own screen ("Kendi ekranında aç", the address from nowhere). An Ar.Gör has no
-// Personel: their person is open in the Görevlendirme sırası, a container that keeps the stack (madde 3).
+// Personel: their person is the Görevlendirme sırası's selection, which keeps the stack (madde 3, bilet 13).
 export function ownRecordHref(kind: RecordKind, id: string, role: string, department?: RecordDepartment): string {
-  if (kind === 'person' && role === 'user') return openRecordHref('/points', department ? `department=${department}` : '', { kind, id })
+  if (kind === 'person' && role === 'user') return pointsRecordHref(id, department)
   return recordHref(kind, id, department)
 }

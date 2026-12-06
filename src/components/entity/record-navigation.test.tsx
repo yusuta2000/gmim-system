@@ -4,16 +4,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
-import { PersonRecordPage } from '@/features/points/components/person-record-page'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import { click, findLink, getByRole, mockApi, nav, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
 
-const person = { id: 'u-elif', name: 'Elif Şahin', totalPoints: 10, rank: 2, total: 10 }
 const exam = { id: 'exam-seyir', courseCode: 'DUIM 201', courseName: 'Seyir', date: '2026-12-10', timeSlot: '09:30', classroom: 'A-101', status: 'approved', supervisors: [], declined: [], requiredSupervisors: 1, day: 'Perşembe', department: 'GMIM' }
 const routes = {
-  [`GET /api/people/${person.id}/summary`]: person,
   [`GET /api/exams/${exam.id}`]: exam,
-  // A manager's person record asks for the person's tasks of the term once the summary has arrived.
   'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, donemAcik: true, aralik: { from: null, to: null } },
   'GET /api/points': { people: [], canViewDetails: true }, 'GET /api/people': [],'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [],
 }
@@ -29,14 +25,12 @@ function Opener({ to }: { to: string }) {
 }
 function Portal({ to }: { to: string }) {
   useScreenHistory()
-  const personId = /^\/points\/([^/]+)$/.exec(nav.pathname)?.[1]
   const examId = /^\/calendar\/exams\/([^/]+)$/.exec(nav.pathname)?.[1]
   const taskId = /^\/tasks\/([^/]+)$/.exec(nav.pathname)?.[1]
   return (
     <OpenRecordHost>
       <main>
-        {personId ? <PersonRecordPage id={personId} />
-          : examId ? <ExamRecordPage id={examId} />
+        {examId ? <ExamRecordPage id={examId} />
             : taskId ? <RecordNavigation list={<p>Görev listesi</p>} backHref="/tasks" backLabel="Görevler" tracked title="Görev" recordKey={taskId}><h2>Görev</h2></RecordNavigation>
               : <Opener to={to} />}
       </main>
@@ -50,7 +44,7 @@ const openFromTasks = async (to: string) => {
 }
 
 describe('a record opened from Görevler keeps its way back from before the queue (E1 brings it to Onaylar only)', () => {
-  it.each(['/tasks/t-1', `/points/${person.id}`, `/calendar/exams/${exam.id}`])('on desktop the panel of %s has no back link, only its close button', async (to) => {
+  it.each(['/tasks/t-1', `/calendar/exams/${exam.id}`])('on desktop the panel of %s has no back link, only its close button', async (to) => {
     windowOf(true)
     mockApi(routes)
     await openFromTasks(to)
@@ -61,7 +55,6 @@ describe('a record opened from Görevler keeps its way back from before the queu
   })
 
   it.each([
-    [`/points/${person.id}`, 'Görevlendirme sırası', '/points'],
     [`/calendar/exams/${exam.id}`, 'Takvim', '/calendar'],
   ])('on a phone the page of %s goes back to its own list (%s)', async (to, label, href) => {
     windowOf(false)

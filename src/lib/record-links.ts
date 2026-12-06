@@ -46,6 +46,19 @@ export function personnelRecordId(pathname: string): string | undefined {
   return /^\/people\/([A-Za-z0-9_-]+)$/.exec(pathname)?.[1]
 }
 
+// The Görevlendirme sırası's selected person (E3.5 bilet 13): the screen's own selection, the address path as
+// Personel's (ADR-0029 madde 6); a record opened over the person rides in `acik`.
+export const POINTS_PATH = '/points'
+
+export function pointsRecordHref(id: string, department?: RecordDepartment): string {
+  const path = `${POINTS_PATH}/${encodeURIComponent(id)}`
+  return department ? `${path}?department=${department}` : path
+}
+
+export function pointsRecordId(pathname: string): string | undefined {
+  return /^\/points\/([A-Za-z0-9_-]+)$/.exec(pathname)?.[1]
+}
+
 const RECORD_ID = /^[A-Za-z0-9_-]+$/
 
 // Onaylar, the queue (ADR-0024): the one spelling of its address.
@@ -69,14 +82,16 @@ export function legacyOpenRecordAddress(pathname: string, search: string): strin
   return `${pathname}?${query}`
 }
 
-// The person addresses used before ADR-0028, turned into the one record address (the department kept when it is valid):
-// the record page under the Görevlendirme sırası (`/points/<id>`) and a person preview on any screen (`?peek=person:<id>`).
-// null for every other address. Old mail and bookmarks keep working.
+// The person addresses used before, turned into today's (the department kept when it is valid): a person preview on any
+// screen (`?peek=person:<id>`, before ADR-0028) goes to the one record address; in the Görevlendirme sırası that preview
+// and the person open there (`?acik=person:<id>`, E3.5 bilet 03 and 10) go to the Sıra's selection (bilet 13). null for
+// every other address. Old mail and bookmarks keep working.
 export function legacyPersonAddress(pathname: string, search: string): string | null {
   const params = new URLSearchParams(search)
-  const fromPoints = /^\/points\/([^/]+)$/.exec(pathname)?.[1]
   const fromPeek = params.get('peek')?.match(/^person:(.+)$/)?.[1]
-  const id = fromPoints ?? fromPeek
+  const fromSira = pathname === POINTS_PATH ? params.get(OPEN_RECORD_PARAM)?.match(/^person:(.+)$/)?.[1] : undefined
+  const id = fromPeek ?? fromSira
   if (!id || !RECORD_ID.test(id)) return null
-  return recordHref('person', id, asDepartment(params.get('department')))
+  const department = asDepartment(params.get('department'))
+  return pathname === POINTS_PATH ? pointsRecordHref(id, department) : recordHref('person', id, department)
 }
