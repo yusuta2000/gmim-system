@@ -57,6 +57,11 @@ BASE=http://localhost:3007 scripts/olcum/gezinme/kosu.sh G18,G19    # yalnız bu
 
 Ölçüm sınırları:
 - Masaüstünde aynı ekranda açılan kayıt (bölme, önizleme) için geri bağlantısı aranmaz; dönüş kapatma düğmesiyle ölçülür.
+- Liste ve ayar ekranlarında (Görevler, Duyurular, Ayarlar, Hesap) kayıt her genişlikte tam sayfadır (ADR-0029 madde 2): masaüstünde kaynak liste görünmese de menü aynı kalır ve "‹ kaynak" varsa ölçüt 1 geçer.
+- Açık komut (`"komut": true`; madde 5: Hesap, "Gözetmen ekle", "Puan ver", Reddet, "tümü", "Takvimini gör") ve zilden duyuru (madde 1 istisnası) ekranı bilerek değiştirir: ölçüt 1 uygulanamaz, ölçüt 9 yalnız dönüşün kaynağa inip inmediğini ölçer; geri bağlantısının adı ve adresi yine ölçülür.
+- `"satirSecer": true` (G36b): masaüstünde seçili olmayan satırdaki komut önce o satırı seçer; dönüş adresi, seçim ve tarayıcı geri o seçime göre ölçülür (bilet 07).
+- Tetik bir pencerenin ya da panelin içindeyse (takvim kartı, bildirim listesi) kaynaktaki seçim ve açan öğenin yeri pencerenin altındaki ekrandan okunur; dönüşte kaydırma açan öğenin (zil, takvim olayı) yerine göre ölçülür.
+- Derin bağlantıda `beklenen` role göre değişebilir (`{ "user": …, "varsayilan": … }`): Ar.Gör'ün kişi kaydı Görevlendirme sırasındadır (madde 4).
 - Yerinde seçim (`replace`: Onaylar ve Personel satırı, "Kimin takvimi", bölüme geç) için tarayıcı geri uygulanamaz sayılır.
 - Telefonda arama kutusu görünmüyorsa süzgeç ölçütü uygulanamaz.
 - Silme (G23, G31, G38) veri değiştirir: `olculemez`. Bunlar ve yürüyüşte görünmeyen durumlar birim testle kapanır (spec "Testing Decisions").

@@ -15,6 +15,34 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-06-kayit-kaynak-ekranda',
+    date: '2026-12-06',
+    type: 'major',
+    title: 'Kayıt, açtığınız ekranın içinde açılır',
+    summary: 'Bir kişiye, göreve ya da sınava bastığınızda kayıt artık bulunduğunuz ekranın içinde açılıyor; soldaki menü yerinde kalıyor. Geri bağlantısı, kapat düğmesi, Esc ve tarayıcının geri tuşu sizi hep geldiğiniz yere, bıraktığınız seçim ve kaydırmayla döndürüyor.',
+    added: [
+      'Görevlendirme sırasında bir kişiye tıklayınca geniş ekranda liste daralır, kişinin kaydı yanında açılır. Başka kişiye tıklayınca kayıt yerinde değişir; liste gözünüzün önünde kalır.',
+      'Onaylar’da ve Personel’de kayıttaki kişiye, göreve ya da sınava basınca o kayıt aynı sağ bölmede açılır. Başında bir önceki kaydın adı durur; ona basınca ya da Esc’e basınca bir adım geri dönersiniz.',
+      'Açık kaydın yanında “Kendi ekranında aç”: kaydı ait olduğu ekranda tam açar.',
+      'Takvim’de ve Gelen kutusunda açılan kayıttan kişiye ya da göreve geçince yine aynı yerde açılır.',
+      '“Takvimini gör”, “Puan ver”, Hesap gibi başka ekrana götüren komutlarda varılan ekranın başında geldiğiniz yerin adıyla geri bağlantısı var.',
+    ],
+    fixed: [
+      { before: 'Görevlendirme sırasından bir kişiye basınca Personel ekranına geçiliyordu.', after: 'Kişinin kaydı Görevlendirme sırasının içinde açılır; menü değişmez.' },
+      { before: 'Personel’de “Takvimini gör” Takvim’e geçiyor, kişiye dönüş bırakmıyordu.', after: 'Takvim’in başında kişinin adıyla geri bağlantısı var; dönünce Personel’de aynı kişi seçili.' },
+      { before: 'Bir kaydı kapatınca geldiğiniz yere değil kaydın kendi listesine dönülüyordu.', after: 'Kapat, geri bağlantısı ve tarayıcının geri tuşu geldiğiniz ekrana döner; arama, süzgeç, seçim, kaydırma ve imleç yerinde kalır.' },
+      { before: 'Onaylar’da bildirimdeki kişiye basınca bildirim ekrandan kayboluyordu.', after: 'Kişi aynı sağ bölmede açılır; bir adım geri gidince aynı bildirim ve girdiğiniz puan yerinde.' },
+      { before: 'Bir görevi ya da duyuruyu silince başka bir ekrana düşülüyordu.', after: 'Silmeden sonra kaydı açtığınız ekrana dönersiniz.' },
+      { before: 'Görev ve duyuru kaydı geniş ekranda listenin üstünde dar bir panelde açılıyordu.', after: 'Görev ve duyuru her genişlikte tam sayfa açılır; başındaki “‹ Görevler” ya da “‹ Duyurular” listeye, açtığınız satıra döndürür.' },
+      { before: 'Dekan Hesap sayfasında bölüm değiştirip geri dönünce eski bölüme geri geçiyordu.', after: 'Geri bağlantısı aynı ekranı şimdi seçili olan bölümde açar.' },
+    ],
+    howTo: [
+      'Bir ada ya da kayda basın: kayıt bulunduğunuz ekranda açılır. Geri dönmek için başındaki geri bağlantısını, kapat düğmesini ya da Esc’i kullanın.',
+      'Kaydı ait olduğu ekranda görmek isterseniz “Kendi ekranında aç”a basın.',
+      'Duyurular bunun dışındadır: bir duyuruya, bildirim zilinden de olsa, bastığınızda Duyurular ekranında açılır.',
+    ],
+  },
+  {
     id: '2026-12-05-kisi-kaydi-ve-rehber',
     date: '2026-12-05',
     type: 'major',

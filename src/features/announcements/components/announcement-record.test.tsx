@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const notified = vi.hoisted(() => vi.fn())
@@ -6,7 +5,9 @@ vi.mock('@/components/design-system/notice', () => ({ notify: notified, NoticeHo
 
 import { AnnouncementRecord } from '@/features/announcements/components/announcement-record-page'
 import { AnnouncementsScreen } from '@/features/announcements/components/announcements-screen'
-import { alerts, buttons, byLabel, click, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderArrived, renderScreen, sent } from '@/test/screen'
+import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { alerts, buttons, byLabel, click, fill, findButton, findLink, headings, json, labelOf, mockApi, nav, pageText, press, renderArrived, renderScreen, sent, useScreenHistory } from '@/test/screen'
+import { flush } from '@/test/render'
 
 beforeEach(() => notified.mockClear())
 
@@ -69,22 +70,29 @@ describe('announcement record', () => {
     expect(nav.back).toHaveBeenCalledOnce()
   })
 
-  it('on desktop closing the panel returns focus to its row in the remounted list', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+  // ADR-0029 madde 2: Duyurular is a list screen, so on a desktop too the announcement is the whole page under the
+  // list's menu, "‹ Duyurular", no panel over the list; going back gives the list with focus on the row that opened it.
+  it('on desktop is the whole page, back to the list with focus on its row', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 1024px') || query.includes('min-width: 1280px') || query.includes('pointer: fine'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
     mockApi(base)
+    const recordPath = '/announcements/ann-2'
     function Routes() {
-      const [onRecord, setOnRecord] = useState(true)
-      useEffect(() => { nav.push.mockImplementation(() => setOnRecord(false)) }, [])
-      return <main>{onRecord ? <AnnouncementRecord id="ann-2" /> : <AnnouncementsScreen />}</main>
+      useScreenHistory()
+      return <RecordNavigationSession><main>{nav.pathname === recordPath ? <AnnouncementRecord id="ann-2" /> : <AnnouncementsScreen />}</main></RecordNavigationSession>
     }
-    await renderScreen(<Routes />, { path: '/announcements/ann-2' })
-    const row = findLink(/^Bölüm kurulu toplantısı/)!
-    expect(row.getAttribute('href')).toBe('/announcements/ann-2')
-    await press('Paneli kapat (Esc)')
+    await renderScreen(<Routes />, { path: '/announcements' })
+    const row = () => findLink(/^Bölüm kurulu toplantısı/)!
+    await click(row())
+    await flush()
+    await flush()
+    const page = () => document.querySelector<HTMLElement>('[data-part="record-page"]')
+    await vi.waitFor(() => expect(page()?.querySelector('h1:not(.sr-only)')?.textContent).toBe('Bölüm kurulu toplantısı'))
+    expect(document.querySelector('[data-part="record-panel"]')).toBeNull()
+    expect(findLink(/^Bölüm kurulu toplantısı/)).toBeUndefined()
 
-    const returnedRow = findLink(/^Bölüm kurulu toplantısı/)!
-    expect(returnedRow).not.toBe(row)
-    expect(document.activeElement).toBe(returnedRow)
+    await click(findLink('Duyurular')!)
+    await vi.waitFor(() => expect(nav.pathname).toBe('/announcements'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(row()))
   })
 
   it('opening marks as read', async () => {

@@ -1,6 +1,6 @@
 # ADR-0024 — Onaylar kuyruk tipi
 
-**Status:** Accepted
+**Status:** Accepted; madde 3 ve 10'daki kayıttan kişiye, göreve ya da sınava geçiş [ADR-0029](ADR-0029-kayit-kaynak-ekranda-acilir.md) ile değişti (2026-12-06): geçiş Onaylar'ın sağ bölmesinde yığılır, telefonda tam sayfa "‹ … bildirimi" ile. Seçimin adreste durması (madde 3, `kayit=`) ve listeden kayda adım (madde 10) aynen kalır.
 
 **Date:** 2026-12-04
 
