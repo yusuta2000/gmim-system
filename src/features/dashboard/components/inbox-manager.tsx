@@ -13,6 +13,7 @@ import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
 import { formatDay, formatPoints, formatTimeSlot } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
+import { QUEUE_PATH } from '@/lib/record-links'
 
 type Data = Extract<DashboardData, { kind: 'manager' }>
 type Approval = Extract<ManagerFocus, { kind: 'approval' }>
@@ -109,7 +110,7 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
   const { href, ...linkProps } = useRecordLink()({ kind: 'task', id: focus.id }, `inbox:approval:${focus.id}`)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
-  const approvalsHref = portalHref('/management/approvals', user, department)
+  const approvalsHref = portalHref(QUEUE_PATH, user, department)
   const { href: moreHref, ...moreLinkProps } = useRecordLink()(approvalsHref, 'inbox:more')
 
   const review = useMutation({

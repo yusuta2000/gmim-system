@@ -9,6 +9,7 @@ import { useEntityRecord } from '@/components/entity/entity-records'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
 import { useRecordChainStep } from '@/components/entity/record-chain-step'
+import { linkDepartment } from '@/lib/record-links'
 
 export function PersonnelRecordPage({ id }: { id: string }) {
   const { user, department } = usePortalContext()
@@ -16,7 +17,7 @@ export function PersonnelRecordPage({ id }: { id: string }) {
   // Opened from nowhere (a new tab, mail, a bookmark): a manager goes back to Personel, an Ar.Gör to the Görevlendirme
   // sırası (ADR-0028). Opened from a screen, the way back names it (record navigation's origin).
   const manager = user.role !== 'user'
-  const backHref = ownScreenHref('person', user.role, user.role === 'dekan' ? department : undefined)
+  const backHref = ownScreenHref('person', user.role, linkDepartment(user, department))
   const backLabel = manager ? 'Personel' : 'Görevlendirme sırası'
   const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()

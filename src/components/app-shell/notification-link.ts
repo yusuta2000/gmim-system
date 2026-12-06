@@ -1,6 +1,6 @@
 import { queueRecordHref } from '@/components/entity/queue-address'
 import type { NotificationItem } from '@/features/notifications/types'
-import { recordHref } from '@/lib/record-links'
+import { QUEUE_PATH, recordHref } from '@/lib/record-links'
 
 type NotificationLinkInput = Pick<NotificationItem, 'title' | 'type' | 'relatedId' | 'taskDepartment'>
 
@@ -20,10 +20,10 @@ export function notificationHref(item: NotificationLinkInput, role: string) {
   if (item.type === 'exam_assigned' && item.relatedId) return recordHref('task', item.relatedId)
   if (item.type === 'warning' && item.title === 'Sınav Bilgisi Değişti' && item.relatedId) return recordHref('exam', item.relatedId)
   if (context.includes('sınav') || context.includes('gözetmen') || context.includes('exam_')) return '/calendar?domain=exams'
-  if (context.includes('daimi görev')) return manager ? '/management/approvals' : null
+  if (context.includes('daimi görev')) return manager ? QUEUE_PATH : null
   if (context.includes('task_pending') || context.includes('onay bekleyen görev')) {
     if (!manager) return '/tasks'
-    return queueRecordHref('/management/approvals', '', item.type === 'task_pending' && item.relatedId && item.taskDepartment ? item.relatedId : null)
+    return queueRecordHref(QUEUE_PATH, '', item.type === 'task_pending' && item.relatedId && item.taskDepartment ? item.relatedId : null)
   }
   if (context.includes('görev') || context.includes('task_')) return item.relatedId ? recordHref('task', item.relatedId) : '/tasks'
   if (manager && (context.includes('araş gör') || context.includes('personel'))) return '/people'

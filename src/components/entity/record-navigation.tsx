@@ -18,8 +18,6 @@ export function ScreenReturn() {
   return <BackLink href={returnTo.href} label={returnTo.label} onClick={returnTo.onClick} />
 }
 
-const QUEUE_PATH = '/management/approvals'
-
 // How a record opens on the current screen (ADR-0029 madde 2), null until the window is measured. Every container reads
 // it here. The side-by-side threshold is ADR-0024's; Takvim's and Gelen kutusu's preview keeps its own (madde 9).
 export function useScreenOpening(): Opening | null {
@@ -64,7 +62,7 @@ export function RecordNavigation({ list, backHref, backLabel, tracked, returnToP
   const cameFrom = useCameFrom(pathname)
   // A record opened from Onaylar's notification goes back to it (E1). On the other screens only a tracked record follows
   // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.
-  const fromQueue = navigation?.origin && navigation.origin.href.split('?')[0] === QUEUE_PATH ? navigation.origin : undefined
+  const fromQueue = navigation?.origin && screenTypeOf(navigation.origin.href.split('?')[0]) === 'kuyruk' ? navigation.origin : undefined
   const origin = tracked ? navigation?.origin : fromQueue
   const close = onClose ?? ((tracked || fromQueue) && navigation ? () => navigation.close(backHref) : undefined)
 

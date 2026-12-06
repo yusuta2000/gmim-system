@@ -11,7 +11,7 @@ import { queueRecordOf } from '@/components/entity/queue-address'
 import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
 import { chainStartOf, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
-import { asDepartment, personnelRecordId, recordOfHref, type RecordKind } from '@/lib/record-links'
+import { asDepartment, linkDepartment, personnelRecordId, recordOfHref, type RecordKind } from '@/lib/record-links'
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
@@ -285,7 +285,7 @@ export function useRecordLink() {
   const pathname = usePathname()
   const search = useSearchParams().toString()
   const inStep = useContext(RecordStep)
-  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+  const department = portal ? linkDepartment(portal.user, portal.department) : undefined
 
   const addressLink = (href: string, focusKey: string, mode: Mode, from?: Location) => ({
     href,

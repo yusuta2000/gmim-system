@@ -22,6 +22,7 @@ import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskRev
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+import { linkDepartment } from '@/lib/record-links'
 
 // What the Peek and the preview card draw for each kind. Each record asks its own read endpoint, which decides what
 // this reader may see (ADR-0002); a section the answer lacks is not drawn.
@@ -105,7 +106,7 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
   }
   // In a container the way out closes it (the same screen without `acik`); a person's record page of its own goes back to
   // the person's own screen (ADR-0029 madde 4).
-  const own = inPeek || !portal || peek.kind !== 'person' ? undefined : ownScreenHref('person', portal.user.role, portal.user.role === 'dekan' ? portal.department : undefined)
+  const own = inPeek || !portal || peek.kind !== 'person' ? undefined : ownScreenHref('person', portal.user.role, linkDepartment(portal.user, portal.department))
   const closed = peekHref(pathname, search, null)
   const label = !own ? 'Kaydı kapat' : portal?.user.role === 'user' ? 'Görevlendirme sırasına dön' : 'Personele dön'
   return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? own ?? closed} backLabel={label} onBack={close?.onClose} />

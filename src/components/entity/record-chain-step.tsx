@@ -8,6 +8,7 @@ import { useEntityRecord } from '@/components/entity/entity-records'
 import type { Peek } from '@/components/entity/peek-address'
 import { isPrimaryLink, useRecordLink, useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { ownRecordHref } from '@/components/entity/record-opening'
+import { linkDepartment } from '@/lib/record-links'
 
 // A step of a record chain (ADR-0029 madde 3) in a screen's own container: the record pressed in the record under it.
 // The container decides only where it draws (Onaylar's and Personel's pane, or the page on a phone); the step brings
@@ -120,7 +121,7 @@ export function OwnScreenLink({ record }: { record: Peek }) {
 export function useOwnScreenLink() {
   const portal = useOptionalPortalContext()
   const links = useRecordLink()
-  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+  const department = portal ? linkDepartment(portal.user, portal.department) : undefined
   return (record: Peek, focusKey: string) => links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), focusKey)
 }
 

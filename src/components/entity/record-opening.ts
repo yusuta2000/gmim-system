@@ -1,5 +1,5 @@
 import { peekHref } from '@/components/entity/peek-address'
-import { OPEN_RECORD_PARAM, personnelRecordId, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
+import { OPEN_RECORD_PARAM, personnelRecordId, QUEUE_PATH, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
 
 // ADR-0029: a record opens in the screen it was opened from. This file is the rule as data: which type each screen
 // is, how a record opens there (madde 2), the address of a record link (madde 1, 6) and the way back with no source
@@ -11,7 +11,7 @@ export type ScreenType = 'kuyruk' | 'rehber' | 'sira' | 'takvim' | 'gelen-kutusu
 export type Opening = 'bolme' | 'yan-kap' | 'onizleme' | 'sayfa'
 
 const screens: [RegExp, ScreenType][] = [
-  [/^\/management\/approvals$/, 'kuyruk'],
+  [new RegExp(`^${QUEUE_PATH}$`), 'kuyruk'],
   [/^\/people(\/|$)/, 'rehber'],
   [/^\/points$/, 'sira'],
   [/^\/calendar(\/|$)/, 'takvim'],

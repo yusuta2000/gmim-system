@@ -11,7 +11,7 @@ import type { TaskStatus } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, numberWithCase, taskOrigin } from '@/lib/format'
 import { invalidateFor } from '@/lib/query-invalidation'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 export type TaskRecordDto = {
   id: string
@@ -151,7 +151,7 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
     answer.reset()
     if (desktop) setRejecting(true)
     // The reject page goes back to this record by history, and focus comes back to Reddet (ADR-0029 madde 5).
-    else command(taskRejectHref(task.id, user.role === 'dekan' ? department : undefined), `task-reject:${task.id}`)
+    else command(taskRejectHref(task.id, linkDepartment(user, department)), `task-reject:${task.id}`)
   }
   return (
     <>

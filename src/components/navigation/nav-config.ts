@@ -1,4 +1,5 @@
 import type { SessionUser } from '@/lib/auth/session-repository'
+import { QUEUE_PATH } from '@/lib/record-links'
 
 export type NavigationIcon =
   | 'inbox'
@@ -29,7 +30,7 @@ type Destination = NavigationItem & { phoneLabel?: string; managerOnly?: boolean
 const workItems: Destination[] = [
   { id: 'inbox', label: 'Gelen kutusu', phoneLabel: 'Gelen', href: '/dashboard', icon: 'inbox' },
   { id: 'tasks', label: 'Görevler', href: '/tasks', icon: 'tasks' },
-  { id: 'approvals', label: 'Onaylar', href: '/management/approvals', icon: 'approvals', managerOnly: true },
+  { id: 'approvals', label: 'Onaylar', href: QUEUE_PATH, icon: 'approvals', managerOnly: true },
   { id: 'calendar', label: 'Takvim', href: '/calendar', icon: 'calendar' },
   { id: 'points', label: 'Görevlendirme sırası', phoneLabel: 'Sıra', href: '/points', icon: 'points' },
   { id: 'announcements', label: 'Duyurular', href: '/announcements', icon: 'announcements' },

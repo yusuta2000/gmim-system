@@ -21,6 +21,12 @@ export function recordHref(kind: RecordKind, id: string, department?: RecordDepa
   return department ? `${path}?department=${department}` : path
 }
 
+// The department a portal link carries (recordHref, ownScreenHref): the one on screen for a dekan, who sees both;
+// none for everyone else, whose department is their own.
+export function linkDepartment(user: { role: string }, department: RecordDepartment): RecordDepartment | undefined {
+  return user.role === 'dekan' ? department : undefined
+}
+
 // The record a record address names (recordHref read back), or null for any other address.
 export function recordOfHref(href: string): { kind: RecordKind; id: string } | null {
   const path = href.split('?')[0]
@@ -42,6 +48,9 @@ export function personnelRecordId(pathname: string): string | undefined {
 
 const RECORD_ID = /^[A-Za-z0-9_-]+$/
 
+// Onaylar, the queue (ADR-0024): the one spelling of its address.
+export const QUEUE_PATH = '/management/approvals'
+
 // The record open in a screen rides in the screen's address under this name, `?acik=<kind>:<id>` (ADR-0029 madde 6);
 // the screen's own selection (Onaylar `kayit=`, Personel's person path) stays apart.
 export const OPEN_RECORD_PARAM = 'acik'
@@ -54,7 +63,7 @@ export function legacyOpenRecordAddress(pathname: string, search: string): strin
   const match = params.get('peek')?.match(/^(task|exam):(.+)$/)
   if (!match || !RECORD_ID.test(match[2])) return null
   params.delete('peek')
-  const name = pathname === '/management/approvals' && match[1] === 'task' ? 'kayit' : OPEN_RECORD_PARAM
+  const name = pathname === QUEUE_PATH && match[1] === 'task' ? 'kayit' : OPEN_RECORD_PARAM
   params.delete(name)
   const query = [params.toString(), `${name}=${match[1]}:${match[2]}`].filter(Boolean).join('&')
   return `${pathname}?${query}`

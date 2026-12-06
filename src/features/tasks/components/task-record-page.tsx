@@ -13,7 +13,7 @@ import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { ApiError } from '@/lib/api-client'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
+import { linkDepartment, recordHref } from '@/lib/record-links'
 
 // The task's own address (ADR-0006 item 4). Desktop mouse: the task list with the record in the panel beside it.
 // Phone and tablet: the record is the whole page, back to the list the person came from.
@@ -22,7 +22,7 @@ export function TaskRecord({ id }: { id: string }) {
   const router = useRouter()
   const navigation = useRecordNavigationSession()
   const returnTo = useRecordReturn()
-  const recordDepartment = user.role === 'dekan' ? department : undefined
+  const recordDepartment = linkDepartment(user, department)
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
   // A person opened from this task offers the way back by the task's name (ADR-0028, gezinme modeli §3).
   useRecordSourceLabel(record.data?.description)
