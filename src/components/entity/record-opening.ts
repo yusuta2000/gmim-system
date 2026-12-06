@@ -77,3 +77,10 @@ export function ownScreenHref(kind: RecordKind, role: string, department?: Recor
   const path = kind === 'person' && role === 'user' ? '/points' : ownScreen[kind]
   return department ? `${path}?department=${department}` : path
 }
+
+// Madde 4 and 5: the record in its own screen ("Kendi ekranında aç", the address from nowhere). An Ar.Gör has no
+// Personel: their person is open in the Görevlendirme sırası, a container that keeps the chain (madde 3).
+export function ownRecordHref(kind: RecordKind, id: string, role: string, department?: RecordDepartment): string {
+  if (kind === 'person' && role === 'user') return peekHref('/points', department ? `department=${department}` : '', { kind, id })
+  return recordHref(kind, id, department)
+}

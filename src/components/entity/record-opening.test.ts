@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdsChain, openingFor, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
+import { holdsChain, openingFor, ownRecordHref, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
 
 // ADR-0029 madde 2: the source screen's type decides how a record opens, beside it or as the page.
 describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
@@ -115,5 +115,16 @@ describe('ownScreenHref', () => {
   it("keeps the dekan's department", () => {
     expect(ownScreenHref('person', 'dekan', 'DUIM')).toBe('/people?department=DUIM')
     expect(ownScreenHref('exam', 'dekan', 'GMIM')).toBe('/calendar?department=GMIM')
+  })
+})
+
+// Madde 4 and 5: a record in its own screen ("Kendi ekranında aç", an address from nowhere). An Ar.Gör has no Personel:
+// their own screen for a person is the Görevlendirme sırası with the person open in it, where the chain works (madde 3).
+describe('ownRecordHref', () => {
+  it("is the record's own address; an Ar.Gör's person is open in the Görevlendirme sırası", () => {
+    expect(ownRecordHref('person', 'u-emre', 'admin')).toBe('/people/u-emre')
+    expect(ownRecordHref('task', 't1', 'user')).toBe('/tasks/t1')
+    expect(ownRecordHref('person', 'u-emre', 'user')).toBe('/points?acik=person:u-emre')
+    expect(ownRecordHref('person', 'u-emre', 'dekan', 'DUIM')).toBe('/people/u-emre?department=DUIM')
   })
 })

@@ -52,6 +52,7 @@ const SERBEST: Entry[] = [
   // Legacy addresses (G40, ADR-0029 Migration impact): the pure address functions redirect them.
   { yer: "src/app/(portal)/people/page.tsx › redirect(personnelRecordHref(peek.id, user.role === 'dekan' ? department ?? user.department : undefined))", neden: 'eski ?peek=person: adresi (G40)' },
   { yer: 'src/proxy.ts › redirect(new URL(person, request.url))', neden: 'eski kişi adresi (G40)' },
+  { yer: "src/app/(portal)/people/[id]/page.tsx › redirect(ownRecordHref('person', id, user.role))", neden: 'Ar.Gör kişi adresi kendi ekranına, Sıra (madde 4)' },
   { yer: 'src/proxy.ts › redirect(new URL(open, request.url))', neden: 'ADR-0029 öncesi önizleme adresi (G40)' },
   // Same screen: selection, filter, department (ADR-0029 madde 8 dışı).
   { yer: 'src/components/app-shell/portal-context.tsx › router.replace(departmentHref(pathname, searchParams.toString(), nextDepartment))', neden: 'Dekan bölüm değiştirir, ekran aynı (G3)' },
