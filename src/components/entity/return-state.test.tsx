@@ -118,7 +118,7 @@ function Routes({ href }: { href: string }) {
 const deletions = [
   {
     gecis: 'G23', noun: 'görev', href: '/tasks/task-gem', own: '/tasks', menu: 'Görev işlemleri', item: 'Görevi sil', confirm: 'Görevi sil',
-    routes: { 'GET /api/tasks/task-gem': taskRecord, 'DELETE /api/delete-task': { message: 'Görev silindi' }, ...taskRoutes },
+    routes: { 'DELETE /api/delete-task': { message: 'Görev silindi' }, ...taskRoutes },
   },
   {
     gecis: 'G31', noun: 'sınav', href: '/calendar/exams/exam-211', own: '/calendar', menu: 'Sınav işlemleri', item: 'Sınavı sil', confirm: 'Sınavı sil',
