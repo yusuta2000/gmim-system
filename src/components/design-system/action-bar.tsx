@@ -11,6 +11,8 @@ export type Action = {
   // The request is running: the button reads "Gönderiliyor" and nothing in the bar can be pressed (invariant 11).
   pending?: boolean
   disabled?: boolean
+  // The button leaves for another screen: coming back, focus returns to it (ADR-0029 madde 5, data-record-focus).
+  focusKey?: string
 }
 
 export type ActionBarProps = {
@@ -61,6 +63,7 @@ function ActionButton({ action, emphasis, danger = false, busy }: { action: Acti
       type="button"
       variant={danger ? 'destructive' : emphasis === 'primary' ? 'default' : 'secondary'}
       data-emphasis={emphasis}
+      data-record-focus={action.focusKey}
       data-danger={danger || undefined}
       aria-busy={action.pending || undefined}
       disabled={busy || action.disabled}

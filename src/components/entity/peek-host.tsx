@@ -9,6 +9,7 @@ import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-addr
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { RecordNavigationSession, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { openingFor, screenTypeOf } from '@/components/entity/record-opening'
+import { useQueueSplit } from '@/components/design-system'
 import { personnelRecordId } from '@/lib/record-links'
 
 const QUEUE_PATH = '/management/approvals'
@@ -40,6 +41,11 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const record = useEntityRecord(shown, related
     ? { personId, backHref: closeHref, onBack: close }
     : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close })
+  // The Görevlendirme sırası holds its record beside the list from the side-by-side threshold (ADR-0029 madde 2); the
+  // other screens keep today's Peek until their own tickets.
+  const split = useQueueSplit()
+  const sira = screenTypeOf(pathname) === 'sira'
+  const opening = sira ? (split === null ? null : openingFor('sira', split)) : undefined
   const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
   // A list screen and Ayarlar open a record as the whole page, on a wide window too (ADR-0029 madde 2). For a person
   // only for now: a task or an exam there still opens beside it until bilet 06.
@@ -58,6 +64,7 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
       pageTitle={list?.label ?? 'Kayıt'}
       recordKey={shown ? `${shown.kind}:${shown.id}:${record.title ? 'ready' : 'loading'}` : undefined}
       footer={record.footer}
+      opening={opening}
     >
       {record.body}
     </RecordNavigation>

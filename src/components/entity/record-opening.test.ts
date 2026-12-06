@@ -70,9 +70,14 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/calendar', search: 'acik=exam:e1' }, { kind: 'person', id: 'p1' })).toBe('/calendar?acik=person:p1')
   })
 
-  // Not in a source-screen container: the Görevlendirme sırası (bilet 03), an announcement.
+  // Bilet 03: the Görevlendirme sırası holds a person beside the list (wide) or as the page under it (narrow).
+  it('opens a person pressed in the Görevlendirme sırası in the same screen', () => {
+    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/points?acik=person:p1')
+    expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM&acik=person:p0' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points?department=DUIM&acik=person:p1')
+  })
+
+  // An announcement has no container in another screen yet.
   it('goes to the record address where the source screen does not hold the record', () => {
-    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/people/p1')
     expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'announcement', id: 'a1' })).toBe('/announcements/a1')
   })
 

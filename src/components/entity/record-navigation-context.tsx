@@ -27,13 +27,15 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
   const department = params.get('department')
   if (department && (!asDepartment(department) || (user.role !== 'dekan' && department !== user.department))) return
   const items = [...getNavigationItems(user), ...getPhoneTabs(user)]
-  const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+$/.exec(path)?.[1]
+  // A task's reject step (/tasks/<id>/reddet) is part of the task's page.
+  const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+(?:\/reddet)?$/.exec(path)?.[1]
   const examRecord = /^\/calendar\/exams\/[A-Za-z0-9_-]+$/.test(path) ? '/calendar' : undefined
   // A person's record belongs to Personel for a manager, to the Görevlendirme sırası for an Ar.Gör (ADR-0028).
   const personRecord = personnelRecordId(path) ? (navigationPath(path, user) === path ? '/people' : navigationPath(path, user)) : undefined
   const route = recordList ?? examRecord ?? personRecord ?? path
-  const item = items.find((item) => item.href === route)
-  return item && { href: canonicalHref(path, params.toString()), label: item.label }
+  // Hesap has no menu item of its own (ADR-0029 madde 1: opened from the account menu, its way back is the screen).
+  const label = items.find((item) => item.href === route)?.label ?? (route === '/account' ? 'Hesap' : undefined)
+  return label ? { href: canonicalHref(path, params.toString()), label } : undefined
 }
 
 // One spelling per place, so a return address compares equal to the browser's: a queue's `kayit` and the open record
@@ -264,6 +266,16 @@ export function useRecordLinkTo() {
         else link.onClick(event)
       },
     }
+  }
+}
+
+// ADR-0029 madde 5: a button that leaves for another screen ("Gözetmen ekle", "Puan ver", "Takvimini gör" in a menu).
+// The target names the way back; coming back, focus returns to the element marked `data-record-focus={focusKey}`.
+export function useScreenCommand() {
+  const navigation = useRecordNavigationSession()
+  const router = useRouter()
+  return (href: string, focusKey: string) => {
+    if (!navigation?.open(href, 'open', focusKey)) router.push(href)
   }
 }
 

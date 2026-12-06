@@ -29,14 +29,13 @@ describe('EntityLink', () => {
     expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks?department=DUIM&acik=task:t1')
   })
 
-  // E3 (ADR-0028): a person has one record address and no Peek; a name goes there on every pointer.
-  it('a person goes to the one record address on a desktop pointer too, never to a peek', async () => {
+  // ADR-0028 madde 1: in Personel a person is the screen's own selection, so a name there goes to the person's address,
+  // never to a peek; every other screen holds the person itself (ADR-0029, bilet 03 and 04).
+  // E3.5 bilet 05 (ADR-0029 madde 3): in Personel another person opens in the pane, a step over the selected person.
+  it('a person pressed in Personel opens over the selected person, the department kept', async () => {
     pointer(true)
-    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/points', search: 'department=DUIM' })
-    const link = getByRole('link', { name: 'Can Öztürk' })
-    expect(link.getAttribute('href')).toBe('/people/p1?department=DUIM')
-    await click(link)
-    expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining('acik=person'), expect.anything())
+    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/people/p2', search: 'department=DUIM' })
+    expect(getByRole('link', { name: 'Can Öztürk' }).getAttribute('href')).toBe('/people/p2?department=DUIM&acik=person:p1')
   })
 
   // E3.5 bilet 04 (ADR-0029): elsewhere a person opens in the screen it is pressed on, like a task.

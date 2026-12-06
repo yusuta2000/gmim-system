@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-address'
 import { useRecordChainStep } from '@/components/entity/record-chain-step'
+import { ScreenReturn } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
@@ -414,7 +415,7 @@ export function ApprovalsScreen() {
         >
           {recordPane}
         </RecordContainer>
-      ) : <PageHeader title="Onaylar" />}
+      ) : <PageHeader title="Onaylar" back={<ScreenReturn />} />}
 
       {recordPage ? null : split === null && requested ? (
         <RecordSkeleton />

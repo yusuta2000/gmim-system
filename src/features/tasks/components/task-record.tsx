@@ -1,12 +1,11 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ActionBar, DecisionDialog, Field, fieldTextarea, FormError, notify, RecordActions, RecordGrid, RecordMenu, timeRange, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { EntityLink } from '@/components/entity/entity-link'
-import { useApprovalDraft } from '@/components/entity/record-navigation-context'
+import { useApprovalDraft, useScreenCommand } from '@/components/entity/record-navigation-context'
 import { answerTask, reviewTaskDecision, taskDecisionNotice, type TaskAnswer } from '@/features/tasks/task-decision'
 import type { TaskStatus } from '@/features/tasks/types'
 import { apiFetch } from '@/lib/api-client'
@@ -138,7 +137,7 @@ export function RejectReasonField({ id, value, onChange, disabled, error, autoFo
 // the phone opens the reject page.
 export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: string }) {
   const { user, department } = usePortalContext()
-  const router = useRouter()
+  const command = useScreenCommand()
   const desktop = useDesktopPointer()
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
@@ -151,14 +150,15 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
   const reject = () => {
     answer.reset()
     if (desktop) setRejecting(true)
-    else router.push(taskRejectHref(task.id, user.role === 'dekan' ? department : undefined))
+    // The reject page goes back to this record by history, and focus comes back to Reddet (ADR-0029 madde 5).
+    else command(taskRejectHref(task.id, user.role === 'dekan' ? department : undefined), `task-reject:${task.id}`)
   }
   return (
     <>
       {answer.isError && !rejecting && <FormError className="mb-2">{answer.error.message}</FormError>}
       <ActionBar
         note={acceptNote(task.consequence)}
-        secondary={{ label: 'Reddet', onClick: reject, disabled: answer.isPending }}
+        secondary={{ label: 'Reddet', focusKey: `task-reject:${task.id}`, onClick: reject, disabled: answer.isPending }}
         primary={{ label: 'Kabul et', onClick: () => send({ action: 'accept' }), pending: accepting }}
       />
       <DecisionDialog
