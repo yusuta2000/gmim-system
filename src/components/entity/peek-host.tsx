@@ -6,14 +6,11 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { getNavigationItems, getPhoneTabs, isCurrentPath } from '@/components/navigation/nav-config'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
-import { RecordNavigation } from '@/components/entity/record-navigation'
+import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
 import { OwnScreenLink, recordNouns, useRecordAnnouncement, useStepEscape } from '@/components/entity/record-chain-step'
 import { RecordNavigationSession, RecordStepScope, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { chainsInRecord, openingFor, screenTypeOf } from '@/components/entity/record-opening'
-import { useQueueSplit } from '@/components/design-system'
 import { personnelRecordId } from '@/lib/record-links'
-
-const QUEUE_PATH = '/management/approvals'
 
 export function PeekHost({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
@@ -27,8 +24,11 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  // Onaylar and a manager's Personel open a record in their own pane, a step of a chain (ADR-0029 madde 3), never in a Peek.
-  const ownPane = pathname === QUEUE_PATH || (screenTypeOf(pathname) === 'rehber' && user.role !== 'user')
+  // How a record opens here (ADR-0029 madde 2). Onaylar and Personel open it in their own pane (bolme), a step of a
+  // chain (madde 3), never in this container.
+  const screen = screenTypeOf(pathname)
+  const opening = useScreenOpening()
+  const ownPane = openingFor(screen, true) === 'bolme'
   const peek = ownPane ? null : openRecordOf(search)
   const closeHref = peekHref(pathname, search, null)
   const personId = personnelRecordId(pathname)
@@ -40,7 +40,7 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   if (peek && (peek.kind !== shown?.kind || peek.id !== shown.id)) setShown(peek)
   const related = !!personId && shown?.kind === 'task'
   // Madde 3 and 9: a record pressed in the open record is a step over it in the same container (record-opening).
-  const chain = chainsInRecord(screenTypeOf(pathname))
+  const chain = chainsInRecord(screen)
   const record = useEntityRecord(shown, related
     ? { personId, backHref: closeHref, onBack: close }
     : undefined, { href: navigation?.origin?.href ?? closeHref, onClose: close, chained: chain })
@@ -49,14 +49,7 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
   useRecordAnnouncement(chain && peek ? recordNouns[peek.kind] : '', record.title)
   const [originPath, originSearch = ''] = navigation?.origin?.href.split('?') ?? []
   const stepBack = chain && peek && navigation?.origin && originPath === pathname && openRecordOf(originSearch) ? navigation.origin : undefined
-  // The Görevlendirme sırası holds its record beside the list from the side-by-side threshold (ADR-0029 madde 2); the
-  // other screens keep today's Peek until their own tickets.
-  const split = useQueueSplit()
-  const sira = screenTypeOf(pathname) === 'sira'
-  const opening = sira ? (split === null ? null : openingFor('sira', split)) : undefined
   const list = peek ? [...getNavigationItems(user), ...getPhoneTabs(user)].find((item) => isCurrentPath(pathname, item.href)) : undefined
-  // A list screen and Ayarlar open a record as the whole page, on a wide window too (ADR-0029 madde 2).
-  const page = openingFor(screenTypeOf(pathname), true) === 'sayfa'
   // Esc closes one step on the page as in a pane (madde 3). In the panel and the side container their own Escape does the
   // same; whichever hears it first marks it handled, so one Escape is one step.
   useStepEscape(chain && !!peek, close, () => document.querySelector<HTMLElement>('[data-part="record-page"], [data-part="record-panel"]'))
@@ -74,7 +67,6 @@ function PortalPeek({ children }: { children: React.ReactNode }) {
       list={children}
       open={open}
       tracked
-      page={page}
       phoneSheet={related}
       backHref={closeHref}
       backLabel={list?.label ?? 'Geri'}

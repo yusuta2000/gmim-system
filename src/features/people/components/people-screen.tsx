@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal, Search } from 'lucide-react'
-import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf } from '@/components/entity/peek-address'
 import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useScreenOpening } from '@/components/entity/record-navigation'
 import { PersonnelPane } from '@/features/people/components/personnel-pane'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
 import { rowMenuFocus, usePersonActions } from '@/features/people/components/person-actions'
@@ -36,7 +37,9 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const navigation = useRecordNavigationSession()
-  const split = useQueueSplit()
+  // The list and the record side by side, or each a page (ADR-0029 madde 2), from the navigation part.
+  const opening = useScreenOpening()
+  const split = opening === null ? null : opening === 'bolme'
   const selectedId = personnelRecordId(pathname) ?? null
   // A record opened over the person (a chain step) names the pane for what it holds.
   const opened = openRecordOf(useSearchParams().toString())

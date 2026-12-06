@@ -34,7 +34,11 @@ const table: Record<ScreenType, Opening> = {
   ayarlar: 'sayfa',
 }
 
-export function openingFor(screen: ScreenType, wide: boolean): Opening {
+// `wide` null: the window is not measured yet; the answer is known only where both sides agree.
+export function openingFor(screen: ScreenType, wide: boolean): Opening
+export function openingFor(screen: ScreenType, wide: boolean | null): Opening | null
+export function openingFor(screen: ScreenType, wide: boolean | null): Opening | null {
+  if (wide === null) return table[screen] === 'sayfa' ? 'sayfa' : null
   return wide ? table[screen] : 'sayfa'
 }
 

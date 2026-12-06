@@ -3,10 +3,10 @@
 import { usePathname, useRouter } from 'next/navigation'
 import { cameFrom } from '@/components/entity/previous-path'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { BackLink, RecordContainer, useDesktopPointer } from '@/components/design-system'
+import { BackLink, RecordContainer, useDesktopPointer, useQueueSplit } from '@/components/design-system'
 import { useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { getNavigationItems, isCurrentPath } from '@/components/navigation/nav-config'
-import type { Opening } from '@/components/entity/record-opening'
+import { openingFor, screenTypeOf, type Opening } from '@/components/entity/record-opening'
 
 export { useRecordLink, useRecordReturn } from '@/components/entity/record-navigation-context'
 
@@ -21,6 +21,15 @@ export function ScreenReturn() {
 
 const QUEUE_PATH = '/management/approvals'
 
+// How a record opens on the current screen (ADR-0029 madde 2), null until the window is measured. Every container reads
+// it here. The side-by-side threshold is ADR-0024's; Takvim's and Gelen kutusu's preview keeps its own (madde 9).
+export function useScreenOpening(): Opening | null {
+  const screen = screenTypeOf(usePathname())
+  const pointer = useDesktopPointer()
+  const split = useQueueSplit()
+  return openingFor(screen, openingFor(screen, true) === 'onizleme' ? pointer : split)
+}
+
 type RecordNavigationProps = {
   list: React.ReactNode
   backHref: string
@@ -32,8 +41,6 @@ type RecordNavigationProps = {
   recordKey?: string
   title?: string
   open?: boolean
-  // The record is the whole page at every width (a list screen's record, ADR-0029 madde 2).
-  page?: boolean
   phoneSheet?: boolean
   onClose?: () => void
   returnFocusHref?: string
@@ -46,12 +53,14 @@ type RecordNavigationProps = {
   children: React.ReactNode | ((headingLevel: 1 | 2) => React.ReactNode)
 }
 
-export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, page = false, phoneSheet, onClose, returnFocusHref, footer, opening, stepBack, children }: RecordNavigationProps) {
+export function RecordNavigation({ list, backHref, backLabel, tracked, returnToPrevious, pageTitle, recordKey, title, open = true, phoneSheet, onClose, returnFocusHref, footer, opening, stepBack, children }: RecordNavigationProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { user } = usePortalContext()
   const pointer = useDesktopPointer()
   const desktop = opening === undefined ? pointer : opening === null ? null : opening !== 'sayfa'
+  // The whole page at every width (a list screen's record, ADR-0029 madde 2).
+  const page = opening === 'sayfa'
   const navigation = useRecordNavigationSession()
   // A record opened from Onaylar's notification goes back to it (E1). On the other screens only a tracked record follows
   // where it came from, and its panel names no way back: Görevler, Personel and Takvim stay as they were until E4.

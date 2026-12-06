@@ -16,6 +16,14 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
     expect(openingFor(screen, true)).toBe(wide)
     expect(openingFor(screen, false)).toBe(narrow)
   })
+
+  // Before the window is measured: known only where both sides of the threshold agree.
+  it('is null while the threshold is unknown, unless the screen opens the same way on both sides', () => {
+    expect(openingFor('kuyruk', null)).toBeNull()
+    expect(openingFor('takvim', null)).toBeNull()
+    expect(openingFor('liste', null)).toBe('sayfa')
+    expect(openingFor('ayarlar', null)).toBe('sayfa')
+  })
 })
 
 // Madde 3: the containers that keep a chain of records today; bilet 06 adds the preview, the Sıra and the list pages.
