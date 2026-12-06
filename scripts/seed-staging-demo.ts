@@ -74,6 +74,10 @@ async function main() {
     }
   }
 
+  // A supervision reported by the assistant, waiting on Onaylar: the record links its exam (gezinme yürüyüşü G15).
+  // No supervisor row, so the exam's gap on the inbox stays as it is.
+  tasks.push({ id: 'demo-task-demo-exam-2-bildirim', assistantId: 'demo-gmim-7', number: 2100, description: 'GMI 305 Gemi Dizel Motorları sınav gözetmenliği', date: day('2026-12-10'), points: categories[1].points, status: 'pending', source: 'external', categoryId: categories[1].id, notes: examMarker('demo-exam-2'), hoursWorked: '18:00-20:00' })
+
   const totals = new Map<string, number>()
   for (const t of tasks) if (t.status === 'approved') totals.set(t.assistantId, (totals.get(t.assistantId) ?? 0) + t.points)
   const author = (dept: Dept) => e2e.find((a) => a.role === 'admin' && a.department === dept)?.id
@@ -90,8 +94,12 @@ async function main() {
   const others = await db.researchAssistant.findMany({ where: { NOT: { id: { startsWith: 'demo-' } } }, select: { id: true } })
   const touched = await db.task.findMany({ where: { AND: [tiedTasks, { NOT: { assistantId: { startsWith: 'demo-' } } }, { NOT: { id: { startsWith: 'demo-' } } }] }, select: { assistantId: true, status: true } })
 
+  // Bildirimler demo kişilere arayüzden yapılan işlerle (onay, ret, atama) birikir; kişiyle birlikte silinir.
+  const demoNotifications = await db.notification.count({ where: { assistantId: { startsWith: 'demo-' } } })
+
   console.log(`Plan: ${people.length} demo kişi, ${categories.length} kategori, ${tasks.length} görev, ${exams.length} sınav, ${supervisors.length} gözetmen, ${announcements.length} duyuru`)
   console.log(`Demo dışı: ${touched.length} elle eklenmiş görev silinecek (${new Set(touched.map((t) => t.assistantId)).size} kişi, ${touched.filter((t) => t.status === 'approved').length} onaylı); ${others.length} kişinin toplamı yeniden hesaplanacak`)
+  console.log(`Demo kişilerin ${demoNotifications} bildirimi silinecek`)
   if (!commit) return console.log('Dry-run: hiçbir şey yazılmadı. Yazmak için --commit')
 
   await db.$transaction(async (tx) => {
@@ -99,6 +107,7 @@ async function main() {
     await tx.examSupervisor.deleteMany({ where: { OR: [{ id: { startsWith: 'demo-' } }, { examId: { startsWith: 'demo-' } }, { assistantId: { startsWith: 'demo-' } }] } })
     await tx.task.deleteMany({ where: tiedTasks })
     await tx.exam.deleteMany({ where: { id: { startsWith: 'demo-' } } })
+    await tx.notification.deleteMany({ where: { assistantId: { startsWith: 'demo-' } } })
     await tx.researchAssistant.deleteMany({ where: { id: { startsWith: 'demo-' } } })
     await tx.pointCategory.deleteMany({ where: { id: { startsWith: 'demo-' } } })
     await tx.pointCategory.createMany({ data: categories.map((c) => ({ ...c, description: 'Demo barem' })) })

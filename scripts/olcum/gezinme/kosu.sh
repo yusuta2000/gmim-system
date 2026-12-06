@@ -7,7 +7,7 @@
 cd "$(dirname "$0")"
 export OLCUM_CIKTI="${OLCUM_CIKTI:-$(cd ../../.. && pwd)/local-artifacts/olcum/gezinme/$(date +%F)}"
 mkdir -p "$OLCUM_CIKTI/log" "$OLCUM_CIKTI/ekran"
-[[ -z "$1" ]] && rm -f "$OLCUM_CIKTI"/ekran/*.png "$OLCUM_CIKTI"/sonuc-*.json
+[[ -z "$1" ]] && rm -f "$OLCUM_CIKTI"/ekran/*.png(N) "$OLCUM_CIKTI"/sonuc-*.json(N)
 for r in user admin baskan dekan; do
   perl -e 'alarm shift; exec @ARGV' 1800 node walk.mjs $r $1 > "$OLCUM_CIKTI/log/$r.log" 2>&1 &
 done
