@@ -9,13 +9,13 @@ import { SectionLabel } from '@/components/design-system/section-label'
 import { groupNotifications, sentenceCase, type NotificationGroup } from '@/components/app-shell/notification-list'
 import { SHELL_GAP_PX } from '@/components/app-shell/shell-geometry'
 import { useDesktopPointer } from '@/components/design-system/use-desktop-pointer'
-import { parsePeek } from '@/components/entity/peek-address'
+import { openRecordOf } from '@/components/entity/peek-address'
 import { queueRecordOf } from '@/components/entity/queue-address'
-import { useRecordLink } from '@/components/entity/record-navigation-context'
+import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { NotificationItem } from '@/features/notifications/types'
 import { formatDateTime } from '@/lib/format'
-import { recordHref, type RecordKind } from '@/lib/record-links'
+import { recordHref, recordOfHref, type RecordKind } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 
 export type NotificationPanelProps = {
@@ -124,7 +124,7 @@ function opensRecord(href: string | null, relatedId: string | null) {
   if (!href || !relatedId) return false
   const [path, search] = href.split('?')
   return recordKinds.some((kind) => recordHref(kind, relatedId) === path)
-    || parsePeek(new URLSearchParams(search).get('peek'))?.id === relatedId
+    || openRecordOf(search ?? '')?.id === relatedId
     || queueRecordOf(search ?? '') === relatedId
 }
 
@@ -138,7 +138,10 @@ function NotificationRow({ item, href, onPress }: {
   const [expanded, setExpanded] = useState(false)
   const [clipped, setClipped] = useState(false)
   const canCollapse = opensRecord(href, item.relatedId)
-  const recordLink = useRecordLink(href ?? '', `notification:${item.id}`)
+  // A notice about a record opens it in the screen the bell was pressed on (ADR-0029 madde 1); other notices go to a screen.
+  const linkTo = useRecordLinkTo()
+  const record = href ? recordOfHref(href) : null
+  const recordLink = record ? linkTo(record, `notification:${item.id}`) : null
   const unread = !item.isRead
 
   useEffect(() => {
@@ -178,8 +181,8 @@ function NotificationRow({ item, href, onPress }: {
 
   return (
     <li className="border-b border-hairline last:border-transparent">
-      {href ? <Link href={href} data-record-focus={recordLink['data-record-focus']} onClick={(event) => {
-        if (item.type === 'exam_assigned') recordLink.onClick(event)
+      {href ? <Link href={recordLink?.href ?? href} data-record-focus={recordLink?.['data-record-focus']} onClick={(event) => {
+        recordLink?.onClick(event)
         onPress(item)
       }} className={target}>{body}</Link>
         : unread ? <button type="button" onClick={() => onPress(item)} className={target}>{body}</button>

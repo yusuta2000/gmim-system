@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export type RowProps = {
   title: string
   href?: string
-  // false keeps the page where it is: a Peek link (`?peek=`) opens beside the list, not at its top (C6).
+  // false keeps the page where it is: a Peek link (`?acik=`) opens beside the list, not at its top (C6).
   scroll?: boolean
   replace?: boolean
   current?: boolean

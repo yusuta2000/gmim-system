@@ -56,8 +56,24 @@ describe('proxy', () => {
     }
   })
 
-  it('leaves task and exam previews, a bad department and a bad id where they are', () => {
-    for (const path of ['/tasks?peek=task:t-1', '/calendar?peek=exam:e-1', '/points?peek=person:../x', '/points']) {
+  // ADR-0029 madde 6: the record open in a screen is `?acik=`; an old `?peek=` task or exam keeps its screen and record.
+  it('sends an old task or exam preview to the open record name, keeping the screen', () => {
+    const cases: [string, string][] = [
+      ['/tasks?peek=task:t-1', '/tasks?acik=task:t-1'],
+      ['/calendar?date=2026-12-16&peek=exam:e-1&department=DUIM', '/calendar?date=2026-12-16&department=DUIM&acik=exam:e-1'],
+      ['/dashboard?peek=task:t-2', '/dashboard?acik=task:t-2'],
+      // Onaylar never had a Peek: its old notification link names the selected notification (ADR-0024).
+      ['/management/approvals?peek=task:t-3&department=DUIM', '/management/approvals?department=DUIM&kayit=task:t-3'],
+    ]
+    for (const [from, to] of cases) {
+      const response = proxy(request(from, 'itudf_session=abc'))
+      expect(response.status, from).toBe(307)
+      expect(response.headers.get('location'), from).toBe(`http://localhost:3000${to}`)
+    }
+  })
+
+  it('leaves the open record, a bad department and a bad id where they are', () => {
+    for (const path of ['/tasks?acik=task:t-1', '/calendar?acik=exam:e-1', '/calendar?peek=exam:../x', '/points?peek=person:../x', '/points']) {
       expect(proxy(request(path, 'itudf_session=abc')).headers.get('location'), path).toBeNull()
     }
     expect(proxy(request('/points/u-1?department=XX', 'itudf_session=abc')).headers.get('location')).toBe('http://localhost:3000/people/u-1')

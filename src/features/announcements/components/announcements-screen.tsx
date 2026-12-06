@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, fieldTextarea, FormError, ListSkeleton, notify, PageHeader, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { useRecordLinks } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import { useUnreadAnnouncementIds } from '@/features/announcements/queries/use-announcement-notifications'
 import { useAnnouncements } from '@/features/announcements/queries/use-announcements'
@@ -23,6 +25,11 @@ export function AnnouncementsScreen() {
   const [creating, setCreating] = useState(false)
   const canManage = user.role !== 'user'
   const linkDepartment = user.role === 'dekan' ? department : undefined
+  // The way back from the record puts focus on the row that opened it (spec E3.5 G37). Beside an open record the list
+  // replaces it, so closing still returns to the list, as in Görevler.
+  const links = useRecordLinks()
+  const pathname = usePathname()
+  const linkTo = (id: string) => links(recordHref('announcement', id, linkDepartment), `announcement:${id}`, pathname === '/announcements' ? 'open' : 'replace')
 
   const list = announcements.data ?? []
   // The list arrives newest first, so the first unread one is the newest unread; everything read leaves the newest on top.
@@ -43,19 +50,23 @@ export function AnnouncementsScreen() {
         <EmptyLine text="Henüz duyuru yok." />
       ) : (
         <>
-          <FocusAnnouncement announcement={focus} href={recordHref('announcement', focus.id, linkDepartment)} />
+          <FocusAnnouncement announcement={focus} link={linkTo(focus.id)} />
           {others.length > 0 && (
             <section className="mt-8 lg:mt-10">
               <SectionLabel>Önceki duyurular</SectionLabel>
               <ul aria-label="Önceki duyurular">
-                {others.map((announcement) => (
-                  <Row
-                    key={announcement.id}
-                    title={announcement.title}
-                    href={recordHref('announcement', announcement.id, linkDepartment)}
-                    meta={`${announcement.author.name}, ${formatMomentDay(announcement.createdAt, 'short')}`}
-                  />
-                ))}
+                {others.map((announcement) => {
+                  const { href, ...linkProps } = linkTo(announcement.id)
+                  return (
+                    <Row
+                      key={announcement.id}
+                      title={announcement.title}
+                      href={href}
+                      linkProps={linkProps}
+                      meta={`${announcement.author.name}, ${formatMomentDay(announcement.createdAt, 'short')}`}
+                    />
+                  )
+                })}
               </ul>
             </section>
           )}
@@ -66,9 +77,9 @@ export function AnnouncementsScreen() {
   )
 }
 
-function FocusAnnouncement({ announcement, href }: { announcement: AnnouncementDto; href: string }) {
+function FocusAnnouncement({ announcement, link }: { announcement: AnnouncementDto; link: ReturnType<ReturnType<typeof useRecordLinks>> }) {
   return (
-    <Link href={href} data-part="focus-announcement" className="group block rounded-control outline-offset-4">
+    <Link {...link} data-part="focus-announcement" className="group block rounded-control outline-offset-4">
       <h2 title={announcement.title} className="text-focus-title text-balance wrap-anywhere group-hover:underline group-hover:underline-offset-3">{announcement.title}</h2>
       <p className="mt-2 line-clamp-2 text-body wrap-anywhere">{announcement.content}</p>
       <p className="mt-2 text-meta">{announcement.author.name}, {formatMomentDay(announcement.createdAt, 'short')}</p>

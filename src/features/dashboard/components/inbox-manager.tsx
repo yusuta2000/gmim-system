@@ -1,14 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { DecisionDialog, FocusCard, FormError, notify, PointRow, SectionLabel } from '@/components/design-system'
 import { RejectReasonField } from '@/features/tasks/components/task-record'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
-import { useApprovalDraft, useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
-import { recordHref } from '@/lib/record-links'
+import { openRecordOf } from '@/components/entity/peek-address'
+import { useApprovalDraft, useRecordLinks, useRecordLinkTo, useScreenCommand } from '@/components/entity/record-navigation-context'
 import { RecentUpdates, sectionGap, useArrived } from '@/features/dashboard/components/inbox-parts'
 import type { DashboardData, ManagerFocus } from '@/features/dashboard/types'
 import { reviewTaskDecision, taskDecisionNotice } from '@/features/tasks/task-decision'
@@ -24,11 +23,11 @@ type Exam = Extract<ManagerFocus, { kind: 'exam' }>
 export function InboxManager({ data }: { data: Data }) {
   const focusKey = data.focus ? `${data.focus.kind}:${data.focus.id}` : 'none'
   const arrived = useArrived(focusKey)
-  const { user, department } = usePortalContext()
-  const recordLink = useRecordLinks()
-  // A name is a step to the person's one record page (ADR-0028).
+  const { user } = usePortalContext()
+  const recordLink = useRecordLinkTo()
+  // A name opens the person in the Gelen kutusu's preview container (ADR-0029 madde 9).
   const personLink = (id: string) => {
-    const { href, ...linkProps } = recordLink(recordHref('person', id, user.role === 'dekan' ? department : undefined), `inbox-person:${id}`)
+    const { href, ...linkProps } = recordLink({ kind: 'person', id }, `inbox-person:${id}`)
     return { href, linkProps }
   }
 
@@ -69,14 +68,14 @@ export function InboxManager({ data }: { data: Data }) {
 
 // While a Peek is open its record owns the screen's one primary button (brief §9.9 K3).
 function usePeekOpen() {
-  return parsePeek(useSearchParams().get('peek')) !== null
+  return openRecordOf(useSearchParams().toString()) !== null
 }
 
 function ExamGap({ focus, moreCount }: { focus: Exam; moreCount: number }) {
   const { user, department } = usePortalContext()
-  const router = useRouter()
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
+  const command = useScreenCommand()
+  const { href, ...linkProps } = useRecordLinkTo()({ kind: 'exam', id: focus.id }, `inbox:exam:${focus.id}`)
+  const { href: moreHref, ...moreLinkProps } = useRecordLinks()(portalHref('/calendar?domain=exams', user, department), 'inbox:more')
   const muted = usePeekOpen()
   const missing = focus.requiredSupervisors - focus.supervisorCount
   // Supervisors are added on the calendar today; D6 moves this into the exam record.
@@ -86,13 +85,15 @@ function ExamGap({ focus, moreCount }: { focus: Exam; moreCount: number }) {
     <FocusCard
       label="Gözetmeni eksik sınav"
       title={`${focus.courseCode} ${focus.courseName} sınavında ${missing} gözetmen eksik`}
-      href={peekHref(pathname, search, { kind: 'exam', id: focus.id })}
+      href={href}
+      linkProps={linkProps}
       meta={`Sınav, ${focus.supervisorCount} / ${focus.requiredSupervisors} gözetmen`}
       figure={formatDay(focus.date, 'weekday')}
       detail={[formatTimeSlot(focus.timeSlot), focus.place].filter(Boolean).join(', ')}
-      primary={{ label: 'Gözetmen ekle', onClick: () => router.push(portalHref(`/calendar?domain=exams&view=agenda&date=${day}`, user, department)) }}
+      primary={{ label: 'Gözetmen ekle', focusKey: 'inbox:command', onClick: () => command(portalHref(`/calendar?domain=exams&view=agenda&date=${day}`, user, department), 'inbox:command') }}
       moreCount={moreCount}
-      moreHref={portalHref('/calendar?domain=exams', user, department)}
+      moreHref={moreHref}
+      moreLinkProps={moreLinkProps}
       moreLabel={`${moreCount} sınavda daha gözetmen eksik`}
       muted={muted}
     />
@@ -101,16 +102,15 @@ function ExamGap({ focus, moreCount }: { focus: Exam; moreCount: number }) {
 
 function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: number }) {
   const { user, department } = usePortalContext()
-  const router = useRouter()
-  const pathname = usePathname()
-  const search = useSearchParams().toString()
+  const command = useScreenCommand()
   const queryClient = useQueryClient()
   const muted = usePeekOpen()
   const { clearDraft } = useApprovalDraft()
-  const { href, ...linkProps } = useRecordLink(peekHref(pathname, search, { kind: 'task', id: focus.id }), `inbox:approval:${focus.id}`, muted ? 'replace' : 'open')
+  const { href, ...linkProps } = useRecordLinkTo()({ kind: 'task', id: focus.id }, `inbox:approval:${focus.id}`)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const approvalsHref = portalHref('/management/approvals', user, department)
+  const { href: moreHref, ...moreLinkProps } = useRecordLinks()(approvalsHref, 'inbox:more')
 
   const review = useMutation({
     // A reject carries its reason (K25); the person reads it on their task.
@@ -137,10 +137,11 @@ function WaitingReport({ focus, moreCount }: { focus: Approval; moreCount: numbe
         secondary={focus.reviewerSetsPoints ? undefined : { label: 'Reddet', onClick: () => { review.reset(); setRejecting(true) }, disabled: review.isPending }}
         // A report without points is scored on Onaylar, where the points field is.
         primary={focus.reviewerSetsPoints
-          ? { label: 'Puan ver', onClick: () => router.push(approvalsHref) }
+          ? { label: 'Puan ver', focusKey: 'inbox:command', onClick: () => command(approvalsHref, 'inbox:command') }
           : { label: 'Onayla', onClick: () => send('approve'), pending: review.isPending && review.variables === 'approve' }}
         moreCount={moreCount}
-        moreHref={approvalsHref}
+        moreHref={moreHref}
+        moreLinkProps={moreLinkProps}
         moreLabel={`${moreCount} kayıt daha onay bekliyor`}
         muted={muted}
       />

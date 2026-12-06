@@ -1,10 +1,12 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { ScreenReturn } from '@/components/entity/record-navigation'
+import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import { CalendarMonth } from '@/features/calendar/components/calendar-month'
 import { ExamForm } from '@/features/calendar/components/exam-form'
@@ -25,6 +27,8 @@ const DOMAINS = [{ key: 'exams', label: 'Sınavlar' }, { key: 'schedule', label:
 export function CalendarScreen() {
   const { department, user } = usePortalContext()
   const router = useRouter()
+  const pathname = usePathname()
+  const navigation = useRecordNavigationSession()
   const searchParams = useSearchParams()
   const canManage = user.role !== 'user'
   const domain = searchParams.get('domain') === 'schedule' ? 'schedule' : 'exams'
@@ -43,7 +47,9 @@ export function CalendarScreen() {
   function replaceParams(changes: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString())
     Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)))
-    router.replace(`/calendar?${next.toString()}`)
+    const to = `/calendar?${next.toString()}`
+    // Reached by a command ("Takvimini gör"), the view changes in place and keeps its way back.
+    if (!navigation?.replaceAddress(to)) router.replace(to)
   }
 
   const actions = canManage && (
@@ -89,7 +95,8 @@ export function CalendarScreen() {
 
   return (
     <div>
-      <PageHeader title="Takvim" actions={actions} view={desktop ? toolbar : undefined} />
+      {/* Under an exam's own page (/calendar/exams/<id>) the record names the way back, not the calendar. */}
+      <PageHeader title="Takvim" back={pathname === '/calendar' && <ScreenReturn />} actions={actions} view={desktop ? toolbar : undefined} />
 
       {!desktop && toolbar}
 
@@ -106,7 +113,7 @@ export function CalendarScreen() {
           <>
             {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
             {exams.data.length === 0 && <div className="mb-4"><EmptyLine text={canManage ? 'Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.' : 'Size atanmış bir sınav gözetmenliği yok.'} /></div>}
-            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} linkDepartment={user.role === 'dekan' ? department : undefined} viewSlot={viewSlot} onReplace={replaceParams} />}
+            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} viewSlot={viewSlot} onReplace={replaceParams} />}
             {schedule.isError && <p role="alert" className="mt-6 text-meta">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
           </>
         )

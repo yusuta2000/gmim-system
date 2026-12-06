@@ -2,13 +2,16 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { usePortalContext } from '@/components/app-shell/portal-context'
+import { useOptionalPortalContext, usePortalContext } from '@/components/app-shell/portal-context'
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
-import { parsePeek, peekHref } from '@/components/entity/peek-address'
+import { openRecordOf, peekHref } from '@/components/entity/peek-address'
+import { recordPath } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
+import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
+import { holdsChain, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
-import { asDepartment, personnelRecordId } from '@/lib/record-links'
+import { asDepartment, personnelRecordId, type RecordKind } from '@/lib/record-links'
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
@@ -24,29 +27,24 @@ function recognizedLocation(href: string, user: PortalSessionUser): Location | u
   const department = params.get('department')
   if (department && (!asDepartment(department) || (user.role !== 'dekan' && department !== user.department))) return
   const items = [...getNavigationItems(user), ...getPhoneTabs(user)]
-  const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+$/.exec(path)?.[1]
+  // A task's reject step (/tasks/<id>/reddet) is part of the task's page.
+  const recordList = /^(\/(?:tasks|points|announcements))\/[A-Za-z0-9_-]+(?:\/reddet)?$/.exec(path)?.[1]
   const examRecord = /^\/calendar\/exams\/[A-Za-z0-9_-]+$/.test(path) ? '/calendar' : undefined
   // A person's record belongs to Personel for a manager, to the Görevlendirme sırası for an Ar.Gör (ADR-0028).
   const personRecord = personnelRecordId(path) ? (navigationPath(path, user) === path ? '/people' : navigationPath(path, user)) : undefined
   const route = recordList ?? examRecord ?? personRecord ?? path
-  const item = items.find((item) => item.href === route)
-  return item && { href: canonicalHref(path, params.toString()), label: item.label }
+  // Hesap has no menu item of its own (ADR-0029 madde 1: opened from the account menu, its way back is the screen).
+  const label = items.find((item) => item.href === route)?.label ?? (route === '/account' ? 'Hesap' : undefined)
+  return label ? { href: canonicalHref(path, params.toString()), label } : undefined
 }
 
-// One spelling per place, so a return address compares equal to the browser's: `peek` and a queue's `kayit` are written
-// raw at the end ("kayit=task:<id>"), and a `kayit` that names no record is left out (the queue drops it too).
+// One spelling per place, so a return address compares equal to the browser's: a queue's `kayit` and the open record
+// (`acik`) are written raw at the end ("kayit=task:<id>&acik=exam:<id>"), and a `kayit` or `acik` that names no record
+// is left out (the queue and the container drop it too).
 function canonicalHref(path: string, search: string) {
   const params = new URLSearchParams(search)
-  const peek = parsePeek(params.get('peek'))
-  const selected = queueRecordOf(search)
-  if (peek) params.delete('peek')
-  params.delete('kayit')
-  const query = [
-    params.toString(),
-    peek && `peek=${peek.kind}:${encodeURIComponent(peek.id)}`,
-    selected && `kayit=task:${encodeURIComponent(selected)}`,
-  ].filter(Boolean).join('&')
-  return query ? `${path}?${query}` : path
+  if (!queueRecordOf(search)) params.delete('kayit')
+  return peekHref(path, params.toString(), openRecordOf(search))
 }
 
 function browserHref() {
@@ -63,7 +61,9 @@ function markEntry(id: string) {
 
 function focusTarget(key?: string) {
   return key && [...document.querySelectorAll<HTMLElement>('[data-record-focus]')]
-    .find((target) => target.dataset.recordFocus === key && !target.closest('[inert], [hidden], [aria-hidden="true"]'))
+    // A screen may draw the same opener twice, one per layout, the other hidden by CSS: the one on screen takes focus.
+    .find((target) => target.dataset.recordFocus === key && !target.closest('[inert], [hidden], [aria-hidden="true"]')
+      && (typeof target.checkVisibility !== 'function' || target.checkVisibility()))
     || pageHeading()
 }
 
@@ -89,6 +89,9 @@ type Navigation = {
   // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
   nameLocation: (href: string, label: string) => () => void
   close: (fallbackHref: string, useOrigin?: boolean) => void
+  // Madde 3: a record already in the chain under the open one is reached by going back to it, the steps above it
+  // dropped. false when `href` is not in the chain.
+  backTo: (href: string) => boolean
   draft: Draft
   setDraft: (update: (draft: Draft) => Draft) => void
 }
@@ -110,10 +113,14 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
   const current = useRef<Entry | undefined>(undefined)
   const [active, setActive] = useState<Entry>()
   const names = useRef(new Map<string, string>())
+  // A step back over several entries (backTo): where to put the scroll and focus when it lands.
+  const jump = useRef<Origin | undefined>(undefined)
   const [nameLocation] = useState(() => (at: string, label: string) => {
     names.current.set(at, label)
     return () => { if (names.current.get(at) === label) names.current.delete(at) }
   })
+  // The second way back, for pages that name where the person came from (Hesap, kayıt sayfaları): the session keeps it.
+  useEffect(() => { recordPath(search ? `${pathname}?${search}` : pathname) }, [pathname, search])
   const [approval, setApproval] = useState({ department, draft: emptyDraft })
   // A department switch discards the approval draft before the new department can use it.
   if (approval.department !== department) setApproval({ department, draft: emptyDraft })
@@ -127,7 +134,9 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     pending.current = undefined
     const entry = entries.current.get(entryId() ?? '')
     const outgoing = current.current?.origin
-    const returned = intended?.restore ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
+    const landed = jump.current?.entryId === entry?.id && jump.current?.href === href ? jump.current : undefined
+    jump.current = undefined
+    const returned = intended?.restore ?? landed ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
     current.current = entry?.href === href ? entry : undefined
     setActive(current.current)
     if (returned) {
@@ -152,7 +161,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
       mainScroll: document.querySelector('main')?.scrollTop,
       windowScroll: window.scrollY,
     }
-    const withoutPeek = parsePeek(new URLSearchParams(search).get('peek')) ? recognizedLocation(peekHref(pathname, search, null), user) : undefined
+    const withoutPeek = openRecordOf(search) ? recognizedLocation(peekHref(pathname, search, null), user) : undefined
     const origin = mode === 'open' ? location : existing?.origin ?? withoutPeek
     entries.current.set(sourceId, sourceEntry)
     markEntry(sourceId)
@@ -189,9 +198,21 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     router.replace(target.href, { scroll: false })
   }
 
+  function backTo(to: string) {
+    const [path, query] = to.split('?')
+    const chain = chainOf(origin, (id) => entries.current.get(id)?.origin)
+    const steps = stepsBackTo([...chain.map((step) => step.href), href], canonicalHref(path, query ?? ''))
+    if (steps === undefined) return false
+    if (steps > 0) {
+      jump.current = chain[chain.length - steps]
+      window.history.go(-steps)
+    }
+    return true
+  }
+
   return (
     <NavigationContext.Provider value={{
-      origin, open, replaceAddress, close, nameLocation,
+      origin, open, replaceAddress, close, nameLocation, backTo,
       draft: approval.department === department ? approval.draft : emptyDraft,
       setDraft: (update) => setApproval((state) => state.department === department ? { department, draft: update(state.draft) } : state),
     }}>{children}</NavigationContext.Provider>
@@ -219,6 +240,43 @@ export function useRecordLinks() {
 
 export function useRecordLink(href: string, focusKey: string, mode: Mode = 'open') {
   return useRecordLinks()(href, focusKey, mode)
+}
+
+// The record link (ADR-0029 madde 1, 8): the record opens in this screen, as the opening table says, and the way back
+// is remembered here. Its address is a real one, so a new tab or a copied link lands on the same screen and record.
+// In a screen that keeps a chain (madde 3; holdsChain) the record is a new step over the open one, and a record already
+// in the chain is reached by going back to it. Elsewhere a record already open in the screen is replaced in place.
+export function useRecordLinkTo() {
+  const portal = useOptionalPortalContext()
+  const navigation = useRecordNavigationSession()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  const links = useRecordLinks()
+  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+  return (record: { kind: RecordKind; id: string }, focusKey = `record:${record.kind}:${record.id}`) => {
+    const href = recordLinkHref({ pathname, search }, record, department)
+    const here = href.split('?')[0] === pathname
+    const chained = here && holdsChain(screenTypeOf(pathname))
+    const link = links(href, focusKey, !chained && here && openRecordOf(search) ? 'replace' : 'open')
+    if (!chained) return link
+    return {
+      ...link,
+      onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+        if (isPrimaryLink(event) && navigation?.backTo(href)) event.preventDefault()
+        else link.onClick(event)
+      },
+    }
+  }
+}
+
+// ADR-0029 madde 5: a button that leaves for another screen ("Gözetmen ekle", "Puan ver", "Takvimini gör" in a menu).
+// The target names the way back; coming back, focus returns to the element marked `data-record-focus={focusKey}`.
+export function useScreenCommand() {
+  const navigation = useRecordNavigationSession()
+  const router = useRouter()
+  return (href: string, focusKey: string) => {
+    if (!navigation?.open(href, 'open', focusKey)) router.push(href)
+  }
 }
 
 export function useRecordReturn() {

@@ -4,7 +4,8 @@ import { Suspense, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordMissing, RecordSkeleton } from '@/components/design-system'
-import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
+import { usePortalContext } from '@/components/app-shell/portal-context'
+import { ownScreenHref } from '@/components/entity/record-opening'
 import { RecordNavigation } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage } from '@/features/tasks/components/task-record'
@@ -36,7 +37,7 @@ export function TaskRecord({ id }: { id: string }) {
     }
   }, [id, resolvedId, recordDepartment, replaceAddress, router])
 
-  const listHref = portalHref('/tasks', user, department)
+  const listHref = ownScreenHref('task', user.role, recordDepartment)
   const close = navigation ? () => navigation.close(listHref) : undefined
   const footer = !record.isSuccess ? null : awaitsOwnAnswer(record.data, user.id)
     ? <TaskTriage task={record.data} viewerId={user.id} />

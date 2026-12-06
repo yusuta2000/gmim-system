@@ -36,7 +36,8 @@ describe('inbox for an Ar.Gör', () => {
     const card = focusCard()
     const title = findLink(GEM_TASK.description)!
     expect(card.contains(title)).toBe(true)
-    expect(title.getAttribute('href')).toBe('/tasks/task-gem')
+    // ADR-0029 (E3.5 G11): the job opens in the Gelen kutusu, not on Görevler.
+    expect(title.getAttribute('href')).toBe('/dashboard?acik=task:task-gem')
     expect(card.textContent).toContain('Gözetmenlik, 5 puan')
     expect(card.textContent).toContain('11 Aralık Cuma')
     expect(card.textContent).toContain('17:30 ile 19:30 arası, Tuzla Kampüsü B-204')
@@ -49,7 +50,7 @@ describe('inbox for an Ar.Gör', () => {
   it("draws the card's Kabul et as secondary while a Peek record owns the primary button", async () => {
     mockApi({ 'GET /api/dashboard': dashboardAssistant })
     // The DashboardScreen alone: the Peek itself is the shell's (PeekHost), so only the address says it is open.
-    await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard', search: 'peek=task:task-lab' })
+    await renderScreen(<DashboardScreen />, { role: 'user', path: '/dashboard', search: 'acik=task:task-lab' })
 
     expect(emphasis('Kabul et')).toBe('secondary')
   })
@@ -137,7 +138,7 @@ describe('inbox for an Ar.Gör', () => {
     // A job a manager gave and this person accepted reads in their own words.
     expect(rows[1].querySelector('[data-status]')?.textContent).toBe('Kabul ettiniz')
     expect(rows[0].textContent).toContain('2 puan')
-    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/dashboard?peek=task:task-lab')
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/dashboard?acik=task:task-lab')
   })
 
   it('an Ar.Gör asks only for their own inbox', async () => {
@@ -159,7 +160,7 @@ describe('inbox for a manager', () => {
     expect(card.textContent).toContain('Sınav, 3 / 4 gözetmen')
     expect(card.textContent).toContain('8 Aralık Salı')
     expect(card.textContent).toContain('09:30 ile 11:30 arası, Tuzla Kampüsü A-101')
-    expect(findLink('GMI 211 Termodinamik I sınavında 1 gözetmen eksik')?.getAttribute('href')).toBe('/dashboard?peek=exam:exam-211')
+    expect(findLink('GMI 211 Termodinamik I sınavında 1 gözetmen eksik')?.getAttribute('href')).toBe('/dashboard?acik=exam:exam-211')
     expect(findLink('1 sınavda daha gözetmen eksik')?.getAttribute('href')).toBe('/calendar?domain=exams')
 
     await press('Gözetmen ekle')
@@ -236,7 +237,7 @@ describe('inbox for a manager', () => {
 
   it('draws the card button as secondary while a Peek owns the primary button', async () => {
     mockApi({ 'GET /api/dashboard': dashboardManager })
-    await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard', search: 'peek=exam:exam-211' })
+    await renderScreen(<DashboardScreen />, { role: 'admin', path: '/dashboard', search: 'acik=exam:exam-211' })
 
     expect(emphasis('Gözetmen ekle')).toBe('secondary')
   })
@@ -247,7 +248,7 @@ describe('inbox for a manager', () => {
 
     expect(sent('GET', '/api/dashboard')[0].query.get('department')).toBe('DUIM')
     expect(findLink('4 kayıt daha onay bekliyor')?.getAttribute('href')).toBe('/management/approvals?department=DUIM')
-    expect(findLink('Doktora yeterlik sınavı tutanağı')?.getAttribute('href')).toBe('/dashboard?department=DUIM&peek=task:task-yeterlik')
+    expect(findLink('Doktora yeterlik sınavı tutanağı')?.getAttribute('href')).toBe('/dashboard?department=DUIM&acik=task:task-yeterlik')
   })
 })
 

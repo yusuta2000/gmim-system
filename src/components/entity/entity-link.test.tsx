@@ -10,45 +10,40 @@ function pointer(fine: boolean) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('EntityLink', () => {
-  it('renders an ink link to the record page', async () => {
-    pointer(false)
-    await renderScreen(<p><EntityLink kind="task" id="t1">Staj defteri kontrolü</EntityLink></p>, { path: '/dashboard' })
-    const link = getByRole('link', { name: 'Staj defteri kontrolü' })
-    expect(link.getAttribute('href')).toBe('/tasks/t1')
-    expect(link.dataset.part).toBe('entity-link')
+  // ADR-0029 madde 1 and 6: a task opens in the screen it is pressed on, on every pointer; the address is that screen
+  // with the record open, so a new tab lands on the same place.
+  it('renders an ink link that opens the task in this screen', async () => {
+    for (const fine of [false, true]) {
+      pointer(fine)
+      const view = await renderScreen(<p><EntityLink kind="task" id="t1">Staj defteri kontrolü</EntityLink></p>, { path: '/dashboard', search: 'filtre=bugun' })
+      const link = getByRole('link', { name: 'Staj defteri kontrolü' })
+      expect(link.getAttribute('href')).toBe('/dashboard?filtre=bugun&acik=task:t1')
+      expect(link.dataset.part).toBe('entity-link')
+      await view.unmount()
+    }
   })
 
   it('keeps ?department= for dekan', async () => {
     pointer(false)
     await renderScreen(<EntityLink kind="task" id="t1">Görev</EntityLink>, { role: 'dekan', path: '/tasks', search: 'department=DUIM' })
-    expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks/t1?department=DUIM')
+    expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks?department=DUIM&acik=task:t1')
   })
 
-  it('a task on a desktop pointer opens the peek instead of navigating', async () => {
+  // ADR-0028 madde 1: in Personel a person is the screen's own selection, so a name there goes to the person's address,
+  // never to a peek; every other screen holds the person itself (ADR-0029, bilet 03 and 04).
+  // E3.5 bilet 05 (ADR-0029 madde 3): in Personel another person opens in the pane, a step over the selected person.
+  it('a person pressed in Personel opens over the selected person, the department kept', async () => {
     pointer(true)
-    await renderScreen(<EntityLink kind="task" id="t1">Tutanak</EntityLink>, { role: 'dekan', path: '/tasks', search: 'department=DUIM' })
-    const link = getByRole('link', { name: 'Tutanak' })
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
-    link.dispatchEvent(event)
-    expect(event.defaultPrevented).toBe(true)
-    expect(nav.push).toHaveBeenCalledWith('/tasks?department=DUIM&peek=task:t1', { scroll: false })
+    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/people/p2', search: 'department=DUIM' })
+    expect(getByRole('link', { name: 'Can Öztürk' }).getAttribute('href')).toBe('/people/p2?department=DUIM&acik=person:p1')
   })
 
-  // E3 (ADR-0028): a person has one record address and no Peek; a name goes there on every pointer.
-  it('a person goes to the one record address on a desktop pointer too, never to a peek', async () => {
-    pointer(true)
-    await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { role: 'dekan', path: '/points', search: 'department=DUIM' })
-    const link = getByRole('link', { name: 'Can Öztürk' })
-    expect(link.getAttribute('href')).toBe('/people/p1?department=DUIM')
-    await click(link)
-    expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining('peek=person'), expect.anything())
-  })
-
-  it('on a phone navigates to the record address from record-links', async () => {
+  // E3.5 bilet 04 (ADR-0029): elsewhere a person opens in the screen it is pressed on, like a task.
+  it('a person pressed on a task page opens in that page', async () => {
     pointer(false)
     await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { path: '/tasks/t9' })
     const link = getByRole('link', { name: 'Can Öztürk' })
-    expect(link.getAttribute('href')).toBe('/people/p1')
+    expect(link.getAttribute('href')).toBe('/tasks/t9?acik=person:p1')
     await click(link)
     expect(nav.push).not.toHaveBeenCalled()
   })

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQueries } from '@tanstack/react-query'
 import { ListFilter, Search } from 'lucide-react'
@@ -10,7 +9,8 @@ import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleto
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { useRecordLink, useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
+import { ScreenReturn } from '@/components/entity/record-navigation'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
 import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
@@ -35,7 +35,6 @@ export function TasksScreen() {
   const searchParams = useSearchParams()
   const desktop = useDesktopPointer()
   const navigation = useRecordNavigationSession()
-  const returnTo = useRecordReturn()
   const [formOpen, setFormOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
@@ -80,6 +79,8 @@ export function TasksScreen() {
     <div className="w-full min-w-0">
       <PageHeader
         title="Görevler"
+        // Reached by a command (Gelen kutusu "1 iş daha yanıt bekliyor"): "‹ Gelen kutusu", as every screen names its way back.
+        back={pathname === '/tasks' && <ScreenReturn />}
         view={desktop ? (
           <>
             <SegmentedSwitch label="Durum" compact options={statusTabs} value={picked ?? ''} onChange={(status) => applyFilters({ status })} />
@@ -112,11 +113,6 @@ export function TasksScreen() {
         ) : undefined}
         actions={(
           <>
-            {pathname === '/tasks' && returnTo && (
-              <Link href={returnTo.href} onClick={returnTo.onClick} className="inline-flex min-h-11 items-center text-body text-dept-ink underline-offset-3 hover:underline lg:min-h-8">
-                {returnTo.label} ekranına dön
-              </Link>
-            )}
             {desktop === false && (
               <Button type="button" variant="secondary" onClick={() => setFiltersOpen(true)}>
                 <ListFilter aria-hidden="true" />{filterButtonLabel}
@@ -262,9 +258,17 @@ function FilterFields({ manager, references, value, surface = false, onChange, o
   )
 }
 
+// The text typed but not yet sent lives on this history entry, so it is there again when the person comes back from a
+// record (spec E3.5 "Durum ve odak", G18). A sent search is in the address.
+const SEARCH_DRAFT = 'tasksSearchDraft'
+
 // The desktop view row's search: sent with Enter, so the list does not reload on every letter.
 function SearchField({ value, onSearch }: { value: string; onSearch: (search: string) => void }) {
-  const [search, setSearch] = useState(value)
+  const [search, setDraft] = useState(() => (window.history.state?.[SEARCH_DRAFT] as string | undefined) ?? value)
+  function setSearch(text: string) {
+    setDraft(text)
+    window.history.replaceState({ ...window.history.state, [SEARCH_DRAFT]: text }, '')
+  }
   return (
     <form role="search" aria-label="Görevlerde arama" className="relative w-56 min-w-0" onSubmit={(event) => { event.preventDefault(); onSearch(search.trim()) }}>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />

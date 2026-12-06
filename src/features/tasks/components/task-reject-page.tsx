@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ActionBar, ErrorBlock, RecordContainer, RecordSkeleton, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { awaitsOwnAnswer, fetchTaskRecord, RejectReasonField, useTaskAnswer, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { FRESH } from '@/lib/query-freshness'
@@ -19,6 +20,9 @@ export function TaskRejectPage({ id }: { id: string }) {
   const record = useQuery({ queryKey: taskKeys.record(id), queryFn: () => fetchTaskRecord(id), staleTime: FRESH.short })
   const recordLink = recordHref('task', record.data?.id ?? id, user.role === 'dekan' ? department : undefined)
   const answerable = record.data ? awaitsOwnAnswer(record.data, user.id) : null
+  const navigation = useRecordNavigationSession()
+  // Back to the record by history when Reddet opened this page (ADR-0029 madde 4), so the record keeps its place.
+  const back = () => navigation?.close(recordLink)
   // Once sent, the record refetches as rejected; the redirect below must not race the one after sending.
   const sent = useRef(false)
 
@@ -30,10 +34,10 @@ export function TaskRejectPage({ id }: { id: string }) {
   // The record page reads the browser on its first draw (how it was opened); the server draws a placeholder, as on the record.
   if (!ready) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
   if (record.data && answerable) {
-    return <RejectStep task={record.data} recordLink={recordLink} onSent={() => { sent.current = true; router.replace(recordLink) }} />
+    return <RejectStep task={record.data} recordLink={recordLink} onBack={back} onSent={() => { sent.current = true; back() }} />
   }
   return (
-    <RecordContainer mode="page" backHref={recordLink} backLabel="Görev">
+    <RecordContainer mode="page" backHref={recordLink} backLabel="Görev" onClose={back}>
       {record.isError
         ? <ErrorBlock message="Görev alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => record.refetch()} />
         : <RecordSkeleton />}
@@ -41,8 +45,7 @@ export function TaskRejectPage({ id }: { id: string }) {
   )
 }
 
-function RejectStep({ task, recordLink, onSent }: { task: TaskRecordDto; recordLink: string; onSent: () => void }) {
-  const router = useRouter()
+function RejectStep({ task, recordLink, onBack, onSent }: { task: TaskRecordDto; recordLink: string; onBack: () => void; onSent: () => void }) {
   const [reason, setReason] = useState('')
   const answer = useTaskAnswer(task, onSent)
   const send = () => answer.mutateAsync({ action: 'reject', rejectionReason: reason.trim() }).catch(() => undefined)
@@ -51,9 +54,10 @@ function RejectStep({ task, recordLink, onSent }: { task: TaskRecordDto; recordL
       mode="page"
       backHref={recordLink}
       backLabel="Görev"
+      onClose={onBack}
       footer={(
         <ActionBar
-          secondary={{ label: 'Vazgeç', onClick: () => router.replace(recordLink), disabled: answer.isPending }}
+          secondary={{ label: 'Vazgeç', onClick: onBack, disabled: answer.isPending }}
           primary={{ label: 'Reddet', onClick: send, pending: answer.isPending, disabled: !reason.trim() }}
         />
       )}

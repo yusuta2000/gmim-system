@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
-import { cameFrom } from '@/components/app-shell/previous-path'
+import { cameFrom } from '@/components/entity/previous-path'
+import { useRecordReturn } from '@/components/entity/record-navigation-context'
 import { ErrorBlock, PageHeader, SectionLabel } from '@/components/design-system'
 import { PersonPointsBreakdown, PersonPointsSummary } from '@/components/design-system/person-points'
 import { HelpList } from '@/components/app-shell/page-help'
@@ -85,18 +86,20 @@ export function AccountScreen() {
   )
 }
 
-// Phone only, as on the canvas (brief §2: a page without its own tab says where it leads back to). Desktop keeps the sidebar.
+// A page without its own tab says where it leads back to (brief §2), on a phone and on a desktop alike (ADR-0029 madde
+// 5): opened from the account menu, the navigation session names the screen and gives focus back to the menu.
 function BackLink() {
   const { user, department } = usePortalContext()
   const router = useRouter()
+  const returnTo = useRecordReturn()
   const from = cameFrom('/account')
   const destinations = [...getNavigationItems(user), ...getPhoneTabs(user)]
-  const label = from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : 'Gelen kutusu'
+  const label = returnTo?.label ?? (from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : 'Gelen kutusu')
   return (
     <Link
-      href={from ?? portalHref('/dashboard', user, department)}
-      onClick={(event) => { if (from) { event.preventDefault(); router.back() } }}
-      className="-ml-1 mb-4 inline-flex min-h-11 items-center gap-1 text-list-title text-dept-ink hover:underline lg:hidden"
+      href={returnTo?.href ?? from ?? portalHref('/dashboard', user, department)}
+      onClick={returnTo?.onClick ?? ((event) => { if (from) { event.preventDefault(); router.back() } })}
+      className="-ml-1 mb-4 inline-flex min-h-11 items-center gap-1 text-list-title text-dept-ink hover:underline"
     >
       <ChevronLeft aria-hidden="true" strokeWidth={1.75} className="size-5" />
       {label}

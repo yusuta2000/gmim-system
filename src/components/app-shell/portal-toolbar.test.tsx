@@ -7,6 +7,7 @@ const ctx = vi.hoisted(() => ({ user: { id: 'user-1', name: 'Ada Yılmaz', role:
 vi.mock('@/components/app-shell/portal-context', async (original) => ({
   ...(await original<typeof import('@/components/app-shell/portal-context')>()),
   usePortalContext: () => ({ user: ctx.user, department: ctx.department, setDepartment: vi.fn() }),
+  useOptionalPortalContext: () => ({ user: ctx.user, department: ctx.department, setDepartment: vi.fn() }),
 }))
 // The pencil's window belongs to the task feature; the head only needs its contract (an icon button named "Yeni görev").
 vi.mock('@/features/tasks/components/task-compose', () => ({ NewTaskButton: () => <button type="button" aria-label="Yeni görev" /> }))
@@ -104,6 +105,18 @@ describe('sidebar head on desktop (ADR-0016 madde 4)', () => {
     noNotifications()
     await renderToolbar()
     expect(head().textContent).toContain('GMİM')
+    await openAccountMenu()
+    const item = [...document.querySelectorAll<HTMLAnchorElement>('a[role="menuitem"]')].find((el) => el.textContent === 'DUİM bölümüne geç')!
+    expect(item.getAttribute('href')).toBe('/calendar?view=week&department=DUIM')
+  })
+
+  // ADR-0029 madde 7: the open record belongs to the department left behind; the screen stays.
+  it('the dean switching department closes the open record and keeps the screen', async () => {
+    ctx.user = { id: 'dekan-1', name: 'Özcan Dekan', role: 'dekan', department: 'GMIM' }
+    nav.pathname = '/calendar'
+    nav.search = 'view=week&department=GMIM&acik=exam:e1'
+    noNotifications()
+    await renderToolbar()
     await openAccountMenu()
     const item = [...document.querySelectorAll<HTMLAnchorElement>('a[role="menuitem"]')].find((el) => el.textContent === 'DUİM bölümüne geç')!
     expect(item.getAttribute('href')).toBe('/calendar?view=week&department=DUIM')
@@ -222,6 +235,8 @@ describe('notification list', () => {
   const serve = (notifications: ReturnType<typeof note>[]) => fetchMock.mockImplementation((_url: string, init?: RequestInit) =>
     Promise.resolve(new Response(JSON.stringify(init?.method === 'PUT' ? { ok: true } : { notifications, unreadCount: notifications.filter((n) => !n.isRead).length }), { status: 200 })))
   const bell = () => document.querySelector<HTMLButtonElement>('button[aria-label^="Bildirimler"]')!
+  // The bell is pressed on the Gelen kutusu: a record opens there (ADR-0029 madde 1).
+  beforeEach(() => { nav.pathname = '/dashboard'; nav.search = '' })
   const openBell = async () => { await click(bell()); await flush() }
   const puts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'PUT').map(([, init]) => JSON.parse(init.body))
 
@@ -235,7 +250,7 @@ describe('notification list', () => {
     serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9')])
     await renderToolbar()
     await openBell()
-    const link = document.querySelector<HTMLAnchorElement>('[role="dialog"] a[href="/tasks/task-9"]')!
+    const link = document.querySelector<HTMLAnchorElement>('[role="dialog"] a[href="/dashboard?acik=task:task-9"]')!
     expect(link.textContent).toContain('Yeni Görev Atandı')
     await click(link)
     await flush()
@@ -256,7 +271,8 @@ describe('notification list', () => {
     serve([note('n1', 'Yeni Görev Atandı', 'task_assigned', 'task-9')])
     await renderToolbar()
     await openBell()
-    expect(document.querySelector('[role="dialog"] a[href="/tasks/task-9?department=DUIM"]')).not.toBeNull()
+    // Read as a list: the test DOM's selector engine misreads "&" inside an attribute value.
+    expect([...document.querySelectorAll('[role="dialog"] a')].map((a) => a.getAttribute('href'))).toEqual(['/dashboard?department=DUIM&acik=task:task-9'])
   })
 
   it('a dekan opens the pending task in its department and marks only that notification read', async () => {
@@ -292,7 +308,7 @@ describe('notification list', () => {
     serve([note('n1', 'Görev Onaylandı', 'success', 'task-3', true)])
     await renderToolbar()
     await openBell()
-    await click(document.querySelector('[role="dialog"] a[href="/tasks/task-3"]')!)
+    await click(document.querySelector('[role="dialog"] a[href="/dashboard?acik=task:task-3"]')!)
     await flush()
     expect(puts()).toEqual([])
   })

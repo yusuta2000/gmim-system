@@ -1,16 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal, Search } from 'lucide-react'
 import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
+import { openRecordOf } from '@/components/entity/peek-address'
 import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { PersonnelPane } from '@/features/people/components/personnel-pane'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
-import { usePersonActions } from '@/features/people/components/person-actions'
+import { rowMenuFocus, usePersonActions } from '@/features/people/components/person-actions'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
@@ -37,6 +38,9 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const navigation = useRecordNavigationSession()
   const split = useQueueSplit()
   const selectedId = personnelRecordId(pathname) ?? null
+  // A record opened over the person (a chain step) names the pane for what it holds.
+  const opened = openRecordOf(useSearchParams().toString())
+  const stepLabel = opened && { person: 'Kişi kaydı', task: 'Görev kaydı', exam: 'Sınav kaydı' }[opened.kind]
   const people = usePeople(department)
   const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
@@ -101,7 +105,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
         aside={menu ? (
           <Menu
             trigger={(
-              <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
+              <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} data-record-focus={rowMenuFocus(person.id)} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
                 <MoreHorizontal aria-hidden="true" className="size-4" />
               </Button>
             )}
@@ -163,7 +167,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
     <div className="w-full min-w-0">
       <PageHeader title="Personel" actions={<Button type="button" onClick={() => setAdding(true)}>Yeni araştırma görevlisi</Button>} />
       {split ? (
-        <QueueLayout list={lists} record={<PersonnelPane.Provider value>{record}</PersonnelPane.Provider>} recordLabel="Seçili kişi" listLabel="Kişiler" />
+        <QueueLayout list={lists} record={<PersonnelPane.Provider value>{record}</PersonnelPane.Provider>} recordLabel={stepLabel ?? 'Seçili kişi'} listLabel="Kişiler" />
       ) : lists}
       {dialogs}
     </div>

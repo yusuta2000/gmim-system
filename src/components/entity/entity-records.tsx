@@ -7,8 +7,8 @@ import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/compo
 import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
-import { peekHref, type Peek } from '@/components/entity/peek-address'
-import { useRecordLink, useRecordLinks } from '@/components/entity/record-navigation-context'
+import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
+import { useRecordLink, useRecordLinkTo } from '@/components/entity/record-navigation-context'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
 import { PeriodTasks } from '@/features/tasks/components/period-tasks'
@@ -67,7 +67,8 @@ function recordTitle(peek: Peek, data: unknown): string | undefined {
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
 type PersonnelContext = { personId: string; backHref: string; backLabel?: string; onBack?: () => void; headingLevel?: 1 | 2 }
-type PeekReturn = { href: string; onClose: () => void }
+// `chained`: a step of a record chain (record-chain-step.tsx), which offers "Kendi ekranında aç" itself.
+type PeekReturn = { href: string; onClose: () => void; chained?: boolean }
 
 // The record inside the Peek (panel or phone page): its title once it has arrived, what to draw, and the bar pinned
 // under it (a task waiting for the reader's answer).
@@ -94,12 +95,12 @@ export function useEntityRecord(peek: Peek | null, personnel?: PersonnelContext,
 
 const nouns = { person: 'Kişi', exam: 'Sınav', task: 'Görev' } as const
 
-// Kart 5. In the Peek the way out closes it (the same page without ?peek=); on a person's own page it is the points table.
+// Kart 5. In the Peek the way out closes it (the same page without ?acik=); on a person's own page it is the points table.
 function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: PersonnelContext; close?: PeekReturn }) {
   const portal = useOptionalPortalContext()
   const pathname = usePathname()
   const search = useSearchParams().toString()
-  const inPeek = new URLSearchParams(search).has('peek')
+  const inPeek = !!openRecordOf(search)
   if (personnel) {
     return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? personnel.headingLevel ?? 1 : 2} onBack={personnel.onBack} />
   }
@@ -112,20 +113,20 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
 function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unknown; headingLevel: 1 | 2; close?: PeekReturn }) {
   if (peek.kind === 'person') return <PersonBody person={data as PersonSummary} headingLevel={headingLevel} />
   if (peek.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
-  return <TaskBody task={data as TaskRecordDto} inPeek={!!close} />
+  return <TaskBody task={data as TaskRecordDto} inPeek={!!close} chained={!!close?.chained} />
 }
 
 // The one person record (ADR-0028), the same wherever it is opened. What the summary endpoint returned for this reader is
 // all it draws (ADR-0002, ADR-0023). This period's tasks are for a manager and for the person themselves, when the person
 // is in the order (Ar.Gör, Temsilci); a task or an exam row is a step to that record, whose way back names this person.
 function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLevel: 1 | 2 }) {
-  const { department, linkDepartment, manager, userId } = usePortal()
-  const recordLink = useRecordLinks()
+  const { department, manager, userId } = usePortal()
+  const recordLink = useRecordLinkTo()
   const taskDepartment = person.department ?? department
   const ranked = person.role ? person.role === 'user' || person.role === 'admin' : person.totalPoints !== undefined
   const showTasks = ranked && (manager || person.id === userId)
   const upcomingSupervisions: PersonTaskRow[] | undefined = person.upcomingSupervisions?.map((exam) => {
-    const { href, ...linkProps } = recordLink(recordHref('exam', exam.id, linkDepartment), `person-exam:${exam.id}`)
+    const { href, ...linkProps } = recordLink({ kind: 'exam', id: exam.id }, `person-exam:${exam.id}`)
     return {
       title: examTitle(exam),
       href,
@@ -155,7 +156,7 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
       lastTaskDate={person.lastTaskDate}
       breakdown={person.breakdown?.map((row) => ({ label: row.name, count: row.count, points: row.points }))}
       tasks={showTasks ? (
-        <PeriodTasks subject={{ kind: 'person', person }} department={taskDepartment} linkDepartment={linkDepartment ? taskDepartment as 'GMIM' | 'DUIM' : undefined} level={headingLevel === 1 ? 2 : 3} />
+        <PeriodTasks subject={{ kind: 'person', person }} department={taskDepartment} level={headingLevel === 1 ? 2 : 3} />
       ) : undefined}
       upcomingSupervisions={upcomingSupervisions}
       permanentDuties={person.permanentDuties}
@@ -175,9 +176,10 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
   )
 }
 
-function TaskBody({ task, inPeek }: { task: TaskRecordDto; inPeek: boolean }) {
+function TaskBody({ task, inPeek, chained }: { task: TaskRecordDto; inPeek: boolean; chained: boolean }) {
   const { linkDepartment, userId } = usePortal()
   const link = useRecordLink(recordHref('task', task.id, linkDepartment), `task-page:${task.id}`, inPeek ? 'replace' : 'open')
+  if (chained) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
   return (
     <div className="flex flex-col gap-6">
       <TaskRecordBody task={task} viewerId={userId ?? ''} />
