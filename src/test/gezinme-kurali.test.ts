@@ -66,7 +66,6 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/tasks/components/period-tasks.tsx › router.replace(to, { scroll: false })', neden: 'dönem görevleri görünüm seçimi, oturum yoksa' },
   { yer: 'src/features/tasks/components/tasks-screen.tsx › router.replace(href)', neden: 'Görevler arama ve süzgeç, oturum yoksa' },
   { yer: 'src/features/tasks/components/task-record-page.tsx › router.replace(href)', neden: 'eski sınav bildirimi adresi aynı göreve düzelir' },
-  { yer: 'src/features/tasks/components/tasks-screen.tsx › href={taskHref(task.id)}', neden: 'TaskRow adresi useRecordLink ile açar (G18)' },
   { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', neden: 'yanıtlanamayan görev kendi kaydına düzelir' },
   // The navigation part decides; the plain address is only the fallback with no session (madde 4: the record's own screen).
   { yer: 'src/components/app-shell/notification-panel.tsx › href={hrefFor(item)}', neden: 'linkTo ile açar; adres yalnız yedek (G4)' },

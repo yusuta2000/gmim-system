@@ -10,13 +10,12 @@ import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
-import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { useRecordLinkTo, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
 import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
 import type { TaskDto, TaskStatus } from '@/features/tasks/types'
 import { formatDay, formatPoints, isWaiting, statusLabel, taskOrigin } from '@/lib/format'
-import { recordHref } from '@/lib/record-links'
 import { cn } from '@/lib/utils'
 
 const statusOptions: Array<{ value: TaskStatus | ''; label: string }> = [
@@ -64,16 +63,6 @@ export function TasksScreen() {
   const pending = results.some((result) => result.isPending)
   const failed = results.find((result) => result.isError)
   const empty = !pending && !failed && results.every((result) => result.data?.items.length === 0)
-  const recordDepartment = user.role === 'dekan' ? department : undefined
-  const taskFilters = new URLSearchParams()
-  for (const key of [...FILTER_KEYS, 'page']) {
-    const value = searchParams.get(key)
-    if (value) taskFilters.set(key, value)
-  }
-  function taskHref(id: string) {
-    const href = recordHref('task', id, recordDepartment)
-    return taskFilters.size ? `${href}${recordDepartment ? '&' : '?'}${taskFilters}` : href
-  }
 
   return (
     <div className="w-full min-w-0">
@@ -147,7 +136,7 @@ export function TasksScreen() {
                 {section.label && <SectionLabel>{section.label}</SectionLabel>}
                 <ul>
                   {data.items.map((task) => (
-                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} href={taskHref(task.id)} replace={pathname !== '/tasks'} />
+                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} />
                   ))}
                 </ul>
                 {!section.paged && data.total > data.items.length && (
@@ -184,8 +173,9 @@ export function TasksScreen() {
   )
 }
 
-function TaskRow({ task, viewerId, manager, tagged, href, replace }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean; href: string; replace: boolean }) {
-  const { href: target, ...linkProps } = useRecordLink(href, `task:${task.id}`, replace ? 'replace' : 'open')
+function TaskRow({ task, viewerId, manager, tagged }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean }) {
+  // The address and the opening come from the navigation part (ADR-0029 madde 8): the task's page under Görevler.
+  const { href: target, ...linkProps } = useRecordLinkTo()({ kind: 'task', id: task.id }, `task:${task.id}`)
   const own = task.assistantId === viewerId
   const waiting = isWaiting(task.status)
   const day = formatDay(task.date, waiting ? 'weekday' : 'short')

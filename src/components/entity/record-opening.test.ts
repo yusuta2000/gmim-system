@@ -76,6 +76,15 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM&acik=person:p0' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points?department=DUIM&acik=person:p1')
   })
 
+  // Madde 2: Görevler opens its own task as the whole page, at the task's own address; the list's filters ride along so
+  // the list under it stays as it was (G18). Inside a record open there (a step) a task is a step like anywhere.
+  it("opens a task pressed in Görevler at the task's own address, the list's filters kept", () => {
+    expect(recordLinkHref({ pathname: '/tasks', search: '' }, { kind: 'task', id: 't1' })).toBe('/tasks/t1')
+    expect(recordLinkHref({ pathname: '/tasks', search: 'status=pending&search=staj' }, { kind: 'task', id: 't1' })).toBe('/tasks/t1?status=pending&search=staj')
+    expect(recordLinkHref({ pathname: '/tasks/t1', search: 'status=pending' }, { kind: 'task', id: 't2' }, 'DUIM')).toBe('/tasks/t2?status=pending&department=DUIM')
+    expect(recordLinkHref({ pathname: '/tasks', search: 'acik=person:p1' }, { kind: 'task', id: 't1' })).toBe('/tasks?acik=task:t1')
+  })
+
   // An announcement has no container in another screen yet.
   it('goes to the record address where the source screen does not hold the record', () => {
     expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'announcement', id: 'a1' })).toBe('/announcements/a1')

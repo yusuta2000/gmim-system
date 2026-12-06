@@ -25,8 +25,15 @@ describe('EntityLink', () => {
 
   it('keeps ?department= for dekan', async () => {
     pointer(false)
+    await renderScreen(<EntityLink kind="task" id="t1">Görev</EntityLink>, { role: 'dekan', path: '/calendar', search: 'department=DUIM' })
+    expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/calendar?department=DUIM&acik=task:t1')
+  })
+
+  // Görevler holds its own task as the whole page at the task's address (ADR-0029 madde 2, one address per record).
+  it("opens a task pressed in Görevler at the task's own address, the department kept", async () => {
+    pointer(false)
     await renderScreen(<EntityLink kind="task" id="t1">Görev</EntityLink>, { role: 'dekan', path: '/tasks', search: 'department=DUIM' })
-    expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks?department=DUIM&acik=task:t1')
+    expect(getByRole('link', { name: 'Görev' }).getAttribute('href')).toBe('/tasks/t1?department=DUIM')
   })
 
   // ADR-0028 madde 1: in Personel a person is the screen's own selection, so a name there goes to the person's address,

@@ -11,7 +11,7 @@ import { queueRecordOf } from '@/components/entity/queue-address'
 import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
 import { holdsChain, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
-import { asDepartment, personnelRecordId, type RecordKind } from '@/lib/record-links'
+import { asDepartment, personnelRecordId, recordOfHref, type RecordKind } from '@/lib/record-links'
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
@@ -289,7 +289,9 @@ export function useRecordLinkTo() {
     const href = recordLinkHref({ pathname, search }, record, department)
     const here = href.split('?')[0] === pathname
     const chained = here && (inStep || holdsChain(screenTypeOf(pathname)))
-    const link = links(href, focusKey, !chained && here && openRecordOf(search) ? 'replace' : 'open')
+    // A record page's own list (Görevler under a task) moves the page to another record in place.
+    const besideOwn = !here && recordOfHref(pathname)?.kind === record.kind && !!recordOfHref(href)
+    const link = links(href, focusKey, (!chained && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')
     if (!chained) return link
     return {
       ...link,

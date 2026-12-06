@@ -8,7 +8,8 @@ import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
-import { useRecordLink, useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useOwnScreenLink } from '@/components/entity/record-chain-step'
 import { ownScreenHref } from '@/components/entity/record-opening'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
@@ -21,7 +22,6 @@ import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskRev
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
 
 // What the Peek and the preview card draw for each kind. Each record asks its own read endpoint, which decides what
 // this reader may see (ADR-0002); a section the answer lacks is not drawn.
@@ -30,9 +30,7 @@ type Department = 'GMIM' | 'DUIM'
 function usePortal() {
   const portal = useOptionalPortalContext()
   const department: Department = portal?.department ?? 'GMIM'
-  // Links inside a record keep the Dekan's department (spec invariant 2).
-  const linkDepartment = portal?.user.role === 'dekan' ? department : undefined
-  return { department, linkDepartment, manager: !!portal && portal.user.role !== 'user', userId: portal?.user.id }
+  return { department, manager: !!portal && portal.user.role !== 'user', userId: portal?.user.id }
 }
 
 // `null` (no record open) keeps all three idle; hooks run in the same order either way.
@@ -181,8 +179,8 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
 
 // "Görev sayfasını açın" is a step in history (G24): going back gives the container back with the task in it.
 function TaskBody({ task, chained }: { task: TaskRecordDto; chained: boolean }) {
-  const { linkDepartment, userId } = usePortal()
-  const link = useRecordLink(recordHref('task', task.id, linkDepartment), `task-page:${task.id}`)
+  const { userId } = usePortal()
+  const link = useOwnScreenLink()({ kind: 'task', id: task.id }, `task-page:${task.id}`)
   if (chained) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
   return (
     <div className="flex flex-col gap-6">

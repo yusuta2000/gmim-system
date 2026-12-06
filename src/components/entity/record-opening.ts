@@ -1,5 +1,5 @@
 import { peekHref } from '@/components/entity/peek-address'
-import { personnelRecordId, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
+import { OPEN_RECORD_PARAM, personnelRecordId, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
 
 // ADR-0029: a record opens in the screen it was opened from. This file is the rule as data: which type each screen
 // is, how a record opens there (madde 2), the address of a record link (madde 1, 6) and the way back with no source
@@ -65,6 +65,12 @@ export function recordLinkHref(source: Source, record: { kind: RecordKind; id: s
   if (kind === 'announcement') return recordHref(kind, id, department)
   const params = new URLSearchParams(source.search)
   if (department && !params.has('department')) params.set('department', department)
+  // Görevler opens its own task as the whole page (madde 2) at the task's address, the list's filters kept (G18).
+  if (kind === 'task' && /^\/tasks(\/|$)/.test(source.pathname) && !params.has(OPEN_RECORD_PARAM)) {
+    params.delete('peek')
+    const query = params.toString()
+    return `${recordHref(kind, id)}${query ? `?${query}` : ''}`
+  }
   const selected = (kind === 'person' && personnelRecordId(source.pathname) === id) || (kind === 'task' && params.get('kayit') === `task:${id}`)
   return peekHref(source.pathname, params.toString(), selected ? null : { kind, id })
 }

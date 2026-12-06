@@ -103,15 +103,20 @@ export function useStepEscape(active: boolean, close: () => void, within: () => 
 
 // "Kendi ekranında aç" (madde 5): the record in its own screen, a step in history whose way back is the step it was in.
 export function OwnScreenLink({ record }: { record: Peek }) {
-  const portal = useOptionalPortalContext()
-  const links = useRecordLinks()
-  const department = portal?.user.role === 'dekan' ? portal.department : undefined
-  const { href, ...link } = links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), `chain-own:${record.kind}:${record.id}`)
+  const { href, ...link } = useOwnScreenLink()(record, `chain-own:${record.kind}:${record.id}`)
   return (
     <Link href={href} {...link} className="inline-flex min-h-11 shrink-0 items-center text-meta text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8">
       Kendi ekranında aç
     </Link>
   )
+}
+
+// A command that opens a record in its own screen ("Kendi ekranında aç", "Görev sayfasını açın"; madde 5).
+export function useOwnScreenLink() {
+  const portal = useOptionalPortalContext()
+  const links = useRecordLinks()
+  const department = portal?.user.role === 'dekan' ? portal.department : undefined
+  return (record: Peek, focusKey: string) => links(ownRecordHref(record.kind, record.id, portal?.user.role ?? 'user', department), focusKey)
 }
 
 // Story 21: a screen reader hears which record a container holds now ("Görev kaydı açıldı: <başlık>"). `label` empty
