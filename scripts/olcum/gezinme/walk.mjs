@@ -126,10 +126,10 @@ async function prepare(page, t, cihaz, log) {
 const sourceOf = (t) => (typeof t.kaynak === 'object' && t.kaynak ? t.kaynak[ROL] ?? t.kaynak.varsayilan : t.kaynak)
 const V = (durum, kanit) => ({ durum, kanit: clean(typeof kanit === 'string' ? kanit : JSON.stringify(kanit)).slice(0, 300) })
 const navName = (href, cihaz) => (href ? (NAV_LABELS[href] ?? [href]).join('/') : '(yok)')
-// ADR-0029 madde 2: on a list screen (Görevler, Duyurular) and a settings screen the record is the whole page at every
-// width, under the source screen's menu, with "‹ kaynak". There the source list is not drawn beside it; the screen keeps
-// its identity through the menu and the way back. Same screen types as src/components/entity/record-opening.ts.
-const wholePageScreen = (url) => !/^\/(management\/approvals|people|points|calendar|dashboard)(\/|$|\?)/.test(url)
+// ADR-0029 madde 2: on a settings screen the record is the whole page at every width, under the source screen's menu,
+// with "‹ kaynak". There the source list is not drawn beside it; the screen keeps its identity through the menu and the
+// way back. Görevler and Duyurular keep today's Peek beside the list until E4 (madde 9), so their list stays visible.
+const wholePageScreen = (url) => !/^\/(management\/approvals|people|points|calendar|dashboard|tasks|announcements)(\/|$|\?)/.test(url)
 
 // ---------------------------------------------------------------- kayıt geçişi (ana ölçüm)
 async function measureRecord(t, cihaz) {
