@@ -39,11 +39,12 @@ describe('EntityLink', () => {
     expect(nav.push).not.toHaveBeenCalledWith(expect.stringContaining('acik=person'), expect.anything())
   })
 
-  it('on a phone navigates to the record address from record-links', async () => {
+  // E3.5 bilet 04 (ADR-0029): elsewhere a person opens in the screen it is pressed on, like a task.
+  it('a person pressed on a task page opens in that page', async () => {
     pointer(false)
     await renderScreen(<EntityLink kind="person" id="p1">Can Öztürk</EntityLink>, { path: '/tasks/t9' })
     const link = getByRole('link', { name: 'Can Öztürk' })
-    expect(link.getAttribute('href')).toBe('/people/p1')
+    expect(link.getAttribute('href')).toBe('/tasks/t9?acik=person:p1')
     await click(link)
     expect(nav.push).not.toHaveBeenCalled()
   })

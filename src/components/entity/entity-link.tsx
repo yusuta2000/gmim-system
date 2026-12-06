@@ -11,7 +11,8 @@ export type EntityLinkProps = { kind: RecordKind; id: string; children: React.Re
 
 // A linked name (ADR-0006 item 6, brief §2): ink text, underlined on hover. The record opens in the screen it is pressed
 // on (ADR-0029): beside it or as the page under the same menu, and every way back returns here. Resting on the name
-// shows the preview card. A person and an announcement still go to their own record page (bilet 03, 04).
+// shows the preview card. An announcement still goes to its own record page; so does a person pressed in Personel or
+// the Görevlendirme sırası (record-opening.ts).
 export function EntityLink({ kind, id, children }: EntityLinkProps) {
   const focusKey = `entity:${kind}:${id}`
   const { href, ...link } = useRecordLinkTo()({ kind, id }, focusKey)

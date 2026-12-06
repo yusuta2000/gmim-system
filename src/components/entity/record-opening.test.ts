@@ -54,10 +54,20 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/dashboard', search: 'department=DUIM' }, { kind: 'exam', id: 'e1' }, 'DUIM')).toBe('/dashboard?department=DUIM&acik=exam:e1')
   })
 
-  // Not yet in a source-screen container: Onaylar's pane (bilet 05), a person (bilet 03, 04), an announcement.
-  it('goes to the record address where the source screen cannot hold the record yet', () => {
+  // Bilet 04: a person opens in the screen it is pressed on, Onaylar's pane included, its notification kept.
+  it('opens a person in the current screen', () => {
+    expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'person', id: 'p1' }, 'GMIM')).toBe('/dashboard?department=GMIM&acik=person:p1')
+    expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9' }, { kind: 'person', id: 'p1' })).toBe('/management/approvals?kayit=task:t9&acik=person:p1')
+    expect(recordLinkHref({ pathname: '/tasks/t1', search: '' }, { kind: 'person', id: 'p1' })).toBe('/tasks/t1?acik=person:p1')
+    expect(recordLinkHref({ pathname: '/calendar', search: 'acik=exam:e1' }, { kind: 'person', id: 'p1' })).toBe('/calendar?acik=person:p1')
+  })
+
+  // Not in a source-screen container: Onaylar's pane for a task or an exam (bilet 05), the Görevlendirme sırası (bilet
+  // 03), an announcement. In Personel a person is the screen's own selection, its path (ADR-0028).
+  it('goes to the record address where the source screen does not hold the record', () => {
     expect(recordLinkHref({ pathname: '/management/approvals', search: 'kayit=task:t9' }, { kind: 'exam', id: 'e1' })).toBe('/calendar/exams/e1')
-    expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'person', id: 'p1' }, 'GMIM')).toBe('/people/p1?department=GMIM')
+    expect(recordLinkHref({ pathname: '/points', search: '' }, { kind: 'person', id: 'p1' })).toBe('/people/p1')
+    expect(recordLinkHref({ pathname: '/people/p2', search: 'acik=task:t1' }, { kind: 'person', id: 'p1' }, 'GMIM')).toBe('/people/p1?department=GMIM')
     expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'announcement', id: 'a1' })).toBe('/announcements/a1')
   })
 })
