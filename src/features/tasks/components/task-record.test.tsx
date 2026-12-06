@@ -17,6 +17,7 @@ vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => 
 
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TaskRejectPage } from '@/features/tasks/components/task-reject-page'
+import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
 
@@ -39,6 +40,8 @@ async function show(id = 'task-1', Screen: (props: { id: string }) => React.Reac
   await flush()
   await flush()
 }
+// As in the portal, the reject page sits in the navigation session, which finds the way back (ADR-0029 madde 4).
+const RejectPage = ({ id }: { id: string }) => <RecordNavigationSession><TaskRejectPage id={id} /></RecordNavigationSession>
 // The desktop panel renders under <body>, beside the page: read the whole document.
 const button = (label: string) => [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)
 async function typeReason(text: string) {
@@ -174,7 +177,7 @@ describe('task record', () => {
 
   it('reject requires a reason of at most 500 characters', async () => {
     fetchMock.mockResolvedValueOnce(json(record))
-    await show('task-1', TaskRejectPage)
+    await show('task-1', RejectPage)
     expect(view.container.querySelector('h1')?.textContent).toBe('Neden reddediyorsunuz?')
     const area = document.querySelector('textarea')!
     expect(area.maxLength).toBe(500)
@@ -189,7 +192,7 @@ describe('task record', () => {
 
   it('phone reject page returns to the record after sending', async () => {
     fetchMock.mockResolvedValueOnce(json(record))
-    await show('task-1', TaskRejectPage)
+    await show('task-1', RejectPage)
     await typeReason('Aynı saatte dersim var.')
     fetchMock.mockResolvedValueOnce(json({ message: 'Görev reddedildi' }))
     fetchMock.mockResolvedValue(json({ ...record, status: 'rejected' }))
@@ -200,12 +203,12 @@ describe('task record', () => {
     expect(url).toBe('/api/respond-task')
     expect(JSON.parse(init.body)).toEqual({ taskId: 'task-1', action: 'reject', rejectionReason: 'Aynı saatte dersim var.' })
     expect(toastSuccess).toHaveBeenCalledWith('Görev reddedildi.')
-    expect(replace).toHaveBeenCalledWith('/tasks/task-1')
+    expect(replace).toHaveBeenCalledWith('/tasks/task-1', { scroll: false })
   })
 
   it('a failed reject on the phone page keeps the reason and shows the error', async () => {
     fetchMock.mockResolvedValueOnce(json(record))
-    await show('task-1', TaskRejectPage)
+    await show('task-1', RejectPage)
     await typeReason('Aynı saatte dersim var.')
     fetchMock.mockResolvedValueOnce(json({ error: 'CONFLICT', message: 'Bu görev zaten yanıtlanmış' }, 409))
     await click(button('Reddet')!)
@@ -218,7 +221,7 @@ describe('task record', () => {
 
   it('the reject page sends an answered task back to its record', async () => {
     fetchMock.mockResolvedValueOnce(json({ ...record, status: 'approved' }))
-    await show('task-1', TaskRejectPage)
+    await show('task-1', RejectPage)
     expect(replace).toHaveBeenCalledWith('/tasks/task-1')
   })
 

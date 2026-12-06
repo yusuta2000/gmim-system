@@ -10,7 +10,7 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { useRecordLinks, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { PersonnelPane } from '@/features/people/components/personnel-pane'
 import { PersonnelRecordPage } from '@/features/people/components/personnel-record-page'
-import { usePersonActions } from '@/features/people/components/person-actions'
+import { rowMenuFocus, usePersonActions } from '@/features/people/components/person-actions'
 import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
@@ -101,7 +101,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
         aside={menu ? (
           <Menu
             trigger={(
-              <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
+              <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} data-record-focus={rowMenuFocus(person.id)} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
                 <MoreHorizontal aria-hidden="true" className="size-4" />
               </Button>
             )}
