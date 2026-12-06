@@ -13,7 +13,9 @@ const exam = { id: 'exam-seyir', courseCode: 'DUIM 201', courseName: 'Seyir', da
 const routes = {
   [`GET /api/people/${person.id}/summary`]: person,
   [`GET /api/exams/${exam.id}`]: exam,
-  'GET /api/points': { people: [], canViewDetails: true }, 'GET /api/people': [], 'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [],
+  // A manager's person record asks for the person's tasks of the term once the summary has arrived.
+  'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, donemAcik: true, aralik: { from: null, to: null } },
+  'GET /api/points': { people: [], canViewDetails: true }, 'GET /api/people': [],'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [],
 }
 
 function windowOf(desktop: boolean) {
