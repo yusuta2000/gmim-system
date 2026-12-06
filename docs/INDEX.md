@@ -112,6 +112,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0030`](decisions/ADR-0030-istisare-kaydi-git-icinde.md) | İstişare kaydı git içinde `docs/istisare/<tarih>-<konu>/` | Accepted | İstişare ya da `ambition` sözleşmesi yazılırken |
 | [`E3.5 gezinme istişaresi`](istisare/2026-12-06-e3-5-gezinme/sozlesme.md) | E3.5 denetiminin ajan sözleşmesi: çıta, yöntem, ölçü | Uygulanıyor | E3.5 kararlarının gerekçesi gerektiğinde |
 | [`Tasarım yönetişimi istişaresi`](istisare/2026-12-06-tasarim-yonetisimi/sozlesme.md) | Ekranların kendi kafasına göre ayrışmasının yedi halkası; kaçış analizi ve arayüz envanteri | Ölçülüyor | Tasarım kaynağı, kalıp ya da ajan brifi düzeni değişirken |
+| [`E3.6 tasarım düzeni spec'i`](specs/2026-12-06-e3-6-tasarim-duzeni.md) | Tek kural kitabı, kalıp kataloğu, etki taraması, kanıtlı "bitti", düzeltme defteri; yayılım | ready-for-agent | E3.6 biletleri yazılırken ve uygulanırken |
 | [`E3.5 Gezinme kuralı spec'i`](specs/2026-12-06-e3-5-gezinme-kurali.md) | 24 kopuk geçişin düzeltmesi, tek gezinme modülü, Sıra'da yan kap, kalıcı gezinme yürüyüşü | ready-for-agent | Gezinme, kayıt kabı ya da geçiş değişirken |
 | [`E3.5 kayıt (logbook)`](logbook/2026/2026-12-06-e3-5-gezinme-denetimi.md) | Gezinme denetimi: envanter, yürüyüş ölçümü, kümeler, kök nedenler, kural kararı | Append-only | E3.5'in kanıtı aranırken |
 | [`İş envanteri`](design/urun-temeli/isler.md) | Ürün temeli: rol × iş × cihaz × sıklık, 6 çekirdek akış, Excel'den gerçek hacim | Onaylı | Bir ekranın hangi işe hizmet ettiği sorulurken |

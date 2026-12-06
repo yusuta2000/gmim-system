@@ -178,7 +178,7 @@ Fatih: "bu yeni yapı diğer spec ve ticketleri etkileyecek ama onlar hala eskis
 | Üzerine gelme zemini %68/%93 (`row.tsx:106`) | E1 öncesi/`Row` | E3.6 (K2 mutabakatı + K3'ün ilk hedefi) | — |
 | Kuyruk satırı 61 px; DESIGN.md 44/40 px iç çelişkisi | E1'den açık | E3.6 | — |
 | Sayfa başlığı DESIGN.md 24/600, uygulama 13/500 | ADR-0013/0016 ile DESIGN.md çelişkisi olabilir | E3.6 | — |
-| Takvim açılır kart, DESIGN.md "bloğa tıklayınca Peek" | E5 öncesi | E3.6 mutabakatı; uygulama E5 | — |
+| Takvim açılır kart, DESIGN.md "bloğa tıklayınca Peek" | Envanter hatası: ADR-0017 madde 4 açılır kartı onaylıyor; DESIGN.md:422 eski (mutabakat) | E3.6 (yalnız DESIGN.md metni) | — |
 | Duyuru kaynak ekranda açılmıyor (ADR-0029 istisnası) | E3.5 kapsam dışı | E4/E5 | — |
 
 E3.5'in kapanış sırası: 10 ve 11 (paralel) → 12 → 09 (ölçüm, görsel kapı, kanıt, belgeler) → Fatih'in gözü → main'e birleşme (Fatih) → E3.6. Envanter betiği geçici olarak `local-artifacts/olcum/envanter/betik/` (repoya E3.6 K3'te girer).
