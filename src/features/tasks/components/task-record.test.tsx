@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act } from 'react'
+import { act, useEffect, useState } from 'react'
 
 const replace = vi.fn()
 const push = vi.fn()
 const back = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back }), usePathname: () => '/tasks/task-1', useSearchParams: () => new URLSearchParams() }))
+const at = { pathname: '/tasks/task-1' }
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push, refresh: vi.fn(), back }), usePathname: () => at.pathname, useSearchParams: () => new URLSearchParams() }))
 const portal = { user: { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }, department: 'GMIM' }
 vi.mock('@/components/app-shell/portal-context', () => ({
   usePortalContext: () => portal,
@@ -18,7 +19,6 @@ vi.mock('@/components/design-system/notice', () => ({ notify: (text: string) => 
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TaskRejectPage } from '@/features/tasks/components/task-reject-page'
 import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
-import { forgetPaths, recordPath } from '@/components/entity/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
 
 // Brief §9.3 demo record.
@@ -40,6 +40,12 @@ async function show(id = 'task-1', Screen: (props: { id: string }) => React.Reac
   await flush()
   await flush()
 }
+// The navigation session saw the inbox, then the person arrived at the task's address.
+function CameFromInbox({ children }: { children: React.ReactNode }) {
+  const [arrived, setArrived] = useState(false)
+  useEffect(() => queueMicrotask(() => { at.pathname = '/tasks/task-1'; setArrived(true) }), [])
+  return arrived ? children : null
+}
 // As in the portal, the reject page sits in the navigation session, which finds the way back (ADR-0029 madde 4).
 const RejectPage = ({ id }: { id: string }) => <RecordNavigationSession><TaskRejectPage id={id} /></RecordNavigationSession>
 // The desktop panel renders under <body>, beside the page: read the whole document.
@@ -59,17 +65,17 @@ const value = (label: string) => {
 }
 
 beforeEach(() => {
+  at.pathname = '/tasks/task-1'
   vi.stubGlobal('fetch', fetchMock)
   portal.user = { id: 'user-1', name: 'Ada Yılmaz', role: 'user', department: 'GMIM' }
 })
-afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); back.mockReset(); forgetPaths(); vi.unstubAllGlobals() })
+afterEach(async () => { await view?.unmount(); fetchMock.mockReset(); toastSuccess.mockReset(); replace.mockReset(); push.mockReset(); back.mockReset(); vi.unstubAllGlobals() })
 
 describe('task record', () => {
   it('a direct task address does not treat the previous inbox visit as an opening source', async () => {
-    recordPath('/dashboard')
-    recordPath('/tasks/task-1')
     fetchMock.mockResolvedValue(json(record))
-    await show()
+    at.pathname = '/dashboard'
+    await show('task-1', ({ id }) => <RecordNavigationSession><CameFromInbox><TaskRecord id={id} /></CameFromInbox></RecordNavigationSession>)
 
     const link = view.container.querySelector('a[href="/tasks"]')!
     expect(link.textContent).toBe('Görevler')
@@ -275,6 +281,35 @@ describe('task record', () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/delete-task'))).toEqual([['/api/delete-task?id=task-1', expect.objectContaining({ method: 'DELETE' })]])
     expect(toastSuccess).toHaveBeenCalledWith('Görev silindi.')
     expect(push).toHaveBeenCalledWith('/tasks', { scroll: false })
+  })
+
+  // ADR-0029 madde 7: the Dekan opens the other department's task in the screen they are on; what the decision changes
+  // is the task's own department's lists, so those are refreshed, not the screen's.
+  it.each([
+    ['approves', 'Onayla', { message: 'Görev onaylandı', count: 1 }],
+    ['deletes', 'Görevi sil', { message: 'Görev silindi' }],
+  ])("the Dekan on GMIM who %s a DUIM task refreshes DUIM's lists", async (_, action, answer) => {
+    portal.user = { id: 'dekan-1', name: 'Dekan', role: 'dekan', department: 'GMIM' }
+    const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    const pending = { ...record, department: 'DUIM', status: 'pending', source: 'external', points: 4, consequence: { kind: 'approve', points: 4, totalAfter: 14 } }
+    fetchMock.mockResolvedValueOnce(json(pending))
+    await show()
+    if (action === 'Görevi sil') {
+      await click(document.querySelector<HTMLButtonElement>('button[aria-label="Görev işlemleri"]')!)
+      await flush()
+      await click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent === 'Görevi sil')!)
+      await flush()
+    }
+    fetchMock.mockResolvedValueOnce(json(answer))
+    fetchMock.mockResolvedValue(json({ ...pending, status: 'approved', consequence: null }))
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>(action === 'Görevi sil' ? '[role="alertdialog"] button' : '[data-part="action-bar"] button')].find((b) => b.textContent === action)!
+    await act(async () => { confirm.click() })
+    await flush()
+    await flush()
+    const keys = invalidated.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey))
+    expect(keys).toContain(JSON.stringify(['tasks', 'list', 'DUIM']))
+    expect(keys).not.toContain(JSON.stringify(['tasks', 'list', 'GMIM']))
+    invalidated.mockRestore()
   })
 
   it('offers no delete to an Ar.Gör', async () => {

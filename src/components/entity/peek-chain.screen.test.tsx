@@ -185,6 +185,27 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
   })
 })
 
+describe('Görevler: görevin tek adresi', () => {
+  function Tasks() {
+    useScreenHistory()
+    return <PeekHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></PeekHost>
+  }
+
+  // ADR-0029 madde 2 and 8: a row of the list under a task's page moves the page to that task, at its own address, in place.
+  it("a row under a task's page moves the page to that task's address without a new history step", async () => {
+    screenOf(1440, true)
+    const second = { ...supervision, id: 't2', description: 'Staj defteri kontrolü', exam: null }
+    mockApi({ ...routes, 'GET /api/tasks': periodOf([supervision, second]), 'GET /api/tasks/t2': second })
+    await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
+    const row = await vi.waitFor(() => [...document.querySelectorAll<HTMLAnchorElement>('main a')].find((link) => link.textContent?.includes(second.description))!)
+    expect(row.getAttribute('href')).toBe('/tasks/t2')
+    const depth = window.history.length
+    await click(row)
+    await vi.waitFor(() => expect(address()).toBe('/tasks/t2'))
+    expect(window.history.length).toBe(depth)
+  })
+})
+
 describe('Sıra yan kabı: kayıttan kayda', () => {
   function Sira() {
     useScreenHistory()
@@ -213,5 +234,24 @@ describe('Sıra yan kabı: kayıttan kayda', () => {
     await click(back)
     await vi.waitFor(() => expect(address()).toBe('/points?acik=person:u-emre'))
     await vi.waitFor(() => expect(panel('Emre Aydın')).toBeTruthy())
+  })
+
+  // ADR-0029 madde 3 and 4: an Ar.Gör's person opened from nowhere is in the Görevlendirme sırası (the person address
+  // sends it there), and the chain works in it as in every container.
+  it("an Ar.Gör's own record from nowhere: an exam in it is a step under \"‹ Can Öztürk\", Esc one step back, \"Kendi ekranında aç\"", async () => {
+    screenOf(1440, true)
+    const own = { ...summaryOf('user-1', 'Can Öztürk'), upcomingSupervisions: [{ id: 'exam-211', courseCode: 'GMI 211', courseName: 'Termodinamik I', date: '2026-12-08', timeSlot: '10:00-12:00', status: 'approved' }] }
+    mockApi({ ...routes, 'GET /api/points': pointsResponse('user'), 'GET /api/people/user-1/summary': own })
+    await renderScreen(<Sira />, { role: 'user', path: '/points', search: 'acik=person:user-1' })
+    const person = await vi.waitFor(() => panel('Can Öztürk'))
+    await click(await vi.waitFor(() => getByRole('link', { name: /GMI 211 Termodinamik I/, within: person })))
+    await settle()
+    expect(address()).toBe('/points?acik=exam:exam-211')
+    const exam = await vi.waitFor(() => panel('GMI 211 Termodinamik I'))
+    expect(getByRole('link', { name: 'Can Öztürk', within: exam.querySelector<HTMLElement>('[data-slot="record-head"]')! }).getAttribute('href')).toBe('/points?acik=person:user-1')
+    expect(getByRole('link', { name: 'Kendi ekranında aç', within: exam }).getAttribute('href')).toBe('/calendar/exams/exam-211')
+    await escape()
+    await vi.waitFor(() => expect(address()).toBe('/points?acik=person:user-1'))
+    await vi.waitFor(() => expect(panel('Can Öztürk')).toBeTruthy())
   })
 })

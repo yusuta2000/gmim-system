@@ -52,6 +52,7 @@ const SERBEST: Entry[] = [
   // Legacy addresses (G40, ADR-0029 Migration impact): the pure address functions redirect them.
   { yer: "src/app/(portal)/people/page.tsx › redirect(personnelRecordHref(peek.id, user.role === 'dekan' ? department ?? user.department : undefined))", neden: 'eski ?peek=person: adresi (G40)' },
   { yer: 'src/proxy.ts › redirect(new URL(person, request.url))', neden: 'eski kişi adresi (G40)' },
+  { yer: "src/app/(portal)/people/[id]/page.tsx › redirect(ownRecordHref('person', id, user.role))", neden: 'Ar.Gör kişi adresi kendi ekranına, Sıra (madde 4)' },
   { yer: 'src/proxy.ts › redirect(new URL(open, request.url))', neden: 'ADR-0029 öncesi önizleme adresi (G40)' },
   // Same screen: selection, filter, department (ADR-0029 madde 8 dışı).
   { yer: 'src/components/app-shell/portal-context.tsx › router.replace(departmentHref(pathname, searchParams.toString(), nextDepartment))', neden: 'Dekan bölüm değiştirir, ekran aynı (G3)' },
@@ -65,7 +66,6 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/tasks/components/period-tasks.tsx › router.replace(to, { scroll: false })', neden: 'dönem görevleri görünüm seçimi, oturum yoksa' },
   { yer: 'src/features/tasks/components/tasks-screen.tsx › router.replace(href)', neden: 'Görevler arama ve süzgeç, oturum yoksa' },
   { yer: 'src/features/tasks/components/task-record-page.tsx › router.replace(href)', neden: 'eski sınav bildirimi adresi aynı göreve düzelir' },
-  { yer: 'src/features/tasks/components/tasks-screen.tsx › href={taskHref(task.id)}', neden: 'TaskRow adresi useRecordLink ile açar (G18)' },
   { yer: 'src/features/tasks/components/task-reject-page.tsx › router.replace(recordLink)', neden: 'yanıtlanamayan görev kendi kaydına düzelir' },
   // The navigation part decides; the plain address is only the fallback with no session (madde 4: the record's own screen).
   { yer: 'src/components/app-shell/notification-panel.tsx › href={hrefFor(item)}', neden: 'linkTo ile açar; adres yalnız yedek (G4)' },
@@ -80,12 +80,9 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/points/components/points-screen.tsx › href: `/api/export-excel?type=ranking&department=${department}`', neden: 'Excel indirme' },
 ]
 
-// Today's violations (E3.5 audit 46d0d56: 22; after tickets 02–08: 2). Ticket 09 ends with this list empty.
-const IZIN: Ihlal[] = [
-  { yer: 'src/components/entity/entity-records.tsx › href: peekHref(pathname, search, null)', gecis: '— bulunamadı dönüşü (madde 6)', bilet: '02' },
-  { yer: "src/components/entity/entity-records.tsx › href: portalHref('/points', portal.user, portal.department)", gecis: '— bulunamadı dönüşü (madde 6)', bilet: '02' },
-]
-const TAVAN = 2
+// Today's violations (E3.5 audit 46d0d56: 22; after tickets 02–08 and the review fixes: 0). Keep it empty.
+const IZIN: Ihlal[] = []
+const TAVAN = 0
 
 const CALL = /router\.(push|replace)\(|location\.(assign|replace)\(|location\.href\s*=|\bredirect\(/g
 const PROP = /\b(href|(?!back|close|returnFocus)[a-z]\w*Href)(=\{|=["']|:\s)/g

@@ -2,6 +2,7 @@ import { act, useEffect, useState } from 'react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
+import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
 import { click, flush, render, type Rendered } from '@/test/render'
 import { nav, toast } from '@/test/nav-state'
@@ -69,6 +70,30 @@ export async function renderScreen(ui: React.ReactElement, options: { role?: Rol
   open.push(view)
   for (let i = 0; i < settle; i++) await flush()
   return view
+}
+
+// renderScreen inside the navigation session, the person having come to `path` from `from`: the session, which
+// remembers the address before this one (Hesap, record pages), sees `from` first, then the arrival; the screen renders
+// once arrived. The arrival is not a router call, so nav.push and nav.back stay unused.
+export async function renderArrived(ui: React.ReactElement, options: Parameters<typeof renderScreen>[1] & { from: string }) {
+  const { from, path = '/', search = '', ...rest } = options
+  const [fromPath, fromSearch = ''] = from.split('?')
+  return renderScreen(<RecordNavigationSession><Arrive at={{ pathname: path, search }}>{ui}</Arrive></RecordNavigationSession>, { ...rest, path: fromPath, search: fromSearch })
+}
+
+function moveTo(at: { pathname: string; search: string }) {
+  nav.pathname = at.pathname
+  nav.search = at.search
+}
+
+function Arrive({ at, children }: { at: { pathname: string; search: string }; children: React.ReactNode }) {
+  const [arrived, setArrived] = useState(false)
+  // After this commit's effects, so the session has recorded `from`.
+  useEffect(() => queueMicrotask(() => {
+    moveTo(at)
+    setArrived(true)
+  }), [at])
+  return arrived ? children : null
 }
 
 // Run the screen router against jsdom's history for flows that cross route boundaries or use Back.

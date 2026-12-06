@@ -4,12 +4,11 @@ import { RecordActions, RecordContainer, RecordMenu } from '@/components/design-
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { HoverPreview } from '@/components/design-system/hover-preview'
 import { Menu } from '@/components/design-system/menu'
-import { recordPath, forgetPaths } from '@/components/entity/previous-path'
 import { click, flush, render, type Rendered } from '@/test/render'
-import { getByRole, nav, queryAllByRole } from '@/test/screen'
+import { getByRole, nav, queryAllByRole, renderArrived } from '@/test/screen'
 
 let view: Rendered
-afterEach(async () => { await view?.unmount(); vi.unstubAllGlobals(); vi.restoreAllMocks(); forgetPaths() })
+afterEach(async () => { await view?.unmount(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 // Canvas M 02: the task list stays on the left, the record opens in the Peek panel on the right.
 const tasks = [
@@ -445,13 +444,12 @@ describe('RecordContainer', () => {
   })
 
   it('page mode back returns through history when the list is the previous page', async () => {
-    nav.pathname = '/tasks/t1'
-    recordPath('/tasks')
-    recordPath('/tasks/t1')
-    view = await render(
+    // The screen test harness unmounts this view itself.
+    await renderArrived(
       <RecordContainer mode="page" backHref="/tasks" backLabel="Görevler">
         <h1>{tasks[0].title}</h1>
       </RecordContainer>,
+      { path: '/tasks/t1', from: '/tasks' },
     )
     await click(getByRole('link', { name: 'Görevler' }))
     expect(nav.back).toHaveBeenCalledTimes(1)

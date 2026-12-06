@@ -1,10 +1,8 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { forgetPaths, recordPath } from '@/components/entity/previous-path'
+import { describe, expect, it, vi } from 'vitest'
 import { PersonRecordPage } from '@/features/points/components/person-record-page'
 import type { PersonSummary } from '@/features/points/types'
-import { findLink, getByRole, headings, mockApi, nav, pageText, press, queryAllByRole, renderScreen } from '@/test/screen'
+import { findLink, getByRole, json, headings, mockApi, nav, pageText, press, queryAllByRole, renderArrived, renderScreen } from '@/test/screen'
 
-afterEach(forgetPaths)
 
 // The person's record at /points/<id> (D7, brief §9.7). The summary endpoint shapes the answer per reader (ADR-0002;
 // its own tests in the visibility matrix); these tests show that the page draws exactly what came back. The old
@@ -67,8 +65,9 @@ describe('person record', () => {
   })
 
   it('on a phone the record is the page, with a back link to the table', async () => {
-    recordPath('/dashboard')
-    await open(colleague, 'user')
+    // Even arriving from the inbox, the way back is the table (the page's own list).
+    mockApi({ [`GET /api/people/${colleague.id}/summary`]: colleague, 'GET /api/tasks': periodTasks })
+    await renderArrived(<PersonRecordPage id={colleague.id} />, { role: 'user', path: `/points/${colleague.id}`, from: '/dashboard' })
 
     expect(document.querySelector('h1')?.textContent).toBe('Görevlendirme sırası')
     expect(findLink('Görevlendirme sırası')?.getAttribute('href')).toBe('/points')
@@ -86,5 +85,15 @@ describe('person record', () => {
     expect(getByRole('complementary', { name: 'Kayıt: Mehmet Kaplan' })).toBeTruthy()
     await press('Paneli kapat (Esc)')
     expect(nav.push).toHaveBeenCalledWith('/points', { scroll: false })
+  })
+
+  // ADR-0029 madde 4: a person not found on a record page of its own goes back to the person's own screen, by role.
+  it.each([
+    ['user', 'Görevlendirme sırasına dön', '/points'],
+    ['admin', 'Personele dön', '/people'],
+  ] as const)('a person not found goes back, for %s, to %s', async (role, label, href) => {
+    mockApi({ 'GET /api/people/u-gone/summary': json({ error: 'NOT_FOUND' }, 404) })
+    await renderScreen(<PersonRecordPage id="u-gone" />, { role, path: '/points/u-gone' })
+    expect(findLink(label)?.getAttribute('href')).toBe(href)
   })
 })

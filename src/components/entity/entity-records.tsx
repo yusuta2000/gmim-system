@@ -6,9 +6,11 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ErrorBlock, PersonRecord, RecordMissing, RecordSkeleton } from '@/components/design-system'
 import { PersonRecordMenu } from '@/features/people/components/person-actions'
 import type { PersonTaskRow } from '@/components/design-system'
-import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
+import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, peekHref, type Peek } from '@/components/entity/peek-address'
-import { useRecordLink, useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useRecordLinkTo } from '@/components/entity/record-navigation-context'
+import { useOwnScreenLink } from '@/components/entity/record-chain-step'
+import { ownScreenHref } from '@/components/entity/record-opening'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { ExamRecordContent } from '@/features/calendar/components/exam-record'
 import { PeriodTasks } from '@/features/tasks/components/period-tasks'
@@ -20,7 +22,6 @@ import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskRev
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
-import { recordHref } from '@/lib/record-links'
 
 // What the Peek and the preview card draw for each kind. Each record asks its own read endpoint, which decides what
 // this reader may see (ADR-0002); a section the answer lacks is not drawn.
@@ -29,9 +30,7 @@ type Department = 'GMIM' | 'DUIM'
 function usePortal() {
   const portal = useOptionalPortalContext()
   const department: Department = portal?.department ?? 'GMIM'
-  // Links inside a record keep the Dekan's department (spec invariant 2).
-  const linkDepartment = portal?.user.role === 'dekan' ? department : undefined
-  return { department, linkDepartment, manager: !!portal && portal.user.role !== 'user', userId: portal?.user.id }
+  return { department, manager: !!portal && portal.user.role !== 'user', userId: portal?.user.id }
 }
 
 // `null` (no record open) keeps all three idle; hooks run in the same order either way.
@@ -104,10 +103,12 @@ function EntityMissing({ peek, personnel, close }: { peek: Peek; personnel?: Per
   if (personnel) {
     return <RecordMissing noun={nouns[peek.kind]} backHref={personnel.backHref} backLabel={peek.kind === 'person' ? personnel.backLabel ?? 'Personele dön' : 'Kaydı kapat'} headingLevel={peek.kind === 'person' ? personnel.headingLevel ?? 1 : 2} onBack={personnel.onBack} />
   }
-  const back = inPeek || !portal
-    ? { href: peekHref(pathname, search, null), label: 'Kaydı kapat' }
-    : { href: portalHref('/points', portal.user, portal.department), label: 'Görevlendirme sırasına dön' }
-  return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? back.href} backLabel={back.label} onBack={close?.onClose} />
+  // In a container the way out closes it (the same screen without `acik`); a person's record page of its own goes back to
+  // the person's own screen (ADR-0029 madde 4).
+  const own = inPeek || !portal || peek.kind !== 'person' ? undefined : ownScreenHref('person', portal.user.role, portal.user.role === 'dekan' ? portal.department : undefined)
+  const closed = peekHref(pathname, search, null)
+  const label = !own ? 'Kaydı kapat' : portal?.user.role === 'user' ? 'Görevlendirme sırasına dön' : 'Personele dön'
+  return <RecordMissing noun={nouns[peek.kind]} backHref={close?.href ?? own ?? closed} backLabel={label} onBack={close?.onClose} />
 }
 
 function RecordBody({ peek, data, headingLevel, close }: { peek: Peek; data: unknown; headingLevel: 1 | 2; close?: PeekReturn }) {
@@ -178,8 +179,8 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
 
 // "Görev sayfasını açın" is a step in history (G24): going back gives the container back with the task in it.
 function TaskBody({ task, chained }: { task: TaskRecordDto; chained: boolean }) {
-  const { linkDepartment, userId } = usePortal()
-  const link = useRecordLink(recordHref('task', task.id, linkDepartment), `task-page:${task.id}`)
+  const { userId } = usePortal()
+  const link = useOwnScreenLink()({ kind: 'task', id: task.id }, `task-page:${task.id}`)
   if (chained) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
   return (
     <div className="flex flex-col gap-6">

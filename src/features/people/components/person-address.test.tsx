@@ -49,7 +49,9 @@ describe('one person address (ADR-0028)', () => {
   // E3.5 bilet 04 (ADR-0029): the person opens under Görevler, in the task's address.
   it("a task's person opens in the task's screen and names the task on the way back", async () => {
     pointer(false)
-    mockApi({ 'GET /api/tasks/t1': task, 'GET /api/people/u-emre/summary': emre, 'GET /api/people/admin-1/summary': json({ error: 'NOT_FOUND' }, 404) })
+    // A manager's person record asks for the person's tasks of the term once the summary has arrived; whether that
+    // request lands before the test ends depends on the machine's load, so it has its route.
+    mockApi({ 'GET /api/tasks/t1': task, 'GET /api/people/u-emre/summary': emre, 'GET /api/people/admin-1/summary': json({ error: 'NOT_FOUND' }, 404), 'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: null, to: null }, onayliSayi: 0 } })
     await renderScreen(<Portal />, { role: 'admin', path: '/tasks/t1' })
     const person = await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın' }))
     expect(person.getAttribute('href')).toBe('/tasks/t1?acik=person:u-emre')

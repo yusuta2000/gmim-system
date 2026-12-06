@@ -1,5 +1,5 @@
 import { peekHref } from '@/components/entity/peek-address'
-import { personnelRecordId, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
+import { OPEN_RECORD_PARAM, personnelRecordId, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
 
 // ADR-0029: a record opens in the screen it was opened from. This file is the rule as data: which type each screen
 // is, how a record opens there (madde 2), the address of a record link (madde 1, 6) and the way back with no source
@@ -34,7 +34,11 @@ const table: Record<ScreenType, Opening> = {
   ayarlar: 'sayfa',
 }
 
-export function openingFor(screen: ScreenType, wide: boolean): Opening {
+// `wide` null: the window is not measured yet; the answer is known only where both sides agree.
+export function openingFor(screen: ScreenType, wide: boolean): Opening
+export function openingFor(screen: ScreenType, wide: boolean | null): Opening | null
+export function openingFor(screen: ScreenType, wide: boolean | null): Opening | null {
+  if (wide === null) return table[screen] === 'sayfa' ? 'sayfa' : null
   return wide ? table[screen] : 'sayfa'
 }
 
@@ -65,6 +69,12 @@ export function recordLinkHref(source: Source, record: { kind: RecordKind; id: s
   if (kind === 'announcement') return recordHref(kind, id, department)
   const params = new URLSearchParams(source.search)
   if (department && !params.has('department')) params.set('department', department)
+  // Görevler opens its own task as the whole page (madde 2) at the task's address, the list's filters kept (G18).
+  if (kind === 'task' && /^\/tasks(\/|$)/.test(source.pathname) && !params.has(OPEN_RECORD_PARAM)) {
+    params.delete('peek')
+    const query = params.toString()
+    return `${recordHref(kind, id)}${query ? `?${query}` : ''}`
+  }
   const selected = (kind === 'person' && personnelRecordId(source.pathname) === id) || (kind === 'task' && params.get('kayit') === `task:${id}`)
   return peekHref(source.pathname, params.toString(), selected ? null : { kind, id })
 }
@@ -76,4 +86,11 @@ const ownScreen: Record<RecordKind, string> = { task: '/tasks', exam: '/calendar
 export function ownScreenHref(kind: RecordKind, role: string, department?: RecordDepartment): string {
   const path = kind === 'person' && role === 'user' ? '/points' : ownScreen[kind]
   return department ? `${path}?department=${department}` : path
+}
+
+// Madde 4 and 5: the record in its own screen ("Kendi ekranında aç", the address from nowhere). An Ar.Gör has no
+// Personel: their person is open in the Görevlendirme sırası, a container that keeps the chain (madde 3).
+export function ownRecordHref(kind: RecordKind, id: string, role: string, department?: RecordDepartment): string {
+  if (kind === 'person' && role === 'user') return peekHref('/points', department ? `department=${department}` : '', { kind, id })
+  return recordHref(kind, id, department)
 }

@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
-import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify, useQueueSplit } from '@/components/design-system'
+import { ActionBar, DecisionDialog, EmptyLine, ErrorBlock, FormError, ListSkeleton, PageHeader, QueueLayout, RecordContainer, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf, parsePeek, peekHref } from '@/components/entity/peek-address'
 import { useRecordChainStep } from '@/components/entity/record-chain-step'
-import { ScreenReturn } from '@/components/entity/record-navigation'
+import { ScreenReturn, useScreenOpening } from '@/components/entity/record-navigation'
 import { hasQueueRecord, queueRecordHref, queueRecordOf, recordTasksOf } from '@/components/entity/queue-address'
 import { useApprovalDraft, useRecordLinks, useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { usePendingDuties, usePendingTasks, type PendingTask } from '@/features/approvals/queries/approval-queries'
@@ -48,7 +48,9 @@ export function ApprovalsScreen() {
   const search = useSearchParams().toString()
   const router = useRouter()
   const navigation = useRecordNavigationSession()
-  const split = useQueueSplit()
+  // The list and the record side by side, or each a page (ADR-0029 madde 2), from the navigation part.
+  const opening = useScreenOpening()
+  const split = opening === null ? null : opening === 'bolme'
   const tasks = usePendingTasks(department)
   const duties = usePendingDuties(department)
   const { draft: { selected, points: pointDrafts }, setDraft, clearDraft } = useApprovalDraft()

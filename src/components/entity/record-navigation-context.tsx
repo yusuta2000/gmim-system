@@ -6,18 +6,20 @@ import { useOptionalPortalContext, usePortalContext } from '@/components/app-she
 import { pageHeading } from '@/components/design-system/decision-dialog'
 import { getNavigationItems, getPhoneTabs, navigationPath } from '@/components/navigation/nav-config'
 import { openRecordOf, peekHref } from '@/components/entity/peek-address'
-import { recordPath } from '@/components/entity/previous-path'
+import { pathMemory } from '@/components/entity/previous-path'
 import { queueRecordOf } from '@/components/entity/queue-address'
 import { chainOf, stepsBackTo } from '@/components/entity/record-chain'
 import { holdsChain, recordLinkHref, screenTypeOf } from '@/components/entity/record-opening'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
-import { asDepartment, personnelRecordId, type RecordKind } from '@/lib/record-links'
+import { asDepartment, personnelRecordId, recordOfHref, type RecordKind } from '@/lib/record-links'
 
 type Mode = 'open' | 'replace'
 type Location = { href: string; label: string }
 type Origin = Location & { entryId?: string; focusKey?: string; mainScroll?: number; windowScroll?: number }
 type Entry = { id: string; href: string; origin?: Origin }
-type Pending = { entry: Entry; restore?: Origin }
+// `then`: a link pressed in a row that is not the screen's selection leaves from that row: the selection moves to it
+// first (a replace), then the link opens over it (G36b).
+type Pending = { entry: Entry; restore?: Origin; then?: { to: string; focusKey?: string } }
 type Draft = { selected: string[]; points: Record<string, string> }
 const emptyDraft: Draft = { selected: [], points: {} }
 
@@ -84,7 +86,8 @@ function restoreOrigin(origin: Origin) {
 
 type Navigation = {
   origin?: Origin
-  open: (href: string, mode: Mode, focusKey?: string) => boolean
+  // `from`: the screen's selection to leave from, when the link is pressed in another row than the selected one.
+  open: (href: string, mode: Mode, focusKey?: string, from?: Location) => boolean
   replaceAddress: (href: string) => boolean
   // A screen may name where it is for the way back ("Elif Şahin'in bildirimi"); the list's own name otherwise.
   nameLocation: (href: string, label: string) => () => void
@@ -92,6 +95,8 @@ type Navigation = {
   // Madde 3: a record already in the chain under the open one is reached by going back to it, the steps above it
   // dropped. false when `href` is not in the chain.
   backTo: (href: string) => boolean
+  // The address before this page, for a page with no tab of its own (Hesap, a record page); null when there is none.
+  cameFrom: (pathname: string) => string | null
   draft: Draft
   setDraft: (update: (draft: Draft) => Draft) => void
 }
@@ -115,12 +120,15 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
   const names = useRef(new Map<string, string>())
   // A step back over several entries (backTo): where to put the scroll and focus when it lands.
   const jump = useRef<Origin | undefined>(undefined)
+  // The link to open once the selection it leaves from has landed (Pending.then).
+  const leaving = useRef<Pending['then']>(undefined)
   const [nameLocation] = useState(() => (at: string, label: string) => {
     names.current.set(at, label)
     return () => { if (names.current.get(at) === label) names.current.delete(at) }
   })
   // The second way back, for pages that name where the person came from (Hesap, kayıt sayfaları): the session keeps it.
-  useEffect(() => { recordPath(search ? `${pathname}?${search}` : pathname) }, [pathname, search])
+  const [paths] = useState(pathMemory)
+  useEffect(() => { paths.record(search ? `${pathname}?${search}` : pathname) }, [paths, pathname, search])
   const [approval, setApproval] = useState({ department, draft: emptyDraft })
   // A department switch discards the approval draft before the new department can use it.
   if (approval.department !== department) setApproval({ department, draft: emptyDraft })
@@ -139,13 +147,22 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     const returned = intended?.restore ?? landed ?? (outgoing?.entryId === entry?.id && outgoing?.href === href ? outgoing : undefined)
     current.current = entry?.href === href ? entry : undefined
     setActive(current.current)
+    leaving.current = intended?.then
     if (returned) {
       queueMicrotask(() => focusTarget(returned.focusKey)?.focus({ preventScroll: true }))
       return restoreOrigin(returned)
     }
   }, [href])
 
-  function open(to: string, mode: Mode, focusKey?: string) {
+  function open(to: string, mode: Mode, focusKey?: string, from?: Location): boolean {
+    const [fromPath, fromSearch = ''] = from?.href.split('?') ?? []
+    const at = from && canonicalHref(fromPath, fromSearch)
+    if (from && at !== href) {
+      names.current.set(at!, from.label)
+      if (!open(from.href, 'replace')) return false
+      if (pending.current) pending.current.then = { to, focusKey }
+      return true
+    }
     const source = recognizedLocation(href, user)
     const destination = recognizedLocation(to, user)
     if (!source || !destination || browserHref() !== source.href) return false
@@ -170,6 +187,15 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
     else router.replace(to, { scroll: false })
     return true
   }
+
+  // After the landing above: the selection has moved to the row, the link opens over it.
+  useLayoutEffect(() => {
+    const next = leaving.current
+    leaving.current = undefined
+    if (next) open(next.to, 'open', next.focusKey)
+    // Only a landing asks; `open` reads the current render's address.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [href])
 
   function replaceAddress(to: string) {
     const entry = current.current
@@ -212,7 +238,7 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
 
   return (
     <NavigationContext.Provider value={{
-      origin, open, replaceAddress, close, nameLocation, backTo,
+      origin, open, replaceAddress, close, nameLocation, backTo, cameFrom: paths.cameFrom,
       draft: approval.department === department ? approval.draft : emptyDraft,
       setDraft: (update) => setApproval((state) => state.department === department ? { department, draft: update(state.draft) } : state),
     }}>{children}</NavigationContext.Provider>
@@ -221,6 +247,11 @@ function NavigationSession({ children }: { children: React.ReactNode }) {
 
 export function useRecordNavigationSession() {
   return useContext(NavigationContext)
+}
+
+// Where the person came from to `pathname` (Hesap, a record page's "‹ <previous list>"), null outside a session.
+export function useCameFrom(pathname: string): string | null {
+  return useContext(NavigationContext)?.cameFrom(pathname) ?? null
 }
 
 // A record drawn as a step of a container's chain (peek-host): a record link inside it is the next step.
@@ -236,11 +267,11 @@ export function isPrimaryLink(event: MouseEvent<HTMLAnchorElement>) {
 
 export function useRecordLinks() {
   const navigation = useRecordNavigationSession()
-  return (href: string, focusKey: string, mode: Mode = 'open') => ({
+  return (href: string, focusKey: string, mode: Mode = 'open', from?: Location) => ({
     href,
     'data-record-focus': focusKey,
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
-      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey)) event.preventDefault()
+      if (isPrimaryLink(event) && navigation?.open(href, mode, focusKey, from)) event.preventDefault()
     },
   })
 }
@@ -266,7 +297,9 @@ export function useRecordLinkTo() {
     const href = recordLinkHref({ pathname, search }, record, department)
     const here = href.split('?')[0] === pathname
     const chained = here && (inStep || holdsChain(screenTypeOf(pathname)))
-    const link = links(href, focusKey, !chained && here && openRecordOf(search) ? 'replace' : 'open')
+    // A record page's own list (Görevler under a task) moves the page to another record in place.
+    const besideOwn = !here && recordOfHref(pathname)?.kind === record.kind && !!recordOfHref(href)
+    const link = links(href, focusKey, (!chained && here && openRecordOf(search)) || besideOwn ? 'replace' : 'open')
     if (!chained) return link
     return {
       ...link,

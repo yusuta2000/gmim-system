@@ -4,8 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, ChevronLeft } from 'lucide-react'
 import { pageHelpFor } from '@/components/app-shell/page-help-content'
-import { cameFrom } from '@/components/entity/previous-path'
-import { useRecordReturn } from '@/components/entity/record-navigation-context'
+import { useCameFrom, useRecordReturn } from '@/components/entity/record-navigation-context'
 import { ErrorBlock, PageHeader, SectionLabel } from '@/components/design-system'
 import { PersonPointsBreakdown, PersonPointsSummary } from '@/components/design-system/person-points'
 import { HelpList } from '@/components/app-shell/page-help'
@@ -30,7 +29,7 @@ export function AccountScreen() {
   const helpPages = [...getNavigationItems(user).map((item) => item.href), '/account']
     .flatMap((href) => { const help = pageHelpFor(href, user.role); return help ? [{ href, help }] : [] })
   // The help of the page the person came from goes first and starts open (T02).
-  const from = cameFrom('/account')?.split('?')[0]
+  const from = useCameFrom('/account')?.split('?')[0]
   const openHref = from ? helpPages.find(({ href }) => isCurrentPath(from, href))?.href : undefined
   helpPages.sort((a, b) => Number(b.href === openHref) - Number(a.href === openHref))
 
@@ -92,7 +91,7 @@ function BackLink() {
   const { user, department } = usePortalContext()
   const router = useRouter()
   const returnTo = useRecordReturn()
-  const from = cameFrom('/account')
+  const from = useCameFrom('/account')
   const destinations = [...getNavigationItems(user), ...getPhoneTabs(user)]
   const label = returnTo?.label ?? (from ? destinations.find((item) => isCurrentPath(from.split('?')[0], item.href))?.label ?? 'Geri' : 'Gelen kutusu')
   return (

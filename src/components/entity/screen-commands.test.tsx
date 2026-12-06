@@ -101,6 +101,22 @@ describe('G36, G36b: "Takvimini gör" goes to the calendar and back to the perso
     await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Emre Aydın için işlemler'))
   })
 
+  it('G36b from another row: the calendar names that row\'s person, back is Personel with that person selected, focus on its row menu', async () => {
+    pointer(true)
+    mockApi(calendarRoutes)
+    await renderScreen(<Portal />, { role: 'admin', path: '/people/u-emre' })
+    await openMenu(await vi.waitFor(() => findButton('Ayşe Yıldırım için işlemler')!))
+    await click(menuItem('Takvimini gör'))
+    await vi.waitFor(() => expect(nav.pathname).toBe('/calendar'))
+    expect(new URLSearchParams(nav.search).get('person')).toBe('u-ayse')
+
+    const back = await returnLink('Ayşe Yıldırım')
+    expect(back.getAttribute('href')).toBe('/people/u-ayse')
+    await click(back)
+    await vi.waitFor(() => expect(nav.pathname).toBe('/people/u-ayse'))
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Ayşe Yıldırım için işlemler'))
+  })
+
   it('keeps the way back while the calendar changes its own view', async () => {
     pointer(true)
     mockApi(calendarRoutes)

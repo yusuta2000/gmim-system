@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { holdsChain, openingFor, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
+import { holdsChain, openingFor, ownRecordHref, ownScreenHref, recordLinkHref, screenTypeOf, type ScreenType } from '@/components/entity/record-opening'
 
 // ADR-0029 madde 2: the source screen's type decides how a record opens, beside it or as the page.
 describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
@@ -15,6 +15,14 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   it.each(table)('%s: yan yana eşiğinde %s, eşik altında %s', (screen, wide, narrow) => {
     expect(openingFor(screen, true)).toBe(wide)
     expect(openingFor(screen, false)).toBe(narrow)
+  })
+
+  // Before the window is measured: known only where both sides of the threshold agree.
+  it('is null while the threshold is unknown, unless the screen opens the same way on both sides', () => {
+    expect(openingFor('kuyruk', null)).toBeNull()
+    expect(openingFor('takvim', null)).toBeNull()
+    expect(openingFor('liste', null)).toBe('sayfa')
+    expect(openingFor('ayarlar', null)).toBe('sayfa')
   })
 })
 
@@ -76,6 +84,15 @@ describe('recordLinkHref', () => {
     expect(recordLinkHref({ pathname: '/points', search: 'department=DUIM&acik=person:p0' }, { kind: 'person', id: 'p1' }, 'DUIM')).toBe('/points?department=DUIM&acik=person:p1')
   })
 
+  // Madde 2: Görevler opens its own task as the whole page, at the task's own address; the list's filters ride along so
+  // the list under it stays as it was (G18). Inside a record open there (a step) a task is a step like anywhere.
+  it("opens a task pressed in Görevler at the task's own address, the list's filters kept", () => {
+    expect(recordLinkHref({ pathname: '/tasks', search: '' }, { kind: 'task', id: 't1' })).toBe('/tasks/t1')
+    expect(recordLinkHref({ pathname: '/tasks', search: 'status=pending&search=staj' }, { kind: 'task', id: 't1' })).toBe('/tasks/t1?status=pending&search=staj')
+    expect(recordLinkHref({ pathname: '/tasks/t1', search: 'status=pending' }, { kind: 'task', id: 't2' }, 'DUIM')).toBe('/tasks/t2?status=pending&department=DUIM')
+    expect(recordLinkHref({ pathname: '/tasks', search: 'acik=person:p1' }, { kind: 'task', id: 't1' })).toBe('/tasks?acik=task:t1')
+  })
+
   // An announcement has no container in another screen yet.
   it('goes to the record address where the source screen does not hold the record', () => {
     expect(recordLinkHref({ pathname: '/dashboard', search: '' }, { kind: 'announcement', id: 'a1' })).toBe('/announcements/a1')
@@ -115,5 +132,16 @@ describe('ownScreenHref', () => {
   it("keeps the dekan's department", () => {
     expect(ownScreenHref('person', 'dekan', 'DUIM')).toBe('/people?department=DUIM')
     expect(ownScreenHref('exam', 'dekan', 'GMIM')).toBe('/calendar?department=GMIM')
+  })
+})
+
+// Madde 4 and 5: a record in its own screen ("Kendi ekranında aç", an address from nowhere). An Ar.Gör has no Personel:
+// their own screen for a person is the Görevlendirme sırası with the person open in it, where the chain works (madde 3).
+describe('ownRecordHref', () => {
+  it("is the record's own address; an Ar.Gör's person is open in the Görevlendirme sırası", () => {
+    expect(ownRecordHref('person', 'u-emre', 'admin')).toBe('/people/u-emre')
+    expect(ownRecordHref('task', 't1', 'user')).toBe('/tasks/t1')
+    expect(ownRecordHref('person', 'u-emre', 'user')).toBe('/points?acik=person:u-emre')
+    expect(ownRecordHref('person', 'u-emre', 'dekan', 'DUIM')).toBe('/people/u-emre?department=DUIM')
   })
 })

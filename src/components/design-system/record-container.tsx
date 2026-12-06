@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { createPortal } from 'react-dom'
 import { Menu as MenuRoot, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
-import { cameFrom } from '@/components/entity/previous-path'
+import { useCameFrom } from '@/components/entity/record-navigation-context'
 import { pageHeading } from './decision-dialog'
 import { phoneBarSlot } from './phone-bar'
 import { cn } from '@/lib/utils'
@@ -249,7 +249,7 @@ function RecordSheet({ open = true, title, onClose, returnFocus, footer, childre
 
 function RecordPage({ backHref, backLabel, pageCrumb, onClose, recordKey, footer, children }: RecordContainerProps) {
   const router = useRouter()
-  const pathname = usePathname()
+  const cameFrom = useCameFrom(usePathname())
   const [instant] = useState(() => !userOpened())
   const [leaving, setLeaving] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
@@ -272,7 +272,7 @@ function RecordPage({ backHref, backLabel, pageCrumb, onClose, recordKey, footer
     setLeaving(true)
     try {
       if (onClose) onClose()
-      else if (cameFrom(pathname) === backHref) router.back()
+      else if (cameFrom === backHref) router.back()
       else router.push(backHref)
     } catch {
       setLeaving(false)
