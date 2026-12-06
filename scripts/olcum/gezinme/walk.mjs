@@ -130,6 +130,9 @@ const navName = (href, cihaz) => (href ? (NAV_LABELS[href] ?? [href]).join('/') 
 // with "‹ kaynak". There the source list is not drawn beside it; the screen keeps its identity through the menu and the
 // way back. Görevler and Duyurular keep today's Peek beside the list until E4 (madde 9), so their list stays visible.
 const wholePageScreen = (url) => !/^\/(management\/approvals|people|points|calendar|dashboard|tasks|announcements)(\/|$|\?)/.test(url)
+// Görevler's and Duyurular's Peek (madde 9): a record pressed in it is a step that closes the record under it, so the
+// trigger leaves with it; the screen's own list beside the Peek is the source that stays visible.
+const peekListScreen = (url) => /^\/(tasks|announcements)(\/|$|\?)/.test(url)
 
 // ---------------------------------------------------------------- kayıt geçişi (ana ölçüm)
 async function measureRecord(t, cihaz) {
@@ -173,6 +176,7 @@ async function measureRecord(t, cihaz) {
     for (const t1 = Date.now(); Date.now() - t1 < 4000 && !(await ev(page, () => __olc.headings().length)); ) await page.waitForTimeout(250)
     await settle(page, 700) // kayıt verisi geç gelir: iskelet (aria-busy) bitene kadar bekle
     const post = await ev(page, ([k, a]) => ({ nav: __olc.navCur(), back: __olc.back(), close: __olc.hasClose(), dialog: __olc.dialog(), srcVisible: !!__olc.find(k) || (!!a && !!__olc.find(a)), top: __olc.top(k), panel: __olc.panelTitle(), headings: __olc.headings() }), [key, anchor])
+    if (cihaz === 'masaustu' && !post.srcVisible && peekListScreen(U0)) post.srcVisible = await ev(page, () => [...document.querySelectorAll('main a[href^="/tasks/"], main a[href^="/announcements/"]')].some((e) => e.checkVisibility()))
     const U1 = rel(page.url())
     let backName = null
     if (post.back) backName = clean(await page.locator('a:has(svg.lucide-chevron-left)').locator('visible=true').filter({ hasNot: page.locator('nav') }).first().ariaSnapshot({ timeout: 5000 }).catch(() => ''))
