@@ -185,6 +185,27 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
   })
 })
 
+describe('Görevler: görevin tek adresi', () => {
+  function Tasks() {
+    useScreenHistory()
+    return <PeekHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></PeekHost>
+  }
+
+  // ADR-0029 madde 2 and 8: a row of the list under a task's page moves the page to that task, at its own address, in place.
+  it("a row under a task's page moves the page to that task's address without a new history step", async () => {
+    screenOf(1440, true)
+    const second = { ...supervision, id: 't2', description: 'Staj defteri kontrolü', exam: null }
+    mockApi({ ...routes, 'GET /api/tasks': periodOf([supervision, second]), 'GET /api/tasks/t2': second })
+    await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
+    const row = await vi.waitFor(() => [...document.querySelectorAll<HTMLAnchorElement>('main a')].find((link) => link.textContent?.includes(second.description))!)
+    expect(row.getAttribute('href')).toBe('/tasks/t2')
+    const depth = window.history.length
+    await click(row)
+    await vi.waitFor(() => expect(address()).toBe('/tasks/t2'))
+    expect(window.history.length).toBe(depth)
+  })
+})
+
 describe('Sıra yan kabı: kayıttan kayda', () => {
   function Sira() {
     useScreenHistory()
