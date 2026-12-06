@@ -15,6 +15,8 @@ export type PointRowProps =
       href?: string
       // false keeps the page where it is: a Peek link (`?acik=`) opens beside the list (C6).
       scroll?: boolean
+      // The person whose record is open beside the list (Sıra's side container): marked as Row marks its selection.
+      current?: boolean
       // The record-navigation click (the way back names this screen), as on Row.
       linkProps?: Pick<React.ComponentProps<typeof Link>, 'onClick'> & { 'data-record-focus'?: string }
       // A strip inside another screen's list column (the inbox): it fills the column, so its right edge is the column's,
@@ -32,13 +34,13 @@ export type PointRowProps =
 // Rank 32px | name | points 64px; one grid for the header and every row so the columns line up. The table fills the
 // panel like every list (ADR-0017 1-A); an embedded strip sizes the points to their words.
 // The Görevlendirme sırası (queue) adds deviation (a signed number only, no picture; Fatih 2026-12-05), task count
-// and last task. From md (768px): one line,
-// six columns. Below md the row takes two lines: rank, name, points on top; the three queue cells under the name,
-// separated by space, not by dots (DESIGN.md "Bırakılanlar"); the wrapper becomes `contents` at md so its cells join
-// the row's grid.
+// and last task. From a 640 px wide list (the row's own width, `@container/point`, so the Sıra's list narrowed beside a
+// record takes two lines like a phone): one line, six columns. Narrower the row takes two lines: rank, name, points on
+// top; the three queue cells under the name, separated by space, not by dots (DESIGN.md "Bırakılanlar"); the wrapper
+// becomes `contents` when wide so its cells join the row's grid.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
 const embeddedColumns = 'grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3'
-const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 md:grid-cols-[32px_minmax(0,1fr)_64px_112px_56px_96px]'
+const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 @min-[40rem]/point:grid-cols-[32px_minmax(0,1fr)_64px_112px_56px_96px]'
 const plainRole = roleLabel('user', 'GMIM')
 
 // Canvas part PuanSatiri (brief §9.7). Rank muted and points 600, both right-aligned tabular figures; name in ink with
@@ -47,22 +49,24 @@ const plainRole = roleLabel('user', 'GMIM')
 export function PointRow(props: PointRowProps) {
   if (props.header) {
     return (
-      <li data-part="point-row" data-width="fill" aria-hidden="true" className={cn(props.queue ? queueColumns : columns, 'list-none pb-2 text-section-label')}>
+      <li data-part="point-row" data-width="fill" aria-hidden="true" className="@container/point list-none">
+        <span className={cn(props.queue ? queueColumns : columns, 'pb-2 text-section-label')}>
         <span />
         <span>Ad</span>
         <span className="text-right">Puan</span>
         {props.queue && (
           <>
-            <span className="hidden text-right md:block">Paydan sapma</span>
-            <span className="hidden text-right md:block">Görev</span>
-            <span className="hidden text-right md:block">Son görev</span>
+            <span className="hidden text-right @min-[40rem]/point:block">Paydan sapma</span>
+            <span className="hidden text-right @min-[40rem]/point:block">Görev</span>
+            <span className="hidden text-right @min-[40rem]/point:block">Son görev</span>
           </>
         )}
+        </span>
       </li>
     )
   }
 
-  const { rank, name, role, points, href, scroll, linkProps, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
+  const { rank, name, role, points, href, scroll, current, linkProps, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
   const queue = deviation !== undefined
   const body = (
     <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
@@ -81,19 +85,19 @@ export function PointRow(props: PointRowProps) {
         <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="strong" className="text-right text-list-title font-semibold tabular-nums">{points}</span>
       )}
       {queue && (
-        <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 md:contents">
+        <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 @min-[40rem]/point:contents">
           {/* The signed number is for the eye; a screen reader hears the direction in words (the header row is hidden). */}
-          <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
-            <span aria-hidden="true">{formatDeviation(deviation)}<span className="md:hidden"> sapma</span></span>
+          <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums @min-[40rem]/point:text-right">
+            <span aria-hidden="true">{formatDeviation(deviation)}<span className="@min-[40rem]/point:hidden"> sapma</span></span>
             {/* Each spoken cell starts with ", " so a screen reader does not run it into the number before it. */}
             <span className="sr-only">{`, ${deviationLabel(deviation)}`}</span>
           </span>
-          <span data-slot="task-count" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
-            <span aria-hidden="true">{taskCount}<span className="md:hidden"> görev</span></span>
+          <span data-slot="task-count" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums @min-[40rem]/point:text-right">
+            <span aria-hidden="true">{taskCount}<span className="@min-[40rem]/point:hidden"> görev</span></span>
             <span className="sr-only">{`, görev sayısı ${taskCount}`}</span>
           </span>
-          <span data-slot="last-task" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums md:text-right">
-            <span aria-hidden="true"><span className="md:hidden">son </span>{lastTask ? formatDay(lastTask, 'list') : '—'}</span>
+          <span data-slot="last-task" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums @min-[40rem]/point:text-right">
+            <span aria-hidden="true"><span className="@min-[40rem]/point:hidden">son </span>{lastTask ? formatDay(lastTask, 'list') : '—'}</span>
             <span className="sr-only">{lastTask ? `, son görev ${formatDay(lastTask, 'spoken')}` : ', son görev yok'}</span>
           </span>
         </span>
@@ -102,10 +106,10 @@ export function PointRow(props: PointRowProps) {
   )
 
   return (
-    <li data-part="point-row" data-width="fill" className="group/point list-none">
+    <li data-part="point-row" data-width="fill" className="group/point @container/point list-none">
       {href ? (
         // The hit area runs 12px past the text on both sides, like Row, so the columns keep the page's left edge.
-        <Link href={href} scroll={scroll} {...linkProps} className="-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover">
+        <Link href={href} scroll={scroll} aria-current={current || undefined} {...linkProps} className={cn('-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover', current && 'bg-surface-selected hover:bg-surface-selected')}>
           {body}
         </Link>
       ) : (

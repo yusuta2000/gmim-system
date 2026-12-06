@@ -460,11 +460,12 @@ const recordsRoutes = () => ({
 
 describe('approvals queue: to a person or an exam and back to the same notification (E1 bilet 07)', () => {
   it.each([
-    ['person', unscored.assistant.name, `/people/${unscored.assistant.id}`, 'back link'],
-    ['person', unscored.assistant.name, `/people/${unscored.assistant.id}`, 'browser Back'],
+    // E3.5 bilet 04: the person opens in the queue pane, the notification kept in the address.
+    ['person', unscored.assistant.name, `/management/approvals?kayit=task:${unscored.id}&acik=person:${unscored.assistant.id}`, 'back link'],
+    ['person', unscored.assistant.name, `/management/approvals?kayit=task:${unscored.id}&acik=person:${unscored.assistant.id}`, 'browser Back'],
     ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'back link'],
     ['exam', 'DUIM 201 Seyir', `/calendar/exams/${examOfTask.id}`, 'browser Back'],
-  ])('the %s link (%s, %s) opens its page; %s returns with the draft, the selection and focus', async (_kind, name, page, returnBy) => {
+  ])('the %s link (%s, %s) opens it; %s returns with the draft, the selection and focus', async (_kind, name, page, returnBy) => {
     windowOf(1440, 'fine')
     mockApi(recordsRoutes())
     await renderScreen(<QueueAndRecords />, { role: 'admin', path: '/management/approvals' })
@@ -546,10 +547,10 @@ describe('approvals screen', () => {
     expect(points().value).toBe('')
   })
 
-  // Bilet 07 takes this on to the person's exam and the "‹ <Kişi> bildirimi" label; here only the queue's half of it.
-  it("the person's name in the queue record opens their page and one Back returns to the same notification", async () => {
+  // E3.5 bilet 04: the person opens in the queue pane, the Dekan's department kept; one Back returns.
+  it("the person's name in the queue record opens them in the pane and one Back returns to the same notification", async () => {
     windowOf(1440, 'fine')
-    mockApi({ ...routes([mudek, unscored]), [`GET /api/tasks/${unscored.id}`]: recordOf(unscored, { department: 'DUIM' }), [`GET /api/tasks/${mudek.id}`]: recordOf(mudek, { department: 'DUIM' }) })
+    mockApi({ ...routes([mudek, unscored]), [`GET /api/tasks/${unscored.id}`]: recordOf(unscored, { department: 'DUIM' }), [`GET /api/tasks/${mudek.id}`]: recordOf(mudek, { department: 'DUIM' }), [`GET /api/people/${unscored.assistant.id}/summary`]: { ...unscored.assistant, department: 'DUIM' } })
     const source = `department=DUIM&kayit=task:${unscored.id}`
     await renderScreen(<Queue />, { role: 'dekan', department: 'DUIM', path: '/management/approvals', search: 'department=DUIM' })
     await vi.waitFor(() => expect(recordTitle()).toBe(mudek.description))
@@ -559,7 +560,7 @@ describe('approvals screen', () => {
     expect(nav.search).toBe(source)
 
     await click(getByRole('link', { name: unscored.assistant.name, within: record() }))
-    await vi.waitFor(() => expect(address()).toBe(`/people/${unscored.assistant.id}?department=DUIM`))
+    await vi.waitFor(() => expect(address()).toBe(`/management/approvals?${source}&acik=person:${unscored.assistant.id}`))
     expect(nav.push).toHaveBeenCalledTimes(1)
     window.history.back()
     await vi.waitFor(() => expect(nav.search).toBe(source))

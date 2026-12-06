@@ -99,8 +99,8 @@ describe('task record', () => {
     expect(value('Ne zaman')).toBe('11 Aralık Cuma, 17:30–19:30')
     expect(value('Nerede')).toBe('Tuzla Kampüsü, B-204')
     expect(value('Atayan')).toBe('Zeynep Arslan')
-    // The assigner's name opens their record (spec C6); a person has no page yet, so the address is the points list.
-    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Zeynep Arslan')?.getAttribute('href')).toBe('/people/admin-1')
+    // The assigner's name opens their record in the task's screen (spec C6, ADR-0029).
+    expect([...view.container.querySelectorAll('a')].find((a) => a.textContent === 'Zeynep Arslan')?.getAttribute('href')).toBe('/tasks/task-1?acik=person:admin-1')
     expect(value('Puan')).toBe('5 puan')
     // The Triage bar: one decision, Reddet and the one primary Kabul et.
     const bar = view.container.querySelector('[data-part="action-bar"]')

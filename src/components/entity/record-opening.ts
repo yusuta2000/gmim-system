@@ -40,12 +40,14 @@ export function openingFor(screen: ScreenType, wide: boolean): Opening {
 
 type Source = { pathname: string; search: string }
 
-// The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). A person, an
-// announcement and anything pressed in Onaylar still go to the record's own address: their source-screen containers
-// come with bilet 03, 04 and 05. `department` is passed for dekan only, as for recordHref.
+// The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). Still going to
+// the record's own address: an announcement; a task or an exam pressed in Onaylar (bilet 05); a person pressed in
+// Personel, where the person is the screen's own selection (its path, ADR-0028). `department` is passed for dekan only.
 export function recordLinkHref(source: Source, record: { kind: RecordKind; id: string }, department?: RecordDepartment): string {
   const { kind, id } = record
-  if ((kind !== 'task' && kind !== 'exam') || screenTypeOf(source.pathname) === 'kuyruk') return recordHref(kind, id, department)
+  const screen = screenTypeOf(source.pathname)
+  const held = kind === 'person' ? screen !== 'rehber' : screen !== 'kuyruk'
+  if (kind === 'announcement' || !held) return recordHref(kind, id, department)
   const params = new URLSearchParams(source.search)
   if (department && !params.has('department')) params.set('department', department)
   return peekHref(source.pathname, params.toString(), { kind, id })

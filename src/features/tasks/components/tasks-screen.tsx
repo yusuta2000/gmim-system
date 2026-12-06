@@ -258,9 +258,17 @@ function FilterFields({ manager, references, value, surface = false, onChange, o
   )
 }
 
+// The text typed but not yet sent lives on this history entry, so it is there again when the person comes back from a
+// record (spec E3.5 "Durum ve odak", G18). A sent search is in the address.
+const SEARCH_DRAFT = 'tasksSearchDraft'
+
 // The desktop view row's search: sent with Enter, so the list does not reload on every letter.
 function SearchField({ value, onSearch }: { value: string; onSearch: (search: string) => void }) {
-  const [search, setSearch] = useState(value)
+  const [search, setDraft] = useState(() => (window.history.state?.[SEARCH_DRAFT] as string | undefined) ?? value)
+  function setSearch(text: string) {
+    setDraft(text)
+    window.history.replaceState({ ...window.history.state, [SEARCH_DRAFT]: text }, '')
+  }
   return (
     <form role="search" aria-label="Görevlerde arama" className="relative w-56 min-w-0" onSubmit={(event) => { event.preventDefault(); onSearch(search.trim()) }}>
       <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
