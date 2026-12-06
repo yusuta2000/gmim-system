@@ -21,7 +21,7 @@ const tr = (s) => clean(s).toLocaleLowerCase('tr')
 
 // Sayfa içi yardımcılar (her sayfaya yüklenir).
 const HELPERS = () => {
-  const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[inert], [aria-hidden="true"]')
+  const vis = (e, all) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && (all || !e.closest('[inert], [aria-hidden="true"]'))
   const name = (e) => (e.getAttribute('aria-label') || e.innerText || '').replace(/[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[e-posta]').replace(/\s+/g, ' ').trim().slice(0, 80)
   const key = (e) => (e.dataset.recordFocus ? 'F:' + e.dataset.recordFocus : e.getAttribute('href') ? 'H:' + e.getAttribute('href') : 'T:' + name(e))
   const panel = () => [...document.querySelectorAll('aside')].find((a) => vis(a) && a.querySelector('button[aria-label^="Paneli kapat"]'))
@@ -30,14 +30,14 @@ const HELPERS = () => {
   window.__olc = {
     key,
     navCur: () => [...document.querySelectorAll('nav [aria-current="page"]')].filter((e) => e.getClientRects().length > 0).map((e) => (e.getAttribute('href') || '').split('?')[0]).join(','),
-    find(k) {
+    find(k, all) {
       const t = k.slice(0, 1), v = k.slice(2)
       const c = t === 'F' ? [...document.querySelectorAll('[data-record-focus]')].filter((e) => e.dataset.recordFocus === v)
         : t === 'H' ? [...document.querySelectorAll('a[href]')].filter((e) => e.getAttribute('href') === v)
           : [...document.querySelectorAll('a, button, [role=menuitem]')].filter((e) => name(e) === v)
-      return c.find(vis) || null
+      return c.find((e) => vis(e, all)) || null
     },
-    top(k) { const e = this.find(k); return e ? Math.round(e.getBoundingClientRect().top) : null },
+    top(k, all) { const e = this.find(k, all); return e ? Math.round(e.getBoundingClientRect().top) : null },
     scrollTotal() { let s = window.scrollY; for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) s += e.scrollTop; return Math.round(s) },
     panelTitle() { const p = panel(); return p ? name(p.querySelector('h1, h2') || p) : null },
     headings: () => [...document.querySelectorAll('h1, h2')].filter((e) => vis(e) && !e.closest('nav')).map(name).filter(Boolean).slice(0, 8),
@@ -47,12 +47,12 @@ const HELPERS = () => {
     },
     hasClose: () => [...document.querySelectorAll('button[aria-label^="Paneli kapat"]')].some(vis),
     dialog: () => [...document.querySelectorAll('[role=dialog], [role=alertdialog], dialog[open], [role=menu]')].some(vis),
-    snap() {
+    snap(all) {
       const u = new URL(location.href)
-      const inputs = [...document.querySelectorAll('main input, header input, main select, header select')].filter(vis)
+      const inputs = [...document.querySelectorAll('main input, header input, main select, header select')].filter((e) => vis(e, all))
         .filter((i) => i.type !== 'checkbox' && i.value).map((i) => (i.getAttribute('aria-label') || i.name || i.type) + '=' + i.value)
       const secili = [...document.querySelectorAll('main [aria-pressed="true"], header [aria-pressed="true"], main [aria-selected="true"], main [aria-current]:not(nav *), main [data-open="true"]')]
-        .filter(vis).map((e) => name(e).slice(0, 40))
+        .filter((e) => vis(e, all)).map((e) => name(e).slice(0, 40))
       return { sorgu: u.search, girdiler: inputs, secili, panel: this.panelTitle() }
     },
     active() {
@@ -154,9 +154,20 @@ async function measureRecord(t, cihaz) {
     await page.waitForTimeout(400)
     const key = await trig.l.evaluate((e) => window.__olc.key(e))
     const pre = await ev(page, ([k, a]) => ({ nav: __olc.navCur(), snap: __olc.snap(), top: __olc.top(k), atop: a ? __olc.top(a) : null, scroll: __olc.scrollTotal(), panel: __olc.panelTitle(), headings: __olc.headings() }), [key, anchor])
+    // A trigger inside a sheet or panel (the calendar card, the bell's list): the screen under a modal one is aria-hidden,
+    // so its selection and the opener's place are read through the sheet.
+    const underSheet = await trig.l.evaluate((e) => !!e.closest('[role=dialog]'))
+    if (underSheet) { Object.assign(pre, await ev(page, (a) => ({ snap: __olc.snap(true), atop: a ? __olc.top(a, true) : null }), anchor)); r.kanit.kaynak_olcumu = 'pencerenin altındaki ekran' }
     if (anchor) r.kanit.acan_oge = clean(anchor)
     const U0 = rel(page.url())
     r.kanit.kaynak = U0; r.kanit.tetik = clean(key); r.kanit.tetik_sayisi = trig.n
+    // `satirSecer` (G36b): a command in a row that is not the selection first selects that row, then leaves (bilet 07,
+    // "dönüşte Personel'de o kişi seçili"). The source to return to is that selection, named after the row's person. On a
+    // phone the list has no selection beside it: the way back is the list itself.
+    const rowId = t.satirSecer && cihaz === 'masaustu' ? /^F:personnel-menu:(.+)$/.exec(anchor ?? '')?.[1] : undefined
+    const SRC = rowId ? withDept(`/people/${rowId}`) : U0
+    const rowName = rowId ? await ev(page, (a) => (__olc.find(a)?.getAttribute('aria-label') ?? '').replace(/ için işlemler$/, ''), anchor) : null
+    if (rowId) r.kanit.satir_secimi = `${SRC} (${clean(rowName)})`
     await press(page, trig.l, cihaz)
     await waitUrlChange(page, BASE + U0)
     for (const t1 = Date.now(); Date.now() - t1 < 4000 && !(await ev(page, () => __olc.headings().length)); ) await page.waitForTimeout(250)
@@ -175,7 +186,14 @@ async function measureRecord(t, cihaz) {
 
     // 1 ekran kimliği
     const wholePage = cihaz === 'masaustu' && !post.srcVisible && wholePageScreen(U0) && !!post.back
-    r.olcutler.ekran_kimligi = post.nav === pre.nav && (cihaz === 'telefon' || post.srcVisible || wholePage)
+    // ADR-0029 madde 5: an explicit command ("Takvimini gör", "Gözetmen ekle", "Puan ver", Reddet, Hesap, "tümü") changes
+    // the screen on purpose; so does an announcement, the open exception of madde 1. There criteria 1 and 9 measure only
+    // the return: the target must name the source (2) and the way back must land on it (3, 9).
+    const command = !!t.komut || (/^\/announcements\/[^/]+$/.test(U1.split('?')[0]) && !U0.startsWith('/announcements'))
+    if (command) r.kanit.komut = t.komut ? 'açık komut (madde 5)' : 'duyuru istisnası (madde 1)'
+    r.olcutler.ekran_kimligi = command
+      ? V('uygulanamaz', `${r.kanit.komut}: menü ${navName(pre.nav)} → ${navName(post.nav)}`)
+      : post.nav === pre.nav && (cihaz === 'telefon' || post.srcVisible || wholePage)
       ? V('gecti', `menü ${navName(pre.nav)} → ${navName(post.nav)}${cihaz === 'masaustu' ? (wholePage ? ', tam sayfa, geri bağlantısı var (madde 2)' : ', kaynak listesi görünür') : ''}`)
       : V('kaldi', `menü ${navName(pre.nav)} → ${navName(post.nav)}${cihaz === 'masaustu' ? `, kaynak listesi ${post.srcVisible ? 'görünür' : 'görünmüyor'}` : ''}`)
 
@@ -200,7 +218,7 @@ async function measureRecord(t, cihaz) {
     }
 
     // 2 geri bağlantısı
-    const candidates = [...(NAV_LABELS[pre.nav] ?? []), ...(NAV_LABELS[base0.nav] ?? []), pre.panel, base0.panel, ...base0.headings, ...pre.headings.filter((h) => !/^(Yönetim)$/.test(h))].filter((c) => c && c.length >= 3).map(tr)
+    const candidates = [rowName, ...(NAV_LABELS[pre.nav] ?? []), ...(NAV_LABELS[base0.nav] ?? []), pre.panel, base0.panel, ...base0.headings, ...pre.headings.filter((h) => !/^(Yönetim)$/.test(h))].filter((c) => c && c.length >= 3).map(tr)
     const backTxt = post.back ? tr(post.back.text) : ''
     const namesSource = post.back && candidates.some((c) => backTxt.includes(c) || (c.includes(backTxt) && backTxt.length >= 4)) || (post.back && /bildirimi/.test(backTxt) && pre.nav.includes('approvals'))
     if (post.back) r.olcutler.geri_baglantisi = V(namesSource ? 'gecti' : 'kaldi', `"${post.back.text}" (ad: ${backName}); kaynak adları: ${candidates.slice(0, 3).join(' | ')}`)
@@ -224,16 +242,18 @@ async function measureRecord(t, cihaz) {
       r.kanit.donus_yolu = yol; r.kanit.donus = U2
     }
     if (!yol) r.olcutler.geri_donus_adresi = V('uygulanamaz', 'seçim aynı ekranda; geri yolu gerekmez')
-    else r.olcutler.geri_donus_adresi = V(U2 === U0 ? 'gecti' : 'kaldi', `${yol}: ${U2} ${U2 === U0 ? '=' : '≠'} ${U0}`)
+    else r.olcutler.geri_donus_adresi = V(U2 === SRC ? 'gecti' : 'kaldi', `${yol}: ${U2} ${U2 === SRC ? '=' : '≠'} ${SRC}`)
 
     // 4 seçim / süzgeç / arama
     const preSnapEmpty = !pre.snap.sorgu && !pre.snap.girdiler.length && !pre.snap.secili.length && !pre.snap.panel
     if (!ret) r.olcutler.secim_korundu = V('uygulanamaz', 'dönüş yok (yerinde seçim)')
     else if (preSnapEmpty) r.olcutler.secim_korundu = V('uygulanamaz', 'kaynakta seçim/süzgeç/arama yok')
+    else if (rowName) r.olcutler.secim_korundu = V(ret.snap.secili.some((n) => n.startsWith(rowName)) ? 'gecti' : 'kaldi', { beklenen: rowName, sonra: ret.snap })
     else r.olcutler.secim_korundu = V(JSON.stringify(pre.snap) === JSON.stringify(ret.snap) ? 'gecti' : 'kaldi', { once: pre.snap, sonra: ret.snap })
 
     // 5 kaydırma (tetiğin ekrandaki yeri; seçimde açılış anı)
-    const useAnchor = anchor && ret && (ret.top === null || ret.top === undefined) && ret.atop !== null
+    // A trigger inside a closed sheet is gone on return: its place is the opener's (the bell, the calendar event).
+    const useAnchor = anchor && ret && (underSheet || ret.top === null || ret.top === undefined) && ret.atop !== null
     const topAfter = useAnchor ? ret.atop : ret ? ret.top : post.top
     if (useAnchor) pre.top = pre.atop
     if (pre.scroll <= 0) r.olcutler.kaydirma_korundu = V('uygulanamaz', 'kaynak kaydırılmadı (liste kısa ya da tetik üstte)')
@@ -246,10 +266,12 @@ async function measureRecord(t, cihaz) {
 
     // 9 ekran değişimi
     const changes = (pre.nav !== post.nav ? 1 : 0) + (ret && post.nav !== ret.nav ? 1 : 0)
-    r.olcutler.ekran_degisimi = V(changes === 0 ? 'gecti' : 'kaldi', `${changes} (${navName(pre.nav)} → ${navName(post.nav)}${ret ? ' → ' + navName(ret.nav) : ''})`)
+    if (command) r.olcutler.ekran_degisimi = !ret ? V('uygulanamaz', `${r.kanit.komut}: dönüş yok`)
+      : V(ret.nav === pre.nav ? 'gecti' : 'kaldi', `${r.kanit.komut}: dönüşte ${navName(ret.nav)} ${ret.nav === pre.nav ? '=' : '≠'} ${navName(pre.nav)}`)
+    else r.olcutler.ekran_degisimi = V(changes === 0 ? 'gecti' : 'kaldi', `${changes} (${navName(pre.nav)} → ${navName(post.nav)}${ret ? ' → ' + navName(ret.nav) : ''})`)
 
     // 7 tarayıcı geri
-    if (yol === 'tarayici_geri') r.olcutler.tarayici_geri = V(U2 === U0 ? 'gecti' : 'kaldi', U2)
+    if (yol === 'tarayici_geri') r.olcutler.tarayici_geri = V(U2 === SRC ? 'gecti' : 'kaldi', U2)
     else if (acilis === 'secim') {
       await page.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {}); await settle(page, 800)
       const U3 = rel(page.url())
@@ -263,11 +285,14 @@ async function measureRecord(t, cihaz) {
         const before = page.url()
         await page.evaluate((k) => __olc.find(k).scrollIntoView({ block: 'center' }), key)
         const el = page.locator(`[data-record-focus="${key.slice(2)}"]`).locator('visible=true').first()
-        await press(page, key.startsWith('F:') ? el : (await pick(page, t.tetik)).l, cihaz)
+        // The tetik itself: a focus key may be shared with the opener (the bell and its notification rows).
+        const again2 = await pick(page, t.tetik)
+        await press(page, again2 ? again2.l : el, cihaz)
         await waitUrlChange(page, before)
         await page.goBack({ waitUntil: 'domcontentloaded' }); await waitUrlChange(page, BASE + U1); await page.waitForTimeout(300)
         const U3 = rel(page.url())
-        r.olcutler.tarayici_geri = V(U3 === rel(before) ? 'gecti' : 'kaldi', `${U3} ${U3 === rel(before) ? '=' : '≠'} ${rel(before)}`)
+        const backTo = rowId ? SRC : rel(before)
+        r.olcutler.tarayici_geri = V(U3 === backTo ? 'gecti' : 'kaldi', `${U3} ${U3 === backTo ? '=' : '≠'} ${backTo}`)
       }
     }
 
@@ -348,7 +373,9 @@ async function measureDeep(t, cihaz) {
       const d = await ev(page, () => ({ headings: __olc.headings(), back: __olc.back(), nav: __olc.navCur(), panel: __olc.panelTitle() }))
       const url = rel(page.url())
       const missing = d.headings.some((h) => /bulunamadı|alınamadı|erişim/i.test(h))
-      const ok = !missing && (!t.beklenen || url.split('?')[0] === t.beklenen)
+      // `beklenen` may differ per role ({ user: …, varsayilan: … }): an Ar.Gör's person is in the Sıra (ADR-0029 madde 4).
+      const beklenen = t.beklenen && typeof t.beklenen === 'object' ? t.beklenen[ROL] ?? t.beklenen.varsayilan : t.beklenen
+      const ok = !missing && (!beklenen || url.split('?')[0] === beklenen)
       pass += ok ? 1 : 0
       r.kanit.adresler.push(`${a} → ${url}; menü ${navName(d.nav)}; geri ${d.back ? '"' + d.back.text + '"' : 'yok'}; başlık ${clean(d.panel ?? d.headings.slice(-1)[0])}${missing ? ' (KAYIT YOK)' : ''}`)
       if (!ok) r.ekran.push(await shot(page, `${t.id}-${ROL}-${cihaz}-${r.kanit.adresler.length}`))
