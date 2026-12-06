@@ -256,6 +256,21 @@ describe('Sıra bölmesi: kayıttan kayda', () => {
     await vi.waitFor(() => expect(pane('Seçili kişi', 'Emre Aydın')).toBeTruthy())
   })
 
+  // DESIGN.md Triage çubuğu: as in Personel, a task waiting for a decision keeps its bar under the Sıra's pane.
+  it('a pending task opened from the person keeps its decision bar under the pane', async () => {
+    const waiting = { ...supervision, status: 'pending', consequence: { kind: 'approve', points: 4 } }
+    screenOf(1440, true)
+    mockApi({ ...routes, 'GET /api/points': pointsResponse('manager'), 'GET /api/tasks': periodOf([waiting]), 'GET /api/tasks/t1': waiting })
+    await renderScreen(<Sira />, { role: 'admin', path: '/points/u-emre' })
+    const person = await vi.waitFor(() => pane('Seçili kişi', 'Emre Aydın'))
+    await click(await vi.waitFor(() => getByRole('link', { name: new RegExp(supervision.description), within: person })))
+    await settle()
+    const task = await vi.waitFor(() => pane('Görev kaydı', supervision.description))
+    const bar = (await vi.waitFor(() => getByRole('button', { name: 'Onayla', within: task }))).closest('[data-part="record-footer"]')
+    expect(bar).toBeTruthy()
+    expect(task.querySelector('[data-part="stack-step"]')!.contains(bar)).toBe(false)
+  })
+
   // ADR-0029 madde 3 and 4: an Ar.Gör's person opened from nowhere is in the Görevlendirme sırası (the person address
   // sends it there), and the stack works in it as in every container.
   it("an Ar.Gör's own record from nowhere: an exam in it is a step under \"‹ Can Öztürk\", Esc one step back, \"Kendi ekranında aç\"", async () => {

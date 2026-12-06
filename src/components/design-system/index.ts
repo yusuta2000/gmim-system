@@ -21,7 +21,7 @@ export { BackLink, RecordActions, RecordContainer, RecordHeadClose, RecordMenu, 
 export { RecordMissing } from './record-missing'
 export { HoverPreview } from './hover-preview'
 export { useDesktopPointer, useQueueSplit } from './use-desktop-pointer'
-export { QueueLayout, type QueueLayoutProps } from './queue-layout'
+export { QueueLayout, QueueRecordFooter, type QueueLayoutProps } from './queue-layout'
 export { MonthGrid, type MonthGridProps, type MonthGridEvent, type MonthGridEventCard, type MonthGridMonth, type MonthGridView } from './month-grid'
 export { Field, FormError, fieldControl, fieldTextarea, type FieldControlProps } from './field'
 export { RelatedTasks, firstView, type RelatedTaskRow, type RelatedTasksExpanded, type RelatedTasksProps } from './related-tasks'

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { BackLink, RecordContainer } from '@/components/design-system'
+import { BackLink, QueueRecordFooter, RecordContainer } from '@/components/design-system'
 import { useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import type { OpenRecord } from '@/components/entity/open-record-address'
@@ -66,6 +66,7 @@ export function useRecordStackStep(open: OpenRecord | null, selection: { href: s
           {own}
         </div>
         {record.body}
+        <QueueRecordFooter>{record.footer}</QueueRecordFooter>
       </div>
     ) : (
       <RecordContainer mode="page" backHref={back.href} backLabel={back.label} onClose={close} recordKey={record.title ? key : undefined} footer={record.footer}>
