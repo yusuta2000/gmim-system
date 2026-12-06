@@ -1,5 +1,5 @@
 import { peekHref } from '@/components/entity/peek-address'
-import { recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
+import { personnelRecordId, recordHref, type RecordDepartment, type RecordKind } from '@/lib/record-links'
 
 // ADR-0029: a record opens in the screen it was opened from. This file is the rule as data: which type each screen
 // is, how a record opens there (madde 2), the address of a record link (madde 1, 6) and the way back with no source
@@ -38,20 +38,27 @@ export function openingFor(screen: ScreenType, wide: boolean): Opening {
   return wide ? table[screen] : 'sayfa'
 }
 
+// Madde 3: the containers that keep a chain of records, a step over the screen's selection. Bilet 06 adds the rest.
+const chained: ScreenType[] = ['kuyruk', 'rehber']
+
+export function holdsChain(screen: ScreenType): boolean {
+  return chained.includes(screen)
+}
+
 type Source = { pathname: string; search: string }
 
-// The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). Still going to
-// the record's own address: an announcement; a task or an exam pressed in Onaylar (bilet 05); a person pressed in
-// Personel, where the person is the screen's own selection (its path, ADR-0028), and in the Görevlendirme sırası (bilet
-// 03). `department` is passed for dekan only, as for recordHref.
+// The address of a record link pressed on `source`: the same screen with the record open in it (`acik`). The screen's
+// own selection pressed inside a record (Onaylar's notification, Personel's person) is the screen with nothing open over
+// it, the bottom of the chain. Still going to the record's own address: an announcement, and a person pressed in the
+// Görevlendirme sırası (bilet 03). `department` is passed for dekan only, as for recordHref.
 export function recordLinkHref(source: Source, record: { kind: RecordKind; id: string }, department?: RecordDepartment): string {
   const { kind, id } = record
   const screen = screenTypeOf(source.pathname)
-  const held = kind === 'person' ? screen !== 'rehber' && screen !== 'sira' : screen !== 'kuyruk'
-  if (kind === 'announcement' || !held) return recordHref(kind, id, department)
+  if (kind === 'announcement' || (kind === 'person' && screen === 'sira')) return recordHref(kind, id, department)
   const params = new URLSearchParams(source.search)
   if (department && !params.has('department')) params.set('department', department)
-  return peekHref(source.pathname, params.toString(), { kind, id })
+  const selected = (kind === 'person' && personnelRecordId(source.pathname) === id) || (kind === 'task' && params.get('kayit') === `task:${id}`)
+  return peekHref(source.pathname, params.toString(), selected ? null : { kind, id })
 }
 
 const ownScreen: Record<RecordKind, string> = { task: '/tasks', exam: '/calendar', announcement: '/announcements', person: '/people' }
