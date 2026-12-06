@@ -277,6 +277,35 @@ describe('task record', () => {
     expect(push).toHaveBeenCalledWith('/tasks', { scroll: false })
   })
 
+  // ADR-0029 madde 7: the Dekan opens the other department's task in the screen they are on; what the decision changes
+  // is the task's own department's lists, so those are refreshed, not the screen's.
+  it.each([
+    ['approves', 'Onayla', { message: 'Görev onaylandı', count: 1 }],
+    ['deletes', 'Görevi sil', { message: 'Görev silindi' }],
+  ])("the Dekan on GMIM who %s a DUIM task refreshes DUIM's lists", async (_, action, answer) => {
+    portal.user = { id: 'dekan-1', name: 'Dekan', role: 'dekan', department: 'GMIM' }
+    const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries')
+    const pending = { ...record, department: 'DUIM', status: 'pending', source: 'external', points: 4, consequence: { kind: 'approve', points: 4, totalAfter: 14 } }
+    fetchMock.mockResolvedValueOnce(json(pending))
+    await show()
+    if (action === 'Görevi sil') {
+      await click(document.querySelector<HTMLButtonElement>('button[aria-label="Görev işlemleri"]')!)
+      await flush()
+      await click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((el) => el.textContent === 'Görevi sil')!)
+      await flush()
+    }
+    fetchMock.mockResolvedValueOnce(json(answer))
+    fetchMock.mockResolvedValue(json({ ...pending, status: 'approved', consequence: null }))
+    const confirm = [...document.querySelectorAll<HTMLButtonElement>(action === 'Görevi sil' ? '[role="alertdialog"] button' : '[data-part="action-bar"] button')].find((b) => b.textContent === action)!
+    await act(async () => { confirm.click() })
+    await flush()
+    await flush()
+    const keys = invalidated.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey))
+    expect(keys).toContain(JSON.stringify(['tasks', 'list', 'DUIM']))
+    expect(keys).not.toContain(JSON.stringify(['tasks', 'list', 'GMIM']))
+    invalidated.mockRestore()
+  })
+
   it('offers no delete to an Ar.Gör', async () => {
     fetchMock.mockResolvedValue(json(record))
     await show()

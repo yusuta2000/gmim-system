@@ -104,7 +104,7 @@ export function useTaskAnswer(task: TaskRecordDto, onDone?: (answer: TaskAnswer)
     onSuccess: (result, input) => {
       notify(taskDecisionNotice(input.action, result, task.id, 'Görev reddedildi.'))
       onDone?.(input)
-      return invalidateFor(queryClient, 'taskResponded', department)
+      return invalidateFor(queryClient, 'taskResponded', task.department ?? department)
     },
   })
 }
@@ -188,7 +188,7 @@ export function TaskDelete({ task, afterDelete }: { task: TaskRecordDto; afterDe
       notify('Görev silindi.')
       setAsking(false)
       afterDelete()
-      await invalidateFor(queryClient, 'taskDeleted', department)
+      await invalidateFor(queryClient, 'taskDeleted', task.department ?? department)
     },
     onError: () => setAsking(false),
   })
@@ -237,7 +237,7 @@ export function TaskReview({ task }: { task: TaskRecordDto }) {
       clearDraft(result.tasks.map(({ id }) => id))
       setRejecting(false)
       setReason('')
-      return invalidateFor(queryClient, 'taskApproved', department)
+      return invalidateFor(queryClient, 'taskApproved', task.department ?? department)
     },
   })
   if (!awaitsReview(task)) return null
