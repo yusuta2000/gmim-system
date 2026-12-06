@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQueries } from '@tanstack/react-query'
 import { ListFilter, Search } from 'lucide-react'
@@ -10,7 +9,8 @@ import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleto
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { useRecordLink, useRecordNavigationSession, useRecordReturn } from '@/components/entity/record-navigation-context'
+import { ScreenReturn } from '@/components/entity/record-navigation'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
 import { taskListPlan, type TaskFilterDraft as Draft } from '@/features/tasks/queries/task-list-plan'
 import { useTaskReferenceData } from '@/features/tasks/queries/use-task-reference-data'
@@ -35,7 +35,6 @@ export function TasksScreen() {
   const searchParams = useSearchParams()
   const desktop = useDesktopPointer()
   const navigation = useRecordNavigationSession()
-  const returnTo = useRecordReturn()
   const [formOpen, setFormOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
@@ -80,6 +79,8 @@ export function TasksScreen() {
     <div className="w-full min-w-0">
       <PageHeader
         title="Görevler"
+        // Reached by a command (Gelen kutusu "1 iş daha yanıt bekliyor"): "‹ Gelen kutusu", as every screen names its way back.
+        back={pathname === '/tasks' && <ScreenReturn />}
         view={desktop ? (
           <>
             <SegmentedSwitch label="Durum" compact options={statusTabs} value={picked ?? ''} onChange={(status) => applyFilters({ status })} />
@@ -112,11 +113,6 @@ export function TasksScreen() {
         ) : undefined}
         actions={(
           <>
-            {pathname === '/tasks' && returnTo && (
-              <Link href={returnTo.href} onClick={returnTo.onClick} className="inline-flex min-h-11 items-center text-body text-dept-ink underline-offset-3 hover:underline lg:min-h-8">
-                {returnTo.label} ekranına dön
-              </Link>
-            )}
             {desktop === false && (
               <Button type="button" variant="secondary" onClick={() => setFiltersOpen(true)}>
                 <ListFilter aria-hidden="true" />{filterButtonLabel}

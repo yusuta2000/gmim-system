@@ -36,7 +36,8 @@ describe('inbox for an Ar.Gör', () => {
     const card = focusCard()
     const title = findLink(GEM_TASK.description)!
     expect(card.contains(title)).toBe(true)
-    expect(title.getAttribute('href')).toBe('/tasks/task-gem')
+    // ADR-0029 (E3.5 G11): the job opens in the Gelen kutusu, not on Görevler.
+    expect(title.getAttribute('href')).toBe('/dashboard?acik=task:task-gem')
     expect(card.textContent).toContain('Gözetmenlik, 5 puan')
     expect(card.textContent).toContain('11 Aralık Cuma')
     expect(card.textContent).toContain('17:30 ile 19:30 arası, Tuzla Kampüsü B-204')
