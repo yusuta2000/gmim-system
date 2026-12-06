@@ -1,14 +1,14 @@
+import { act, useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { PortalContextProvider } from '@/components/app-shell/portal-context'
-import { RecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
 import { TasksScreen } from '@/features/tasks/components/tasks-screen'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { prefetchRoute } from '@/lib/route-prefetch'
 import { GEM_TASK, MINUTES_TASK, OTHER_TASK, REJECTED_TASK, taskPage } from '@/test/fixtures'
 import { PAGE } from '@/test/copy'
-import { alerts, byLabel, calls, fill, findButton, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, useScreenHistory, userOf, type ApiCall } from '@/test/screen'
+import { alerts, byLabel, calls, fill, findButton, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, status, toast, userOf, type ApiCall } from '@/test/screen'
 import { click, flush, press as pointerPress, render, submit } from '@/test/render'
 import type { TaskDto } from '@/features/tasks/types'
 
@@ -108,36 +108,40 @@ describe('tasks list for an Ar.Gör', () => {
     expect(findButton('Reddet')).toBeUndefined()
   })
 
-  // ADR-0029 madde 2: on a desktop too the task is the whole page; "‹ Görevler" gives the list back with focus on the row
-  // that opened it, or, reached from nowhere, on the list's heading.
   it.each([
-    { target: 'the task row that opened it', fromList: true },
-    { target: 'the list heading when the page was reached from nowhere', fromList: false },
-  ])('restores desktop focus to $target on going back from the task page', async ({ fromList }) => {
+    { target: 'the task row by ID', search: '', found: true },
+    { target: 'the list heading when the task is filtered out', search: 'status=approved', found: false },
+  ])('restores desktop focus to $target on closing the task route', async ({ search, found }) => {
     desktop()
     const recordPath = `/tasks/${GEM_TASK.id}`
     const sameTitle = { ...GEM_TASK, id: 'another-task' }
     mockApi({ ...routes(server([sameTitle, GEM_TASK, MINUTES_TASK])), [`GET /api${recordPath}`]: GEM_TASK })
 
     function TaskRoutes() {
-      useScreenHistory()
-      return <RecordNavigationSession><main>{nav.pathname === recordPath ? <TaskRecord id={GEM_TASK.id} /> : <TasksScreen />}</main></RecordNavigationSession>
+      const [recordOpen, setRecordOpen] = useState(true)
+      useEffect(() => {
+        nav.push.mockImplementation((href: string) => {
+          nav.pathname = href
+          setRecordOpen(false)
+        })
+      }, [])
+      return <main>{recordOpen ? <TaskRecord id={GEM_TASK.id} /> : <TasksScreen />}</main>
     }
 
-    await renderScreen(<TaskRoutes />, { path: fromList ? '/tasks' : recordPath })
+    await renderScreen(<TaskRoutes />, { path: recordPath, search })
+    const panel = getByRole('complementary', { name: `Kayıt: ${GEM_TASK.description}` })
+    const recordHeading = getByRole('heading', { name: GEM_TASK.description, within: panel })
+    expect(document.activeElement).toBe(recordHeading)
     const listRow = () => results().querySelector(`a[href="${recordPath}"]`)
-    if (fromList) {
-      await click(listRow()!)
-      await flush()
-      await flush()
-    }
-    const page = () => document.querySelector<HTMLElement>('[data-part="record-page"]')
-    await vi.waitFor(() => expect(getByRole('heading', { name: GEM_TASK.description, within: page()! })).toBeTruthy())
-    expect(document.querySelector('[data-part="record-panel"]')).toBeNull()
+    expect(Boolean(listRow())).toBe(found)
 
-    await click(getByRole('link', { name: 'Görevler', within: page()! }))
-    await vi.waitFor(() => expect(nav.pathname).toBe('/tasks'))
-    await vi.waitFor(() => expect(document.activeElement).toBe(fromList ? listRow() : getByRole('heading', { name: PAGE.tasks })))
+    await act(async () => {
+      recordHeading.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+
+    expect(nav.push).toHaveBeenCalledWith('/tasks', { scroll: false })
+    expect(panel.isConnected).toBe(false)
+    expect(document.activeElement).toBe(found ? listRow() : getByRole('heading', { name: PAGE.tasks }))
   })
 
   it('clamps long descriptions in the list and keeps the full text in the title', async () => {

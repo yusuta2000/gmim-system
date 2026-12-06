@@ -143,9 +143,7 @@ describe('Önizleme kabı (Gelen kutusu): kayıttan kayda', () => {
 
     expect(nav.pathname).toBe('/tasks/t1')
     expect(window.history.length).toBe(depth + 1)
-    // The task's own screen is the whole page (madde 2); its way back is the preview it was opened from.
-    const back = await vi.waitFor(() => [...recordPage()!.querySelectorAll<HTMLAnchorElement>('a')].find((link) => link.getAttribute('href') === '/dashboard?acik=task:t1')!)
-    await click(back)
+    await click(await vi.waitFor(() => getByRole('button', { name: 'Paneli kapat (Esc)' })))
     await vi.waitFor(() => expect(address()).toBe('/dashboard?acik=task:t1'))
     await vi.waitFor(() => expect(panel(supervision.description)).toBeTruthy())
   })
@@ -193,17 +191,18 @@ describe('Görevler: görevin tek adresi', () => {
     return <OpenRecordHost><main><TaskRecord id={nav.pathname.split('/')[2]} /></main></OpenRecordHost>
   }
 
-  // ADR-0029 madde 2: Görevler is a list screen, so on a desktop too the task is the whole page under the list's menu,
-  // "‹ Görevler", the list not drawn under it.
-  it('a task page on a desktop is the whole page, back to the list', async () => {
+  // ADR-0029 madde 2 and 8: a row of the list under a task's page moves the page to that task, at its own address, in place.
+  it("a row under a task's page moves the page to that task's address without a new history step", async () => {
     screenOf(1440, true)
     const second = { ...supervision, id: 't2', description: 'Staj defteri kontrolü', exam: null }
-    mockApi({ ...routes, 'GET /api/tasks': periodOf([supervision, second]) })
+    mockApi({ ...routes, 'GET /api/tasks': periodOf([supervision, second]), 'GET /api/tasks/t2': second })
     await renderScreen(<Tasks />, { role: 'admin', path: '/tasks/t1' })
-    await vi.waitFor(() => expect(getByRole('heading', { name: supervision.description, within: recordPage()! })).toBeTruthy())
-    expect(document.querySelector('[data-part="record-panel"]')).toBeNull()
-    expect([...document.querySelectorAll('main a')].some((link) => link.textContent?.includes(second.description))).toBe(false)
-    expect(getByRole('link', { name: 'Görevler', within: recordPage()! }).getAttribute('href')).toBe('/tasks')
+    const row = await vi.waitFor(() => [...document.querySelectorAll<HTMLAnchorElement>('main a')].find((link) => link.textContent?.includes(second.description))!)
+    expect(row.getAttribute('href')).toBe('/tasks/t2')
+    const depth = window.history.length
+    await click(row)
+    await vi.waitFor(() => expect(address()).toBe('/tasks/t2'))
+    expect(window.history.length).toBe(depth)
   })
 })
 
