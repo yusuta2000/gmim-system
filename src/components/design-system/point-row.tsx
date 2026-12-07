@@ -69,7 +69,7 @@ export function PointRow(props: PointRowProps) {
   const { rank, name, role, points, href, scroll, current, linkProps, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
   const queue = deviation !== undefined
   const body = (
-    <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5')}>
+    <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5 @min-[40rem]/point:min-h-11 @min-[40rem]/point:content-center @min-[40rem]/point:py-0')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         {/* Only the name is cut short; "(siz)" stays visible on the narrowest phone. */}
@@ -108,10 +108,13 @@ export function PointRow(props: PointRowProps) {
   return (
     <li data-part="point-row" data-width="fill" className="group/point @container/point list-none">
       {href ? (
-        // The hit area runs 12px past the text on both sides, like Row, so the columns keep the page's left edge.
-        <Link href={href} scroll={scroll} aria-current={current || undefined} {...linkProps} className={cn('-mx-3 block rounded-control px-3 hover-instant hover:bg-surface-hover active:bg-surface-hover', current && 'bg-surface-selected hover:bg-surface-selected')}>
-          {body}
-        </Link>
+        // As on Row, one line-box carries the hover and the open row's tint, so every list has one tint carrier; the
+        // link paints none. The hit area runs 12px past the text on both sides, so the columns keep the page's left edge.
+        <div data-slot="line-box" className={cn('-mx-3 rounded-control px-3', current ? 'bg-surface-selected' : 'hover-instant hover:bg-surface-hover has-[a:active]:bg-surface-hover')}>
+          <Link href={href} scroll={scroll} aria-current={current || undefined} {...linkProps} className="-mx-3 block rounded-control px-3">
+            {body}
+          </Link>
+        </div>
       ) : (
         <div className="-mx-3 px-3">{body}</div>
       )}
