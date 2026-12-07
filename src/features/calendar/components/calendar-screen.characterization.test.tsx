@@ -158,6 +158,14 @@ describe('calendar for a manager', () => {
     expect(day.className.split(' ')).toContain('max-w-(--read-w)')
   })
 
+  // DESIGN.md "Inputs": every field is the shared control: control border, 32 px with a mouse, 44 px with touch.
+  it('draws the person picker as the shared field control', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    expect([...byLabel('Kimin takvimi').classList]).toEqual(expect.arrayContaining(['h-(--control-h)', 'border-control-border']))
+    expect([...byLabel('Kimin takvimi').classList]).not.toContain('border-hairline')
+  })
+
   it('uses 16 px for native exam date and time fields on touch', async () => {
     mockApi(routes([]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
