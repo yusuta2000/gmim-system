@@ -124,7 +124,9 @@ const deletions = [
     gecis: 'G31', noun: 'sınav', href: '/calendar/exams/exam-211', own: '/calendar', menu: 'Sınav işlemleri', item: 'Sınavı sil', confirm: 'Sınavı sil',
     routes: {
       'GET /api/exams/exam-211': EXAM_GMI_211, 'GET /api/exams': [EXAM_GMI_211], 'GET /api/weekly-schedule': [], 'GET /api/people': [],
-      'GET /api/categories': [], 'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [], 'DELETE /api/exams': { message: 'Sınav silindi' },
+      'GET /api/categories': [], 'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [],
+      'GET /api/points': { department: 'GMIM', canViewDetails: true, rankedCount: 0, people: [] },
+      'DELETE /api/exams': { message: 'Sınav silindi' },
     },
   },
   {

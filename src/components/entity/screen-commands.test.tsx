@@ -34,6 +34,10 @@ const calendarRoutes = {
   'GET /api/exam-supervisors': [], 'GET /api/calendar/tasks': [], 'GET /api/tasks': noTasks,
   ...Object.fromEntries(people.map((p) => [`GET /api/people/${p.id}/summary`, summary(p.id)])),
 }
+const departmentCalendarRoutes = {
+  ...calendarRoutes,
+  'GET /api/points': { department: 'GMIM', canViewDetails: true, rankedCount: 0, people: [] },
+}
 const approvalRoutes = { 'GET /api/approve-task': [], 'GET /api/pending-duty': [] }
 const examRecordRoutes = { 'GET /api/exams/exam-211': EXAM_GMI_211 }
 
@@ -124,7 +128,8 @@ describe('G36, G36b: "Takvimini gör" goes to the calendar and back to the perso
     await openMenu(await vi.waitFor(() => findButton('Emre Aydın için işlemler')!))
     await click(menuItem('Takvimini gör'))
     await returnLink('Emre Aydın')
-    await click(findButton('Haftalık program')!)
+    await openMenu(await vi.waitFor(() => findButton('Takvim işlemleri')!))
+    await click(menuItem('Haftalık program'))
     await vi.waitFor(() => expect(new URLSearchParams(nav.search).get('domain')).toBe('schedule'))
     await returnLink('Emre Aydın')
   })
@@ -133,7 +138,7 @@ describe('G36, G36b: "Takvimini gör" goes to the calendar and back to the perso
 describe('Gelen kutusu commands', () => {
   it('G7 "Gözetmen ekle": the calendar says "‹ Gelen kutusu", back returns focus to the button', async () => {
     pointer(true)
-    mockApi({ ...calendarRoutes, 'GET /api/dashboard': dashboardManager })
+    mockApi({ ...departmentCalendarRoutes, 'GET /api/dashboard': dashboardManager })
     await renderScreen(<Portal />, { role: 'admin', path: '/dashboard' })
     await click(await vi.waitFor(() => findButton('Gözetmen ekle')!))
     await vi.waitFor(() => expect(nav.pathname).toBe('/calendar'))
@@ -162,7 +167,7 @@ describe('Gelen kutusu commands', () => {
 
   it('G12 manager: "N sınavda daha gözetmen eksik" goes to the calendar with "‹ Gelen kutusu" and focus comes back to it', async () => {
     pointer(true)
-    mockApi({ ...calendarRoutes, 'GET /api/dashboard': dashboardManager })
+    mockApi({ ...departmentCalendarRoutes, 'GET /api/dashboard': dashboardManager })
     await renderScreen(<Portal />, { role: 'admin', path: '/dashboard' })
     await click(await vi.waitFor(() => findLink('1 sınavda daha gözetmen eksik')!))
     await vi.waitFor(() => expect(nav.pathname).toBe('/calendar'))
@@ -259,7 +264,7 @@ describe('G2: Hesap names where it was opened from', () => {
   }
   it('shows the way back on a desktop too; it returns to the screen and focus to the account menu', async () => {
     pointer(true)
-    mockApi({ ...calendarRoutes, 'GET /api/notifications': { notifications: [], unreadCount: 0 } })
+    mockApi({ ...departmentCalendarRoutes, 'GET /api/notifications': { notifications: [], unreadCount: 0 } })
     await renderScreen(<WithToolbar />, { role: 'baskan', path: '/calendar' })
     const trigger = await vi.waitFor(() => document.querySelector<HTMLButtonElement>('button[aria-label^="Hesap menüsü"]')!)
     await openMenu(trigger)
