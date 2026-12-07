@@ -233,6 +233,23 @@ describe('portal design tokens', () => {
     expect(new Set(lightness).size).toBe(order.length)
   })
 
+  // E3.6 görsel inceleme 1: the open row must read as chosen next to a row under the pointer. Hover is the lighter step
+  // away from the panel, selected at least 0.05 lightness beyond it, in both themes; meta text stays readable on it.
+  it('puts the selected row a clear step beyond the hover row in both themes', () => {
+    const lightness = (name: string) => Number(resolved(document.documentElement, name).match(/[\d.]+/)![0])
+    for (const dark of [false, true]) {
+      document.documentElement.classList.toggle('dark', dark)
+      const [canvas, hover, selected] = ['--canvas', '--surface-hover', '--surface-selected'].map(lightness)
+      const theme = dark ? 'dark' : 'light'
+      expect(Math.abs(selected - canvas), `${theme} selected further from canvas than hover`).toBeGreaterThan(Math.abs(hover - canvas))
+      expect(Math.abs(selected - hover), `${theme} selected vs hover`).toBeGreaterThanOrEqual(0.05)
+      expect(Math.sign(selected - canvas), `${theme} same direction`).toBe(Math.sign(hover - canvas))
+      for (const step of ['--ink', '--ink-secondary', '--ink-muted']) {
+        expect(contrast(resolved(document.documentElement, step), resolved(document.documentElement, '--surface-selected')), `${theme} ${step} on selected`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
   it('keeps status, department and link text readable on their own grounds in both themes', () => {
     const pairs: [string, string, number][] = [
       ['--status-pending-ink', '--status-pending-bg', 4.5], ['--status-assigned-ink', '--status-assigned-bg', 4.5],

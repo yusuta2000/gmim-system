@@ -191,7 +191,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                   error={errors.category}
                   searchLabel="Barem ara"
                   empty="Barem bulunamadı"
-                  suffix={selectedCategory && <span className="text-ink-muted tabular-nums">{' · '}{selectedCategory.points} puan</span>}
+                  suffix={selectedCategory && <span className="text-ink-muted tabular-nums">{', '}{selectedCategory.points} puan</span>}
                   className="w-80"
                 >
                   <PropertyItem value={OWN_POINTS} name="Barem dışı, puanı yaz" label="Barem dışı" />
@@ -263,7 +263,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                   onCheckedChange={(checked: boolean) => { setAnother(checked); more.current = checked }}
                   className="relative inline-flex h-5 w-8 shrink-0 items-center rounded-full bg-control-border transition-colors duration-(--dur-micro) data-checked:bg-dept"
                 >
-                  <SwitchThumb className="size-4 translate-x-0.5 rounded-full bg-surface shadow-sm transition-transform duration-(--dur-micro) data-checked:translate-x-3.5" />
+                  <SwitchThumb className="size-4 translate-x-0.5 rounded-full bg-surface shadow-sm transition-transform duration-(--dur-micro) data-checked:translate-x-3.5 motion-reduce:transition-none" />
                 </Switch>
               </label>
               <Button type="submit" disabled={task.pending || (manager && (task.assistants.isPending || task.assistants.isError))} aria-busy={task.pending || undefined}>

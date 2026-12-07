@@ -3,7 +3,8 @@
 import { useId, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
+import { MoreHorizontal } from 'lucide-react'
+import { EmptyLine, ErrorBlock, fieldControl, ListSkeleton, Menu, PageHeader, recordHeadButton, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
@@ -18,6 +19,7 @@ import type { PersonSummary } from '@/features/points/types'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+import { cn } from '@/lib/utils'
 
 const DOMAINS = [{ key: 'exams', label: 'Sınavlar' }, { key: 'schedule', label: 'Haftalık program' }] as const
 
@@ -54,8 +56,17 @@ export function CalendarScreen() {
 
   const actions = canManage && (
     <>
+      {/* One main action in the page head; the second one is in its "⋯" menu (ADR-0031 madde 4). The main action is read
+          first (Fatih, 2026-12-07); the "⋯" keeps its place left of it on the screen by flex order. */}
       <Button type="button" onClick={() => setExamDialog(true)}>Sınav ekle</Button>
-      <Button type="button" variant="secondary" onClick={() => setScheduleDialog(true)}>Program ekle</Button>
+      <Menu
+        trigger={(
+          <button type="button" aria-label="Takvim işlemleri" className={`${recordHeadButton} order-first`}>
+            <MoreHorizontal aria-hidden="true" className="size-4" />
+          </button>
+        )}
+        items={[{ label: 'Program ekle', onSelect: () => setScheduleDialog(true) }]}
+      />
       <ExamForm department={department} open={examDialog} onOpenChange={setExamDialog} />
       <ScheduleForm department={department} open={scheduleDialog} onOpenChange={setScheduleDialog} />
     </>
@@ -79,7 +90,7 @@ export function CalendarScreen() {
             id={personField}
             value={person ?? ''}
             onChange={(event) => replaceParams({ person: event.target.value || null, date: searchParams.get('date') ?? istanbulDay() })}
-            className="h-11 rounded-control border border-hairline bg-surface px-3 text-body text-ink lg:not-any-pointer-coarse:h-9"
+            className={cn(fieldControl, 'w-auto')}
           >
             <option value="">Herkes</option>
             {(people.data ?? []).filter((option) => option.isActive && ['user', 'admin'].includes(option.role)).map((option) => (

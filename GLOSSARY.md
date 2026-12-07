@@ -137,9 +137,10 @@ Paragraf, form ve odak kartının en fazla uzanabildiği genişlik. Listeler, ta
 Karar bekleyen kayıtların tek tek bitirildiği ekran: solda kayıtların listesi, yanında seçili kaydın tamamı. Seçim değişince yalnız kayıt değişir, liste yerinde kalır. Onaylar bir kuyruktur.
 _Avoid_: gelen kutusu (Ar.Gör'ün kendi ekranı), panel, önizleme
 
-**Önizleme paneli**
+**Peek**
 
-Masaüstünde bir kayda tıklanınca sağda yüzen panel. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır.
+Masaüstünde bir kayda tıklanınca sağda yüzen kayıt kabı. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır. Hedef kap değildir: yalnız adlı istisna olarak, kendi ekran işine kadar yaşar.
+_Avoid_: önizleme paneli, yan panel, önizleme (önizleme kartı ayrı bir şeydir: adın üzerine gelince açılan küçük kart)
 
 **Kişi kaydı**
 
@@ -159,7 +160,7 @@ _Avoid_: önceki sayfa, geri sayfası
 **Açık kayıt**
 
 Kaynak ekranın içinde açık duran kayıt. Ekranın kendi seçiminden ayrı durur ve adreste taşınır; geri, ileri, yeniden yükleme ve paylaşılan bağlantı aynı ekranı aynı kayıtla açar.
-_Avoid_: peek, önizleme (önizleme paneli kayıt kaplarından yalnız biri)
+_Avoid_: peek, önizleme (Peek kayıt kaplarından yalnız biri)
 
 **Yığın**
 
@@ -173,11 +174,11 @@ _Avoid_: kırık bağlantı (adres çalışıyor olabilir)
 
 **Kayıt başı eylemleri**
 
-Önizleme panelinin ya da kayıt sayfasının başında, kapatma düğmesinin yanında duran düzenle düğmesi ve "•••" menüsü. Silme her zaman bu menüdedir.
+Peek'in ya da kayıt sayfasının başında, kapatma düğmesinin yanında duran düzenle düğmesi ve "•••" menüsü. Silme her zaman bu menüdedir.
 
 **Masaüstü katmanı**
 
-Önizleme paneli, açılır menü ve önizleme kartı gibi yalnız geniş ekranda ve fareyle açılan yüzeyler. Dokunmatik geniş ekranda bunların yerine telefon biçimi (tam sayfa ya da alttan sayfa) kullanılır.
+Peek, açılır menü ve önizleme kartı gibi yalnız geniş ekranda ve fareyle açılan yüzeyler. Dokunmatik geniş ekranda bunların yerine telefon biçimi (tam sayfa ya da alttan sayfa) kullanılır.
 
 **Tema seçimi**
 
@@ -191,3 +192,49 @@ Koyu temada yüzeylerin açıklık sırası: çerçeve (kenar çubuğu) en koyu,
 
 Seçili gezinme öğesinin ve üzerine gelinen takvim etiketinin zemini. Çizgi renginden ayrı bir roldür; çizgiler değişince seçim değişmez.
 
+## Çalışma düzeni
+
+**Etki taraması**
+
+Bir karar ya da spec yazılırken neye dokunduğunun beş satırlık tablosu: ekran tipleri, kalıplar, ortak parçalar, değiştirdiği önceki kararlar (madde düzeyinde), DESIGN.md'de değişen bölümler. Değişen kararın durum satırına "Değişti" diye karşı işaret konur.
+_Avoid_: etki analizi, değişiklik listesi
+
+
+**Kalıp**
+
+Bir kullanıcı niyetine (ör. listeden kaydı açmak) verilen tek, adlı çözüm biçimi. Aynı niyet her ekranda aynı kalıpla karşılanır.
+_Avoid_: şablon, düzen (ekran düzeniyle karışır)
+
+**Kalıp kataloğu**
+
+DESIGN.md'deki niyet → ekran tipi → kalıp → parça listesi; kalıp kimliklerini taşıyan tek liste, kalıp testindeki manifestoyla aynıdır. Yeni ekran işi niyetini önce burada arar.
+_Avoid_: bileşen listesi, desen kütüphanesi
+
+**Adlı istisna**
+
+Bir kalıbın hedef dışı, geçici kullanımı: bitiş işi ve gerekçesi yazılıdır. Hedefe ulaşmanın yolu olarak kullanılamaz.
+_Avoid_: geçici çözüm, özel durum
+
+**Var olanı kullan**
+
+Yeni ekran işinin önce var olan kalıbı ve parçayı kullanması kuralı; yeni görünüş yalnız karşılığı olmayan niyet için seçilir.
+
+**Bağlam paketi**
+
+Bir bileti uygulamak için gereken her şeyin bilette ve brifte işaretli durması: işaret edilen spec, kalıp kataloğu satırı ve parçalar, ortak kurallar, model ve efor, kanıt listesi. Uygulayıcı konuşmadan bir şey çıkarmak zorunda kalmaz.
+_Avoid_: bağlam, ön bilgi
+
+**Kanıt kapısı**
+
+Bir ekran işinin "bitti" sayılmadan önce gösterdiği çıktılar: önce makine (kalıp testi, belge denetimi, envanter karşılaştırması, üç genişlikte ekran görüntüsü, skill listesi), sonra yalnız görünüşün kalitesi için insan gözü.
+_Avoid_: kontrol listesi, kabul kriteri, "testler yeşil"
+
+**Düzeltme defteri**
+
+Fatih'in her düzeltmesinin bir satır olduğu kayıt: ders, kaçtığı halka, bağlandığı kontrol ya da kabul edilen risk, sahip, vade, etkinlik ölçüsü. Kontrolsüz düzeltme satırı açık sayılır.
+_Avoid_: hata listesi, ders notu, bellek notu (bellek notu kontrolün yerine geçmez)
+
+**Tekrar oranı**
+
+Bir işteki Fatih düzeltmelerinden, defterde zaten satırı olan bir derse düşenlerin payı. İki okurla ölçülür; kontrollerin tutup tutmadığını gösterir.
+_Avoid_: hata oranı

@@ -1,0 +1,242 @@
+{
+ "_aciklama": "Arayüz envanteri temel çizgisi: kalıp ve cihaz başına farklı uygulama sayısı. Yalnız ozet.mjs --temel yazar; runbook docs/runbooks/arayuz-envanteri.md.",
+ "tarih": "2026-12-07",
+ "commit": "3863fd7",
+ "kaliplar": {
+  "liste-kayit": {
+   "masaustu": {
+    "sayi": 2,
+    "anahtarlar": [
+     "QueueLayout: liste 400 | kayıt kalan, kıl çizgi",
+     "RecordContainer panel: 420 yüzen, liste daralmaz, gölge"
+    ]
+   },
+   "telefon": {
+    "sayi": 1,
+    "anahtarlar": [
+     "RecordContainer page: tam sayfa"
+    ]
+   }
+  },
+  "olay-karti": {
+   "masaustu": {
+    "sayi": 1,
+    "anahtarlar": [
+     "EventCard: açılır kart, takvimin üstünde"
+    ]
+   },
+   "telefon": {
+    "sayi": 1,
+    "anahtarlar": [
+     "RecordContainer sheet: alttan sayfa"
+    ]
+   }
+  },
+  "liste-satiri": {
+   "masaustu": {
+    "sayi": 4,
+    "anahtarlar": [
+     "PointRow · dolgu 0px/0px · 1 satır · başlık 13/500",
+     "PointRow · dolgu 10px/10px · 2 satır · başlık 13/500",
+     "Row · dolgu 0px/0px · 1 satır · başlık 13/500",
+     "Row · dolgu 10px/10px · 2 satır · başlık 13/500"
+    ]
+   },
+   "telefon": {
+    "sayi": 2,
+    "anahtarlar": [
+     "PointRow · dolgu 14px/14px · 2 satır · başlık 16/500",
+     "Row · dolgu 14px/14px · 2 satır · başlık 16/500"
+    ]
+   }
+  },
+  "uzerine-gelme": {
+   "masaustu": {
+    "sayi": 1,
+    "anahtarlar": [
+     "div[slot=line-box] · tam satır · köşe 8px"
+    ]
+   },
+   "telefon": {
+    "sayi": 0,
+    "anahtarlar": []
+   }
+  },
+  "secili-zemin": {
+   "masaustu": {
+    "sayi": 1,
+    "anahtarlar": [
+     "div[slot=line-box] · tam satır · köşe 8px"
+    ]
+   },
+   "telefon": {
+    "sayi": 0,
+    "anahtarlar": []
+   }
+  },
+  "geri-baglantisi": {
+   "masaustu": {
+    "sayi": 2,
+    "anahtarlar": [
+     "Peek başı (record-head) · başlığın üstünde · 13/500 ink",
+     "yığın başı (stack-head) · başlığın üstünde · 13/500 ink"
+    ]
+   },
+   "telefon": {
+    "sayi": 2,
+    "anahtarlar": [
+     "telefon üst çubuğu · başlık yok · 16/500 ink",
+     "telefon üst çubuğu · başlığın üstünde · 16/500 ink"
+    ]
+   }
+  },
+  "bolum-basi": {
+   "masaustu": {
+    "sayi": 4,
+    "anahtarlar": [
+     "h2 13/600 ink-muted alt boşluk 8px",
+     "h2 13/600 ink-muted alt boşluk 8px · eylem etiket satırında sağda",
+     "h3 13/600 ink-muted alt boşluk 8px",
+     "h3 13/600 ink-muted alt boşluk 8px · eylem etiket satırında sağda"
+    ]
+   },
+   "telefon": {
+    "sayi": 2,
+    "anahtarlar": [
+     "h2 13/600 ink-muted alt boşluk 8px",
+     "h3 13/600 ink-muted alt boşluk 0px"
+    ]
+   }
+  },
+  "sayfa-basi": {
+   "masaustu": {
+    "sayi": 4,
+    "anahtarlar": [
+     "başlık 13/500 panel başı satırında + görünüm satırı · eylem başlık satırında",
+     "başlık 13/500 panel başı satırında + görünüm satırı · eylem yok",
+     "başlık 13/500 panel başı satırında · eylem başlık satırında",
+     "başlık 13/500 panel başı satırında · eylem yok"
+    ]
+   },
+   "telefon": {
+    "sayi": 2,
+    "anahtarlar": [
+     "başlık 17/600 üst çubukta · eylem ayrı satırda",
+     "başlık 17/600 üst çubukta · eylem yok"
+    ]
+   }
+  }
+ },
+ "kapsam": [
+  "duyuru-sayfasi|dogrudan|admin|1280",
+  "duyuru-sayfasi|dogrudan|admin|1440",
+  "duyuru-sayfasi|dogrudan|admin|390",
+  "duyuru-sayfasi|dogrudan|user|1280",
+  "duyuru-sayfasi|dogrudan|user|1440",
+  "duyuru-sayfasi|dogrudan|user|390",
+  "duyurular|kayit|admin|1280",
+  "duyurular|kayit|admin|1440",
+  "duyurular|kayit|admin|390",
+  "duyurular|kayit|user|1280",
+  "duyurular|kayit|user|1440",
+  "duyurular|kayit|user|390",
+  "duyurular|liste|admin|1280",
+  "duyurular|liste|admin|1440",
+  "duyurular|liste|admin|390",
+  "duyurular|liste|user|1280",
+  "duyurular|liste|user|1440",
+  "duyurular|liste|user|390",
+  "gelen|ic-kayit|admin|1280",
+  "gelen|ic-kayit|admin|1440",
+  "gelen|ic-kayit|admin|390",
+  "gelen|kayit|admin|1280",
+  "gelen|kayit|admin|1440",
+  "gelen|kayit|admin|390",
+  "gelen|kayit|user|1280",
+  "gelen|kayit|user|1440",
+  "gelen|kayit|user|390",
+  "gelen|liste|admin|1280",
+  "gelen|liste|admin|1440",
+  "gelen|liste|admin|390",
+  "gelen|liste|user|1280",
+  "gelen|liste|user|1440",
+  "gelen|liste|user|390",
+  "gorev-sayfasi|dogrudan|admin|1280",
+  "gorev-sayfasi|dogrudan|admin|1440",
+  "gorev-sayfasi|dogrudan|admin|390",
+  "gorev-sayfasi|dogrudan|user|1280",
+  "gorev-sayfasi|dogrudan|user|1440",
+  "gorev-sayfasi|dogrudan|user|390",
+  "gorevler|ic-kayit|admin|1280",
+  "gorevler|ic-kayit|admin|1440",
+  "gorevler|ic-kayit|admin|390",
+  "gorevler|kayit|admin|1280",
+  "gorevler|kayit|admin|1440",
+  "gorevler|kayit|admin|390",
+  "gorevler|kayit|user|1280",
+  "gorevler|kayit|user|1440",
+  "gorevler|kayit|user|390",
+  "gorevler|liste|admin|1280",
+  "gorevler|liste|admin|1440",
+  "gorevler|liste|admin|390",
+  "gorevler|liste|user|1280",
+  "gorevler|liste|user|1440",
+  "gorevler|liste|user|390",
+  "hesap|liste|admin|1280",
+  "hesap|liste|admin|1440",
+  "hesap|liste|admin|390",
+  "hesap|liste|user|1280",
+  "hesap|liste|user|1440",
+  "hesap|liste|user|390",
+  "onaylar|ic-kayit|admin|1280",
+  "onaylar|ic-kayit|admin|1440",
+  "onaylar|ic-kayit|admin|390",
+  "onaylar|kayit|admin|1280",
+  "onaylar|kayit|admin|1440",
+  "onaylar|kayit|admin|390",
+  "onaylar|liste|admin|1280",
+  "onaylar|liste|admin|1440",
+  "onaylar|liste|admin|390",
+  "personel|ic-kayit|admin|1280",
+  "personel|ic-kayit|admin|1440",
+  "personel|ic-kayit|admin|390",
+  "personel|kayit|admin|1280",
+  "personel|kayit|admin|1440",
+  "personel|kayit|admin|390",
+  "personel|liste|admin|1280",
+  "personel|liste|admin|1440",
+  "personel|liste|admin|390",
+  "sira|kayit|admin|1280",
+  "sira|kayit|admin|1440",
+  "sira|kayit|admin|390",
+  "sira|kayit|user|1280",
+  "sira|kayit|user|1440",
+  "sira|kayit|user|390",
+  "sira|liste|admin|1280",
+  "sira|liste|admin|1440",
+  "sira|liste|admin|390",
+  "sira|liste|user|1280",
+  "sira|liste|user|1440",
+  "sira|liste|user|390",
+  "takvim|ic-kayit|admin|1280",
+  "takvim|ic-kayit|admin|1440",
+  "takvim|ic-kayit|user|1280",
+  "takvim|ic-kayit|user|1440",
+  "takvim|kart|admin|1280",
+  "takvim|kart|admin|1440",
+  "takvim|kart|admin|390",
+  "takvim|kart|user|1280",
+  "takvim|kart|user|1440",
+  "takvim|kart|user|390",
+  "takvim|kayit|admin|1280",
+  "takvim|kayit|admin|1440",
+  "takvim|kayit|user|1280",
+  "takvim|kayit|user|1440",
+  "takvim|liste|admin|1280",
+  "takvim|liste|admin|1440",
+  "takvim|liste|admin|390",
+  "takvim|liste|user|1280",
+  "takvim|liste|user|1440",
+  "takvim|liste|user|390"
+ ]
+}

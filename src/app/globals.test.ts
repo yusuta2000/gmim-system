@@ -66,12 +66,20 @@ it('gives every text role its weight and lightness step', () => {
     'text-meta': ['450', 'var(--ink-muted)'],
     'text-section-label': ['600', 'var(--ink-muted)'],
     'text-label': ['500', 'var(--ink-muted)'],
+    'text-bar-title': ['600', 'var(--ink)'],
   }
   for (const [name, [weight, color]] of Object.entries(expected)) {
     const u = utility(name)
     expect(u['font-weight'], name).toBe(weight)
     expect(u.color, name).toBe(color)
   }
+})
+
+// ADR-0031 madde 2: the phone top bar's title is its own role, 17 / 600, not a borrowed key-value.
+it('gives the phone top bar title its own 17 px role', () => {
+  const u = utility('text-bar-title')
+  expect(u['font-size']).toBe('1.0625rem')
+  expect(u['line-height']).toBe('1.5rem')
 })
 
 // Linear opens its Peek with no motion (measured 2026-12-03) and Emil's frequency rule agrees (ADR-0012 madde 7).
@@ -154,14 +162,14 @@ function stylesFor(selector: string, property: string) {
 }
 
 
-it('opens menus and preview cards at once on a desktop layer (ADR-0013 madde 5)', () => {
-  for (const selector of ['.ds-menu[data-state="open"]', '.ds-menu[data-state="closed"]', '.ds-preview[data-state="open"]', '.ds-preview[data-state="closed"]']) {
+it('opens menus at once on a desktop layer (ADR-0013 madde 5)', () => {
+  for (const selector of ['.ds-menu[data-state="open"]', '.ds-menu[data-state="closed"]']) {
     expect(stylesFor(selector, 'animation')).toContainEqual({ media: DESK, value: 'none' })
   }
 })
 
 it('adds no motion to desktop layers when the user asks for less motion', () => {
-  for (const selector of ['.ds-peek[data-state="open"]', '.ds-menu[data-state="open"]', '.ds-preview[data-state="open"]']) {
+  for (const selector of ['.ds-peek[data-state="open"]', '.ds-menu[data-state="open"]']) {
     expect(stylesFor(selector, 'animation')).toContainEqual({ media: `(prefers-reduced-motion: reduce) and ${DESK}`, value: 'none' })
   }
 })

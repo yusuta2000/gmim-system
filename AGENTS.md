@@ -79,11 +79,15 @@ Yerel geliştirme staging veritabanına (`e2e-staging` Neon branch'i) bağlanır
 
 ## Tasarım işi (ADR-0004)
 
+`DESIGN.md` arayüz ve kullanım (UI + UX) için tek güncel kaynaktır; karar kaydı gerekçedir. Kural değişince ikisi aynı commit'te değişir. Ekran işi niyetini önce `DESIGN.md` "Kalıp kataloğu"nda bulur ve satırdaki parçayı kullanır; karşılığı yoksa iş durur, yeni kalıp karar kaydıyla girer (ADR-0033).
+
 Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`). Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. Tarayıcı özelliği, CSS, hız ve tarayıcı desteği kararlarında önce `modern-web-guidance`; bileşen davranışı (klavye, odak, açılır pencere) `ui-sdk`'dan. Gezinme Linear gibidir (ADR-0006 madde 6): her ad/kayıt tıklanabilir, yerinde önizleme açılır, yalnız görme yetkisi olan veri gösterilir.
 
 ## Agent skills
 
 Spec, bilet ve uygulama Matt Pocock skill'leriyle yürür. Zincir: `wayfinder` (karar haritası) → `/to-spec` → `/to-tickets` → `/implement-spec`. Bunları Fatih yazar; model çağıramaz.
+
+**ambition ile zincir.** Fatih'in çağırdığı skill'in akışı yürür (zincirin skill'leri, `improve-ui`); çatışmada o geçer. `ambition` bu akışın içinde derinlik ve çıta aracıdır: anlaşma metni ve ek soru turu eklemez. Zincir dışında yeni plan, tahmin, ölçüm ya da öneri `ambition` ile başlar.
 
 ### Bilet takibi
 
@@ -122,11 +126,13 @@ Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tek
 
 ## Oturum
 
-**Başta:** `docs/INDEX.md` ve `docs/status/CURRENT.md`; işle ilgili runbook; `CURRENT.md`'nin bağladığı logbook/ADR/spec. Sonra `git status`, dal, son commit'ler, upstream. İsteği tamamlanmış işlerle karşılaştır; doğrulanmış işi eski plandaki açık kutu yüzünden tekrarlama. Bilinmeyen untracked dosyaları koru.
+**Başta:** çok maddeli istekte işe başlamadan maddeler numaralı, madde başına bir satır Fatih'e geri okunur; madde sayısı mesajdaki istek sayısına eşittir. `docs/INDEX.md` ve `docs/status/CURRENT.md`; işle ilgili runbook; `CURRENT.md`'nin bağladığı logbook/ADR/spec. Sonra `git status`, dal, son commit'ler, upstream. İsteği tamamlanmış işlerle karşılaştır; doğrulanmış işi eski plandaki açık kutu yüzünden tekrarlama. Bilinmeyen untracked dosyaları koru.
 
-**Sonda:**
+**Sonda:** teslim git içinde tıklanabilir bir yoldadır (commit'li dosya ya da bağlantı); git dışı yerel yol yalnız ek olarak verilir.
 1. Değişiklikle orantılı test/build/tarayıcı doğrulaması.
 2. Kullanıcıya görünen her değişiklikte `src/features/reports/changelog.ts` dizisinin **en üstüne** kayıt: tarih, `major`/`minor`, eklenenler, "eskiden → şimdi" düzeltmeler, kullanım talimatı. Yöneticiler bunu Raporlar → Değişiklikler'de okur; günlük Türkçeyle, dosya adı ve teknik terim olmadan yaz.
 3. Anlamlı oturumda `docs/logbook/YYYY/` altına append-only kayıt (`docs/logbook/TEMPLATE.md` başlıkları).
 4. Güncel gerçek değiştiyse `docs/status/CURRENT.md`; belge eklendi/taşındıysa `docs/INDEX.md`.
 5. `bun run docs:check` → 0 hata; stage'de sır ya da geçici dosya yok.
+6. Fatih bu oturumda bir şeyi düzelttiyse `docs/status/duzeltme-defteri.md`'ye satır: ders → halka → kontrol (dosya yolu) ya da kabul edilen risk.
+7. Kod incelemesi (`code-review`) standartlarını `docs/agents/code-review.md`'den alır: önce makine kapısı, ekran işinde tasarım uyumu ekseni.

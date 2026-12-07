@@ -1,6 +1,6 @@
 # ADR-0013 — Linear sayfa düzeni (masaüstü ve telefon) ve tek köşe ölçeği
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0031, madde 5 (madde 2: içerik paneli kıl çizgi ve tek, çok hafif gölge taşır); ADR-0035, madde 1 (madde 1: tam yuvarlak listesine anahtar girer)
 
 **Date:** 2026-12-03
 

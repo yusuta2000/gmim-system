@@ -220,7 +220,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
               <p role="status" className="sr-only">{status}</p>
               <div className="login-rise mt-2 flex flex-col gap-2" style={delay(305)}>
                 <Button type="submit" className="min-h-11 w-full" aria-busy={submitting || undefined}>
-                  {submitting ? <><LoaderCircle aria-hidden="true" className="animate-spin" />Giriş yapılıyor</> : done ? <><Check aria-hidden="true" />Ana Sayfa açılıyor</> : 'Giriş yap'}
+                  {submitting ? <><LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-spin-reduced" />Giriş yapılıyor</> : done ? <><Check aria-hidden="true" />Ana Sayfa açılıyor</> : 'Giriş yap'}
                 </Button>
                 <Button asChild variant="ghost" className="min-h-11 w-full text-ink-muted">
                   <Link

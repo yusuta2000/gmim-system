@@ -72,6 +72,7 @@ Genel bir iş takip aracı değil, **görevlendirme sırası** (nöbet çizelges
 - Stack: Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/Radix; yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ([ADR-0004](docs/decisions/ADR-0004-arayuz-yenileme-arac-ve-yon.md)). Veritabanı yapısı değişmez ([ADR-0003](docs/decisions/ADR-0003-hafif-calisma-ve-yayin-duzeni.md)).
 - Arayüz dili Türkçe, hitap "siz".
 - Terimler: görev, gözetmenlik, barem (puan kategorisi), daimi görev, dönem, temsilci, telafi, görevlendirme önceliği.
+- Risk iştahı düşük: gönüllü, resmi olmayan bir yan proje; önemli olan yalnız veri bütünlüğü ve geri dönüş (düzeltme defteri I2, kabul edilen risk).
 
 ## Brand Commitments
 

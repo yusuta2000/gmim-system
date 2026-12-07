@@ -105,8 +105,9 @@ Prototip yalnız işlevi gösteriyor; görsel karar değil. Elle yazılmış CSS
 - kişi adının altı her zaman çizili, oysa bağlantılı ad ink renkli ve alt çizgisiz olmalı, alt çizgi yalnız üzerine gelince çıkmalı;
 - kayıt başlığı 18/600, oysa `focus-title` 18/500.
 
-Haritanın kendi kuralı ("taslaklar portalın gerçek parçalarıyla kurulur") bu prototipte uygulanmadı. Bu yüzden her ekran spec'i şu kapıdan geçmeden bitmiş sayılmaz:
-1. **Yalnız tasarım sistemi parçaları.** Satır, kayıt düzeni, metin rolü, durum gösterimi ve bağlantılı ad mevcut bileşenlerden gelir. Ekranda elle yazı boyutu, ağırlık ya da renk olmaz; kod taramasıyla denetlenir.
-2. **Ölçüm.** improve-ui ölçüm betiği ekran başına yazı boyutu, ağırlık ve renk sayısını sayar. Sayılar bugünkü değerden ve Linear çıtasından kötü olamaz.
-3. **Bağımsız görsel inceleme.** İşi yapmamış bir alt ajan, impeccable ve hallmark ölçütleriyle önce ve sonra görüntülerine bakar.
-4. **Fatih'in gözü,** son karar.
+Haritanın kendi kuralı ("taslaklar portalın gerçek parçalarıyla kurulur") bu prototipte uygulanmadı. Bu yüzden her ekran spec'i şu kapıdan geçmeden bitmiş sayılmaz. 1–3 makine kapısıdır ([ADR-0034](../../decisions/ADR-0034-kanit-kapisi.md)); 4 ve 5 yalnız onlar geçtikten sonra çağrılır ve yalnız makinenin göremediğine, görünüşün kalitesine bakar. Kanıtın biçimi bilet şablonunun "Kanıt" bölümündedir ([bilet şablonu](../../agents/issue-tracker.md)).
+1. **Yalnız tasarım sistemi parçaları.** Satır, kayıt düzeni, metin rolü, durum gösterimi ve bağlantılı ad DESIGN.md kalıp kataloğunun parçalarından gelir. Ekranda elle yazı boyutu, ağırlık ya da renk olmaz. Denetim: kalıp uygunluk testi (`src/test/kalip-uygunlugu.test.ts`, kalıp ve ham değer taraması) ve `bun run docs:check`; testin kapsamadığı yer elle taranır.
+2. **Ölçüm.** improve-ui ölçüm betiği ekran başına yazı boyutu, ağırlık ve renk sayısını sayar; sayılar bugünkü değerden ve Linear çıtasından kötü olamaz. Envanter karşılaştırması ([runbook](../../runbooks/arayuz-envanteri.md)) kalıp başına uygulama sayısının artmadığını gösterir.
+3. **Kanıt.** 1440, 1280 ve 390 px ekran görüntüleri (Ar.Gör ve Temsilci); biletin skill listesi ([runbook](../../runbooks/skill-kaniti.md)), eksik yok; geçiş değiştiyse gezinme yürüyüşü ([runbook](../../runbooks/gezinme-yuruyusu.md)).
+4. **Bağımsız görsel inceleme.** İşi yapmamış bir alt ajan, impeccable ve hallmark ölçütleriyle önce ve sonra görüntülerine bakar.
+5. **Fatih'in gözü,** son karar.

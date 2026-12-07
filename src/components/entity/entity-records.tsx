@@ -221,7 +221,12 @@ export function EntityPreview({ entity, name }: { entity: OpenRecord; name: Reac
   return (
     <>
       <p className="text-list-title">{name}</p>
-      {line && <p className="text-meta">{line}</p>}
+      {/* Until the record arrives the meta line keeps its place (DESIGN.md "Önizleme kartı"), still, like every skeleton. */}
+      {query.isPending ? (
+        <span role="status" aria-label="Yükleniyor" aria-busy="true" className="flex h-(--lh-meta) items-center">
+          <span className="block h-[0.75em] w-1/2 rounded-control bg-surface-hover text-meta" />
+        </span>
+      ) : line && <p className="text-meta">{line}</p>}
     </>
   )
 }

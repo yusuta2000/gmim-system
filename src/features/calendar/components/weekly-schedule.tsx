@@ -42,7 +42,7 @@ export function WeeklySchedule({ department, manager }: { department: string; ma
         const entries = schedule.data.filter((entry) => entry.dayOfWeek === Number(dayNumber)).sort((a, b) => a.timeSlot.localeCompare(b.timeSlot))
         if (!entries.length) return null
         return (
-          <section key={dayNumber} aria-label={dayName} className="max-w-180">
+          <section key={dayNumber} aria-label={dayName} className="max-w-(--read-w)">
             <SectionLabel>{dayName}</SectionLabel>
             <ul>
               {entries.map((entry) => (

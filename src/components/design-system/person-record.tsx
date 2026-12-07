@@ -71,7 +71,7 @@ export function PersonRecord({ name, headingLevel = 2, role, points, rank, total
       {contact && (
         <section aria-label="İletişim">
           <SectionLabel level={sectionLevel}>İletişim</SectionLabel>
-          <dl className="grid grid-cols-[96px_minmax(0,1fr)] items-baseline gap-3 lg:grid-cols-[112px_minmax(0,1fr)]">
+          <dl className="grid grid-cols-key items-baseline gap-3">
             {contact.map((row) => (
               <Fragment key={row.label}>
                 <dt className="text-meta">{row.label}</dt>

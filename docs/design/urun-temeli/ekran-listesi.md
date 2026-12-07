@@ -26,10 +26,11 @@ Sıralama ölçütleri:
 | **E3** | **Tek kişi kaydı ve Personel rehberi.** Personel'de solda kişiler, sağda kayıt. Puan Tablosu, Onaylar ve görevden açılan kayıt bu kayıttır. Bütün görevler kaydın içinde. ADR-0022'nin yerine geçer | Rehber | T2, D2'nin kişi tarafı; "kişi kaydı dört biçimde" bulgusu → tek biçim | E1 ile aynı görev listesi parçası | Orta–büyük |
 | **E3.5** | **Gezinme denetimi ve kuralı.** Önce bul, sonra toplu düzelt: koddaki bütün geçişler (ekran → kayıt/ekran, menü işleri dahil) rol bazında haritalanır; her geçiş tarayıcıda sınanır (kaynak yerinde kalıyor mu, dönüş bağlantısı var mı, dönünce seçim/kaydırma/arama korunuyor mu, kaç ekran değişiyor); kopukluklar iş envanteri sıklığına göre sıralanır. Tek spec ve biletler: gezinme kuralı (ADR; örn. "liste ekranında kayıt yerinde açılır, liste olmayan ekranda sayfa geçişi ve dönüş") ve yapılmış ekranlardaki (E1–E3, Görevler, Takvim) kopuklukların düzeltmesi. E4–E7 kendi spec'lerinde bu kurala uyar | Tüm ekran tipleri | "Kişi kaydı tek adres" ile doğan kopukluk: Görevlendirme sırası → kişi ve Personel → "Takvimini gör" kaynaktan koparıyor (Fatih, 2026-12-05) → 0 kopuk geçiş | E3'ün birleşmesi | Orta |
 | **E3.6** | **Tasarım düzeni.** DESIGN.md tek güncel kural kitabı ve kalıp kataloğu; karar yazarken etki taraması; kalıp uygunluk testi, envanter ve skill kanıtıyla "bitti"; bilet ve brif şablonunda kalıp ve kanıt; düzeltme defteri. [Spec](../../specs/2026-12-06-e3-6-tasarim-duzeni.md) | Bütün ekran tipleri | DESIGN.md güncel olmayan satır 32 → 0; liste + kayıt masaüstü kap 4 → 1 + adlı istisna; tekrar eden düzeltme %72 → E4 sonunda < %30 | E3.5 bilet 10–12 (kabul sınavı) | Orta |
-| **E4** | **Görevler: liste ve kayıt sayfası.** Peek kalkar. Kayıt tam sayfada açılır ve "3 / 25" ile gezilir. Telefonda arama sayfanın üstünde durur | Liste ve kayıt sayfası | A3 telefonda 3 → 0 dokunuş | E3'ün kişi bağlantısı; E3.6 | Orta |
-| **E5** | **Takvim ve sekmeler.** Takvim açılışta gün gün çizelge gösterir, iki cihazda da. Yöneticinin telefonuna Takvim sekmesi gelir | Takvim | A1 masaüstünde 2, telefonda yok → 1 dokunuş, ikisinde de | — | Küçük–orta |
-| **E6** | **Görev penceresinde "kim uygun".** Kişi listesine o gün sınav ya da ders çakışması ve son görev tarihi eklenir. Gözetmen seçici ve "Uygun gözetmenleri ata" aynı ölçütü kullanır | Pencere | T1 0/10 satırda → 10/10 satırda; "üç yerde üç ölçüt" → tek ölçüt | Paralel oturumun B bölümü (aynı gün gözetmenliği tek yerde) | Orta |
-| E7 | Gelen kutusu kuyruk biçiminde; Ayarlar tek grupta toplanır | Kuyruk, Ayarlar | A2 korunur; seyrek işler toplanır | E1'in kuyruk parçası | Küçük |
+| **E3.7** | **Kapanmış işlerin sörveyi.** E3.6'ya kadar kapanmış ekranlar her durumda (açılış, kayıt açık, yığın, telefon, koyu) yeni düzene göre ölçülür; her bulgu yerine dağıtılır (E3.5, E4–E7 ya da E3.7); başka işin açmayacağı ekranlarda toplu düzeltme. [Spec](../../specs/2026-12-07-e3-7-kapanmis-isler-sorveyi.md) | Hepsi (sörvey) | Ölçülen durum 1 → 5; yeri dolu bulgu %100; E3.7 kapsamında bulgu → 0 | E3.5 kapanışı; ilk bileti açılış hâli ölçümü (E3.6'dan devir) | Orta |
+| **E4** | **Görevler: liste ve kayıt sayfası.** Peek kalkar. Kayıt tam sayfada açılır ve "3 / 25" ile gezilir. Telefonda arama sayfanın üstünde durur. Açılış biçimi ADR-0029 tablosundan | Liste ve kayıt sayfası | A3 telefonda 3 → 0 dokunuş; kapanışta Fatih düzeltmelerinin tekrar oranı iki okurla yeniden ölçülür (uyum ve kappa raporlanır): %72 → hedef < %30, kabul < %40 ([düzeltme defteri](../../status/duzeltme-defteri.md) "E4 kapanışı") | E3'ün kişi bağlantısı; E3.6 | Orta |
+| **E5** | **Takvim ve sekmeler.** Takvim açılışta gün gün çizelge gösterir, iki cihazda da. Yöneticinin telefonuna Takvim sekmesi gelir. Açılış biçimi ADR-0029 tablosundan | Takvim | A1 masaüstünde 2, telefonda yok → 1 dokunuş, ikisinde de | — | Küçük–orta |
+| **E6** | **Görev penceresinde "kim uygun".** Kişi listesine o gün sınav ya da ders çakışması ve son görev tarihi eklenir. Gözetmen seçici ve "Uygun gözetmenleri ata" aynı ölçütü kullanır. Açılış biçimi ADR-0029 tablosundan | Pencere | T1 0/10 satırda → 10/10 satırda; "üç yerde üç ölçüt" → tek ölçüt | Paralel oturumun B bölümü (aynı gün gözetmenliği tek yerde) | Orta |
+| E7 | Gelen kutusu kuyruk biçiminde; Ayarlar tek grupta toplanır. Açılış biçimi ADR-0029 tablosundan | Kuyruk, Ayarlar | A2 korunur; seyrek işler toplanır | E1'in kuyruk parçası | Küçük |
 
 ## 2. Şema gerektiren işler (repo sahibiyle, ayrı hat)
 
@@ -40,6 +41,8 @@ Sıralama ölçütleri:
 | **Ş3** | **Yokluk:** Ar.Gör girer, takvimde görünür, eşit payı uzun yoklukta düzeltir; Yurtdışı Telafisi'ne bağlanır | A-8, T-16, eşit pay | Görünürlük ADR-0023'te |
 
 Üç şema değişikliği repo sahibine tek bir pakette sunulur; böylece tek inceleme ve tek geçiş yapılır.
+
+**E3.6 değişiklik bildirimi (2026-12-07):** Ş1–Ş3 yeni düzene göre gözden geçirildi, değişiklik yok: şema hattı ve kapsamı aynı. Ekran tarafı (Ş2'de neden seçimi, Ş3'te yokluğun takvimde görünmesi) spec'i yazılınca kalıbı DESIGN.md kataloğundan alır, Etki tablosu ([ADR-0032](../../decisions/ADR-0032-etki-taramasi.md)) ve kanıt kapısı ([ADR-0034](../../decisions/ADR-0034-kanit-kapisi.md)) taşır.
 
 ## 3. Hangi karar kayıtları değişecek
 
@@ -52,7 +55,8 @@ Her spec, değiştirdiği kararın yerine yeni bir ADR yazar:
 
 ## 4. Her spec'in ortak kapısı
 
-- Görsel kalite kapısı (gezinme modeli §8): yalnız tasarım sistemi parçaları; improve-ui ölçümü; bağımsız görsel inceleme; Fatih'in gözü.
+- **Kanıt kapısı** ([ADR-0034](../../decisions/ADR-0034-kanit-kapisi.md)), önce makine: kalıp uygunluk testi ve `bun run docs:check` çıktısı; envanter karşılaştırması ([runbook](../../runbooks/arayuz-envanteri.md)); 1440, 1280 ve 390 px ekran görüntüleri; skill listesi ([runbook](../../runbooks/skill-kaniti.md)); geçiş değiştiyse gezinme yürüyüşü ([runbook](../../runbooks/gezinme-yuruyusu.md)). Her bilet bunları "Kanıt" bölümünde taşır ([bilet şablonu](../../agents/issue-tracker.md)); alt ajan brifi [şablondan](../../agents/brif.md) yazılır.
+- Görsel kalite kapısı (gezinme modeli §8): makine kapısı geçtikten sonra; bağımsız görsel inceleme ve Fatih'in gözü yalnız görünüşün kalitesine bakar.
 - Yürüyüş betiği (`local-artifacts/olcum/urun-temeli/walk.mjs`) ilgili işte yeniden koşar. Ölçüt hedefe ulaşmadan iş bitmiş sayılmaz.
 - AGENTS.md "Sonda" listesi: değişiklik günlüğü, logbook, belge kontrolü. Commit ve push Fatih'in.
 
@@ -65,6 +69,7 @@ Cevaplar (Fatih, 2026-12-04):
 - **Ek (Fatih, 2026-12-05):** E3 ile E4 arasına E3.5 (gezinme denetimi ve kuralı) girer. Gerekçe: E4–E7'nin hepsi gezinmeye dokunuyor; kural bugünkü hâliyle kalırsa aynı kopukluğu dördü de üretir. Yöntem: önce bütün kopukluklar bulunur, sonra tek spec ve toplu bilet; tek tek yama yapılmaz.
 - **Ek (2026-12-06):** E3.5 denetimi yapıldı: 42 geçiş, 35'i ölçüldü, 24'ü kopuk; üç kök neden. Fatih'in kararıyla kural [ADR-0029](../../decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md): kayıt kaynak ekranda açılır, menü değişmez. Uygulama [E3.5 spec'i](../../specs/2026-12-06-e3-5-gezinme-kurali.md). E4–E7 spec'leri açılış biçimini ADR-0029 tablosundan alır.
 - **Ek (2026-12-06, E3.6):** E3.5 ile E4 arasına E3.6 (tasarım düzeni) girer. Gerekçe: 82 düzeltmenin %72'si tekrar; aynı iş ekranlar arasında 4 ayrı kapla yapılıyor; E4–E7 bugünkü kaynaklardan yazılırsa aynı hatayı üretir. [İstişare](../../istisare/2026-12-06-tasarim-yonetisimi/sozlesme.md).
+- **Ek (2026-12-07, E3.7):** E3.6 ile E4 arasına E3.7 (kapanmış işlerin sörveyi) girer. Gerekçe: E3.6 yeni düzeni yalnız sonraki işlere uyguladı; kapanmış işler denetlenmedi (Görevlendirme sırası açılışta hâlâ farklı). E4'ün spec'i E3.7 sörveyinin Görevler girdisini bekler; E3.7 düzeltmeleri E4 ile dosya çakışması yoksa paralel. [İstişare](../../istisare/2026-12-07-kapanmis-isler-sorveyi/sozlesme.md).
 - **S2, şema işleri:** evet. Ş1, Ş2 ve Ş3 repo sahibine tek pakette, ayrı bir hatta sunulur.
 - **S3, kurul sunumu:** bir tarih yok, yalnız bir ihtimal. Sıra değişmez.
 
@@ -93,9 +98,10 @@ Her ekran işinin spec'i ayrı bir oturumda yazılabilir. Bağlam bu belgelerde 
 - etki alanı: aynı ekran tipindeki bütün ekranlar;
 - "Skill sırası";
 - dosya sahipliği;
-- değişecek ADR;
+- **etki taraması** ([ADR-0032](../../decisions/ADR-0032-etki-taramasi.md)): `## Etki` bölümünde beş satırlık tablo (ekran tipleri, kalıplar, ortak parçalar, değişen kararlar madde düzeyinde, DESIGN.md bölümleri); biçim [karar kaydı şablonunda](../../decisions/TEMPLATE.md). Değişecek ADR'ler bu tablodadır. `bun run docs:check` bölümü arar;
 - yürüyüş betiğiyle yeniden ölçüm;
-- **görsel biçim kuralı (ADR-0027):** spec, bir bilginin ekranda nasıl görüneceğini (grafik, çubuk, yerleşim, bileşen seçimi) iki yoldan biriyle yazar:
+- **kalıp ve parça ([ADR-0033](../../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md) madde 2):** biçimin DESIGN.md "Kalıp kataloğu"nda karşılığı varsa spec kalıbı ve parçayı adıyla yazar; "açık bırakır" yolu yalnız karşılığı olmayan biçim içindir;
+- **görsel biçim kuralı (ADR-0027), katalogda karşılığı olmayan biçim için:** spec, bir bilginin ekranda nasıl görüneceğini (grafik, çubuk, yerleşim, bileşen seçimi) iki yoldan biriyle yazar:
   - **açık bırakır:** ihtiyacı ve ölçütü yazar; "biçimi `impeccable` seçer, sayı görseli gerekiyorsa `dataviz` çizer, seçim ve gerekçe bilete yazılır" der;
   - **karar olarak yazar:** yalnız spec yazılmadan önce `impeccable` (`shape` ya da `critique`) ve gerekiyorsa `dataviz` çalıştıysa; çıta örnekleri kaynağından açılıp bakıldıysa; gerekçe ve elenen seçenekler spec'te duruyorsa.
 

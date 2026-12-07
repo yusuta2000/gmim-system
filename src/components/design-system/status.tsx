@@ -25,7 +25,7 @@ const tone: Record<StatusKey, { ink: string; bg: string }> = {
   rejected: { ink: 'text-status-rejected-ink', bg: 'bg-status-rejected-bg' },
 }
 
-// The one status module. 'tag': a small box (2px 8px, 4px corner) for a status that waits on someone. 'text': coloured
+// The one status module. 'tag': a small box (2px 8px, 8px corner) for a status that waits on someone. 'text': coloured
 // words with no box, for a finished status or one inside a sentence. Without `variant` the status decides (brief §9.5):
 // waiting is a tag, finished is text, so a screen cannot box a finished status by mistake.
 // A status changes only after the server answered (invariant 11); its colour then eases over --dur-micro, the words at once.

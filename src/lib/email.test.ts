@@ -31,6 +31,14 @@ describe('sendEmail', () => {
     }))
   })
 
+  it('names the record link with its own label when one is given', async () => {
+    await sendEmail('a@example.com', 'Konu', 'Mesaj', { link: '/tasks/task-1', linkLabel: 'Görevi aç' })
+
+    const text = sendMail.mock.calls[0][0].text as string
+    expect(text).toContain('Görevi aç: https://itudfportal.vercel.app/tasks/task-1')
+    expect(text).not.toContain('Portal:')
+  })
+
   it('uses PORTAL_URL from the environment when set', async () => {
     vi.stubEnv('PORTAL_URL', 'https://itudfportal-staging.vercel.app/')
     await sendEmail('a@example.com', 'Konu', 'Mesaj', { link: '/tasks/task-1' })

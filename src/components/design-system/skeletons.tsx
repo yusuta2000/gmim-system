@@ -26,7 +26,7 @@ export function RecordSkeleton() {
     <div role="status" aria-label="Yükleniyor" aria-busy="true">
       <span className="flex h-(--lh-focus-title) items-center"><span className={`${bar} h-[0.75em] w-3/4 text-focus-title`} /></span>
       <span className="mt-1 flex h-(--lh-meta) items-center"><span className={`${bar} h-[0.75em] w-1/3 text-meta`} /></span>
-      <div className="mt-6 grid grid-cols-[96px_minmax(0,1fr)] gap-3 lg:grid-cols-[112px_minmax(0,1fr)]">
+      <div className="mt-6 grid grid-cols-key gap-3">
         {['w-2/3', 'w-1/2', 'w-1/3', 'w-1/4'].map((width) => (
           <span key={width} className="contents">
             <span className="flex h-(--lh-body) items-center"><span className={`${bar} h-[0.75em] w-16 text-meta`} /></span>

@@ -225,7 +225,7 @@ describe('new task window', () => {
     await fill(title(), 'Laboratuvar çizelgesi')
     await choose('Barem', 'Tutanak')
 
-    expect(picker('Barem').textContent).toBe('Tutanak · 2 puan')
+    expect(picker('Barem').textContent).toBe('Tutanak, 2 puan')
     expect(label('Puan')).toBeNull()
     await press('Onaya gönder')
     expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ categoryId: 'cat-tutanak', points: 2, kind: 'report' })
@@ -324,6 +324,16 @@ describe('new task window', () => {
     await press('Onaya gönder')
     await flush()
     expect(open).toBe(false)
+  })
+
+  it('"Bir tane daha" switch: rail and thumb are fully round (ADR-0035)', async () => {
+    mockApi(routes)
+    await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'user' })
+    const rail = getByRole('switch', { name: 'Bir tane daha' })
+    const thumb = rail.firstElementChild as HTMLElement
+
+    expect(rail.className.split(/\s+/)).toContain('rounded-full')
+    expect(thumb.className.split(/\s+/)).toContain('rounded-full')
   })
 
   it('a field error is announced, linked to its field and focused', async () => {

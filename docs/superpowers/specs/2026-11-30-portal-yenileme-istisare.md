@@ -2,6 +2,8 @@
 
 **Tarih:** 2026-11-30 · **Tür:** istişare (iş, Fatih "yap" deyince başlar) · **Durum:** onay bekliyor
 
+**E3.6 değişiklik bildirimi (2026-12-07):** yeni düzene göre gözden geçirildi, şu değişti: tuval bağlayıcı değil; arayüz ve kullanım için tek güncel kaynak DESIGN.md, karar kaydı gerekçedir ([ADR-0031](../../decisions/ADR-0031-design-md-mutabakat-kararlari.md) madde 1). A3'ün DESIGN.md'si kalıp kataloğunu taşır; yeni biçim önce katalogda aranır, tasarım skill'leri yalnız karşılığı olmayanı seçer ([ADR-0033](../../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md), ADR-0027 daraldı). Onaylanan "yerinde önizleme" (B) katalogda Peek adlı istisnadır; liste ve kayıtta hedef kuyruk bölmesidir.
+
 ## 1. İstenen ve önerim
 
 **İstenen:** repo + proje + site iyileştirmesi; bug'lar; görünüş, akış, motion, tasarım, UX/UI. Yerel veritabanı ile ekranları gezmek. CLAUDE.md/AGENTS.md düzeni. Repo-yerel tasarım skill'leri. "TS → React'e geçmeli mi?" sorusu. Grilling/DDD gerekir mi?

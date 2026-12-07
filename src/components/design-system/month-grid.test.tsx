@@ -51,6 +51,14 @@ describe('MonthGrid', () => {
     expect([...phone().querySelector('[data-part="event-block"] > span')!.classList]).toContain('lg:not-any-pointer-coarse:py-2.5')
   })
 
+  // DESIGN.md "Shapes": grid cells have no corner; today is its accent outline alone.
+  it('draws today as a square cell with the accent outline', async () => {
+    view = await render(<MonthGrid {...props()} />)
+    const today = desktopCell('2026-12-01').className.split(' ')
+    expect(today).toContain('outline-dept')
+    expect(today.filter((name) => name.startsWith('rounded'))).toEqual([])
+  })
+
   it("shows at most three blocks and 'N tane daha'", async () => {
     view = await render(<MonthGrid {...props({ events: [...events, ...busyDay] })} />)
     const cell = desktopCell('2026-12-18')
@@ -204,6 +212,8 @@ describe('MonthGrid', () => {
     document.body.append(slot)
     view = await render(<MonthGrid {...props({ viewSlot: slot })} />)
     expect(slot.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+    // ADR-0031 madde 6: the third view is a day-by-day schedule, named so, not a "Liste".
+    expect([...slot.querySelectorAll('[aria-label="Görünüm"] button')].map((b) => b.textContent)).toEqual(['Ay', 'Hafta', 'Gün gün'])
     expect(desktop().querySelector('[aria-label="Görünüm"]')).toBeNull()
     expect(desktop().querySelector('h2')).not.toBeNull()
     slot.remove()
@@ -273,6 +283,8 @@ describe('MonthGrid', () => {
       expect(inCard('Aç').getAttribute('href')).toBe('/calendar/exams/e2')
       expect(inCard('Kapat')).toBeDefined()
       expect(opened.className).toContain('surface-float')
+      // Its width is the preview card's token (DESIGN.md "Önizleme kartı"), never a number in the part.
+      expect(opened.className.split(' ')).toContain('w-(--preview-w)')
     })
 
     it('has no open or close motion on a desktop pointer, and keeps it elsewhere', async () => {

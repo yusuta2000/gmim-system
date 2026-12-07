@@ -1,0 +1,147 @@
+# E3.7: Kapanmış işlerin yeni düzene göre sörveyi ve düzeltmesi
+
+Durum: `ready-for-agent` · 2026-12-07 · Ekran listesinin E3.6 ile E4 arasındaki işi ([ekran-listesi.md](../design/urun-temeli/ekran-listesi.md)). Fatih'in anlaşması: "o zaman düzgünce yap" (2026-12-07).
+
+Bağlı belgeler:
+- istişare: [sözleşme](../istisare/2026-12-07-kapanmis-isler-sorveyi/sozlesme.md) (öneri, çıta, gerilim, §9 kararları);
+- önceki iş: [E3.6 spec](2026-12-06-e3-6-tasarim-duzeni.md) (yeni düzen ve aletleri); [E3.5 spec](2026-12-06-e3-5-gezinme-kurali.md) ("önce bul, sonra toplu düzelt" yöntemi);
+- kurallar: DESIGN.md "Kalıp kataloğu" ve "Ekran tipleri ve gezinme"; [ADR-0029](../decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md), [ADR-0033](../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md), [ADR-0034](../decisions/ADR-0034-kanit-kapisi.md); [tasarım yönetişimi sözleşmesi](../istisare/2026-12-06-tasarim-yonetisimi/sozlesme.md) v5 ("düzeltme, hatayı üreten işin içinde kapanır");
+- ölçüm: [ikinci mutabakat](../istisare/2026-12-06-tasarim-yonetisimi/mutabakat-ikinci-kosu.md) (ilk koşunun kaçırdığı 13 satır); [düzeltme defteri](../status/duzeltme-defteri.md).
+
+## Problem Statement
+
+Fatih (portalı yöneten Ar.Gör Temsilcisi ve projenin karar sahibi) E3.6 ile arayüzün tek kural kitabını, kalıp kataloğunu ve "bitti"nin makine kontrollerini kurdu. Ama bu düzen yalnız bundan sonraki işlere bakıyor. E3.6'ya kadar kapanmış işler (E1 Onaylar, E2 Görevlendirme sırası, E3 Personel ve kişi kaydı, E3.5 gezinme ve daha önceki arayüz işleri) yeni düzene göre hiç denetlenmedi. E3.6 spec'i yalnız açık işlere "değişiklik bildirimi" yazdı.
+
+Bugün bunun somut bir örneği var. Görevlendirme sırası açılışta tam genişlik bir tabloyla geliyor. Bir kişiye basınca bütün ekran yeniden diziliyor ve sağdan bir bölme açılıyor. Onaylar ve Personel ise baştan bölünmüş açılıyor, ilk kayıt seçili. E3.6 tam olarak bu farktan çıktı. Buna rağmen E3.6'nın kontrolleri farkı yakalamadı. Kalıp testi yalnız ekranın ortak parçayı kullanıp kullanmadığına bakıyor. Envanter ekranı yalnız bir kayıt açıldıktan sonra ölçüyor. İkisi de ekranın açılış hâlini ölçmüyor. İkinci mutabakat koşusu ayrıca, ilk koşunun kaçırdığı 13 "kodda tutmuyor" satırı buldu; çoğu kapanmış işlerden kalma.
+
+Kapanmış ekranlardaki uyumsuzluklar bilinmezse iki şey olur. E4–E7'yi yazan oturumlar, kendi ekranlarında hangi eksiğin onları beklediğini bilmeden spec yazar. E4–E7'nin hiç açmayacağı ekranlarda (Onaylar, Sıra, Personel, Hesap, Raporlar, yönetim ekranları) ise eski uyumsuzluklar kalıcı olur. Yeni düzen "her ekran aynı işi aynı parçayla yapar" diyor; ama kimse bunun bugün doğru olup olmadığını ölçmedi.
+
+## Solution
+
+Yeni bir kural çıkınca mevcut gemiler de sörveyden geçer. Bulunan her eksik vadesiyle kayda girer ve vadesi, gemi zaten havuza gireceği tarihtir. E3.7 aynısını yapar.
+
+Önce bir **sörvey** yapılır. Bütün ekranlar, her durumda (açılış, kayıt açık, kayıttan kayda yığın, telefon, koyu tema), Ar.Gör ve Temsilci rolleriyle, DESIGN.md'ye ve referans ekranlara (Onaylar, Personel) karşı ölçülür. Sörvey E3.6'nın aletleriyle yapılır. Bu aletler önce açılış hâlini de ölçecek biçimde düzelir (ön koşul).
+
+Sonra her bulgu **yerine** dağıtılır. Bulgunun ekranını zaten açacak bir E-işi varsa (E4 Görevler, E5 Takvim, E6 görev penceresi, E7 Gelen kutusu ve Ayarlar grubu), bulgu o işin spec girdisi olur ve E3.7'de düzeltilmez. Bulgu açık bir işin artığıysa (E3.5) o işte kapanır. Kalanlar, yani başka işin açmayacağı ekranlardakiler, E3.7'nin toplu düzeltme biletlerine girer.
+
+Kabul kendini doğrulamaz. Sörvey, Sıra'nın açılış hâli düzelmeden önceki kodda bu sapmayı ve ikinci mutabakatın listelediği bilinen sapmaları kırmızı vermelidir. E3.7'nin düzeltmeleri birleştikten sonra aynı sörvey, E3.7 kapsamındaki ekranlarda sıfır bulgu verir.
+
+## User Stories
+
+1. Temsilci olarak Onaylar, Personel ve Görevlendirme sırasını açtığımda üçünün aynı yerleşimle açılmasını istiyorum; böylece her ekranda yeniden öğrenmem.
+2. Temsilci olarak Görevlendirme sırasında bir kişiye bastığımda ekranın yeniden dizilmemesini istiyorum; sağdan beklenmedik bir bölme açılmasın.
+3. Ar.Gör olarak telefonda ve masaüstünde aynı ekranın aynı işi aynı parçayla yapmasını istiyorum.
+4. Fatih olarak E3.6'ya kadar kapanmış her ekranın yeni düzene göre ölçülmesini istiyorum; "kapandı" demek "düzene uyuyor" demek olmasın.
+5. Fatih olarak sörvey sonunda tek bir bulgu tablosu görmek istiyorum: ekran, durum, rol, genişlik, çiğnenen kural, kanıt, yer.
+6. Fatih olarak her bulgunun yanında nerede düzeltileceğini görmek istiyorum (E3.5, E3.7, E4, E5, E6, E7); yeri boş bulgu olmasın.
+7. Fatih olarak E4–E7'nin açacağı ekranlardaki bulguların o işin spec girdisi olmasını istiyorum; aynı ekran iki kez yapılmasın.
+8. Fatih olarak E3.5'in açık kalan kutularının ve Sıra'nın açılış hâlinin E3.5'in içinde kapanmasını istiyorum; düzeltme hatayı üreten işte kapansın.
+9. Fatih olarak E3.6'nın kontrollerinin ekranın açılış hâlini de ölçmesini istiyorum; kör aletle sörvey yapılmasın.
+10. Fatih olarak sörveyin Sıra'nın açılış hâlini, düzelmeden önceki kodda kırmızı vermesini istiyorum; vermiyorsa sörvey bitmiş sayılmasın.
+11. Fatih olarak ikinci mutabakatın ilk koşuda kaçırıldığını gösterdiği satırlardan makinenin ölçebildiklerinin sörveyde yakalanmasını istiyorum.
+12. Fatih olarak sörveyin makine tarafının her kural değişikliğinden sonra tek komutla yeniden koşabilmesini istiyorum.
+13. Fatih olarak sörveyin önce makineyle, sonra yalnız makinenin göremediği yerde insan okurla yapılmasını istiyorum.
+14. Fatih olarak insan okurun işi yapmamış biri olmasını ve okurların uyumunun raporlanmasını istiyorum.
+15. Fatih olarak E3.7'nin düzeltme biletlerinin her birinin kalıbını, parçasını ve kanıt listesini taşımasını istiyorum (bilet şablonu).
+16. Fatih olarak E3.7'nin hiçbir düzeltmesinin yeni kalıp ya da ortak parçaya yeni kip eklememesini istiyorum; gerekiyorsa iş durup yazsın.
+17. Fatih olarak bir bulgu DESIGN.md'nin kendisinin yanlış olduğunu gösteriyorsa düzeltmenin DESIGN.md'de, mutabakat yöntemiyle yapılmasını istiyorum.
+18. Fatih olarak bir bulgu kayıtlı bir kararla çelişiyorsa değişikliğin yeni bir karar kaydıyla ve etki taramasıyla yapılmasını istiyorum.
+19. Fatih olarak E3.7'nin kabulünde spec'in Problem Statement'ındaki somut durumun tarayıcıda yeniden üretilip referans ekranla yan yana gösterilmesini istiyorum.
+20. Fatih olarak "bilet çözüldü" kaydının kabul kanıtı sayılmamasını istiyorum; amaç tarayıcıda gösterilsin.
+21. Fatih olarak sörvey kapsamının yalnız GMİM, Ar.Gör ve Temsilci olmasını istiyorum (ilk koşu); Bölüm Başkanı, Dekan ve DUİM sonra.
+22. Fatih olarak sörveyde koyu temanın da ölçülmesini istiyorum; seçili ve üzerine gelme zemini gibi koyu tema hataları yakalansın.
+23. Fatih olarak telefonda 390, masaüstünde 1440 ve 1280 genişliklerin ölçülmesini istiyorum (kanıt kapısı).
+24. Fatih olarak kabuğun (kenar çubuğu, üst çubuk, telefon sekmeleri, hesap menüsü) da sörveye girmesini istiyorum.
+25. Fatih olarak giriş ekranının da sörveye girmesini istiyorum.
+26. Fatih olarak yönetim ekranlarının (Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi, Raporlar) içinin de sörveye girmesini istiyorum; E7 yalnız gruplamayı değiştiriyor.
+27. Fatih olarak sörveyde veri yazan hiçbir isteğin gönderilmemesini istiyorum.
+28. Fatih olarak düzeltme defterinde bu işin derslerinin bir kontrole bağlı olmasını istiyorum.
+29. E4 spec'ini yazan oturum olarak ekran listesindeki E4 satırında sörveyin Görevler bulgularını hazır bulmak istiyorum.
+30. E5, E6 ve E7 spec'lerini yazan oturumlar olarak kendi satırlarımda sörvey bulgularını hazır bulmak istiyorum.
+31. Uygulayıcı ajan olarak E3.7 biletimde bulgunun ekranını, durumunu, kuralını ve kanıtını hazır bulmak istiyorum; yeniden aramayayım.
+32. İnceleme ajanı olarak sörvey raporunu DESIGN.md kataloğuna karşı denetleyebilmek istiyorum.
+33. Orkestratör olarak E3.7'nin hangi ön koşullara bağlı olduğunu ve bunların hangi işte kapanacağını spec'te görmek istiyorum.
+34. Repo sahibi olarak sörvey raporunu ve bulguların yerini git içinde görmek istiyorum.
+35. Fatih olarak sörveyin tahmininin sonuçtan önce yazılmasını ve sonuçla karşılaştırılmasını istiyorum.
+
+## Implementation Decisions
+
+**Ön koşullar:**
+- **İlk bilet — açılış hâli ölçümü (E3.6'dan devir).** Fatih E3.6'yı 2026-12-07'de kapattı ve main'e birleştirdi; bu ölçüm E3.7'nin ilk bileti olur ve sörveyden önce biter. Kalıp uygunluk testi ve envanter, ekranın açılış hâlini de ölçer. Kural DESIGN.md "Ekran tipleri ve gezinme"den yazılır: kuyruk ve rehber tipindeki ekran açılışta bölünmüş gelir ve ilk kaydı seçili tutar. Bugünkü uçta Görevlendirme sırası bu kontrolde kırmızı vermelidir. E3.6'nın kabul sınavı bu kontrolle yeniden koşar ve sonucu E3.6 logbook'una ek olarak yazılır (E3.6 hikâye 30).
+- **E3.5 içinde — açık kutular.** Bilet 09'un bağımsız görsel incelemesi, `useRecordLink` içindeki ölü dalın silme kararı ve Fatih'in gözü. Görevlendirme sırasının açılış hâli, bilet 10 ve 13'ün artığı olarak E3.5'te açılır. Kayıtlı yön: ADR-0029 madde 2 Sıra'yı kuyruk ve rehber satırına koyar; bilet 13'e göre davranış kaynağı Personel'dir. Ürün gerilimi (Sıra bir karşılaştırma tablosu, dar listede sütunlar kaybolur; tasarım yönetişimi sözleşmesi §4) E3.5 biletinde Fatih'e sorulur.
+- **E3.5 main'de.** E3.5'in kapanışı birleşince sörvey başlar; E3.6 main'de (2026-12-07).
+
+**Sörvey aleti (E3.6 aletlerinin genişlemesi; yeni alet yok):**
+- Envanter betiği **durum** boyutu kazanır: açılış, kayıt açık, kayıttan kayda yığın, telefon (390), koyu tema. Her ölçüm ekran × durum × rol × genişlik satırıdır.
+- Her durumun beklentisi DESIGN.md'den yazılan bir **kural tablosundan** gelir, ölçümden gelmez. Örnek: kuyruk ve rehber ekranında açılışta bölünmüş yerleşim ve seçili ilk kayıt; liste ve ayarlar ekranında tam sayfa; Peek yalnız adlı istisnalarında. Bu tablo kalıp kataloğu kimliklerini kullanır, kalıp testindeki manifestoyla eşleşir.
+- Sörvey bulgusu ölçüm ile kural tablosunun farkıdır. Bulgu satırı: ekran, durum, rol, genişlik, kural (DESIGN.md bölümü ve kalıp kimliği), kanıt (ekran görüntüsü ve ölçülen değer), **yer**.
+- **Yer** bir kural tablosuyla atanır: ekranı E4–E7'den biri açıyorsa o iş; açık bir işin bileti sapmayı üretmişse o iş (E3.5); değilse E3.7. Yer boş kalırsa sörvey kırmızıdır.
+- Makinenin göremediği yerler (görünüş kalitesi, boşluk ritmi, hiyerarşi) işi yapmamış bir okurun **örneklem** incelemesiyle kapanır. Okur yalnız makine kapısından sonra çağrılır (ADR-0034).
+- Veri yazan istekler engellenir; giriş bilgisi yalnız koddan okunur. Kapsam: GMİM, Ar.Gör ve Temsilci.
+
+**Sörvey raporu ve dağıtım:**
+- Rapor git içinde, istişare klasöründe durur: yöntem, kural tablosu, bulgu tablosu, tahmin ile sonuç, okur uyumu.
+- E4–E7'ye düşen bulgular ekran listesindeki ilgili satıra "sörvey girdisi" olarak bağlanır; o spec'in "Spec'te mutlaka bulunacaklar" listesine girer.
+- E3.5'e düşen bulgular E3.5'in bilet klasörüne yazılır.
+- E3.7'ye kalanlar toplu biletlere ayrılır: aynı kalıp ve aynı parçaya dokunan bulgular tek bilette toplanır. Bilet sayısı bulgu sayısından değil, parça sayısından çıkar.
+
+**E3.7 düzeltmeleri:**
+- Yalnız başka işin açmayacağı ekranlarda: Onaylar, Görevlendirme sırası (açılış hâli hariç; o E3.5'te), Personel ve kişi kaydı, Duyurular (Peek istisnası hariç; o E4'te), Hesap, Raporlar, yönetim ekranları, giriş ekranı, kabuk.
+- "Var olanı kullan" (ADR-0033): düzeltme katalogdaki kalıbı ve parçayı kullanır. Yeni kalıp, ortak parçaya yeni kip ya da yeni görsel biçim yoktur. Gerekirse iş durur ve yazar.
+- Bulgu DESIGN.md'nin yanlışını gösteriyorsa DESIGN.md mutabakat yöntemiyle düzelir. Kayıtlı kararla çelişiyorsa yeni karar kaydı yazılır (etki taramasıyla, ADR-0032).
+- Her düzeltme, sörvey satırını kapatan commit kimliğiyle rapora yazılır.
+
+**Kalıp ve parça (ADR-0033 madde 2):** E3.7 yeni biçim seçmez. Her düzeltme, bulgunun kural sütunundaki katalog kalıbını ve parçasını adıyla kullanır. Katalogda karşılığı olmayan bir bulgu çıkarsa E3.7 onu düzeltmez; yeni kalıp kararı olarak Fatih'e yazılır.
+
+**Ölçütler (bugün → hedef):**
+- Ölçülen durum sayısı: 1 (yalnız kayıt açık) → 5 (açılış, kayıt açık, yığın, telefon, koyu).
+- Kapanmış ekranlarda bilinen uyumsuzluk: ölçülmedi → ilk koşu temel çizgi; E3.7 kapsamındaki ekranlarda kabulde 0.
+- Yeri dolu bulgu: — → %100.
+- Sörvey girdisi taşıyan E4–E7 satırı: 0 → bulgusu olan her satır.
+- Kendini doğrulamama: `6a8860d`'de Sıra açılış hâli → kırmızı. İkinci mutabakatın ilk koşuda kaçırıldığını gösterdiği satırlardan makinenin ölçebildikleri → kırmızı.
+- Okur uyumu: işi yapmamış ikinci okurun örneklemde makineyle uyumu raporlanır.
+
+## Etki
+
+Etki taraması ([ADR-0032](../decisions/ADR-0032-etki-taramasi.md)).
+
+| Dokunduğu | Ne |
+|---|---|
+| Ekran tipleri | Sörvey: hepsi. Düzeltme: kuyruk (Onaylar), Sıra, rehber (Personel), liste ve ayarlar (Hesap, Raporlar, yönetim ekranları), giriş ve kabuk; Duyurular yalnız Peek istisnası dışında |
+| Kalıplar | Sörvey: kataloğun bütün kalıpları. Düzeltme: bulguların kalıpları; yeni kalıp yok |
+| Ortak parçalar | Bulgulara göre, yalnız katalogdaki parçalar; ortak parçaya yeni kip yok |
+| Değişen kararlar | yok (beklenen). Bir bulgu kararla çelişirse yeni karar kaydı etki taramasıyla yazılır |
+| DESIGN.md | Beklenen değişiklik yok. Bulgu DESIGN.md'nin yanlışını gösterirse ilgili bölüm mutabakat yöntemiyle düzelir |
+
+## Testing Decisions
+
+- İyi test dış davranışı sınar. Sörvey "bu ekran bu durumda hangi kalıpla görünüyor" sorusuna tarayıcıda bakar; bileşenin iç yapısına bakmaz. Kalıp testi ise hızlı regresyon için statik kalır.
+- **Kural tablosu ve bulgu çıkarma:** saf işlevler olarak birim testli. Ölçüm satırı ile kural tablosundan bulgu üretilir; yer atanır; yeri boş bulgu hata verir; bilinmeyen kalıp kimliği hata verir. Prior art: envanter sayım testleri, kanıt betiği testleri.
+- **Kalıp testine açılış hâli kuralı** (ilk bilet, E3.6'dan devir): önce kırmızı; bugünkü uçta Görevlendirme sırası düşer. Prior art: kalıp uygunluk testi, gezinme kural testi (SERBEST/IZIN).
+- **Kabul kendini doğrulamaz:** sörvey `6a8860d`'de koşar ve Sıra açılış hâlini kırmızı verir. İkinci mutabakatın ilk koşuda kaçırıldığını gösterdiği satırlardan makinenin ölçebildiklerini de kırmızı verir. Vermiyorsa E3.7 sörveyi bitmemiştir.
+- **E3.7 kabulü:** düzeltmeler birleştikten sonra sörvey, E3.7 kapsamındaki ekranlarda 0 bulgu verir. Kalıp testi, belge denetimi, gezinme yürüyüşü yeşil; taşma 0 (320–1440, açık/koyu).
+- **Problem Statement tarayıcıda:** kabul raporu Görevlendirme sırası, Onaylar ve Personel'in açılış ve kayıt açık hâllerini 1440 ve 1280'de yan yana gösterir.
+
+## Out of Scope
+
+- E4–E7'nin açacağı ekranlardaki bulguların düzeltmesi: o işlerin spec girdisi olur.
+- E3.5'in açık kutuları ve Görevlendirme sırasının açılış hâli: E3.5'te kapanır.
+- Bölüm Başkanı, Dekan, DUİM sörveyi: ilk koşu GMİM, Ar.Gör ve Temsilci; genişletme ayrı karar.
+- Sörveyin CI'a alınması: yeni araç kararı (Fatih).
+- Şema işleri (Ş1–Ş3).
+- Yeni kalıp, yeni görsel biçim, yeni özellik (ör. önizleme kartına rol tablosundaki eksik içerik): bulgu olarak yazılır, düzeltilmez.
+
+## Further Notes
+
+- **Skill sırası:**
+  - Sörvey aleti: `codebase-design` (durum boyutu ve kural tablosunun dikişi) → `tdd` (kural tablosu, bulgu çıkarma, yer ataması önce kırmızı) → `writing-for-agents` (runbook).
+  - Sörvey ve dağıtım: `impeccable` (critique; yalnız makinenin göremediği görünüş yargısı, katalog içinde) → `better-writing` (rapor).
+  - Düzeltme biletleri: `impeccable` → `tdd` → ilgili `better-*` skill'i (erişilebilirlik, düzen, yazı) → `code-review` (üç eksen: standartlar, spec, tasarım uyumu; `docs/agents/code-review.md`).
+  - Kapanış: `better-writing` (değişiklik günlüğü), `domain-modeling` (sözlüğe "sörvey" ve "durum" gerekiyorsa).
+- **Dosya sahipliği:** envanter betiği, kural tablosu ve runbook'u; kalıp testinin manifestosu (durum alanı); sörvey raporu (istişare klasörü); ekran listesinin E4–E7 satırlarındaki "sörvey girdisi" ve E3.7 satırı; düzeltme defteri; E3.7 kapsamındaki ekran dosyaları. E4–E7'nin ekran dosyalarına (Görevler, Takvim, görev penceresi, Gelen kutusu) dokunulmaz.
+- **Etki alanı:** sörvey bütün ekranlar; düzeltme yalnız E3.7 kapsamındaki ekranlar.
+- **Görsel kalite kapısı** (gezinme modeli §8, ADR-0034): her düzeltme bileti kalıp testi ve belge denetimi çıktısı, envanter karşılaştırması, 1440/1280/390 görüntüleri (koyu tema dahil), skill listesi ve gezinme yürüyüşünü kanıt olarak taşır. İşi yapmamış okur ve Fatih'in gözü yalnız makine kapısından sonra gelir.
+- **Yürüyüş:** düzeltmeler bir geçişe dokunursa gezinme yürüyüşü yeniden koşar ve geçer (AGENTS.md altın kural 8).
+- **Sıra:** açılış hâli ölçümü (E3.7 ilk bilet) ‖ E3.5 kapanışı → E3.5 main'de (Fatih) → E3.7 sörvey → dağıtım → E3.7 düzeltmeleri. E4'ün spec'i sörvey girdisini bekler. E3.7 düzeltmeleri E4 ile dosya çakışması yoksa paralel yürüyebilir.
+- **Tahmin** (sonuçtan önce; sözleşme §6): E4–E7'nin açmayacağı ekranlarda 15–30 bulgu; yarıdan fazlası durum türünden (açılış, yığın, telefon, koyu). Doğrulanırsa ders: kalıp uygunluğu parça düzeyinde değil, durum düzeyinde tanımlanmalı.
+- **Düzeltme defteri:** 2026-12-07'deki iki Fatih düzeltmesi defterde. Biri amacın tarayıcıda yeniden üretilmesi, öbürü yeni işin Fatih'in "yap"ını beklemesi. Bu spec ikisinin kontrolünü taşır (hikâye 19–20, ön koşullar).

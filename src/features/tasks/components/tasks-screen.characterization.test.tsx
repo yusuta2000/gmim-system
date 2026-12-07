@@ -87,6 +87,15 @@ describe('tasks list for an Ar.Gör', () => {
     expect(sent('GET', '/api/tasks').some((call) => call.query.has('assistantId'))).toBe(false)
   })
 
+  // DESIGN.md "Layout" (Peek): the record open beside the list is marked in the list.
+  it('marks the row of the task open beside the list', async () => {
+    mockApi(routes(own))
+    await renderScreen(<TasksScreen />, { role: 'user', path: `/tasks/${MINUTES_TASK.id}` })
+
+    const marked = rows().filter((row) => row.querySelector('[aria-current]'))
+    expect(marked.map((row) => row.querySelector('[data-slot="title"]')?.textContent)).toEqual([MINUTES_TASK.description])
+  })
+
   it('rows show the date and points; a waiting row has no tag (the section says it), a finished one says how it ended', async () => {
     mockApi(routes(own))
     await renderScreen(<TasksScreen />, { role: 'user', path: '/tasks' })

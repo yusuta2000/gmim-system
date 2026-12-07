@@ -1,6 +1,6 @@
 # ADR-0024 — Onaylar kuyruk tipi
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0029, madde 2 ve 9 ile Consequences (madde 2: Görevler ve Sıra için Peek durumu; madde 3 ve 10: kayıttan geçiş sayfa geçişi değil, aynı kapta yığılır)
 
 **Date:** 2026-12-04
 

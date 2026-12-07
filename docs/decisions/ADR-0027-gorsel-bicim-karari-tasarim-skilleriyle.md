@@ -1,6 +1,6 @@
 # ADR-0027 — Görsel biçim kararı tasarım skill'leriyle verilir
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0033, madde 2 (madde 1 ve 2: tasarım skill'leri yalnız katalogda karşılığı olmayan biçimi seçer)
 
 **Date:** 2026-12-05
 

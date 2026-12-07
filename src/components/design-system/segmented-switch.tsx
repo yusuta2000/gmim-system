@@ -15,7 +15,7 @@ export type SegmentedSwitchProps<K extends string> = {
 export function SegmentedSwitch<K extends string>({ label, options, value, onChange, compact = false, className }: SegmentedSwitchProps<K>) {
   const size = compact ? 'h-6 any-pointer-coarse:h-11' : 'min-h-11 lg:not-any-pointer-coarse:min-h-9'
   return (
-    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-control bg-surface-sunken p-1', className)}>
+    <div role="group" aria-label={label} className={cn('flex gap-1 rounded-panel bg-surface-sunken p-1', className)}>
       {options.map((option) => (
         <button
           key={option.key}

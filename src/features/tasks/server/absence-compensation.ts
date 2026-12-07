@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import type { SessionUser } from '@/lib/auth/session-repository'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { TaskServiceError } from './errors'
+import { formatDay } from '@/lib/format'
 
 // A returning colleague gets the lowest points any colleague present for the whole absence earned in that range.
 export const ABSENCE_SOURCE = 'absence_compensation'
@@ -31,7 +32,7 @@ function overlaps(a: Range | null, b: Range) {
 }
 
 function formatDate(date: string) {
-  return new Date(`${date}T00:00:00.000Z`).toLocaleDateString('tr-TR', { timeZone: 'UTC' })
+  return formatDay(`${date}T00:00:00.000Z`, 'list')
 }
 
 export async function calculateAbsenceCompensation(

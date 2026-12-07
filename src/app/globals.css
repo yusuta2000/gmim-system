@@ -96,9 +96,15 @@
   --dur-modal: 240ms;
   --dur-modal-exit: 180ms;
   --dur-panel: 260ms;
+  /* Reduced motion: a loading spinner keeps turning, slowly (DESIGN.md "Azaltılmış hareket"). */
+  --dur-spin-reduced: 6s;
+  --animate-spin-reduced: spin var(--dur-spin-reduced) linear infinite;
   /* A bare `transition` / `transition-colors` uses the same timing as our own hover changes. */
   --default-transition-duration: var(--dur-micro);
   --default-transition-timing-function: ease;
+  /* A list is "wide" from 768 px of its own width: one 44 px line per row; narrower two lines (DESIGN.md "Satır yüksekliği",
+     ADR-0031 madde 3). The list row reads it as `@min-list-wide/row`, the Sıra's row as `@min-list-wide/point`. */
+  --container-list-wide: 48rem;
 }
 
 /* DESIGN.md front matter, one line per colour, same names. */
@@ -106,8 +112,8 @@
   --canvas: oklch(0.985 0.002 195);
   --surface: oklch(0.997 0.004 195);
   --surface-sunken: oklch(0.970 0.004 195);
-  --surface-hover: oklch(0.950 0.005 195);
-  --surface-selected: oklch(0.910 0.006 195);
+  --surface-hover: oklch(0.958 0.005 195);
+  --surface-selected: oklch(0.905 0.006 195);
   --hairline: oklch(0.910 0.006 195);
   --hairline-strong: oklch(0.850 0.008 195);
   --control-border: oklch(0.650 0.010 195);
@@ -137,8 +143,8 @@
   --dark-canvas: oklch(0.175 0.006 200);
   --dark-surface: oklch(0.205 0.007 200);
   --dark-surface-sunken: oklch(0.150 0.005 200);
-  --dark-surface-hover: oklch(0.255 0.008 200);
-  --dark-surface-selected: oklch(0.245 0.008 200);
+  --dark-surface-hover: oklch(0.235 0.008 200);
+  --dark-surface-selected: oklch(0.288 0.008 200);
   --dark-hairline: oklch(0.290 0.009 200);
   --dark-hairline-strong: oklch(0.360 0.010 200);
   --dark-control-border: oklch(0.520 0.010 200);
@@ -172,6 +178,8 @@
   --dark-panel-shadow: 0 1px 1px oklch(0 0 0 / 0.20), 0 3px 6px -2px oklch(0 0 0 / 0.15);
   /* Reading width: paragraphs, forms and the focus card; lists, tables and grids take the whole panel (ADR-0017). */
   --read-w: 45rem;
+  /* A record's property grid: the fixed label column (DESIGN.md "Tek özellik ızgarası"), 96 px phone, 112 px desktop. */
+  --key-w: 6rem;
 
   /* Type roles (brief 9.1), phone first; desktop values in the media block below. */
   --fs-page-title: 1.75rem;
@@ -206,6 +214,8 @@
   --panel-head: 2.75rem;
   --sidebar-w: 15rem;
   --peek-w: 26.25rem;
+  /* The preview card on a name (DESIGN.md "Önizleme kartı"): 360 px. */
+  --preview-w: 22.5rem;
   /* A queue (ADR-0024): the list column, and both panes' height, the inset panel under its head row and hairlines. */
   --queue-w: 25rem;
   --queue-h: calc(100dvh - var(--shell-gap) * 2 - var(--panel-head) - 2px);
@@ -228,6 +238,7 @@
     --fs-section-label: 0.8125rem;
     --lh-section-label: 1.125rem;
     --control-h: 2rem;
+    --key-w: 7rem;
   }
 }
 
@@ -319,6 +330,12 @@
 }
 
 /* Type roles. Sizes come from the variables above, so phone and desktop share one class. */
+/* A record's property grid (DESIGN.md "Tek özellik ızgarası"): the fixed label column (--key-w) and the value column.
+   The record grid, the person record and the record skeleton all use it. */
+@utility grid-cols-key {
+  grid-template-columns: var(--key-w) minmax(0, 1fr);
+}
+
 @utility text-page-title {
   font-size: var(--fs-page-title);
   line-height: var(--lh-page-title);
@@ -367,6 +384,14 @@
   line-height: var(--lh-section-label);
   font-weight: 600;
   color: var(--ink-muted);
+}
+
+/* The phone top bar's page title (DESIGN.md "bar-title", ADR-0031 madde 2): phone only, so one fixed size. */
+@utility text-bar-title {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* Form field label and status tag text (DESIGN.md "label"). */
@@ -446,27 +471,14 @@
   }
 }
 
+/* Reduced motion (DESIGN.md "Azaltılmış hareket"): each part answers for itself below, near its own motion; there is no
+   global near-zero cut, and colour changes keep their timing. Smooth scrolling and the press scale stop. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  * {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
   .pressable:active {
     transform: none;
-  }
-  /* The event card keeps its fade, gentler rather than none (its scale is off in month-grid.tsx). */
-  [data-part='event-card'] {
-    transition-duration: 150ms !important;
-  }
-  [data-part='event-card'][data-ending-style] {
-    transition-duration: 120ms !important;
-  }
-  [data-part='event-card'][data-instant] {
-    transition-duration: 0ms !important;
   }
 }
 
@@ -574,13 +586,7 @@
 }
 /* The preview card grows out of the name it describes. */
 .ds-preview {
-  transform-origin: var(--radix-hover-card-content-transform-origin);
-}
-.ds-preview[data-state="open"] {
-  animation: ds-pop-in var(--dur-short) var(--ease-out);
-}
-.ds-preview[data-state="closed"] {
-  animation: ds-pop-out var(--dur-micro) var(--ease-out) forwards;
+  transform-origin: var(--transform-origin);
 }
 /* On the phone a record is a page pushed from the right; back sends it out the same way. */
 @media (max-width: 1023.98px) {
@@ -623,15 +629,13 @@
   }
 }
 
-/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7), menus and preview cards
-   (ADR-0013 madde 5). The phone record page and bottom sheets keep their motion. */
+/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7) and menus (ADR-0013 madde 5);
+   the preview card has no animation at all. The phone record page and bottom sheets keep their motion. */
 @media (min-width: 1024px) and (pointer: fine) {
   .ds-peek[data-state="open"],
   .ds-peek[data-state="closed"],
   .ds-menu[data-state="open"],
-  .ds-menu[data-state="closed"],
-  .ds-preview[data-state="open"],
-  .ds-preview[data-state="closed"] {
+  .ds-menu[data-state="closed"] {
     animation: none;
   }
 }
@@ -658,7 +662,6 @@
   .ds-dialog[data-state="open"],
   .ds-menu[data-state="open"],
   .ds-peek[data-state="open"],
-  .ds-preview[data-state="open"],
   .ds-record-page[data-state="open"] {
     animation: ds-fade-in var(--dur-micro) var(--ease-out) !important;
   }
@@ -666,9 +669,11 @@
   .ds-dialog[data-state="closed"],
   .ds-menu[data-state="closed"],
   .ds-peek[data-state="closed"],
-  .ds-preview[data-state="closed"],
   .ds-record-page[data-state="closed"] {
     animation: ds-fade-out var(--dur-micro) var(--ease-out) forwards !important;
+  }
+  .ds-arrive {
+    animation: ds-fade-in var(--dur-micro) var(--ease-out);
   }
   .ds-notices[data-sonner-toaster] [data-sonner-toast] {
     transition: opacity var(--dur-micro) var(--ease-out) !important;
@@ -686,9 +691,7 @@
   .ds-peek[data-state="open"],
   .ds-peek[data-state="closed"],
   .ds-menu[data-state="open"],
-  .ds-menu[data-state="closed"],
-  .ds-preview[data-state="open"],
-  .ds-preview[data-state="closed"] {
+  .ds-menu[data-state="closed"] {
     animation: none !important;
   }
 }
@@ -1061,10 +1064,28 @@
     padding-left: 48px;
   }
 }
+/* ADR-0007: under reduced motion the motif stands still and only a 150 ms fade is left; the rings are already drawn and
+   a wrong password says so in words, without the shake. */
 @media (prefers-reduced-motion: reduce) {
-  .login *,
-  .login-form {
-    animation-delay: 0s !important;
+  .login-ring {
+    stroke-dashoffset: 0;
+  }
+  .login-ring,
+  .login-depth,
+  .login-guides span,
+  .login-meta,
+  .login-rule,
+  .login-line,
+  .login-code,
+  .login-lede,
+  .login-rise,
+  .login-cover-foot {
+    animation: login-fade var(--dur-micro) var(--ease-out) both;
+  }
+  .login-drift,
+  .login-form[data-shake='a'],
+  .login-form[data-shake='b'] {
+    animation: none;
   }
 }
 @keyframes login-draw {

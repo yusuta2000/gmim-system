@@ -14,7 +14,8 @@ function portalUrl() {
 // Best-effort notification mail: a missing config or SMTP failure must never break the calling request.
 // bcc: one mail to many people without showing them each other's addresses.
 // link: a site path from recordHref (id and department only, no names or points); the mail footer opens that record.
-export async function sendEmail(to: string | string[], subject: string, text: string, options: { bcc?: boolean; link?: string } = {}) {
+// linkLabel: the footer's words before the address ("Görevi aç"); "Portal" when not given.
+export async function sendEmail(to: string | string[], subject: string, text: string, options: { bcc?: boolean; link?: string; linkLabel?: string } = {}) {
   const user = process.env.GMAIL_USER
   const pass = process.env.GMAIL_APP_PASSWORD
   const recipients = (Array.isArray(to) ? to : [to]).filter(Boolean)
@@ -25,7 +26,7 @@ export async function sendEmail(to: string | string[], subject: string, text: st
       from: `İTÜ DF Ar.Gör Portalı <${user}>`,
       ...(options.bcc ? { to: user, bcc: recipients } : { to: recipients }),
       subject,
-      text: `${text}\n\nPortal: ${portalUrl()}${options.link ?? ''}`,
+      text: `${text}\n\n${options.linkLabel ?? 'Portal'}: ${portalUrl()}${options.link ?? ''}`,
     })
     console.info(`E-posta gönderildi: ${recipients.length} alıcı · ${subject}`)
   } catch (error) {
