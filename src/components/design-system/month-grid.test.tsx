@@ -51,6 +51,14 @@ describe('MonthGrid', () => {
     expect([...phone().querySelector('[data-part="event-block"] > span')!.classList]).toContain('lg:not-any-pointer-coarse:py-2.5')
   })
 
+  // DESIGN.md "Shapes": grid cells have no corner; today is its accent outline alone.
+  it('draws today as a square cell with the accent outline', async () => {
+    view = await render(<MonthGrid {...props()} />)
+    const today = desktopCell('2026-12-01').className.split(' ')
+    expect(today).toContain('outline-dept')
+    expect(today.filter((name) => name.startsWith('rounded'))).toEqual([])
+  })
+
   it("shows at most three blocks and 'N tane daha'", async () => {
     view = await render(<MonthGrid {...props({ events: [...events, ...busyDay] })} />)
     const cell = desktopCell('2026-12-18')

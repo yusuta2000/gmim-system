@@ -303,7 +303,7 @@ export function MonthGrid(props: MonthGridProps) {
                       data-cell={day}
                       className={cn(
                         'flex min-h-28 min-w-0 flex-col items-stretch gap-0.5 border-r border-b border-hairline p-2',
-                        day === today && 'rounded-control outline outline-1 -outline-offset-2 outline-dept',
+                        day === today && 'outline outline-1 -outline-offset-2 outline-dept',
                       )}
                     >
                       {own ? (
