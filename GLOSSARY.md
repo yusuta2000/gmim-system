@@ -198,3 +198,17 @@ Seçili gezinme öğesinin ve üzerine gelinen takvim etiketinin zemini. Çizgi 
 Bir karar ya da spec yazılırken neye dokunduğunun beş satırlık tablosu: ekran tipleri, kalıplar, ortak parçalar, değiştirdiği önceki kararlar (madde düzeyinde), DESIGN.md'de değişen bölümler. Değişen kararın durum satırına "Değişti" diye karşı işaret konur.
 _Avoid_: etki analizi, değişiklik listesi
 
+
+**Kalıp**
+
+Bir kullanıcı niyetine (ör. listeden kaydı açmak) verilen tek, adlı çözüm biçimi. Aynı niyet her ekranda aynı kalıpla karşılanır.
+_Avoid_: şablon, düzen (ekran düzeniyle karışır)
+
+**Adlı istisna**
+
+Bir kalıbın hedef dışı, geçici kullanımı: bitiş işi ve gerekçesi yazılıdır. Hedefe ulaşmanın yolu olarak kullanılamaz.
+_Avoid_: geçici çözüm, özel durum
+
+**Var olanı kullan**
+
+Yeni ekran işinin önce var olan kalıbı ve parçayı kullanması kuralı; yeni görünüş yalnız karşılığı olmayan niyet için seçilir.

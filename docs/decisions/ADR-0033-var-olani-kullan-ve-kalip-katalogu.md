@@ -54,5 +54,5 @@ Tuval otoritesinin kalkması bu kaydın konusu değildir: ADR-0031 madde 1 verdi
 
 - Spec: `docs/specs/2026-12-06-e3-6-tasarim-duzeni.md` (K2, K3).
 - İstişare: `docs/istisare/2026-12-06-tasarim-yonetisimi/sozlesme.md` (karar 2, §7.4), `mutabakat.md` (U18), `kalip-katalogu-taslak.md`, `kacis-analizi.md`.
-- Bu kayıt E3.6 bilet 08'in işidir; tuval kararı için bilet 01 (ADR-0031). Sözleşme karar 2 mutabakattaki yedi karardan ayrıdır; Fatih'in ayrı onayı bu kayıtta yazılı değildir.
+- Onay: Fatih'in 2026-12-06'da onayladığı spec, `docs/specs/2026-12-06-e3-6-tasarim-duzeni.md`, Implementation Decisions → K2 ("ADR-0027 daralır"). Tuval kararı: E3.6 bilet 01, ADR-0031 madde 1.
 - Karşı işaret: ADR-0027 durum satırı; belge denetimi `impact_counter_mark_missing` kontrolü.
