@@ -1,7 +1,7 @@
 {
  "_aciklama": "Arayüz envanteri temel çizgisi: kalıp ve cihaz başına farklı uygulama sayısı. Yalnız ozet.mjs --temel yazar; runbook docs/runbooks/arayuz-envanteri.md.",
  "tarih": "2026-12-07",
- "commit": "becbdd1",
+ "commit": "53e697e",
  "kaliplar": {
   "liste-kayit": {
    "masaustu": {
@@ -52,11 +52,10 @@
   },
   "uzerine-gelme": {
    "masaustu": {
-    "sayi": 3,
+    "sayi": 2,
     "anahtarlar": [
-     "a · kısmi: sağda boşluk · köşe 8px",
-     "a · kısmi: solda boşluk, sağda boşluk · köşe 8px",
-     "a · tam satır · köşe 8px"
+     "a · tam satır · köşe 8px",
+     "div[slot=line-box] · tam satır · köşe 8px"
     ]
    },
    "telefon": {
@@ -86,9 +85,8 @@
     ]
    },
    "telefon": {
-    "sayi": 2,
+    "sayi": 1,
     "anahtarlar": [
-     "telefon üst çubuğu · başlık yok · 16/500 accent-gmim-ink",
      "telefon üst çubuğu · başlığın üstünde · 16/500 accent-gmim-ink"
     ]
    }
