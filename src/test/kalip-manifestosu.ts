@@ -30,7 +30,7 @@ const kaliplar = {
   'uzerine-gelme-ve-secili': { ad: 'Üzerine gelme ve seçili zemin', parca: 'Row', dosyalar: [`${DS}/row.tsx`] },
   'bagli-ad': { ad: 'Bağlantılı ad', parca: 'EntityLink', dosyalar: ['src/components/entity/entity-link.tsx', 'src/lib/record-links.ts'] },
   // 3. Baş satırları.
-  'sayfa-basi': { ad: 'Sayfa başı', parca: 'PageHeader', dosyalar: [`${DS}/page-header.tsx`] },
+  'sayfa-basi': { ad: 'Sayfa başı', parca: 'PageHeader', dosyalar: [`${DS}/page-header.tsx`], imza: /<PageHeader\b/ },
   'kayit-basi': { ad: 'Kayıt başı', parca: 'BackLink, RecordActions, RecordMenu', dosyalar: [`${DS}/record-container.tsx`] },
   'bolum-basi': { ad: 'Bölüm başı', parca: 'SectionLabel', dosyalar: [`${DS}/section-label.tsx`] },
   'odak-karti': { ad: 'Odak kartı', parca: 'FocusCard', dosyalar: [`${DS}/focus-card.tsx`] },
@@ -57,6 +57,7 @@ type Ekran = {
   // until E7; record-opening.ts keys that exception as 'gelen-kutusu', the test reaches it through the address.
   tip: 'kuyruk' | 'rehber' | 'sira' | 'takvim' | 'liste' | 'ayarlar'
   // How a record opens on the desktop (≥ 1280 px, fine pointer). On the phone and below it every screen is the full page.
+  // A screen that opens no record of its own (Hesap) names its head instead.
   kalip: KalipKimligi
   // The screen file that renders the part (queue layout screens). Peek and the full page come from the opening table.
   dosya?: string
@@ -73,7 +74,8 @@ export const EKRANLAR: Ekran[] = [
   { adres: '/dashboard', tip: 'kuyruk', kalip: 'peek', bitis: 'E7', gerekce: 'gelen kutusu kuyruğu kendi işinde (gezinme modeli §5)' },
   { adres: '/tasks', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },
   { adres: '/announcements', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },
-  { adres: '/account', tip: 'ayarlar', kalip: 'tam-sayfa-kayit' },
+  // Hesap opens no record: a settings page with the page head and its own way back (ADR-0029 madde 4 and 5).
+  { adres: '/account', tip: 'ayarlar', kalip: 'sayfa-basi', dosya: 'src/features/account/account-screen.tsx' },
 ]
 
 // The layout modes of the shared parts, each a pattern. `tur` reads the union of the mode's values from the part.

@@ -70,9 +70,9 @@ export async function POST(request: Request) {
       const mails: Array<() => Promise<void>> = [];
       for (const { assistant } of toAssign) await assertNoActiveExamDuty(tx, exam.id, assistant.id);
       for (const { assistant } of toAssign) {
-        const { message, taskId, notification } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category, deferNotification: true });
+        const { message, subject, taskId, notification } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category, deferNotification: true });
         notifications.push(notification);
-        mails.push(() => mailSupervisor(assistant, message, taskId, exam.department));
+        mails.push(() => mailSupervisor(assistant, { subject, message }, taskId, exam.department));
         assignments.push({ assistantId: assistant.id, name: assistant.name });
       }
       await tx.notification.createMany({ data: notifications });

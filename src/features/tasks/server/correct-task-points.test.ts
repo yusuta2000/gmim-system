@@ -57,6 +57,20 @@ describe('correctTaskPoints', () => {
     expect(mock.notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ assistantId: 'a1', title: 'Puan Düzeltildi' }) })
   })
 
+  // DESIGN.md "Tarih tek biçim": the note's day is the list date in Istanbul ("7 Ara 2026"), never "07.12.2026".
+  it('dates the correction note in the one list format, by the Istanbul day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-06T22:30:00Z'))
+    try {
+      await correctTaskPoints(input)
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(mock.task.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ notes: expect.stringContaining('Puan düzeltmesi (7 Ara 2026, ') }),
+    }))
+  })
+
   it('does not touch the total of a task that was not accepted yet', async () => {
     mock.task.findUnique.mockResolvedValue({ ...baseTask, status: 'assigned' })
 

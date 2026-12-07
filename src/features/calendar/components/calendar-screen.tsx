@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { MoreHorizontal } from 'lucide-react'
-import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, fieldControl, ListSkeleton, Menu, PageHeader, recordHeadButton, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
@@ -19,6 +19,7 @@ import type { PersonSummary } from '@/features/points/types'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+import { cn } from '@/lib/utils'
 
 const DOMAINS = [{ key: 'exams', label: 'Sınavlar' }, { key: 'schedule', label: 'Haftalık program' }] as const
 
@@ -60,9 +61,9 @@ export function CalendarScreen() {
       <Button type="button" onClick={() => setExamDialog(true)}>Sınav ekle</Button>
       <Menu
         trigger={(
-          <Button type="button" variant="ghost" size="icon" aria-label="Takvim işlemleri" className="order-first text-ink-muted">
-            <MoreHorizontal aria-hidden="true" />
-          </Button>
+          <button type="button" aria-label="Takvim işlemleri" className={`${recordHeadButton} order-first`}>
+            <MoreHorizontal aria-hidden="true" className="size-4" />
+          </button>
         )}
         items={[{ label: 'Program ekle', onSelect: () => setScheduleDialog(true) }]}
       />
@@ -89,7 +90,7 @@ export function CalendarScreen() {
             id={personField}
             value={person ?? ''}
             onChange={(event) => replaceParams({ person: event.target.value || null, date: searchParams.get('date') ?? istanbulDay() })}
-            className="h-11 rounded-control border border-hairline bg-surface px-3 text-body text-ink lg:not-any-pointer-coarse:h-9"
+            className={cn(fieldControl, 'w-auto')}
           >
             <option value="">Herkes</option>
             {(people.data ?? []).filter((option) => option.isActive && ['user', 'admin'].includes(option.role)).map((option) => (

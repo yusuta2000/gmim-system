@@ -53,6 +53,15 @@ describe('announcements list', () => {
     expect(pageText()).toContain('Aralık finalleri için müsait olduğunuz saatleri')
   })
 
+  // DESIGN.md "Layout" (Peek): the announcement open beside the list is marked in the list.
+  it('marks the row of the announcement open beside the list', async () => {
+    mockApi(read)
+    await renderScreen(<AnnouncementsScreen />, { role: 'user', path: '/announcements/ann-3' })
+
+    expect(findLink(/Yıllık izin takvimi/)!.getAttribute('aria-current')).toBe('true')
+    expect(findLink(/Bölüm kurulu toplantısı/)!.hasAttribute('aria-current')).toBe(false)
+  })
+
   it('others are single lines with a date', async () => {
     mockApi(read)
     await renderScreen(<AnnouncementsScreen />, { role: 'user' })

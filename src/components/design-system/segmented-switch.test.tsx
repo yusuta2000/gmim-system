@@ -17,6 +17,14 @@ describe('SegmentedSwitch', () => {
     expect(onChange).toHaveBeenCalledWith('b')
   })
 
+  // DESIGN.md "Shapes": a nested box's outer corner is the inner corner plus the padding: 8 px segments, 4 px track, 12.
+  it('rounds its track as the segments plus its padding', async () => {
+    view = await render(<SegmentedSwitch label="Görünüm" options={options} value="a" onChange={() => undefined} />)
+    const track = view.container.querySelector('[aria-label="Görünüm"]')!.className.split(' ')
+    expect(track).toEqual(expect.arrayContaining(['rounded-panel', 'p-1']))
+    expect(view.container.querySelector('button')!.className.split(' ')).toContain('rounded-control')
+  })
+
   it('keeps a 44px target on coarse pointers in both sizes', async () => {
     view = await render(<SegmentedSwitch label="x" options={options} value="a" onChange={() => undefined} compact />)
     expect(view.container.querySelector('button')!.className).toContain('any-pointer-coarse:h-11')

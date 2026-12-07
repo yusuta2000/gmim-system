@@ -75,20 +75,20 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
   )
 
   const body = (
-    <span data-slot="body" className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5 @2xl/row:min-h-11 @2xl/row:py-0', detail && '@2xl/row:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
+    <span data-slot="body" className={cn('flex min-w-0 items-center gap-3 py-3.5 lg:py-2.5 @min-list-wide/row:min-h-11 @min-list-wide/row:py-0', detail && '@min-list-wide/row:py-2.5', !aside && 'border-b border-hairline group-last/row:border-transparent')}>
       {selectable && !href && box}
       {/* A list that tracks reading gives every row the dot's room, so read and unread titles share one left edge. */}
       {unread !== undefined && <span data-part="unread-dot" data-unread={unread} aria-hidden="true" className={cn('size-1.5 shrink-0 rounded-full bg-ink', !unread && 'invisible')} />}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         {/* A wide list (ADR-0017 1-A): title and meta on one line, the meta at its right end. The switch follows the row's own width
             (container query), not the window's: in a 420 px Peek or the notification panel the row keeps two lines, as on the phone. */}
-        <span data-slot="line" className="contents @2xl/row:flex @2xl/row:min-w-0 @2xl/row:items-center @2xl/row:gap-4">
-          <span data-slot="title" title={title} className="line-clamp-2 text-list-title @2xl/row:line-clamp-1 @2xl/row:min-w-0 @2xl/row:flex-1">
+        <span data-slot="line" className="contents @min-list-wide/row:flex @min-list-wide/row:min-w-0 @min-list-wide/row:items-center @min-list-wide/row:gap-4">
+          <span data-slot="title" title={title} className="line-clamp-2 text-list-title @min-list-wide/row:line-clamp-1 @min-list-wide/row:min-w-0 @min-list-wide/row:flex-1">
             {unread && <span className="sr-only">Okunmamış, </span>}
             {title}
           </span>
           {(meta || status || mark) && (
-            <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta @2xl/row:max-w-1/2 @2xl/row:justify-end">
+            <span data-slot="meta" className="flex min-w-0 items-center gap-2 text-meta @min-list-wide/row:max-w-1/2 @min-list-wide/row:justify-end">
               {mark}
               {waiting && <StatusTag status={status!} perspective={perspective} origin={origin} />}
               <span className={cn('min-w-0', wrapMeta ? 'wrap-anywhere' : 'truncate')}>

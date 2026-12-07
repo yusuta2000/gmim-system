@@ -13,6 +13,7 @@ import { TaskServiceError } from './errors'
 import type { CreateTaskInput } from '@/features/tasks/schemas'
 import { appendRejectionReason } from '@/features/tasks/task-notes'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
+import { formatDay, istanbulDay } from '@/lib/format'
 
 type TaskWithAssistant = Prisma.TaskGetPayload<{ include: { assistant: true; category: true } }>
 type TaskTransaction = Prisma.TransactionClient
@@ -556,7 +557,7 @@ export async function applyPointCorrection(
     throw new TaskServiceError('CONFLICT', 'Görev bu arada değişmiş; liste yenilenmeli')
   }
 
-  const today = new Date().toLocaleDateString('tr-TR')
+  const today = formatDay(istanbulDay(), 'list')
   const note = `Puan düzeltmesi (${today}, ${input.requesterName}): ${task.points} → ${input.points} puan, barem: ${input.categoryName}`
   const updated = await tx.task.updateMany({
     where: { id: task.id, points: input.expectedPoints, status: task.status, categoryId: task.categoryId, notes: task.notes, updatedAt: task.updatedAt },

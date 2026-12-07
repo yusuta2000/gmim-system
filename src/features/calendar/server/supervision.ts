@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { sendEmail } from '@/lib/email'
+import { formatDay, formatWeekdayShort } from '@/lib/format'
 import { asDepartment, recordHref } from '@/lib/record-links'
 import { courseCodes, examBaremOptions, isExamRelated, normalizeTr, type BaremCategory, type BaremExam } from '@/features/calendar/barem'
 import { examDayRange } from '@/features/calendar/exam-date'
@@ -131,7 +132,10 @@ export async function addSupervisor(client: Prisma.TransactionClient, input: { e
     },
   })
 
-  const message = `${exam.courseCode} - ${exam.courseName} sınavına gözetmen olarak atandınız. Tarih: ${new Date(exam.date).toLocaleDateString('tr-TR')}, Saat: ${exam.timeSlot}`
+  // The one exam date format (DESIGN.md "Tarih tek biçim"): "11 Ara 2026 Cum". The mail subject names the work and its time.
+  const day = `${formatDay(exam.date, 'list')} ${formatWeekdayShort(exam.date)}`
+  const message = `${exam.courseCode} - ${exam.courseName} sınavına gözetmen olarak atandınız. Tarih: ${day}, Saat: ${exam.timeSlot}`
+  const subject = `Gözetmenlik: ${exam.courseCode}, ${day} ${exam.timeSlot}`
   const notification = {
     title: 'Gözetmenlik Ataması - Yanıt Bekleniyor',
     message: `${message}. Görevler ekranından kabul edin veya reddedin.`,
@@ -140,14 +144,14 @@ export async function addSupervisor(client: Prisma.TransactionClient, input: { e
     relatedId: exam.id,
   }
   if (!input.deferNotification) await client.notification.create({ data: notification })
-  return { message, taskId: task.id, notification }
+  return { message, subject, taskId: task.id, notification }
 }
 
-export function mailSupervisor(assistant: SupervisionAssistant, message: string, taskId: string, department: string) {
+export function mailSupervisor(assistant: SupervisionAssistant, mail: { subject: string; message: string }, taskId: string, department: string) {
   return sendEmail(
     assistant.email,
-    'Gözetmenlik Ataması',
-    `Merhaba ${assistant.name},\n\n${message}\n\nPortalda Görevler ekranından kabul edin veya reddedin. Kabul ettiğinizde puanınız eklenir.`,
-    { link: recordHref('task', taskId, asDepartment(department)) },
+    mail.subject,
+    `Merhaba ${assistant.name},\n\n${mail.message}\n\nPortalda Görevler ekranından kabul edin veya reddedin. Kabul ettiğinizde puanınız eklenir.`,
+    { link: recordHref('task', taskId, asDepartment(department)), linkLabel: 'Görevi aç' },
   )
 }

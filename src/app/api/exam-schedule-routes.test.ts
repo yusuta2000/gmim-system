@@ -362,7 +362,7 @@ describe('exam and schedule routes', () => {
 
     await assignSupervisors(jsonRequest('/api/supervisor-assign', { examId: 'exam-1' }))
 
-    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
+    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', expect.stringMatching(/^Gözetmenlik: /), expect.any(String), { link: '/tasks/task-new?department=GMIM', linkLabel: 'Görevi aç' })
   })
 
   it('schedules e-mail with after() instead of awaiting it', async () => {
@@ -375,7 +375,7 @@ describe('exam and schedule routes', () => {
     expect(sendEmail).not.toHaveBeenCalled()
     expect(afterState.queued).toHaveLength(1)
     await afterState.queued[0]()
-    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
+    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', expect.stringMatching(/^Gözetmenlik: /), expect.any(String), { link: '/tasks/task-new?department=GMIM', linkLabel: 'Görevi aç' })
   })
 
   it('writes notifications for all assignees in one call', async () => {
@@ -454,7 +454,7 @@ describe('exam and schedule routes', () => {
 
     await addSupervisor(jsonRequest('/api/exam-supervisors', { examId: 'exam-1', assistantId: 'assistant-1' }))
 
-    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/task-new?department=GMIM' })
+    expect(sendEmail).toHaveBeenCalledWith('assistant@example.com', expect.stringMatching(/^Gözetmenlik: /), expect.any(String), { link: '/tasks/task-new?department=GMIM', linkLabel: 'Görevi aç' })
   })
 
   it('supervisor assignment waits for the assistant to accept before adding points', async () => {

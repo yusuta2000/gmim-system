@@ -79,7 +79,9 @@ function kalipSapmalari(read: (path: string) => string | null): string[] {
   if (table !== null) {
     const body = table.slice(table.indexOf('const table'), table.indexOf('}', table.indexOf('const table')))
     for (const [, tip, acilis] of body.matchAll(/'?([a-z-]+)'?:\s*'([a-z-]+)'/g)) {
-      const beklenen = EKRANLAR.find((ekran) => screenTypeOf(ekran.adres) === tip)?.kalip
+      // Only a screen that opens records says how its type opens them (Hesap names its head instead).
+      const acilisKaliplari = Object.values(KIPLER.acilis.kipler)
+      const beklenen = EKRANLAR.find((ekran) => screenTypeOf(ekran.adres) === tip && acilisKaliplari.includes(ekran.kalip))?.kalip
       const kip = KIPLER.acilis.kipler[acilis]
       if (!kip) continue // an opening the manifesto does not name: kipSapmalari reports it
       if (beklenen && kip !== beklenen) out.push(`${KIPLER.acilis.dosya} › ${tip}: '${acilis}' (${kip}; manifesto: ${beklenen})`)
@@ -204,6 +206,8 @@ describe('kalıp uygunluğu (E3.6 K3)', () => {
     const fake = (sources: Record<string, string>) => (path: string) => sources[path] ?? null
     const queue = EKRANLAR.find((e) => e.kalip === 'kuyruk-bolmesi' && e.dosya)!
     expect(kalipSapmalari(fake({ [queue.dosya!]: '<RecordNavigation list={list} />' }))).toContain(`${queue.adres} › ${queue.dosya}: QueueLayout yok (kuyruk-bolmesi)`)
+    // Hesap opens no record: its file is checked for its own head (mutabakat ikinci koşu #89).
+    expect(kalipSapmalari(fake({ 'src/features/account/account-screen.tsx': '<div><BackLink /></div>' }))).toContain('/account › src/features/account/account-screen.tsx: PageHeader yok (sayfa-basi)')
     expect(kalipSapmalari(fake({ [KIPLER.acilis.dosya]: "const table: Record<ScreenType, Opening> = {\n  liste: 'sayfa',\n}" })))
       .toContain(`${KIPLER.acilis.dosya} › liste: 'sayfa' (tam-sayfa-kayit; manifesto: peek)`)
     expect(kipSapmalari(fake({ [KIPLER.kap.dosya]: "  mode: 'panel' | 'side' | 'page' | 'sheet'" }))).toEqual([`${KIPLER.kap.dosya} › kip 'side' manifestoda yok`])

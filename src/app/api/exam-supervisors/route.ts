@@ -75,13 +75,13 @@ export async function POST(request: Request) {
         if (warning) return NextResponse.json({ error: 'CONFIRM_REQUIRED', ...warning }, { status: 409 });
       }
 
-      const { message, taskId } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category });
-      return { assistant, message, taskId, department: exam.department };
+      const { message, subject, taskId } = await addSupervisor(tx, { exam, assistant, actorId: user.id, category });
+      return { assistant, message, subject, taskId, department: exam.department };
     });
     if (outcome instanceof NextResponse) return outcome;
 
-    const { assistant, message, taskId, department } = outcome;
-    await mailSupervisor(assistant, message, taskId, department);
+    const { assistant, message, subject, taskId, department } = outcome;
+    await mailSupervisor(assistant, { subject, message }, taskId, department);
     return NextResponse.json({ message: `${assistant.name} gözetmen olarak eklendi; kabul etmesi bekleniyor` }, { status: 201 });
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
@@ -190,14 +190,14 @@ export async function PUT(request: Request) {
       const category = oldCategory ?? await resolveExamCategory(tx, exam);
 
       const { notice } = await removeSupervisor(tx, { exam, assistantId: fromAssistantId });
-      const { message, taskId } = await addSupervisor(tx, { exam, assistant: to, actorId: user.id, category });
-      return { to, from, notice, message, taskId, department: exam.department };
+      const { message, subject, taskId } = await addSupervisor(tx, { exam, assistant: to, actorId: user.id, category });
+      return { to, from, notice, message, subject, taskId, department: exam.department };
     });
     if (outcome instanceof NextResponse) return outcome;
 
-    const { to, from, notice, message, taskId, department } = outcome;
+    const { to, from, notice, message, subject, taskId, department } = outcome;
     await sendEmail(from.email, notice.title, `Merhaba ${from.name},\n\n${notice.message}`);
-    await mailSupervisor(to, message, taskId, department);
+    await mailSupervisor(to, { subject, message }, taskId, department);
     return NextResponse.json({ message: `${from.name} yerine ${to.name} atandı; kabul etmesi bekleniyor` });
   } catch (error) {
     return supervisorError(error, 'Gözetmen değiştirilemedi');
