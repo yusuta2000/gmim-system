@@ -480,7 +480,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
           setLeaving(true)
           close()
         }}
-        className="z-50 flex w-90 max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 surface-float p-0 pb-5 text-body outline-hidden transition-[opacity,scale] duration-(--dur-micro) ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-(--dur-press) data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
+        className="z-50 flex w-(--preview-w) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 surface-float p-0 pb-5 text-body outline-hidden transition-[opacity,scale] duration-(--dur-micro) ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-(--dur-press) data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
       >
         <div className="flex items-center justify-end gap-1 px-2 pt-2">
           {card.action && (

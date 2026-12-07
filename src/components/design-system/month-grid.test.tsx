@@ -275,6 +275,8 @@ describe('MonthGrid', () => {
       expect(inCard('Aç').getAttribute('href')).toBe('/calendar/exams/e2')
       expect(inCard('Kapat')).toBeDefined()
       expect(opened.className).toContain('surface-float')
+      // Its width is the preview card's token (DESIGN.md "Önizleme kartı"), never a number in the part.
+      expect(opened.className.split(' ')).toContain('w-(--preview-w)')
     })
 
     it('has no open or close motion on a desktop pointer, and keeps it elsewhere', async () => {

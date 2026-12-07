@@ -150,6 +150,14 @@ describe('calendar for a manager', () => {
     expect([...findButton('Haftalık program')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-9')
   })
 
+  // DESIGN.md "Layout": measures come from tokens; the programme's day reads at the reading width.
+  it('keeps the weekly programme at the reading width token', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'domain=schedule' })
+    const day = document.querySelector('section[aria-label="Salı"]')!
+    expect(day.className.split(' ')).toContain('max-w-(--read-w)')
+  })
+
   it('uses 16 px for native exam date and time fields on touch', async () => {
     mockApi(routes([]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
