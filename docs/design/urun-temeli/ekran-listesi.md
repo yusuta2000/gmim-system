@@ -52,7 +52,8 @@ Her spec, değiştirdiği kararın yerine yeni bir ADR yazar:
 
 ## 4. Her spec'in ortak kapısı
 
-- Görsel kalite kapısı (gezinme modeli §8): yalnız tasarım sistemi parçaları; improve-ui ölçümü; bağımsız görsel inceleme; Fatih'in gözü.
+- **Kanıt kapısı** ([ADR-0034](../../decisions/ADR-0034-kanit-kapisi.md)), önce makine: kalıp uygunluk testi ve `bun run docs:check` çıktısı; envanter karşılaştırması ([runbook](../../runbooks/arayuz-envanteri.md)); 1440, 1280 ve 390 px ekran görüntüleri; skill listesi ([runbook](../../runbooks/skill-kaniti.md)); geçiş değiştiyse gezinme yürüyüşü ([runbook](../../runbooks/gezinme-yuruyusu.md)). Her bilet bunları "Kanıt" bölümünde taşır ([bilet şablonu](../../agents/issue-tracker.md)); alt ajan brifi [şablondan](../../agents/brif.md) yazılır.
+- Görsel kalite kapısı (gezinme modeli §8): makine kapısı geçtikten sonra; bağımsız görsel inceleme ve Fatih'in gözü yalnız görünüşün kalitesine bakar.
 - Yürüyüş betiği (`local-artifacts/olcum/urun-temeli/walk.mjs`) ilgili işte yeniden koşar. Ölçüt hedefe ulaşmadan iş bitmiş sayılmaz.
 - AGENTS.md "Sonda" listesi: değişiklik günlüğü, logbook, belge kontrolü. Commit ve push Fatih'in.
 

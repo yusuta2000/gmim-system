@@ -10,6 +10,7 @@ Matt Pocock skill'leri kodu incelemeye başlamadan önce projenin alan belgeleri
 - **`DESIGN.md`**: arayüz ve kullanım (UI + UX) için tek güncel kaynak; karar kaydı gerekçedir, ikisi aynı commit'te değişir. Ekran işinde önce "Kalıp kataloğu" (niyet → kalıp → parça), sonra "Ekran tipleri ve gezinme" (açılış, yığın, geri, adres, bölüm).
 - **`docs/design/urun-temeli/`**: iş envanteri, nesne haritası, değişmezler, gezinme modeli, ekran listesi.
 - **`AGENTS.md`**: proje kuralları. Çatışmada AGENTS.md önce gelir.
+- **`docs/agents/code-review.md`**: kod incelemesinde standart kaynakları, makine kapısı ve tasarım uyumu ekseni. `code-review` skill'i Standards kaynaklarını buradan alır.
 
 Bu dosyalardan biri yoksa sessizce devam et.
 
