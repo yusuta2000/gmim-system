@@ -119,6 +119,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0034`](decisions/ADR-0034-kanit-kapisi.md) | Kanıt kapısı: ekran işi önce makineyle "bitti" der (kalıp testi, belge denetimi, envanter, 1440/1280/390 görüntü, skill listesi), insan gözü sonra; bilet "Kalıp" ve "Kanıt", brif şablonu, code-review tasarım uyumu ekseni | Accepted | Bilet, brif yazılırken ve ekran işi kapanırken |
 | [`ADR-0035`](decisions/ADR-0035-anahtar-tam-yuvarlak.md) | Anahtar (ray ve topuz) tam yuvarlak köşe ölçeğine girer; ADR-0013 madde 1 genişler | Accepted | Köşe ya da anahtar biçimine dokunurken |
 | [`ADR-0036`](decisions/ADR-0036-sira-ilk-kisiyle-acilir.md) | Sıra masaüstünde ilk kişi seçili ve bölünmüş açılır | Accepted | Sıra açılışı ve seçim değişirken |
+| [`ADR-0038`](decisions/ADR-0038-giris-kapagi-baslik-olcegi.md) | Giriş kapağının akışkan başlığı ve formun sabit başlık rolü | Accepted | Giriş başlıkları değişirken |
 | [`agents/brif.md`](agents/brif.md) | Alt ajan brif şablonu: bilet, spec, katalog satırı, model ve efor, ortak kurallar, rapor; E4 örnek brifi | Aktif | Bir bileti alt ajana verirken |
 | [`agents/code-review.md`](agents/code-review.md) | Kod incelemesinin standart kaynakları, makine kapısı önce, tasarım uyumu ekseni | Aktif | `code-review` çağrılırken |
 | [`E3.5 gezinme istişaresi`](istisare/2026-12-06-e3-5-gezinme/sozlesme.md) | E3.5 denetiminin ajan sözleşmesi: çıta, yöntem, ölçü | Uygulanıyor | E3.5 kararlarının gerekçesi gerektiğinde |

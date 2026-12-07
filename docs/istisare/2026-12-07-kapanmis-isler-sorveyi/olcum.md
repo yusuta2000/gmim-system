@@ -119,7 +119,7 @@ Kanıt sütunundaki sayılar yukarıdaki **görüntü kimlikleri**. Yeniden gör
 | G02 | Onaylar, açılış | DESIGN.md Tarih tek biçim, `liste-satiri`. Sol listedeki tarihte yıl görünür. | 02, `onaylar`, `admin:1280:koyu`. Kuyruk yılı göstermeyen `short` biçimini kullanıyor. | E3.7 | E3.7 uygulayıcısı | E3.7 kabulü |
 | G03 | Takvim, telefonda seçili gün | DESIGN.md Shapes. Seçili gün hücresi köşesiz. | 05, `takvim`, `user:390:acik`. Seçili düğmede `rounded-control` var. | E5 | Takvim uygulayıcısı | E5 kabulü |
 | G04 | Gelen kutusu, son güncellemeler | DESIGN.md Gelen kutusu ve odak kartı, `liste-satiri`. Satırda takvim tarihi görünür. | 06, `gelen`, `user:1280:acik`. Göreli zaman kullanılıyor. | E7 | Gelen kutusu uygulayıcısı | E7 kabulü |
-| G05 | Giriş, telefonda bölüm seçimi | DESIGN.md Typography, `page-title`. 28 px giriş başlığı ile onaylı editoryal kapakta ayrı ölçek arasında karar gerekli. | 08, `giris`, `user:390:acik`. Kapak başlığı 28 px bölüm seçiminin yaklaşık iki katı. | E3.7 · karar bekliyor | Fatih | Giriş düzeltmesinden önce |
+| G05 | Giriş, telefonda bölüm seçimi | DESIGN.md Typography, `page-title`. 28 px giriş başlığı ile onaylı editoryal kapakta ayrı ölçek arasında karar gerekliydi. | 08, `giris`, `user:390:acik`. Kapak başlığı 28 px bölüm seçiminin yaklaşık iki katı. | E3.7-09 · [ADR-0038](../../decisions/ADR-0038-giris-kapagi-baslik-olcegi.md) ile kapandı | Fatih | E3.7 kabulü |
 | G06 | Görev penceresi, açılış | DESIGN.md Tarih tek biçim. Tarih alanı yerel tarayıcıda noktalı değer gösteriyor. E6, tarih biçimi kararını mevcut giriş ve klavye kullanımıyla birlikte sınar. | 09, `gorev-penceresi`, `admin:1280:koyu`. Yerel tarih alanında noktalı tarih. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
 | G07 | Görev penceresi, açılış | DESIGN.md Inputs, `gorev-penceresi`. Başlık ve notun etiketleri yazarken de görünür. | 09, `gorev-penceresi`, `admin:1280:koyu`. Başlık ve notta `hideLabel` kullanılıyor. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
 | G08 | Görev penceresi, ilk odak | DESIGN.md Inputs, `gorev-penceresi`. Başlık alanında odakta 2 px vurgu halkası görünür. | 09, `gorev-penceresi`, `admin:1280:koyu`. Odak alt çizgiyle gösteriliyor. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
@@ -165,7 +165,7 @@ Devir provası için kaydı bulunan geçmiş örnek `gorevler-secili-satir`. `6a
 |---|---|
 | G01 · Sıra | `7ffac4f`. 1440 px'te Temsilci satırı üç satırdan ikiye ve 81 px'ten 61 px'e indi. 1280 ve 390 px'te meta ikinci satırda kaldı. 320 px'te 243 px genişliğindeki meta hücreler 252 px alana sığdı. Tarayıcıda uzun ad kısalırken rol ve “(siz)” görünür kaldı. 1279 px'te geniş liste satırı 44 px. |
 | G02 · Onaylar | `a376fe9`. Tam tarih dar ekranda kesilmesin diye meta satırının başına alındı. Tarayıcıda 320, 390, 1280 ve 1440 px'te 12 örnek bildirimin tamamında yıl görünür kaldı. Normal ve puan belirleme uyarılı satır Onaylar ekran testinde doğrulandı. |
-| G05 · Giriş | Kapak ve form başlıkları 320 px'te 46,69/28 px, 390 px'te 59,08/28 px. İki genişlikte bölüm seçenekleri ilk görünümde. Kapak ölçeğinin kararı açık. |
+| G05 · Giriş | Fatih mevcut editoryal kapağı seçti. [ADR-0038](../../decisions/ADR-0038-giris-kapagi-baslik-olcegi.md) ve DESIGN.md kapak ile form başlıklarının ölçeklerini tanımlar. 08 numaralı örneğin tarayıcı ölçüsü 390 × 844 px, açık tema, 59,08/28 px. İki bölüm seçeneği ilk görünümde. |
 
 G05 karar öncesi ölçüm, `1bbea83`. Bölüm seçimi ve giriş formu aynı `page-title` rolünü kullanır. Kapak kendi akışkan ölçeğini kullanır. Açık ve koyu temada ölçüler aynıydı.
 

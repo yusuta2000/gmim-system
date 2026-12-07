@@ -261,7 +261,7 @@ Etiket kutusu yalnız işlem bekleyen durumdadır; bitmiş durum meta satırınd
 
 ## Typography
 
-Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). Teknik etiket (ör. Excel sütun adı) bugün hiçbir ekranda yok; ilk kullanan iş sistemin eş aralıklı yüzünü (`ui-monospace`) `mono` rolüyle ve yardımcısıyla ekler, ayrı yazı tipi yüklemez. Ölçek sabit `rem`; akışkan başlık yok. Roller aşağıdaki tabloda ve iki cihazda aynıdır.
+Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). Teknik etiket (ör. Excel sütun adı) bugün hiçbir ekranda yok; ilk kullanan iş sistemin eş aralıklı yüzünü (`ui-monospace`) `mono` rolüyle ve yardımcısıyla ekler, ayrı yazı tipi yüklemez. Tablodaki roller sabit `rem` ölçeğini kullanır ve iki cihazda aynıdır. Giriş kapağındaki “Ar.Gör Portalı” başlığı kendi akışkan ölçeğini kullanır (ADR-0038).
 
 Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşırı kullanılan yazı tipi" uyarısı); Linear tek referans seçilince (ADR-0006 madde 6) Linear'ın yedek yüzü Inter alındı ve dedektörün bu tek uyarısı bilerek kabul edildi. Uygulamada `next/font/google` ile değişken `Inter` (ağırlık listesi yok; 450 gövde ağırlığı için, ADR-0012).
 
@@ -269,7 +269,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 | Token | Telefon | Masaüstü | Renk | Nerede |
 |---|---|---|---|---|
-| `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | yalnız giriş ekranı. Kayıt sayfasının büyük başlığı `focus-title`dır (ADR-0031 madde 2'deki "büyük başlık", ADR-0017). Liste sayfasında büyük başlık yok: masaüstünde başlık 44 px başlık satırında `list-title` 13 / 500, telefonda üst çubukta `bar-title` (ADR-0013 madde 3, ADR-0031 madde 2) |
+| `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | giriş ekranında “Bölümünüzü seçin” ve “Giriş yapın” (ADR-0038). Kayıt sayfasının büyük başlığı `focus-title`dır (ADR-0031 madde 2'deki "büyük başlık", ADR-0017). Liste sayfasında büyük başlık yok: masaüstünde başlık 44 px başlık satırında `list-title` 13 / 500, telefonda üst çubukta `bar-title` (ADR-0013 madde 3, ADR-0031 madde 2) |
 | `bar-title` (çubuk başlığı) | 17 / 600 | — | ink | yalnız telefon üst çubuğunda sayfa başlığı; `key-value` ödünç alınmaz (ADR-0031 madde 2) |
 | `focus-title` | 18 / 500 | 18 / 500 | ink | odak kartı, kayıt ve pencere başlığı, kişi kaydında ad (Linear önizleme başlığı, ADR-0017) |
 | `figure` (büyük değer) | 22 / 600 | 22 / 600 | ink | sıradaki kişinin puanı, takvimde ay adı |
