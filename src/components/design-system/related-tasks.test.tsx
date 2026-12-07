@@ -18,6 +18,17 @@ describe('RelatedTasks', () => {
     expect(host.querySelector(`#${section.getAttribute('aria-labelledby')}`)?.textContent).toBe("Emre Aydın'ın son görevleri")
   })
 
+  // DESIGN.md (bölüm etiketi → ilk satır 8 px, mutabakat #41): the label keeps SectionLabel's own 8 px under it, and the
+  // "Tümü (N)" button beside it bleeds past the label's line instead of making the row a control tall.
+  it('keeps 8 px from the label to the first row, with "Tümü (N)" beside it', () => {
+    const host = draw(<RelatedTasks heading="Son görevler" rows={[task(1)]} total={9} emptyText="Görev yok" onExpand={() => {}} />)
+    const label = host.querySelector('h2')!
+    expect(label.className.split(' ')).toContain('mb-2')
+    const head = label.parentElement!.className.split(' ')
+    expect(head.filter((name) => /^(mb-|min-h-)/.test(name))).toEqual([])
+    expect(host.querySelector('button')!.className).toContain('-my-[calc((var(--control-h)-var(--lh-section-label))/2)]')
+  })
+
   it('not compared with a notice: the newest five, no "Benzer görev yok"', () => {
     const host = draw(<RelatedTasks heading="Son görevler" rows={[1, 2, 3, 4, 5, 6].map((n) => task(n))} total={6} emptyText="Görev yok" />)
     expect(titles(host)).toEqual(['Görev 1', 'Görev 2', 'Görev 3', 'Görev 4', 'Görev 5'])

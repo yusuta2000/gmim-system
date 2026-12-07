@@ -58,14 +58,16 @@ export function RelatedTasks({ heading, level = 2, rows, total, compared = false
   const searchField = useRef<HTMLInputElement>(null)
   const { shown, moreSimilar } = expanded ? { shown: rows, moreSimilar: 0 } : firstView(rows)
   const allLabel = `Tümü (${total})`
-  // The toggle's text keeps the rows' right edge; its tint reaches past it like a row's (-mx-3).
+  // The toggle's text keeps the rows' right edge; its tint reaches past it like a row's (-mx-3). It bleeds above and
+  // below the label's line the same way, so the label keeps its 8 px to the first row (DESIGN.md "bölüm etiketi").
+  const bleed = '-mr-3 -my-[calc((var(--control-h)-var(--lh-section-label))/2)]'
   const toggle = expanded
-    ? <Button variant="ghost" size="sm" className="-mr-3" aria-expanded="true" aria-controls={`${id}-rows`} onClick={expanded.onCollapse}>Daralt</Button>
-    : onExpand && <Button variant="ghost" size="sm" className="-mr-3" aria-expanded="false" aria-controls={`${id}-rows`} onClick={onExpand}>{allLabel}</Button>
+    ? <Button variant="ghost" size="sm" className={bleed} aria-expanded="true" aria-controls={`${id}-rows`} onClick={expanded.onCollapse}>Daralt</Button>
+    : onExpand && <Button variant="ghost" size="sm" className={bleed} aria-expanded="false" aria-controls={`${id}-rows`} onClick={onExpand}>{allLabel}</Button>
   return (
     <section aria-labelledby={id} data-part="related-tasks" className="min-w-0">
-      <div className="mb-2 flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-3">
-        <SectionLabel level={level} id={id} className="">{heading}</SectionLabel>
+      <div className="flex flex-wrap items-start justify-between gap-x-3">
+        <SectionLabel level={level} id={id}>{heading}</SectionLabel>
         {(expanded || total > 0) && (toggle || <span className="text-meta">{allLabel}</span>)}
       </div>
       {summary && <p className="-mt-1 mb-2 text-meta">{summary}</p>}
