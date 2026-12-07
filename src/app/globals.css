@@ -478,13 +478,53 @@
     inset 0 -1px 0 0 var(--dept);
 }
 
+/* RosterGrid (ADR-0042, E5): in week range (7 days), fit person + all 7 days alongside the 320 px day panel
+   without horizontal scrolling at >= 1024 px; month (28 days) and day ranges omit data-range="week" and keep
+   their horizontal scroll widths. */
+@media (min-width: 1024px) {
+  [data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"],
+  [data-part="roster-viewport"][data-range="week"] th[data-slot="roster-person"] {
+    width: 10rem;
+    min-width: 10rem;
+  }
+  [data-part="roster-viewport"][data-range="week"] th[data-day]:not([data-compact="true"]) {
+    min-width: 0;
+  }
+  [data-part="roster-viewport"][data-range="week"] th[data-day]:not([data-weekend="true"]):not([data-compact="true"]) {
+    width: auto;
+  }
+  [data-part="roster-viewport"][data-range="week"] th[data-day]:not([data-compact="true"]) [data-slot="column-header-control"] {
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279.98px), (min-width: 1440px) {
+  [data-part="roster-viewport"][data-range="week"] [data-weekend="true"]:not([data-compact="true"]) {
+    width: 4.75rem;
+    min-width: 4.75rem;
+  }
+}
+
 /* RosterGrid (ADR-0042, E5): at 1280–1439 px, weekend columns narrow to show only kind colour and status icon;
-   column headers stack weekday above day number so "Cmt 12" / "Paz 13" never clip. */
+   column headers stack weekday above day number so "Cmt 12" / "Paz 13" never clip, and all 7 days fit alongside
+   the 320 px day panel without horizontal scroll. */
 @media (min-width: 1280px) and (max-width: 1439.98px) {
+  [data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"],
+  [data-part="roster-viewport"][data-range="week"] th[data-slot="roster-person"] {
+    width: 9.5rem;
+    min-width: 9.5rem;
+    padding-inline: 0.625rem;
+  }
+  [data-part="roster-viewport"][data-range="week"] th[data-day]:not([data-weekend="true"]):not([data-compact="true"]) [data-slot="column-header-control"] {
+    padding-inline: 0.375rem;
+  }
+  [data-part="roster-viewport"][data-range="week"] td[data-part="roster-cell"] {
+    padding: 0.25rem;
+  }
   [data-part="roster-grid"] [data-weekend="true"]:not([data-compact="true"]) {
-    width: 3.25rem;
-    min-width: 3.25rem;
-    max-width: 3.25rem;
+    width: 3rem;
+    min-width: 3rem;
+    max-width: 3rem;
   }
   [data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-control"] {
     justify-content: center;

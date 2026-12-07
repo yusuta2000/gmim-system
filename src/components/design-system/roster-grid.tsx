@@ -75,7 +75,7 @@ function RosterGridPanel({ label, children, className }: { label: string; childr
       data-part="roster-panel"
       aria-label={label}
       className={cn(
-        'w-full shrink-0 border-t border-hairline pt-4 xl:max-h-[calc(100dvh-15rem)] xl:w-80 xl:overflow-y-auto xl:overscroll-contain xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4',
+        'w-full shrink-0 border-t border-hairline pt-4 xl:max-h-[calc(100dvh-12.5rem)] xl:w-80 xl:overflow-y-auto xl:overscroll-contain xl:border-t-0 xl:border-l xl:pt-0 xl:pb-4 xl:pl-4',
         className,
       )}
     >
@@ -84,16 +84,33 @@ function RosterGridPanel({ label, children, className }: { label: string; childr
   )
 }
 
-function RosterGridViewport({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+function RosterGridViewport({
+  label,
+  range,
+  children,
+  className,
+}: {
+  label: string
+  range?: 'week' | 'month' | 'day'
+  children: ReactNode
+  className?: string
+}) {
   return (
     <div
       data-part="roster-viewport"
+      data-range={range}
       className={cn(
-        'max-h-[calc(100dvh-15rem)] min-h-0 w-full overflow-auto overscroll-contain border-t border-l border-hairline bg-canvas',
+        'max-h-[calc(100dvh-14.5rem)] min-h-0 w-full overflow-auto overscroll-contain border-t border-l border-hairline bg-canvas',
         className,
       )}
     >
-      <table aria-label={label} className="w-full min-w-full border-separate border-spacing-0 text-left">
+      <table
+        aria-label={label}
+        className={cn(
+          'w-full min-w-full border-separate border-spacing-0 text-left',
+          range === 'week' && 'lg:table-fixed',
+        )}
+      >
         {children}
       </table>
     </div>
@@ -242,9 +259,9 @@ export type RosterPersonCellProps = {
 
 function RosterGridPersonCell({ name, pointsLabel, lastTaskLabel }: RosterPersonCellProps) {
   return (
-    <div className="flex min-h-10 flex-col justify-center gap-0.5">
+    <div className="flex min-h-10 min-w-0 flex-col justify-center gap-0.5">
       <div className="truncate text-list-title text-ink">{name}</div>
-      <div data-slot="person-meta" className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-meta">
+      <div data-slot="person-meta" className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-meta">
         <span data-numeric="true" className="tabular-nums">{pointsLabel}</span>
         <span>{lastTaskLabel}</span>
       </div>

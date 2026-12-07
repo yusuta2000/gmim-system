@@ -155,7 +155,7 @@ export function DepartmentCalendarFace({
             {showGrid && (
               <RosterGrid.Main>
                 <div className="flex min-w-0 flex-col gap-3">
-                  <RosterGrid.Viewport label={rangeTitle}>
+                  <RosterGrid.Viewport range={activeView} label={rangeTitle}>
                     <RosterGrid.Header corner="Görevlendirme sırası">
                       {board.days.map((col) => (
                         <RosterGrid.ColumnHeader

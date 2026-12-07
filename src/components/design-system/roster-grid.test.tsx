@@ -163,6 +163,9 @@ describe('RosterGrid', () => {
     expect(panel).not.toBeNull()
     expect(panel.className).toContain('xl:w-80')
     expect(panel.className).not.toContain('2xl:w-80')
+    expect(panel.className).toContain('xl:overflow-y-auto')
+    expect(panel.className).toContain('xl:overscroll-contain')
+    expect(panel.className).toContain('xl:pb-4')
     expect(panel.textContent).toContain('Panel içeriği')
   })
 
@@ -251,13 +254,69 @@ describe('RosterGrid', () => {
       // 1280–1439 px media query narrows weekend columns cleanly and stacks the header vertically.
       const narrowMedia = '(min-width: 1280px) and (max-width: 1439.98px)'
       const weekendWidth = cssRuleDeclarations('[data-part="roster-grid"] [data-weekend="true"]:not([data-compact="true"])', narrowMedia)
-      expect(weekendWidth.join(' ')).toMatch(/min-width:\s*3\.25rem/)
+      expect(weekendWidth.join(' ')).toMatch(/min-width:\s*3rem/)
       const headerControl = cssRuleDeclarations('[data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-control"]', narrowMedia)
       expect(headerControl.join(' ')).toMatch(/justify-content:\s*center/)
       expect(headerControl.join(' ')).toMatch(/padding-inline:\s*0\.25rem/)
       const headerLabel = cssRuleDeclarations('[data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-label"]', narrowMedia)
       expect(headerLabel.join(' ')).toMatch(/flex-direction:\s*column/)
       expect(headerLabel.join(' ')).toMatch(/align-items:\s*center/)
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('fits week range (7 days) at 1280 and 1440 px while keeping month range horizontally scrollable', async () => {
+    const { container, unmount } = await render(
+      <>
+        <RosterGrid>
+          <RosterGrid.Viewport range="week" label="Haftalık çizelge">
+            <RosterGrid.Header corner="Görevlendirme sırası">
+              <RosterGrid.ColumnHeader day="2026-12-07" weekday="Pzt" dayNumber={7} />
+              <RosterGrid.ColumnHeader day="2026-12-12" weekday="Cmt" dayNumber={12} isWeekend />
+            </RosterGrid.Header>
+            <RosterGrid.Body>
+              <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+                <RosterGrid.Cell />
+                <RosterGrid.Cell isWeekend />
+              </RosterGrid.Row>
+            </RosterGrid.Body>
+          </RosterGrid.Viewport>
+        </RosterGrid>
+        <RosterGrid>
+          <RosterGrid.Viewport range="month" label="Aylık çizelge">
+            <RosterGrid.Header corner="Görevlendirme sırası">
+              <RosterGrid.ColumnHeader day="2026-12-07" weekday="Pzt" dayNumber={7} compact />
+            </RosterGrid.Header>
+            <RosterGrid.Body>
+              <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+                <RosterGrid.Cell />
+              </RosterGrid.Row>
+            </RosterGrid.Body>
+          </RosterGrid.Viewport>
+        </RosterGrid>
+      </>,
+    )
+
+    try {
+      const weekViewport = container.querySelector('[data-part="roster-viewport"][data-range="week"]')!
+      const monthViewport = container.querySelector('[data-part="roster-viewport"][data-range="month"]')!
+      expect(weekViewport.querySelector('table')?.className).toContain('lg:table-fixed')
+      expect(monthViewport.querySelector('table')?.className).not.toContain('lg:table-fixed')
+
+      const desktopMedia = '(min-width: 1024px)'
+      const weekPerson = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"]', desktopMedia)
+      expect(weekPerson.join(' ')).toMatch(/width:\s*10rem/)
+      const weekDayMin = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-day]:not([data-compact="true"])', desktopMedia)
+      expect(weekDayMin.join(' ')).toMatch(/min-width:\s*0(?:px)?/)
+
+      const wideWeekendMedia = '(min-width: 1024px) and (max-width: 1279.98px), (min-width: 1440px)'
+      const wideWeekend = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] [data-weekend="true"]:not([data-compact="true"])', wideWeekendMedia)
+      expect(wideWeekend.join(' ')).toMatch(/width:\s*4\.75rem/)
+
+      const narrowMedia = '(min-width: 1280px) and (max-width: 1439.98px)'
+      const narrowPerson = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"]', narrowMedia)
+      expect(narrowPerson.join(' ')).toMatch(/width:\s*9\.5rem/)
     } finally {
       await unmount()
     }

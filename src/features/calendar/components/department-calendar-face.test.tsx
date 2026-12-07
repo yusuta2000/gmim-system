@@ -255,8 +255,11 @@ describe('Bölüm · Hafta gün paneli (E5-05)', () => {
     const viewport = document.querySelector('[data-part="roster-viewport"]')
     const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')
     expect(viewport).not.toBeNull()
+    expect(viewport?.getAttribute('data-range')).toBe('week')
+    expect(viewport?.querySelector('table')?.className).toContain('lg:table-fixed')
     expect(panel).not.toBeNull()
     expect(panel?.className).toContain('xl:w-80')
+    expect(panel?.className).toContain('xl:overflow-y-auto')
 
     // Heading & summary (zeroes omitted, lessons = person count).
     expect(panel?.textContent).toContain('8 Aralık Salı')
