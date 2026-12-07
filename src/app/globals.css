@@ -112,8 +112,8 @@
   --canvas: oklch(0.985 0.002 195);
   --surface: oklch(0.997 0.004 195);
   --surface-sunken: oklch(0.970 0.004 195);
-  --surface-hover: oklch(0.950 0.005 195);
-  --surface-selected: oklch(0.910 0.006 195);
+  --surface-hover: oklch(0.958 0.005 195);
+  --surface-selected: oklch(0.905 0.006 195);
   --hairline: oklch(0.910 0.006 195);
   --hairline-strong: oklch(0.850 0.008 195);
   --control-border: oklch(0.650 0.010 195);
@@ -143,8 +143,8 @@
   --dark-canvas: oklch(0.175 0.006 200);
   --dark-surface: oklch(0.205 0.007 200);
   --dark-surface-sunken: oklch(0.150 0.005 200);
-  --dark-surface-hover: oklch(0.255 0.008 200);
-  --dark-surface-selected: oklch(0.245 0.008 200);
+  --dark-surface-hover: oklch(0.235 0.008 200);
+  --dark-surface-selected: oklch(0.288 0.008 200);
   --dark-hairline: oklch(0.290 0.009 200);
   --dark-hairline-strong: oklch(0.360 0.010 200);
   --dark-control-border: oklch(0.520 0.010 200);

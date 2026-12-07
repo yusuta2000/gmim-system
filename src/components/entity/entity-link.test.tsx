@@ -1,6 +1,7 @@
+import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EntityLink } from '@/components/entity/entity-link'
-import { click, nav, renderScreen } from '@/test/screen'
+import { click, mockApi, nav, renderScreen } from '@/test/screen'
 import { getByRole } from '@/test/screen'
 
 // A desktop mouse matches `(min-width: 1024px) and (pointer: fine)`; a phone or a tablet finger does not.
@@ -53,6 +54,28 @@ describe('EntityLink', () => {
     expect(link.getAttribute('href')).toBe('/tasks/t9?acik=person:p1')
     await click(link)
     expect(nav.push).not.toHaveBeenCalled()
+  })
+
+  // E3.6 görsel inceleme 4 (DESIGN.md "Önizleme kartı": içerik iskeleti kartın kendi şeklinde): while the person's
+  // summary is on its way the card holds the meta line's place, so it does not open as a bare name and then grow.
+  it('holds the meta line with a skeleton until the summary arrives', async () => {
+    pointer(true)
+    let arrive: (body: unknown) => void = () => {}
+    mockApi({ 'GET /api/people/p1/summary': () => new Promise((resolve) => { arrive = resolve }) })
+    await renderScreen(<p><EntityLink kind="person" id="p1">Can Öztürk</EntityLink></p>, { role: 'admin', path: '/tasks/t9' })
+    const link = getByRole('link', { name: 'Can Öztürk' })
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      link.focus()
+      await new Promise((r) => setTimeout(r, 450))
+    })
+    const card = getByRole('tooltip')
+    expect(card.textContent).toContain('Can Öztürk')
+    expect(card.querySelector('[aria-busy="true"]')).not.toBeNull()
+
+    await act(async () => { arrive({ id: 'p1', name: 'Can Öztürk', role: 'user', totalPoints: 10, rank: 3, total: 10 }); await new Promise((r) => setTimeout(r, 50)) })
+    expect(getByRole('tooltip').textContent).toContain('10 puan, sıra 3 / 10')
+    expect(getByRole('tooltip').querySelector('[aria-busy="true"]')).toBeNull()
   })
 
   it('an announcement has no Peek: a desktop click follows the link', async () => {

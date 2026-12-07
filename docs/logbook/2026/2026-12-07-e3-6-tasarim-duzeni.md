@@ -134,3 +134,30 @@ Yeni: [ADR-0035](../../decisions/ADR-0035-anahtar-tam-yuvarlak.md) (anahtar tam 
 Kabul sınavını yeniden koşma; çıktılar yukarıda. E4 spec'i ekran listesi §6 kapısıyla yazılır: kalıp katalogdan, Etki tablosu, kanıt kapısı, açılış biçimi ADR-0029 tablosundan. E4 kapanışında tekrar oranı defterin "E4 kapanışı" yöntemiyle iki okurla ölçülür.
 
 ## Addenda
+
+### 2026-12-07 ek: bağımsız görsel incelemenin üçüncü düzeltme turu
+
+Ölçüt DESIGN.md. Görüntü ve ölçümler `local-artifacts/olcum/e3-6-gorsel/` (`once/`, `sonra/`, `olcum.json`).
+
+- **Koyu/açık satır zemini:** koyuda üzerine gelme (0.255) seçiliden (0.245) açıktı. Yeni değerler açıkta 0.958 / 0.905, koyuda 0.235 / 0.288. Seçili/üzerine gelme oranı açıkta 1.13 → 1.17:1, koyuda 1.03 (ters) → 1.17:1. Seçili zeminde `ink-muted` 5.6 / 5.7:1. Token testi kuralı tutar.
+- **Sıra satırı:** genişte rol ve "(siz)" adın satırında; 1440'ta satır tek satır, 44 px.
+- **Satır başlığı:** her genişlikte tek satır ve "…". 390'da iki satırlı başlık sayısı: Onaylar 8 → 0, Gelen 1 → 0, Ar.Gör Görevler 10 → 0.
+- **Önizleme kartı:** ui-sdk geçişi iskelet düşürmemiş, kartta hiç iskelet yoktu. Veri geliyor ("12 puan, sıra 6 / 10"); staging'de yavaş geldiği için kart bir süre yalnız adı gösteriyordu. Artık meta satırı iskeleti var. Kartın "Puan"ın üstüne binmesi yüzen katmanın doğal davranışı, değişmedi.
+- **Takvim bugün çerçevesi:** uçta köşesiz (#46). Değişiklik yok.
+- **İlişkili görevler:** kayıt bölmesi 1440'ta 720 px, 1280'de 566 px; ikisi de 768'den dar, iki satır kurala uyuyor. e3-6-15'teki tek satırlı görüntü eşik token'a bağlanmadan önceydi. Değişiklik yok.
+- **Ölçüm:** taşma 320–1440, açık ve koyu, iki rol: 0 / 168, koyu tutmayan 0. Envanter (önce `envanter/2026-12-07-kabul-uc`, sonra `e3-6-gorsel/envanter-sonra`) YEŞİL; hiçbir kalıpta artış yok. Takvim 390'da "kayıt açılamadı" hatası iki koşuda da var, eski. `bun run test`: 174 dosya, 2922 test geçti. typecheck ve lint temiz.
+
+Dışarıda kalan (E4–E7 ekran işleri):
+- Tarih biçimi Görevler, Onaylar, Personel ve Gelen kutusunda farklı → E4.
+- Takvim → E5:
+  - Blok biçimi üç türlü.
+  - Masaüstünde seçili gün ve olaylar görünmüyor.
+  - Seçicinin yeri ve "Kimin takvimi" yüksekliği.
+- Ekran düzeni → ilgili ekran işi:
+  - Kişi kaydında bölüm aralıkları düzensiz.
+  - Barem yazısı görev başlığından büyük.
+  - Avatar telefonda köşeli.
+  - Telefonda "İndir" imza bloğunun üstünde.
+  - Yatay telefonda başlık üst çubuktan iniyor.
+- Önizleme kartı içeriği → ayrı iş. Kişi kartı rol, puan ve sıra gösteriyor. DESIGN.md "Önizlemede ne görünür" ayrıca paydan sapma, görev sayısı ve son görevi istiyor; bunları eklemek yeni iş.
+- Ölçüm boşlukları: 1280 görüntüsü ve Ar.Gör masaüstü görüntüsü eksik. Envanter bunları sayıyor ama madde görüntüsü yok.

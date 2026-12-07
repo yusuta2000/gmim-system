@@ -54,8 +54,8 @@ export type RowProps = {
 // A waiting status is a small tag at the start of the meta line; a finished one is coloured text before the meta,
 // joined by a comma ("Onaylandı, 27 Kas"). Rows are <li> siblings inside a <ul>; a hairline separates them and the last
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
-// Long titles: two lines on a phone, one on desktop, then an ellipsis (spec §5 decision 13); the full title is the
-// element's title attribute.
+// Long titles: one line at every width, then an ellipsis (DESIGN.md "Satır"; E3.6 görsel inceleme 3); on a narrow list
+// the meta is the second line. The full title is the element's title attribute and stays whole for a screen reader.
 export function Row({ title, href, scroll, replace, current, linkProps, meta, mark, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
@@ -83,7 +83,7 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
         {/* A wide list (ADR-0017 1-A): title and meta on one line, the meta at its right end. The switch follows the row's own width
             (container query), not the window's: in a 420 px Peek or the notification panel the row keeps two lines, as on the phone. */}
         <span data-slot="line" className="contents @min-list-wide/row:flex @min-list-wide/row:min-w-0 @min-list-wide/row:items-center @min-list-wide/row:gap-4">
-          <span data-slot="title" title={title} className="line-clamp-2 text-list-title @min-list-wide/row:line-clamp-1 @min-list-wide/row:min-w-0 @min-list-wide/row:flex-1">
+          <span data-slot="title" title={title} className="truncate text-list-title @min-list-wide/row:min-w-0 @min-list-wide/row:flex-1">
             {unread && <span className="sr-only">Okunmamış, </span>}
             {title}
           </span>

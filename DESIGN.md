@@ -5,8 +5,8 @@ colors:
   canvas: "oklch(0.985 0.002 195)"
   surface: "oklch(0.997 0.004 195)"
   surface-sunken: "oklch(0.970 0.004 195)"
-  surface-hover: "oklch(0.950 0.005 195)"
-  surface-selected: "oklch(0.910 0.006 195)"
+  surface-hover: "oklch(0.958 0.005 195)"
+  surface-selected: "oklch(0.905 0.006 195)"
   hairline: "oklch(0.910 0.006 195)"
   hairline-strong: "oklch(0.850 0.008 195)"
   control-border: "oklch(0.650 0.010 195)"
@@ -35,8 +35,8 @@ colors:
   dark-canvas: "oklch(0.175 0.006 200)"
   dark-surface: "oklch(0.205 0.007 200)"
   dark-surface-sunken: "oklch(0.150 0.005 200)"
-  dark-surface-hover: "oklch(0.255 0.008 200)"
-  dark-surface-selected: "oklch(0.245 0.008 200)"
+  dark-surface-hover: "oklch(0.235 0.008 200)"
+  dark-surface-selected: "oklch(0.288 0.008 200)"
   dark-hairline: "oklch(0.290 0.009 200)"
   dark-hairline-strong: "oklch(0.360 0.010 200)"
   dark-control-border: "oklch(0.520 0.010 200)"
@@ -237,7 +237,8 @@ Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıt
 
 ### Neutral
 
-- `canvas` sayfa zemini (listeler kutusuz, doğrudan canvas üzerinde), `surface` yüzen katmanlar (Peek paneli, alttan sayfa, pencere, bildirim), `surface-sunken` kenar çubuğu, `surface-hover` satır üzeri. Tablo başı zeminsizdir.
+- `canvas` sayfa zemini (listeler kutusuz, doğrudan canvas üzerinde), `surface` yüzen katmanlar (Peek paneli, alttan sayfa, pencere, bildirim), `surface-sunken` kenar çubuğu, `surface-hover` satır üzeri, `surface-selected` seçili (açık) satır. Tablo başı zeminsizdir.
+- **Seçili, üzerine gelmeden belirgin** (E3.6 görsel inceleme, 2026-12-07): iki temada da `surface-hover` zemine yakın hafif basamak, `surface-selected` aynı yönde ondan en az 0.05 açıklık ötede (token testi). Ölçüm: açık temada seçili/üzerine gelme 1.17:1 (eskiden 1.13:1), koyu temada 1.17:1 (eskiden 1.03:1 ve ters: üzerine gelme seçiliden açıktı); seçili zeminde `ink` 13.3 / 12.3:1, `ink-muted` 5.6 / 5.7:1, bölüm yazısı 5.4 / 7.9:1 (açık / koyu).
 - Üç metin basamağı (ADR-0012): `ink` başlık ve satır başlığı (beyazda ~17:1), `ink-secondary` gövde metni (≥ 10.9:1), `ink-muted` meta, etiket ve bölüm adı (≥ 6.4:1). `ink-subtle` kaldırıldı.
 - `hairline` ayraçlar ve panel kenarı, `hairline-strong` ikincil düğme kenarı (dekoratif), `control-border` giriş alanı/onay kutusu kenarı (zeminde ≥ 3:1, WCAG 1.4.11).
 - Kontrast (hesaplandı, 2026-12-04, ADR-0018): `ink` 17.3:1, `ink-secondary` 12.1:1, `ink-muted` 7.0:1, vurgu üstü yazı GMİM 5.8:1 / DUİM 6.4:1, dört durum 6.1–7.0:1, `control-border` 3.2:1. Koyu: vurgu düğmesinin yazısı beyaz değil `dark-canvas` (GMİM 8.6:1, DUİM 8.2:1), dört durum 7.8–10.0:1. Bütün renkler sRGB içinde (token testi).
@@ -353,7 +354,7 @@ Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar sürey
 
 ### Tema
 
-Tek geçiş yolu `html.dark` sınıfı; `.dark` bloğunda her rol kendi `dark-*` değerine bağlıdır, başka bir rolün değerini ödünç almaz (ADR-0018, token testi). Seçim üç: **Sistem** (varsayılan, cihazın ayarını canlı izler), Açık, Koyu; hesap menüsünde ve Hesap ekranında, `localStorage gmim_theme`, ilk boyamadan önce uygulanır. Koyu katman sırası Linear gibi: çerçeve (`surface-sunken` 0.150) < panel (`canvas` 0.175) < kart ve yüzen katman (`surface` 0.205) < üzerine gelme 0.255 < çizgi 0.290 < güçlü çizgi 0.360. Koyuda yüzen katman 1 px %10 beyaz kenar + siyah gölge taşır (`--dark-float-shadow`). Ölçüt: bir ekranın koyu temadaki yazı rengi sayısı açıktakinden az olmaz.
+Tek geçiş yolu `html.dark` sınıfı; `.dark` bloğunda her rol kendi `dark-*` değerine bağlıdır, başka bir rolün değerini ödünç almaz (ADR-0018, token testi). Seçim üç: **Sistem** (varsayılan, cihazın ayarını canlı izler), Açık, Koyu; hesap menüsünde ve Hesap ekranında, `localStorage gmim_theme`, ilk boyamadan önce uygulanır. Koyu katman sırası Linear gibi: çerçeve (`surface-sunken` 0.150) < panel (`canvas` 0.175) < kart ve yüzen katman (`surface` 0.205) < üzerine gelme 0.235 < seçili 0.288 < çizgi 0.290 < güçlü çizgi 0.360. Koyuda yüzen katman 1 px %10 beyaz kenar + siyah gölge taşır (`--dark-float-shadow`). Ölçüt: bir ekranın koyu temadaki yazı rengi sayısı açıktakinden az olmaz.
 
 ## Components
 

@@ -22,6 +22,16 @@ describe('Row', () => {
     expect(link.textContent).toContain('3 puan')
   })
 
+  // E3.6 görsel inceleme 3 (DESIGN.md "Satır": başlık tek satır, sonu "…"): on a phone too the title is one line and the
+  // meta takes the second; the cut is CSS only, so the whole title is still the link's text for a screen reader.
+  it('cuts the title to one line with an ellipsis at every width', () => {
+    const host = draw(<Row title={longTitle} href="/tasks/t-1" meta="27 Kas" value="3 puan" />)
+    const title = host.querySelector('[data-slot="title"]')!
+    expect(title.className.split(' ')).toContain('truncate')
+    expect(title.className).not.toMatch(/line-clamp-2/)
+    expect(title.textContent).toBe(longTitle)
+  })
+
   it('puts a waiting tag at the start of the meta line', () => {
     const host = draw(<Row title="Bölüm kurulu toplantı tutanağı" meta="Zeynep Arslan, 27 Kas" status="pending" perspective="manager" />)
     const meta = host.querySelector('[data-slot="meta"]')!
