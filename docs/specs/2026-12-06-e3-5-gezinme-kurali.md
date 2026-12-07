@@ -2,6 +2,8 @@
 
 Durum: `ready-for-agent` · 2026-12-06 · Ekran listesinin E3 ile E4 arasındaki işi ([ekran-listesi.md](../design/urun-temeli/ekran-listesi.md)). E1, E2, E3 main'de.
 
+**E3.6 değişiklik bildirimi (2026-12-07):** yeni düzene göre gözden geçirildi, şu değişti: gezinme ve açılış kuralları DESIGN.md "Ekran tipleri ve gezinme" bölümündedir, ADR-0029 gerekçedir ([ADR-0031](../decisions/ADR-0031-design-md-mutabakat-kararlari.md) madde 1); Sıra'nın yan kabı kalktı, Sıra kuyruk bölmesini kullanır (bilet 10; [ADR-0033](../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md) kataloğu); kalıp testi ve envanter E3.5 bilet 10 öncesinde yan kabı ve Görevler tam sayfasını kırmızı verir (E3.6 bilet 14 kabul sınavı). "Değişecek belgeler"in DESIGN.md, ADR-0028 durum satırı ve ekran listesi E4–E7 maddeleri E3.6'da yazıldı. Geçiş değiştiren sonraki iş yürüyüşün yanında kanıt kapısını da geçer ([ADR-0034](../decisions/ADR-0034-kanit-kapisi.md)).
+
 Bağlı belgeler:
 - [ADR-0029](../decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md): bu spec'in uyguladığı kural ve açılış tablosu;
 - [gezinme modeli](../design/urun-temeli/gezinme-modeli.md) §1–§3 (§3 kural 2 ADR-0029 ile değişti);

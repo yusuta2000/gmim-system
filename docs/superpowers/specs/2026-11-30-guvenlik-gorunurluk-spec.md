@@ -2,6 +2,8 @@
 
 **Tarih:** 2026-11-30 · **Durum:** Onay bekliyor · **Kurallar:** [ADR-0002](../../decisions/ADR-0002-rol-gorunurlugu.md) · **Süreç:** [ADR-0003](../../decisions/ADR-0003-hafif-calisma-ve-yayin-duzeni.md) · **Kanıt:** [görünürlük matrisi](../../architecture/2026-11-30-gorunurluk-matrisi.md)
 
+**E3.6 değişiklik bildirimi (2026-12-07):** yeni düzene göre gözden geçirildi, değişiklik yok: paket API yanıtlarını daraltır, ekran kalıbına ve DESIGN.md'ye dokunmaz. Biletlenince bilet şablonunun "Kalıp" bölümü "—", "Kanıt" bölümü kanıt kapısına göre yazılır ([ADR-0034](../../decisions/ADR-0034-kanit-kapisi.md)); spec 2026-12-06'dan önce yazıldığı için Etki tablosu denetiminden muaftır ([ADR-0032](../../decisions/ADR-0032-etki-taramasi.md)).
+
 ## Sorun
 
 Ar.Gör (`user`) bugün başkalarının gözetmenlik görevlerini, kabul/ret durumlarını, iletişim bilgilerini ve son görevlerini alabiliyor; bazı yanıtlar parola sütunlarını tarayıcıya gönderiyor. Canlı sitede geçerli.
