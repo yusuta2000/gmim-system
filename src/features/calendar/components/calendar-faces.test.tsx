@@ -14,6 +14,7 @@ const routes = (exams: unknown, extra: Record<string, unknown> = {}) => ({
   'GET /api/weekly-schedule': schedule,
   'GET /api/people': people,
   'GET /api/calendar/tasks': [],
+  'GET /api/points': { people: [], summary: { equalShare: 0, activeCount: 0, totalPoints: 0 }, period: null },
   ...extra,
 })
 
@@ -43,7 +44,7 @@ describe('calendar faces and legacy address handling (E5-01)', () => {
     expect(document.querySelector('[data-layout="desktop"]')?.textContent).toContain('GMI 211 Termodinamik I')
   })
 
-  it('renders the bolum placeholder face for a manager when yuz=bolum, keeping it hidden from the switcher', async () => {
+  it('renders the bolum face for a manager and shows Bölüm in the switcher', async () => {
     mockApi(routes([EXAM_GMI_211]))
     await renderScreen(<CalendarScreen />, {
       role: 'admin',
@@ -52,7 +53,7 @@ describe('calendar faces and legacy address handling (E5-01)', () => {
     })
 
     expect(document.querySelector('[data-face="bolum"]')).not.toBeNull()
-    expect(findButton('Bölüm')).toBeUndefined()
+    expect(findButton('Bölüm')?.getAttribute('aria-pressed')).toBe('true')
   })
 
   it('keeps an Ar.Gör on the benim face even when yuz=bolum is in the URL', async () => {

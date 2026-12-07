@@ -17,7 +17,12 @@ const schedule = [
   { id: 'w-2', assistantId: 'u-ayse', dayOfWeek: 5, timeSlot: '13:30-15:30', description: 'MAT 103 ders', assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım' } },
 ]
 const routes = (exams: unknown, extra: Record<string, unknown> = {}) => ({
-  'GET /api/exams': exams, 'GET /api/weekly-schedule': schedule, 'GET /api/people': people, 'GET /api/calendar/tasks': [], ...extra,
+  'GET /api/exams': exams,
+  'GET /api/weekly-schedule': schedule,
+  'GET /api/people': people,
+  'GET /api/calendar/tasks': [],
+  'GET /api/points': { people: [], summary: { equalShare: 0, activeCount: 0, totalPoints: 0 }, period: null },
+  ...extra,
 })
 const DEC = 'date=2026-12-08'
 const agenda = `${DEC}&view=agenda`
@@ -99,12 +104,12 @@ describe('calendar for an Ar.Gör', () => {
 })
 
 describe('calendar for a manager', () => {
-  it('keeps the tabs, the person select and the view switch on one row, the month title below', async () => {
+  it('keeps the face switch, the person select and the view switch on one row, the month title below', async () => {
     mockApi(routes([EXAM_GMI_211]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: DEC })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
 
     const toolbar = document.querySelector('[data-part="calendar-toolbar"]')!
-    expect(toolbar.querySelector('[aria-label="Takvim veri alanı"]')).not.toBeNull()
+    expect(toolbar.querySelector('[aria-label="Takvim yüzü"]')).not.toBeNull()
     expect(toolbar.querySelector('select')).not.toBeNull()
     expect(toolbar.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
     expect(toolbar.querySelector('h2')).toBeNull()
@@ -113,20 +118,20 @@ describe('calendar for a manager', () => {
 
   it('marks the exam open in the Peek in the grid', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&acik=exam:exam-211` })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim&acik=exam:exam-211` })
 
     expect(blocks().filter((b) => b.hasAttribute('data-open')).map((b) => b.textContent)).toEqual([expect.stringContaining('GMI 211')])
   })
 
   it('manager sees what is missing in the month grid and opens the exam from it', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: DEC })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
 
     const gmi = blocks().find((b) => b.textContent?.includes('GMI 211'))!
     expect(gmi.textContent).toContain('1 eksik')
     const action = await cardAction(gmi)
     // The exam opens in the Takvim, its date kept (ADR-0029).
-    expect(action.getAttribute('href')).toBe(`/calendar?${DEC}&acik=exam:exam-211`)
+    expect(action.getAttribute('href')).toBe(`/calendar?${DEC}&yuz=benim&acik=exam:exam-211`)
     expect(action.textContent).toBe('Aç')
     const card = document.querySelector('[data-part="event-card"]')!.textContent!
     expect(card).toContain('Ne zaman')
@@ -138,7 +143,7 @@ describe('calendar for a manager', () => {
 
   it('manager empty state offers adding an exam', async () => {
     mockApi(routes([]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=benim' })
 
     expect(pageText()).toContain('Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.')
     expect(findButton('Sınav ekle')).toBeDefined()
@@ -146,15 +151,15 @@ describe('calendar for a manager', () => {
 
   it('dekan links keep the department', async () => {
     mockApi(routes([EXAM_GMI_211]))
-    await renderScreen(<CalendarScreen />, { role: 'dekan', department: 'DUIM', path: '/calendar', search: DEC })
+    await renderScreen(<CalendarScreen />, { role: 'dekan', department: 'DUIM', path: '/calendar', search: `${DEC}&yuz=benim` })
 
-    expect((await cardAction(blocks()[0])).getAttribute('href')).toBe(`/calendar?${DEC}&department=DUIM&acik=exam:exam-211`)
+    expect((await cardAction(blocks()[0])).getAttribute('href')).toBe(`/calendar?${DEC}&yuz=benim&department=DUIM&acik=exam:exam-211`)
   })
 
   it('keeps calendar controls at touch size', async () => {
     mockApi(routes([]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
-    expect([...findButton('Haftalık program')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-9')
+    expect([...findButton('Bölüm')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-9')
   })
 
   // DESIGN.md "Layout": measures come from tokens; the programme's day reads at the reading width.
@@ -168,7 +173,7 @@ describe('calendar for a manager', () => {
   // DESIGN.md "Inputs": every field is the shared control: control border, 32 px with a mouse, 44 px with touch.
   it('draws the person picker as the shared field control', async () => {
     mockApi(routes([]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=benim' })
     expect([...byLabel('Kimin takvimi').classList]).toEqual(expect.arrayContaining(['h-(--control-h)', 'border-control-border']))
     expect([...byLabel('Kimin takvimi').classList]).not.toContain('border-hairline')
   })
@@ -269,12 +274,12 @@ describe('person calendar', () => {
 
   it('a manager picks a person and the address keeps them', async () => {
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: DEC })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
 
     const picker = byLabel<HTMLSelectElement>('Kimin takvimi')
     expect([...picker.options].map((o) => o.textContent)).toEqual(['Herkes', 'Emre Aydın', 'Mehmet Kaplan'])
     await fill(picker, 'u-emre')
-    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&person=u-emre')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&yuz=benim&person=u-emre')
   })
 
   it("shows only that person's exams, tasks and weekly lessons, with this month's count and their points", async () => {
