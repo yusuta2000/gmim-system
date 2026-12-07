@@ -100,6 +100,8 @@ Aşağıdaki sayılar [tam tekrarın](#kayıt-durumlarıyla-tam-tekrar) ilgili y
 
 96 ölçüm, 0 otomatik bulgu. Görevler, görev sayfası, görev filtreleri ve Duyurular'ın kayıt açılışı için `gorevler`, `gorev-sayfasi`, `gorev-filtreleri`, `duyurular`, `duyuru-sayfasi` yüzeylerine bak.
 
+Devir provası için kaydı bulunan geçmiş örnek `gorevler-secili-satir`. `6a8860d` yerel staging sunucusunda çalışırken `SADECE=gorevler OLCUM_DILIMI=admin:1440:acik OLCUM_KOD_COMMIT=6a8860d` ile [sörvey komutunu](../../runbooks/arayuz-envanteri.md#sörvey) koş. [İlk karşılaştırma](#ilk-karşılaştırma-sonucu) `6a8860d` üzerinde bu bulguyu yakaladı ve `19636a9` üzerinde aynı dilimde yeşil verdi.
+
 ### E5 Takvim
 
 76 ölçüm, 0 otomatik bulgu. Takvim, haftalık program, sınav sayfası, olay kartı ve telefon sekmeleri için `takvim`, `haftalik-program`, `sinav-sayfasi`, `sinav-karti`, `telefon-sekmeleri` yüzeylerine bak.
@@ -111,3 +113,17 @@ Aşağıdaki sayılar [tam tekrarın](#kayıt-durumlarıyla-tam-tekrar) ilgili y
 ### E7 Gelen kutusu ve Ayarlar
 
 52 ölçüm, 0 otomatik bulgu. Gelen kutusu ve yönetim gezinmesi için `gelen`, `diger`, `kenar-cubugu`, `telefon-sekmeleri` yüzeylerine bak. Yönetim ekranlarının içi E3.7 kapsamındadır.
+
+## E3.7-06 için doğrulanan kanıtlar
+
+Yerel dosyalar ana checkout'taki `local-artifacts/olcum/e3-7/` altında. Bu kanıtlar kabul öncesi durumu gösterir. 03–05 tamamlanınca 06'nın son koşusu ve değerlendirmesi aynı ölçütlerle kaydedilir.
+
+| Kontrol | Doğrulanan sonuç | Yerel dosya |
+|---|---|---|
+| Üç ekran yan yana | Açılış ve kayıt açık hâli, 12 rol/genişlik/tema koşusu ve 48 görüntü. Temsilcide 1280 px için liste/kayıt genişliği 400/630 px, 1440 px için 400/790 px. Seçimle genişlik farkı 0 px. Açılış özeti yeniden yeşil. | `acilis-sonra/acilis-yan-yana.html` |
+| Açılışta yatay taşma | 320–1440 px arasında yedi genişlik, iki tema ve 56 ölçüm. Sayfa düzeyinde taşma 0. | `acilis-tasma.json` |
+| Envanter karşılaştırması | `3863fd7` temel çizgisine göre kalıp artışı yok. Masaüstünde liste ve açık kayıt biçimi 2 → 2. Telefon Takvimi'nde kayıt açmanın iki ölçüm eksiği önceki temel çizgide de kayıtlı. | `envanter-sonra/tablolar.md` |
+| Gezinme yürüyüşü | 39 geçiş, 103 ölçülen satır, 0 kopuk. 16 satır ölçülemedi ve yürüyüş raporunda gerekçeleri var. | `gezinme-14-yesil/ozet.md` |
+| Tam sörvey | 580 ölçüm, 0 ölçülemedi, otomatik kontrollerde 0 bulgu. Önceki dilimin başarısız tekrarda kullanılamadığı, 1 ölçüldü → 1 ölçülemedi denemesiyle doğrulandı. | `sorvey-03-tek-kosu-ab6eb9c/sorvey.md`, `sorvey-yeniden-WapCK9/` |
+
+İki bağımsız görsel okuma, devir provası, son kod incelemesi ve Fatih'in kabulü açık.
