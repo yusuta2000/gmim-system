@@ -369,6 +369,14 @@
   color: var(--ink-muted);
 }
 
+/* The phone top bar's page title (DESIGN.md "bar-title", ADR-0031 madde 2): phone only, so one fixed size. */
+@utility text-bar-title {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* Form field label and status tag text (DESIGN.md "label"). */
 @utility text-label {
   font-size: 0.8125rem;
