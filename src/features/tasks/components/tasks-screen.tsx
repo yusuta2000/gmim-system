@@ -38,6 +38,8 @@ export function TasksScreen() {
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const { manager, current, picked, sections } = taskListPlan(department, user.role, searchParams)
+  // Beside an open task (its own address, the list in the Peek's place) the list marks its row (DESIGN.md "Layout").
+  const openId = pathname.startsWith('/tasks/') ? pathname.split('/')[2] : undefined
   const results = useQueries({ queries: sections.map((section) => section.query) })
   const references = useTaskReferenceData(department, manager, current)
 
@@ -136,7 +138,7 @@ export function TasksScreen() {
                 {section.label && <SectionLabel>{section.label}</SectionLabel>}
                 <ul>
                   {data.items.map((task) => (
-                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} />
+                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} current={task.id === openId} />
                   ))}
                 </ul>
                 {!section.paged && data.total > data.items.length && (
@@ -173,7 +175,7 @@ export function TasksScreen() {
   )
 }
 
-function TaskRow({ task, viewerId, manager, tagged }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean }) {
+function TaskRow({ task, viewerId, manager, tagged, current }: { task: TaskDto; viewerId: string; manager: boolean; tagged: boolean; current: boolean }) {
   // The address and the opening come from the navigation part (ADR-0029 madde 8): the task's page under Görevler.
   const { href: target, ...linkProps } = useRecordLink()({ kind: 'task', id: task.id }, `task:${task.id}`)
   const own = task.assistantId === viewerId
@@ -184,6 +186,7 @@ function TaskRow({ task, viewerId, manager, tagged }: { task: TaskDto; viewerId:
       title={task.description}
       href={target}
       linkProps={linkProps}
+      current={current}
       meta={manager && !own ? `${task.assistant.name}, ${day}` : day}
       value={formatPoints(task.points)}
       status={tagged ? task.status : undefined}

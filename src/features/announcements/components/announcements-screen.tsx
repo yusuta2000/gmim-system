@@ -28,6 +28,8 @@ export function AnnouncementsScreen() {
   // replaces it, so closing still returns to the list, as in Görevler.
   const links = useRecordLink()
   const pathname = usePathname()
+  // Beside an open announcement the list marks its row (DESIGN.md "Layout").
+  const openId = pathname.startsWith('/announcements/') ? pathname.split('/')[2] : undefined
   const linkTo = (id: string) => links(recordHref('announcement', id, linkDepartment(user, department)), `announcement:${id}`, { mode: pathname === '/announcements' ? 'open' : 'replace' })
 
   const list = announcements.data ?? []
@@ -62,6 +64,7 @@ export function AnnouncementsScreen() {
                       title={announcement.title}
                       href={href}
                       linkProps={linkProps}
+                      current={announcement.id === openId}
                       meta={`${announcement.author.name}, ${formatMomentDay(announcement.createdAt, 'short')}`}
                     />
                   )
