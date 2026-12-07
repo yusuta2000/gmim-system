@@ -346,7 +346,7 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 
 Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar süreyi token'dan alır. **Masaüstü Peek, açılır menü, önizleme kartı ve takvim kartı animasyonsuz açılır ve kapanır** (Linear ölçümü; günde onlarca açılır, ADR-0012 madde 7, ADR-0013 madde 5); "hareketi azalt" ayarı bunlara hareket eklemez; telefondaki kayıt sayfası sağdan kayar. **Hover vurgusu anında gelir, `--dur-micro` ile söner** (satır ve gezinme öğesi). Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.
 
-**Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır; karşılık bileşen bazındadır. Kod bugün bunun yerine genel bir "0.01 ms" kesintisi uyguluyor (`globals.css`, `prefers-reduced-motion` bloğu); hedef bu paragraftır.
+**Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır; karşılık bileşen bazındadır. Genel bir "0.01 ms" kesintisi yoktur; renk geçişleri süresini korur, sürekli dönen yükleme işareti yavaşlar.
 
 **Tek istisna, giriş ekranı** ([ADR-0007](docs/decisions/ADR-0007-giris-ekrani-imza-hareketi.md)): koyu editoryal kapakta bir kez oynayan imza hareketi (ızgara ve çizgiler uzar, derinlik eğrileri 1,3 s'de kendini çizer, başlık maskeden yükselir) ve çok yavaş kayan eğriler serbesttir. Form ilk karede kullanılabilir; bölüm rengi 400 ms'de geçer. Bu hareket başka ekrana taşınmaz.
 
@@ -378,7 +378,7 @@ Peek paneli yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gele
 
 - **Önizleme kartı** (`hover-card`; masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart; tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
 - **Ada tıklamak** kaydı kaynak ekranın kabında açar (ADR-0029 madde 1–2); telefonda tam sayfa. Kapta "Kendi ekranında aç" kaydı kendi ekranında tam açar. Açık kayıt adreste `acik=<tür>:<id>`; Esc bir basamak kapatır ve odağı açan öğeye döndürür.
-- Yapım: hedef `@ui-sdk/react` (sürüm sabit) popover/hover-card temeli, ADR-0004. Önizleme kartı bugün `ui/hover-card` bağdaştırıcısıyla (Radix) çalışır; geçişte yalnız bağdaştırıcı değişir. Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
+- Yapım: `@ui-sdk/react` (sürüm sabit) hover-card temeli, `ui/hover-card` bağdaştırıcısıyla (ADR-0004). Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
 
 ### Sıra şeridi (imza bileşeni)
 
