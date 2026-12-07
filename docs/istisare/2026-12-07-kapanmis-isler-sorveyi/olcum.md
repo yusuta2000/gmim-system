@@ -49,7 +49,17 @@ Yerel sonuç `local-artifacts/olcum/e3-7/sorvey-03-sonuc/sorvey.md`; hücre, öl
 
 Gelen kutusu ret penceresinde mevcut bir bekleyen görevin tarayıcı yanıtındaki odak kartı ölçüldü. Haftalık program boşken yalnız tarayıcı yanıtında bir örnek satır kullanıldı. Çıktıda bu iki hazırlık hücre başına yazılıdır. Görev ve program verisi sunucuda değişmedi.
 
+## Kayıt durumlarıyla tam tekrar
+
+İlk raporun kural tablosu yatay taşmayı yalnız açılışta değerlendiriyordu. Birleştirilmiş ham veride açık kayıt ve yığında altı yüzeye yayılan 18 taşma işareti vardı. İşaretli hücreler önceki tarayıcı ölçümlerinden ve pencere adımı denemesinden geliyordu. `413b71d` kuralı üç duruma da uyguladı. Regresyon testi kayıt ve yığın taşması girildiğinde aynı yüzey için iki kanıtlı tek bulgu bekler. Test değişiklikten önce kırmızı, sonra yeşildi.
+
+GMİM Ar.Gör ve Temsilci için 12 dilimin tümü yeniden ölçüldü. Uygulama `ab6eb9c`, sörvey kuralları ve özet `413b71d`. 58 yüzey ve 2.088 kapsam hücresinde 580 ölçüm, 580 doğrulanmış PNG, 1.508 gerekçeli uygulanmaz, 0 ölçülemedi, 0 otomatik bulgu ve 0 engellenen yazma isteği. Yeniden ölçümde açık kayıt ve yığın dahil sayfa genişliğini aşan hücre çıkmadı.
+
+Yerel çıktı ana checkout'taki `local-artifacts/olcum/e3-7/sorvey-03-tek-kosu-ab6eb9c/` altında. `sorvey.md` özeti, `sorvey.json` ve 12 dilim dosyası hücre kanıtını, `ekran/` görüntüleri içerir. İlk koşunun kalibrasyon ve örneklem kayıtları yukarıda durur.
+
 ## Bağımsız görsel okuma
+
+Fatih 2026-12-07'de iki bağımsız değerlendirmenin şimdilik açık kalmasını istedi.
 
 İşi yapmamış iki okur aşağıdaki 12 görüntüyü ayrı ayrı değerlendirir. Her okura aynı görüntüler, aşağıdaki brif ve [DESIGN.md](../../../DESIGN.md) verilir. Önceki bulgular ve diğer okurun değerlendirmesi, iki yanıt da teslim edilene kadar paylaşılmaz.
 
