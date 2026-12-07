@@ -6,6 +6,8 @@ Kalıp başına kaç farklı uygulama olduğunu tarayıcıda ölçer ve repodaki
 
 Envanter görünüşü sayar. Onaylar, Personel ve Sıra için masaüstünde açılış ayrıca sınanır (DESIGN.md, “Ekran tipleri ve gezinme”, ADR-0036). İlk kayıt seçili ve açık olmalı, kapat düğmesi olmamalı, sonraki seçim bölmelerin genişliğini değiştirmemeli. Bu koşul temel çizgiyle karşılaştırmadan önce değerlendirilir. Kalıp kural tablosu (`sayim.mjs`, `yerlesimKalibi`) yalnız bir ölçümün hangi kalıba ait olduğunu söyler; Takvim'de olaya tıklayınca açılan kart liste + kayıt kabı değil, kendi kalıbıdır (ADR-0017 madde 4).
 
+Masaüstünde kuyruk bölmesi görünüyorsa envanter kayıt başlığını bekler. İç kayıtta başlığı açık yığının içinde arar. Başlık süre içinde görünmezse ilgili durum ölçüm hatası verir.
+
 Betikler `scripts/olcum/envanter/`: `envanter.mjs` bir rolü bir genişlikte ölçer, `sayim.mjs` sayar ve karşılaştırır (test: `src/test/envanter-sayim.test.ts`), `ozet.mjs` birleştirir ve temel çizgiyle karşılaştırır, `kosu.sh` hepsini koşar, `temel-cizgi.json` temel çizgidir. Tarayıcı ve giriş parçası gezinme yürüyüşüyle ortaktır (`scripts/olcum/gezinme/lib.mjs`).
 
 ## Prerequisites

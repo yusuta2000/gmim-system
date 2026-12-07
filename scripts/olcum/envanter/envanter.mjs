@@ -259,6 +259,13 @@ try {
   async function record(ekran, durum) {
     await page.mouse.move(1, 1)
     await page.waitForTimeout(150)
+    if (GENISLIK >= 1280 && kuyruklar.includes(ekran)) {
+      const bolme = page.locator('[data-slot="queue-record"]:visible')
+      if (await bolme.count()) {
+        const yigin = durum === 'ic-kayit' ? '[data-part="stack-step"] ' : ''
+        await bolme.locator(`${yigin}:is(h1, h2):not(.sr-only):visible`).first().waitFor()
+      }
+    }
     const m = await page.evaluate(() => window.__inv.measure())
     const base = `${ekran}-${durum}-${ROL}-${GENISLIK}${tema === 'koyu' ? '-koyu' : ''}`
     if (kuyruklar.includes(ekran)) {

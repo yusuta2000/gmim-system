@@ -205,3 +205,11 @@ Tam envanter kırmızı. Temsilci, 1440 px Personel iç kaydında ölçüm sayfa
 Aynı iki dilim tek başına tekrarlandığında Sıra'nın ilk kayıt başlığı ölçüldü ve Personel'de geri bağlantısı iç kayıt başlığının üstündeydi. İki dilimin açılış karşılaştırması yeşil. 06'nın tam envanter koşulu açık. Kabul öncesi ölçümün kayıt başlığını beklediği doğrulanacak.
 
 Yerel çıktılar `local-artifacts/olcum/e3-7/e3-7-06-on-kontrol-eo9F0t/` ve `local-artifacts/olcum/e3-7/e3-7-06-kayit-tekrar-JIQ21x/`.
+
+### 06 kayıt başlığı bekleme doğrulaması
+
+Tarayıcıda masaüstü kayıt başlığının görünmesi üç saniye geciktirildi. Önceki envanter Sıra'nın açılışında ve ikinci seçiminde kayıt başlığını kaçırdı. Envanter ölçmeden önce görünür başlığı bekleyince aynı deneme yeşil verdi. Gecikmeli Onaylar ve Personel iç kayıtlarında geri bağlantısı iç başlığın üstünde ölçüldü. Denemede değişen yalnız tarayıcıda başlığın görünme anıydı.
+
+Yerel kırmızı ve yeşil kanıt `local-artifacts/olcum/e3-7/e3-7-06-gec-baslik-oPAEfx/` ve `local-artifacts/olcum/e3-7/e3-7-06-gec-baslik-yesil-LSGLgx/` altında.
+
+Tam envanter tekrarında altı dilimde 110 ölçüm ve 0 engellenen yazma isteği. Karşılaştırma yeşil. Masaüstü liste + kayıt biçimi 2 → 2, geri bağlantısı ve kayıt başı 2 → 2, liste satırı 4 → 3. Temel çizgiden eksik durum 0. Telefon Takvimi'nde iki kaydın açılamaması, temel çizginin kapsamı dışındaki bilinen eksik. Yerel çıktı `local-artifacts/olcum/e3-7/e3-7-06-envanter-EA76X6/`. Açık tema açılış karşılaştırmasındaki 24 PNG bağlantısı doğrulandı.
