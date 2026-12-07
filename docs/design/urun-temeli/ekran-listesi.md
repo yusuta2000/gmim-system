@@ -96,7 +96,8 @@ Her ekran işinin spec'i ayrı bir oturumda yazılabilir. Bağlam bu belgelerde 
 - dosya sahipliği;
 - **etki taraması** ([ADR-0032](../../decisions/ADR-0032-etki-taramasi.md)): `## Etki` bölümünde beş satırlık tablo (ekran tipleri, kalıplar, ortak parçalar, değişen kararlar madde düzeyinde, DESIGN.md bölümleri); biçim [karar kaydı şablonunda](../../decisions/TEMPLATE.md). Değişecek ADR'ler bu tablodadır. `bun run docs:check` bölümü arar;
 - yürüyüş betiğiyle yeniden ölçüm;
-- **görsel biçim kuralı (ADR-0027):** spec, bir bilginin ekranda nasıl görüneceğini (grafik, çubuk, yerleşim, bileşen seçimi) iki yoldan biriyle yazar:
+- **kalıp ve parça ([ADR-0033](../../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md) madde 2):** biçimin DESIGN.md "Kalıp kataloğu"nda karşılığı varsa spec kalıbı ve parçayı adıyla yazar; "açık bırakır" yolu yalnız karşılığı olmayan biçim içindir;
+- **görsel biçim kuralı (ADR-0027), katalogda karşılığı olmayan biçim için:** spec, bir bilginin ekranda nasıl görüneceğini (grafik, çubuk, yerleşim, bileşen seçimi) iki yoldan biriyle yazar:
   - **açık bırakır:** ihtiyacı ve ölçütü yazar; "biçimi `impeccable` seçer, sayı görseli gerekiyorsa `dataviz` çizer, seçim ve gerekçe bilete yazılır" der;
   - **karar olarak yazar:** yalnız spec yazılmadan önce `impeccable` (`shape` ya da `critique`) ve gerekiyorsa `dataviz` çalıştıysa; çıta örnekleri kaynağından açılıp bakıldıysa; gerekçe ve elenen seçenekler spec'te duruyorsa.
 
