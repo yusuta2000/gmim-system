@@ -2,6 +2,8 @@
 
 4 Aralık 2026 · Taban `71a1e77` · Uygulama tasarımı, incelemeye açık.
 
+**E3.6 değişiklik bildirimi (2026-12-07):** yeni düzene göre gözden geçirildi, şu değişti: A, B ve D'nin sunucu tarafında değişiklik yok. C'nin seçicisi DESIGN.md kalıp kataloğunda görev penceresinin parçasıdır (`PropertySelect`). E'nin dönüş sözleşmesi E3.5'te [ADR-0029](../../decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md) ve tek gezinme modülüyle değişti. E ve D'nin andığı kayıt yerleşimi (ADR-0017, `PeekHost`) yerine DESIGN.md "Kalıp kataloğu" geçerlidir: liste ve kayıtta hedef kuyruk bölmesi, Peek adlı istisna ([ADR-0033](../../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md)). Yeniden açılan paket kanıt kapısını geçer ([ADR-0034](../../decisions/ADR-0034-kanit-kapisi.md)).
+
 Fatih [mimari incelemedeki](../../logbook/2026/2026-12-04-mimari-inceleme.md) beş adayın spec’e alınmasını istedi. Aşağıdaki tasarım, aday seçimini somut davranışlara ve sınanabilir giriş noktalarına çevirir. D’deki geçmiş bağlantısı, E’deki dönüş bağlamı ve aynı tarihli görevlerin sıralaması bu spec’in uygulama önerileridir. Mevcut [görünürlük matrisi](../../architecture/2026-11-30-gorunurluk-matrisi.md) ve [proje sözlüğü](../../../GLOSSARY.md) geçerlidir.
 
 ## A. Düzeltme planını onay anına bağla
