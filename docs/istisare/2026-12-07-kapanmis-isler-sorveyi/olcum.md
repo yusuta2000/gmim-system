@@ -39,6 +39,8 @@ Kısmi koşu için `SADECE=sira,gorevler,takvim OLCUM_DILIMI=admin:1440:acik` ku
 
 GMİM Ar.Gör ve Temsilci, 1440/1280/390 px, açık ve koyu. Ölçülen uygulama `1044b36`. İlk alet `1044b36`, düzeltilen ölçüm adımları `884055a`. Her hücre, kaynak koşusu ve alet sürümüyle birlikte birleşik raporda durur. İlk koşu 512 ölçüm, 56 ölçülemeyen hücre ve iki taşma uyarısı verdi. Pencere adımları ve Görevler yığını gerçek erişim yollarıyla tekrar ölçüldü. 390 px Sıra ve Personel kişi kayıtlarında görülen uyarı, ölçümün iç boşluğa uzanan satırı taşma saymasından kaynaklandı. Dış genişlik 390/390 px, satırın sağ ucu 382 px. Düzeltilen ölçüm aynı ekranları yeniden koştu.
 
+[Kapsam manifestosu ve kural tablosu](../../../scripts/olcum/envanter/sorvey-kapsami.mjs) her yüzeyi, durumunu, ölçülen davranışı ve bulgunun yerini tanımlar. `sorvey.json` hücre sonuçlarını ve gerekçeleri içerir. Bulgular kural, davranış veya parça ve yüzey başına sayılır. Aynı bulgunun farklı rol, genişlik ve tema görüntüleri kanıt olarak eklenir.
+
 Yerel sonuç `local-artifacts/olcum/e3-7/sorvey-03-sonuc/sorvey.md`; hücre, ölçüm, görüntü ve sürüm ayrıntıları aynı klasörün `sorvey.json`, `ekran/` dosyalarında. İlk koşu `sorvey-03/`, düzeltme koşuları `sorvey-tekrar/` ve `sorvey-tasma-tekrar/` altında. Aynı kapsamı tek çalıştırmada üretmek için [runbook](../../runbooks/arayuz-envanteri.md#sörvey).
 
 | Bulgu | Ekran, durum, rol, genişlik ve tema | Kural | Kanıt | Yer |
@@ -49,6 +51,31 @@ Gelen kutusu ret penceresinde mevcut bir bekleyen görevin tarayıcı yanıtınd
 
 ## Bağımsız görsel okuma
 
-İki okurun aynı örneklemi değerlendirmesi açık. Yerel dosya `local-artifacts/olcum/e3-7/sorvey-03-sonuc/gorsel-okuma.html`. Aynı 12 görüntü için “uygun” ya da “sapma” ve DESIGN.md kuralı kaydedilir. İki yanıt geldikten sonra anlaşma yüzdesi ve Cohen kappa hesaplanır. “15–30 bulgu, yarıdan fazlası durum türünde” tahmininin son değerlendirmesi bu okumadan sonra yapılır. Bugünkü karşılaştırma otomatik kontrollerde 0 bulgudur.
+İşi yapmamış iki okur aşağıdaki 12 görüntüyü ayrı ayrı değerlendirir. Her okura aynı görüntüler, aşağıdaki brif ve [DESIGN.md](../../../DESIGN.md) verilir. Önceki bulgular ve diğer okurun değerlendirmesi, iki yanıt da teslim edilene kadar paylaşılmaz.
+
+**Okur brifi.** Her görüntü için `kimlik | uygun/sapma | DESIGN.md kuralı ve varsa kalıp kimliği | görüntüdeki gözlem` biçiminde bir satır yaz. Görsel hiyerarşi, boşluklar, durumların okunabilirliği ve eylemlerin görünürlüğünü değerlendir. Birden çok sapma görürsen her birini aynı görüntü kimliğiyle belirt.
+
+Görüntüler ana checkout'taki `local-artifacts/olcum/e3-7/sorvey-03-sonuc/ekran/` klasöründe. Yanıtları aşağıdaki görüntü kimlikleriyle eşleştir.
+
+| Kimlik | Görüntü dosyası |
+|---|---|
+| 01 | `sorvey-sira-acilis-admin-1440-acik.png` |
+| 02 | `sorvey-onaylar-acilis-admin-1280-koyu.png` |
+| 03 | `sorvey-personel-yigin-admin-390-koyu.png` |
+| 04 | `sorvey-gorevler-kayit-user-1440-koyu.png` |
+| 05 | `sorvey-takvim-acilis-user-390-acik.png` |
+| 06 | `sorvey-gelen-acilis-user-1280-acik.png` |
+| 07 | `sorvey-veri-aktarimi-acilis-admin-390-koyu.png` |
+| 08 | `sorvey-giris-acilis-user-390-acik.png` |
+| 09 | `sorvey-gorev-penceresi-acilis-admin-1280-koyu.png` |
+| 10 | `sorvey-hesap-acilis-user-390-koyu.png` |
+| 11 | `sorvey-bagli-ad-onizleme-acilis-admin-1440-acik.png` |
+| 12 | `sorvey-program-ekle-acilis-admin-390-acik.png` |
+
+Yerel görüntülere erişim yoksa [runbook](../../runbooks/arayuz-envanteri.md#sörvey) ile aynı 12 hücreyi yeniden üret. İki okur aynı koşunun görüntülerini kullanır ve koşu sürümleri yanıtlara eklenir.
+
+İki yanıt geldiğinde görüntü kimliğine göre eşleştir. Bir görüntüde en az bir sapma işaretlendiyse o görüntünün kararı “sapma”dır. Görüntü bazında aynı kararların oranını ve Cohen kappa'yı yaz. İki okur da tüm görüntülere aynı tek etiketi verirse anlaşma %100 ve kappa tanımsızdır. Görüş ayrılıklarını DESIGN.md kuralına bağla. Kurala bağlanamayan ayrılıkları karar için Fatih'e ilet.
+
+[Sözleşme §6'daki](sozlesme.md#6-yeni-bilgi-hipotezi) tahmin, E4–E7'nin açmayacağı ekranlarda 15–30 bulgu ve yarıdan fazlasının durum türünde olmasıydı. Otomatik kontrollerde 0 bulgu çıktı. Tahminin son karşılaştırması, iki okurun bulguları aynı sayım kuralıyla rapora işlendiğinde yapılır.
 
 E3.7-03'ün görsel okuması tamamlanınca bilet 04 devir ve 05 düzeltme biletleri açılır. Ardından düzeltmeler ve 06 kabulü gelir.
