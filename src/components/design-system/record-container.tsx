@@ -71,6 +71,15 @@ export const useRecordHeadClose = () => useContext(HeadClose)
 export const recordHeadButton =
   'pressable inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover:bg-surface-hover hover:text-ink any-pointer-coarse:size-11'
 
+// The container's close button ("Paneli kapat (Esc)"): the Peek's head and the Sıra's pane draw this one.
+export function RecordClose({ onClose }: { onClose: () => void }) {
+  return (
+    <button type="button" aria-label="Paneli kapat (Esc)" onClick={onClose} className={recordHeadButton}>
+      <X aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+    </button>
+  )
+}
+
 export type RecordMenuItem = { label: string; onSelect: () => void; danger?: boolean }
 
 // The "•••" in the record head. Delete is here, in the danger colour; its confirmation is the record's DecisionDialog,
@@ -205,16 +214,7 @@ function RecordPanel({ open = true, title, recordKey, backHref, backLabel, onClo
       <div data-slot="record-head" className="flex h-(--panel-head) shrink-0 items-center gap-2 pr-3 pl-6">
         <span className="flex min-w-0 flex-1">{backHref && <BackLink href={backHref} label={backLabel} onClick={onClose ? (event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); onClose() } } : undefined} />}</span>
         <span ref={setSlot} data-slot="record-actions" className="flex shrink-0 items-center gap-1 empty:hidden" />
-        {onClose && (
-          <button
-            type="button"
-            aria-label="Paneli kapat (Esc)"
-            onClick={onClose}
-            className={recordHeadButton}
-          >
-            <X aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-          </button>
-        )}
+        {onClose && <RecordClose onClose={onClose} />}
       </div>
       {/* flex-auto, not flex-1: the Peek is as tall as its record (max-height in globals.css), so the body starts from its
           content and only shrinks, scrolling, when the record is taller than the panel. */}

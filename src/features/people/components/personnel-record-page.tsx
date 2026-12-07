@@ -2,10 +2,9 @@
 
 import { useRef } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { X } from 'lucide-react'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
-import { BackLink, RecordContainer, RecordHeadClose, recordHeadButton } from '@/components/design-system'
+import { BackLink, RecordClose, RecordContainer, RecordHeadClose } from '@/components/design-system'
 import { usePersonnelPane } from '@/features/people/components/personnel-pane'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
@@ -51,11 +50,7 @@ export function PersonnelRecordPage({ id }: { id: string }) {
   // Beside the list the record has no page frame; opened from another screen it still names the way back.
   if (pane) {
     const fromElsewhere = returnTo && returnTo.href.split('?')[0] !== screen.address.split('?')[0] ? returnTo : undefined
-    const closeButton = closes && (
-      <button type="button" aria-label="Paneli kapat (Esc)" onClick={close} className={recordHeadButton}>
-        <X aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
-      </button>
-    )
+    const closeButton = closes && <RecordClose onClose={close} />
     return (
       <div ref={view} className="flex flex-col gap-4">
         {(fromElsewhere || (closeButton && !record.title)) && (

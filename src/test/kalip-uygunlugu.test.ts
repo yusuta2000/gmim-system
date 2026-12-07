@@ -41,9 +41,8 @@ const GIDERILDI: Izin[] = [
 ]
 
 // Findings of E3.5 that are not allowed and not fixed: a decision for Fatih (fix the code or the rule), never IZIN.
-const KARAR_BEKLEYEN: Izin[] = [
-  { yer: 'src/features/people/components/personnel-record-page.tsx › size-[18px]', neden: 'E3.5 bilet 13: bölmenin kapat düğmesi RecordContainer\'ınkini elle kopyalıyor' },
-]
+// Empty since the review fixes (E3.6): the Sıra pane's close button is RecordContainer's own (RecordClose).
+const KARAR_BEKLEYEN: Izin[] = []
 
 const ROOT = process.cwd()
 const read = (path: string): string | null => (existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), 'utf8') : null)
@@ -161,7 +160,6 @@ describe('kalıp uygunluğu (E3.6 K3)', () => {
 
   it('IZIN only shrinks and comes from 46d0d56; a fixed deviation does not come back', () => {
     expect(IZIN.length).toBeLessThanOrEqual(TAVAN)
-    expect(KARAR_BEKLEYEN.length).toBeLessThanOrEqual(1)
     expect(found.filter((item) => GIDERILDI.some((entry) => entry.yer === item))).toEqual([])
   })
 
