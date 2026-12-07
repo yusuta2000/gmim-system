@@ -12,8 +12,15 @@ import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features
 
 const splitSlot = (slot: string) => slot.split(/\s*[-–]\s*/)
 
-function examEvent(exam: CalendarExam, viewerId: string, manager: boolean): MonthGridEvent {
+function examEvent(exam: CalendarExam, viewerId: string, manager: boolean, person: string | null): MonthGridEvent {
   const [time, endTime] = splitSlot(exam.timeSlot)
+  const subjectId = person ?? viewerId
+  const supervisor = exam.supervisors.find((row) => row.assistantId === subjectId)
+  const status: MonthGridEvent['status'] = supervisor
+    ? supervisor.status
+    : exam.declined?.some((row) => row.id === subjectId)
+      ? 'rejected'
+      : undefined
   return {
     id: exam.id,
     kind: 'exam',
@@ -23,7 +30,7 @@ function examEvent(exam: CalendarExam, viewerId: string, manager: boolean): Mont
     label: exam.courseCode,
     title: `${exam.courseCode} ${exam.courseName}`,
     place: exam.classroom ?? undefined,
-    tone: exam.supervisors.some((row) => row.assistantId === viewerId) ? 'own' : 'default',
+    status,
     // How many supervisors are missing is a manager's fact (ADR-0002); an Ar.Gör's events never carry it.
     missing: manager ? Math.max(0, exam.requiredSupervisors - exam.supervisors.length) || undefined : undefined,
   }
@@ -32,7 +39,16 @@ function examEvent(exam: CalendarExam, viewerId: string, manager: boolean): Mont
 // A task has a day and no time: an all-day event at the top of its day (spec 2026-12-03 §1). The cell has room for the
 // task only; whose it is, a manager reads on the card (and in the person calendar).
 function taskEvent(task: CalendarTask): MonthGridEvent {
-  return { id: `task:${task.id}`, kind: 'task', allDay: true, date: task.date.slice(0, 10), time: '', label: task.description, title: task.description }
+  return {
+    id: `task:${task.id}`,
+    kind: 'task',
+    allDay: true,
+    date: task.date.slice(0, 10),
+    time: '',
+    label: task.description,
+    title: task.description,
+    status: task.status === 'approved' ? 'accepted' : 'pending',
+  }
 }
 
 // One person's weekly lessons on each matching day of the month (the person calendar only, spec §3).
@@ -63,7 +79,7 @@ export function CalendarMonth({ calendar, schedule, person, view, viewerId, mana
   const params = useSearchParams()
   const linkTo = useRecordLink()
   const { period: { month, monthDays, selectedDay, today }, exams, tasks, tasksError } = calendar
-  const examEvents = exams.map((exam) => examEvent(exam, viewerId, manager))
+  const examEvents = exams.map((exam) => examEvent(exam, viewerId, manager, person))
   const lessons = person ? lessonEvents(schedule.filter((entry) => entry.assistantId === person), monthDays) : []
   const events = [...examEvents, ...tasks.map(taskEvent), ...lessons]
 

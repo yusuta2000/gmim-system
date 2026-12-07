@@ -53,12 +53,16 @@ describe('calendar for an Ar.Gör', () => {
     expect(sent('GET', '/api/categories')).toHaveLength(0)
   })
 
-  it("user's exam block in the month opens its card, leads to the record and marks it as their own", async () => {
+  it("user's exam block in the month opens its card, leads to the record and shows kind color + status icon", async () => {
     mockApi(routes([EXAM_GMI_211_FOR_CAN]))
     await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: DEC })
 
     const [block] = blocks()
-    expect(block.getAttribute('data-tone')).toBe('own')
+    expect(block.hasAttribute('data-tone')).toBe(false)
+    expect(block.getAttribute('data-kind')).toBe('exam')
+    expect(block.getAttribute('data-status')).toBe('pending')
+    expect(block.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+    expect(block.className).toContain('bg-kind-exam-bg')
     expect(block.textContent).not.toContain('eksik')
     const action = await cardAction(block)
     // The exam opens in the Takvim, its date kept (ADR-0029).
@@ -75,6 +79,9 @@ describe('calendar for an Ar.Gör', () => {
     await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: DEC })
 
     const block = blocks().find((b) => b.getAttribute('data-kind') === 'task')!
+    expect(block.getAttribute('data-status')).toBe('pending')
+    expect(block.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+    expect(block.className).toContain('bg-kind-task-bg')
     expect(block.textContent).toBe('MÜDEK öz değerlendirme raporu')
     await click(block)
     const card = document.querySelector('[data-part="event-card"]')!
