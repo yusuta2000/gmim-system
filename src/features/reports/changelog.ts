@@ -15,6 +15,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-tasarim-duzeni-mutabakat',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Açık kaydın listede işaretlenmesi, tarihler ve gözetmenlik e-postası',
+    summary: 'Görevler ve Duyurular\'da yanda açık olan kayıt listede işaretli. Bildirim ve e-postalarda tarih her yerdeki gibi yazılıyor; gözetmenlik e-postasının konusu dersi ve zamanı söylüyor. Birkaç küçük görünüm düzeltmesi.',
+    added: [],
+    fixed: [
+      { before: 'Görevler ve Duyurular\'da yanda açık olan kaydın satırı listede ayırt edilmiyordu.', after: 'Açık kaydın satırı listede seçili görünür.' },
+      { before: 'Gözetmenlik bildiriminde ve e-postasında tarih "07.12.2026" gibi yazılıyordu; e-postanın konusu yalnız "Gözetmenlik Ataması"ydı.', after: 'Tarih "11 Ara 2026 Cum" biçiminde; e-posta konusu dersi ve zamanı söyler, sondaki bağlantı "Görevi aç". Yurtdışı telafisi ve puan düzeltmesi notlarında da tarih aynı biçimde.' },
+      { before: 'Orta genişlikte bir pencerede liste satırları tek satıra sıkışıyordu.', after: 'Liste yeterince geniş değilse satırlar iki satırda; Görevlendirme sırasıyla aynı genişlikte geçer.' },
+      { before: 'Bir kayıttan geri dönüş bağlantısı (önceki kişinin ya da görevin adı) bölüm renginde yazılıyordu.', after: 'Adlar her yerde olduğu gibi koyu yazı renginde.' },
+      { before: 'Görev penceresinde seçilen baremin puanı orta noktayla ayrılıyordu.', after: 'Barem adı ve puanı virgülle ayrılır ("Tutanak, 2 puan").' },
+      { before: 'Takvim\'deki "Kimin takvimi" seçicisi diğer alanlardan farklı kenar ve yükseklikteydi; Takvim ve Personel\'deki "⋯" düğmeleri kayıttakinden farklıydı.', after: 'Seçici diğer form alanlarıyla, "⋯" düğmeleri kaydın başındaki düğmelerle aynı.' },
+    ],
+    howTo: [],
+  },
+  {
     id: '2026-12-07-tasarim-duzeni-inceleme',
     date: '2026-12-07',
     type: 'minor',
