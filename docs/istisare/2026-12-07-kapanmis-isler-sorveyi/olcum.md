@@ -61,7 +61,7 @@ Görüntü alımı başarısızsa ya da rapor hazırlanırken görüntü dosyas�
 
 ## Bağımsız görsel okuma
 
-Fatih 2026-12-07'de iki bağımsız değerlendirmenin şimdilik açık kalmasını istedi.
+Fatih 2026-12-07'de iki bağımsız görsel okumayı sırayla onayladı. İki okur da GPT-6.2 Sol ve orta eforla, ayrı bağlamda çalıştı. Her biri aynı 12 PNG'yi ve DESIGN.md'yi gördü. Örneklem `sorvey-03-sonuc` klasöründe, ölçülen kod `1044b36`. Önceki koşudaki hücre kaynakları `sorvey.json` dosyasında kayıtlı.
 
 İşi yapmamış iki okur aşağıdaki 12 görüntüyü ayrı ayrı değerlendirir. Her okura aynı görüntüler, aşağıdaki brif ve [DESIGN.md](../../../DESIGN.md) verilir. Önceki bulgular ve diğer okurun değerlendirmesi, iki yanıt da teslim edilene kadar paylaşılmaz.
 
@@ -88,9 +88,46 @@ Yerel görüntülere erişim yoksa [runbook](../../runbooks/arayuz-envanteri.md#
 
 İki yanıt geldiğinde görüntü kimliğine göre eşleştir. Bir görüntüde en az bir sapma işaretlendiyse o görüntünün kararı “sapma”dır. Görüntü bazında aynı kararların oranını ve Cohen kappa'yı yaz. İki okur da tüm görüntülere aynı tek etiketi verirse anlaşma %100 ve kappa tanımsızdır. Görüş ayrılıklarını DESIGN.md kuralına bağla. Kurala bağlanamayan ayrılıkları karar için Fatih'e ilet.
 
-[Sözleşme §6'daki](sozlesme.md#6-yeni-bilgi-hipotezi) tahmin, E4–E7'nin açmayacağı ekranlarda 15–30 bulgu ve yarıdan fazlasının durum türünde olmasıydı. Otomatik kontrollerde 0 bulgu çıktı. Tahminin son karşılaştırması, iki okurun bulguları aynı sayım kuralıyla rapora işlendiğinde yapılır.
+### Okur kararları
 
-E3.7-03'ün görsel okuması tamamlanınca bilet 04 devir ve 05 düzeltme biletleri açılır. Ardından düzeltmeler ve 06 kabulü gelir.
+| Görüntü | Birinci okur | İkinci okur |
+|---|---|---|
+| 01 Sıra | Sapma. Temsilci rolü dar liste satırını üçe çıkarıyor. | Sapma. Rol ayrı satırda. İlk kayıt seçili ve puanlar hizalı. |
+| 02 Onaylar | Sapma. Liste tarihleri yılı göstermiyor. Seçim ve karar eylemleri belirgin. | Sapma. Liste tarihleri yılı göstermiyor. Onayla tek dolu vurgu. |
+| 03 Personel yığını | Uygun. Görünen görev gövdesi düzenli. Geri satırı ve kaynak kap kadraj dışında. | Uygun. Gövde ve durum okunuyor. Yığın başı kadraj dışında. |
+| 04 Görev kaydı | Uygun. Peek, kutusuz özellik ızgarası ve kabul eylemi görünür. | Uygun. Kapatma ve kabul eylemleri görünür. Kaynak liste kadraj dışında. |
+| 05 Telefon Takvimi | Sapma. Seçili gün hücresinin zemini yuvarlatılmış. | Uygun. Bugün ve seçili gün ayrışıyor. |
+| 06 Gelen kutusu | Sapma. Son güncellemeler takvim tarihi yerine göreli zaman gösteriyor. | Sapma. Aynı göreli tarih biçimi. Odak kartı ve ana eylem belirgin. |
+| 07 Veri Aktarımı | Uygun. Açıklama ve dosya alanı ayrışıyor. Önizleme durumu belirgin. | Uygun. Dosya alanı etiketli ve boş durum okunuyor. |
+| 08 Giriş | Sapma. Kapak başlığı bölüm seçimi başlığının yaklaşık iki katı ve daha baskın. | Sapma. Büyük kapak başlığı seçimi geri plana itiyor. Motif rengini de işaretledi. |
+| 09 Görev penceresi | Sapma. Noktalı tarih, kalıcı etiketi görünmeyen başlık ve not, halka yerine alt çizgi. | Sapma. Aynı üç gözlem. Tek dolu gönderim düğmesi görünür. |
+| 10 Hesap | Sapma. Şifre formu sayfa içinde. Katalogda şifre, pencere örneği olarak geçiyor. | Uygun. Kimlik, Görünüm ve Şifre değiştir, görev tablosundan önce. |
+| 11 Kişi önizlemesi | Sapma. Kart kısa puan/sıra özetinde kalıyor. Rol tablosundaki alanlar eksik. | Uygun. Kartın eni, yüzeyi ve yazı sırası tutarlı. Tetikleyici kadraj dışında. |
+| 12 Program ekle | Uygun. Alanlar etiketli, odak halkası belirgin ve Kaydet tek dolu vurgu. | Uygun. Başlık ve alanlar düzenli, Vazgeç ve Kaydet ayrışıyor. |
+
+Görüntü düzeyinde 12 kararın 9'u aynıydı (%75). Ortak kararlar 5 sapma ve 4 uygun. Birinci okur 3 ek görüntüyü sapma olarak işaretledi. Beklenen rastlantısal uyum %47,22, Cohen κ **0,526**. Hesap, aşağıdaki uzlaştırmadan önceki bağımsız kararları kullanır.
+
+05'te DESIGN.md'nin köşesiz ızgara kuralı ve `MonthGrid` üzerindeki `rounded-control` sınıfı sapmayı doğruluyor. 10'da DESIGN.md, Hesap'ta görünüm ve şifrenin onaylı görevler tablosundan önce geldiğini açıkça yazıyor. Hesap menüsündeki şifre penceresiyle sayfa içi form farklı giriş yolları. 11'de ikinci okurun uygun kararı kartın kabıyla ilgili. Birinci okurun işaretlediği içerik eksiği rol tablosunda tanımlanıyor ve E3.7 spec'i bu örneği kapsam dışında sayıyor. 08'de motifin bölüm rengini taşıması ADR-0007'de açıkça tanımlı. Başlık ölçeği ayrı bulgudur.
+
+### Görsel bulgular ve yerleri
+
+Kanıt sütunundaki sayılar yukarıdaki **görüntü kimlikleri**. Yeniden görmek için [sörvey komutunda](../../runbooks/arayuz-envanteri.md#sörvey) ilgili `SADECE` ve `OLCUM_DILIMI` değerlerini kullan. Örneğin 01 için `SADECE=sira OLCUM_DILIMI=admin:1440:acik`. Bulgular, aynı kuralı ve davranışı paylaşan görüntüleri bir kez sayar.
+
+| Kimlik | Ekran ve durum | Kural ve beklenen davranış | Kanıt ve yeniden koşma | Yer | Sahip | Vade |
+|---|---|---|---|---|---|---|
+| G01 | Sıra, dar listeyle açılış | DESIGN.md Görevlendirme sırası ve Satır yüksekliği, `sira-satiri`. Rol görünürken dar liste satırı iki satırda kalır. | 01, `sira`, `admin:1440:acik`. Rol, ad ve meta ayrı satırlarda. | E3.7 | E3.7 uygulayıcısı | E3.7 kabulü |
+| G02 | Onaylar, açılış | DESIGN.md Tarih tek biçim, `liste-satiri`. Sol listedeki tarihte yıl görünür. | 02, `onaylar`, `admin:1280:koyu`. Kuyruk yılı göstermeyen `short` biçimini kullanıyor. | E3.7 | E3.7 uygulayıcısı | E3.7 kabulü |
+| G03 | Takvim, telefonda seçili gün | DESIGN.md Shapes. Seçili gün hücresi köşesiz. | 05, `takvim`, `user:390:acik`. Seçili düğmede `rounded-control` var. | E5 | Takvim uygulayıcısı | E5 kabulü |
+| G04 | Gelen kutusu, son güncellemeler | DESIGN.md Gelen kutusu ve odak kartı, `liste-satiri`. Satırda takvim tarihi görünür. | 06, `gelen`, `user:1280:acik`. Göreli zaman kullanılıyor. | E7 | Gelen kutusu uygulayıcısı | E7 kabulü |
+| G05 | Giriş, telefonda bölüm seçimi | DESIGN.md Typography, `page-title`. 28 px giriş başlığı ile onaylı editoryal kapakta ayrı ölçek arasında karar gerekli. | 08, `giris`, `user:390:acik`. Kapak başlığı 28 px bölüm seçiminin yaklaşık iki katı. | E3.7 · karar bekliyor | Fatih | Giriş düzeltmesinden önce |
+| G06 | Görev penceresi, açılış | DESIGN.md Tarih tek biçim. Tarih alanı yerel tarayıcıda noktalı değer gösteriyor. E6, tarih biçimi kararını mevcut giriş ve klavye kullanımıyla birlikte sınar. | 09, `gorev-penceresi`, `admin:1280:koyu`. Yerel tarih alanında noktalı tarih. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
+| G07 | Görev penceresi, açılış | DESIGN.md Inputs, `gorev-penceresi`. Başlık ve notun etiketleri yazarken de görünür. | 09, `gorev-penceresi`, `admin:1280:koyu`. Başlık ve notta `hideLabel` kullanılıyor. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
+| G08 | Görev penceresi, ilk odak | DESIGN.md Inputs, `gorev-penceresi`. Başlık alanında odakta 2 px vurgu halkası görünür. | 09, `gorev-penceresi`, `admin:1280:koyu`. Odak alt çizgiyle gösteriliyor. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
+| G09 | Bağlantılı ad, kişi önizlemesi | DESIGN.md Önizlemede ne görünür, `onizleme-karti`. Yetki tablosundaki içerik kapsamı ile kompakt özet arasında ürün kararı gerekli. | 11, `bagli-ad-onizleme`, `admin:1440:acik`. Kart yalnız ad, puan ve sırayı gösteriyor. | Kapsam dışı · önizleme kararı | Fatih | Önizleme işinin spec'inden önce |
+
+[Sözleşme §6'daki](sozlesme.md#6-yeni-bilgi-hipotezi) tahmin E4–E7'nin açmayacağı ekranlarda 15–30 bulgu ve yarıdan fazlasının durum türünde olmasıydı. 12 görüntüde 9 görsel bulgu var. E3.7'ye düşen 3 bulgunun biri dar liste yerleşimine bağlı. Bir önizleme bulgusu kapsam dışında. Bu örneklem tahmin edilen sayı ve dağılıma ulaşmadı. Otomatik kontrollerde 0 bulgu vardı.
+
+03'ün bağımsız okumaları tamamlandı. 04 devir provası ve 05 düzeltme biletleri sırada.
 
 ## Sonraki işler için sörvey girdileri
 
@@ -126,4 +163,4 @@ Yerel dosyalar ana checkout'taki `local-artifacts/olcum/e3-7/` altında. Bu kan�
 | Gezinme yürüyüşü | 39 geçiş, 103 ölçülen satır, 0 kopuk. 16 satır ölçülemedi ve yürüyüş raporunda gerekçeleri var. | `gezinme-14-yesil/ozet.md` |
 | Tam sörvey | 580 ölçüm, 0 ölçülemedi, otomatik kontrollerde 0 bulgu. Önceki dilimin başarısız tekrarda kullanılamadığı, 1 ölçüldü → 1 ölçülemedi denemesiyle doğrulandı. | `sorvey-03-tek-kosu-ab6eb9c/sorvey.md`, `sorvey-yeniden-WapCK9/` |
 
-İki bağımsız görsel okuma, devir provası, son kod incelemesi ve Fatih'in kabulü açık.
+Devir provası, E3.7 düzeltmeleri, son kod incelemesi ve Fatih'in kabulü açık.
