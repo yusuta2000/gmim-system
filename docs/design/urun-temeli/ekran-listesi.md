@@ -93,7 +93,7 @@ Her ekran işinin spec'i ayrı bir oturumda yazılabilir. Bağlam bu belgelerde 
 - etki alanı: aynı ekran tipindeki bütün ekranlar;
 - "Skill sırası";
 - dosya sahipliği;
-- değişecek ADR;
+- **etki taraması** ([ADR-0032](../../decisions/ADR-0032-etki-taramasi.md)): `## Etki` bölümünde beş satırlık tablo (ekran tipleri, kalıplar, ortak parçalar, değişen kararlar madde düzeyinde, DESIGN.md bölümleri); biçim [karar kaydı şablonunda](../../decisions/TEMPLATE.md). Değişecek ADR'ler bu tablodadır. `bun run docs:check` bölümü arar;
 - yürüyüş betiğiyle yeniden ölçüm;
 - **görsel biçim kuralı (ADR-0027):** spec, bir bilginin ekranda nasıl görüneceğini (grafik, çubuk, yerleşim, bileşen seçimi) iki yoldan biriyle yazar:
   - **açık bırakır:** ihtiyacı ve ölçütü yazar; "biçimi `impeccable` seçer, sayı görseli gerekiyorsa `dataviz` çizer, seçim ve gerekçe bilete yazılır" der;

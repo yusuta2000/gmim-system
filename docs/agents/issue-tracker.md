@@ -9,6 +9,7 @@ Biletler `.scratch/` altında yerel markdown dosyalarında, spec'ler git içinde
 - **İş başına bir klasör:** `.scratch/<is-kisa-adi>/`.
 - **Spec:** `docs/specs/YYYY-MM-DD-<is-kisa-adi>.md`. Biletler spec'e bu yolla bağlanır.
   - Projenin AGENTS.md kuralı gereği her spec şunları taşır: "Skill sırası", dosya sahipliği, etki alanı.
+  - **Etki taraması** (ADR-0032): her spec `## Etki` bölümünde beş satırlık tabloyu taşır (ekran tipleri, kalıplar, ortak parçalar, değişen kararlar madde düzeyinde, DESIGN.md bölümleri). Biçim `docs/decisions/TEMPLATE.md`'de. `bun run docs:check` 2026-12-06'dan sonraki spec'lerde bölümü arar; bölümsüz spec düşer.
   - Ekran işinde ayrıca görsel kalite kapısı aranır: `docs/design/urun-temeli/gezinme-modeli.md` §8.
 - **Bilet:** her bilet ayrı bir dosyadır, `.scratch/<is-kisa-adi>/issues/<NN>-<kisa-ad>.md`, `01`'den başlayarak numaralanır. Tek dosyada bilet listesi yazılmaz.
 - **Durum:** dosyanın başındaki `Status:` satırında tutulur. Etiket adları `triage-labels.md` dosyasında.
