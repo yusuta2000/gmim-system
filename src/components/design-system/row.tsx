@@ -101,14 +101,12 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
   )
 
   // The hit area runs 12px past the text on both sides (canvas: margin 0 -12px, padding 0 12px), so the text keeps the
-  // page's left edge while the hover and press tint reach a little beyond it.
-  const target = cn(
-    '-mx-3 block rounded-control px-3 text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover',
-  )
+  // page's left edge while the tint behind it reaches a little beyond it. The target paints no tint: the line-box does.
+  const target = '-mx-3 block rounded-control px-3 text-ink'
 
   const link = href && (
     // Beside an aside the ring is drawn inside the link, so it never lies over the aside's figures.
-    <Link href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} {...linkProps} className={cn(target, current && 'bg-surface-selected hover:bg-surface-selected', aside && 'focus-visible:-outline-offset-2')}>{body}</Link>
+    <Link data-slot="target" href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} {...linkProps} className={cn(target, aside && 'focus-visible:-outline-offset-2')}>{body}</Link>
   )
 
   const row = selectable && link ? (
@@ -126,7 +124,7 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
       <div className="min-w-0 flex-1 pl-3">{link}</div>
     </div>
   ) : selectable ? (
-    <label className={cn(target, 'group/select relative block cursor-pointer lg:min-h-11')}>
+    <label data-slot="target" className={cn(target, 'group/select relative block cursor-pointer lg:min-h-11')}>
       <input
         type="checkbox"
         checked={selected}
@@ -136,23 +134,31 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
       {body}
     </label>
   ) : link ? link : onClick ? (
-    <button type="button" onClick={onClick} className={cn(target, 'w-full text-left')}>{body}</button>
+    <button type="button" data-slot="target" onClick={onClick} className={cn(target, 'w-full text-left')}>{body}</button>
   ) : (
     <div className="-mx-3 px-3">{body}</div>
   )
 
-  // With an aside the hairline runs under both, so the row still reads as one line; the open row's tint covers the box,
-  // the link and the aside alike.
+  // One box carries the hover and the open row's tint in every list, so both are always the row's full width: the box,
+  // the link and the aside alike (spec E3.6: a tint on the link alone covered 68-93 % of an Onaylar or Personel row).
+  // A press tints it only when it lands on the row's target, not on the aside.
+  const lineBox = (
+    <div
+      data-slot="line-box"
+      className={cn(
+        '-mx-3 flex min-w-0 items-center gap-3 rounded-control px-3',
+        current && href ? 'bg-surface-selected' : (href || onClick || selectable) && 'hover-instant hover:bg-surface-hover has-[[data-slot=target]:active]:bg-surface-hover',
+      )}
+    >
+      <div className="min-w-0 flex-1">{row}</div>
+      {aside && <div data-slot="aside" className="shrink-0">{aside}</div>}
+    </div>
+  )
+
+  // With an aside the hairline runs under both, so the row still reads as one line.
   return (
     <li data-part="row" data-leaving={leaving ? '' : undefined} inert={leaving} className="ds-row group/row @container/row list-none">
-      {aside ? (
-        <div className="border-b border-hairline group-last/row:border-transparent">
-          <div data-slot="line-box" className={cn('-mx-3 flex min-w-0 items-center gap-3 rounded-control px-3', current && 'bg-surface-selected')}>
-            <div className="min-w-0 flex-1">{row}</div>
-            <div data-slot="aside" className="shrink-0">{aside}</div>
-          </div>
-        </div>
-      ) : row}
+      {aside ? <div className="border-b border-hairline group-last/row:border-transparent">{lineBox}</div> : lineBox}
     </li>
   )
 }

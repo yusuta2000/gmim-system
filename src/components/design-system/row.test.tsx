@@ -130,6 +130,38 @@ describe('Row', () => {
     expect(line.closest('[data-slot="body"]')!.className.split(' ')).toEqual(expect.arrayContaining(['@2xl/row:min-h-11', '@2xl/row:py-0']))
   })
 
+  it.each([
+    ['a link row', <Row key="link" title="MÜDEK raporu" href="/tasks/t1" />],
+    ['a link row beside an aside (Onaylar, Personel)', <Row key="aside" title="MÜDEK raporu" href="/management/approvals?kayit=task:t1" selectable aside={<button type="button">2</button>} />],
+    ['a queue row with its own box', <Row key="queue" title="MÜDEK raporu" href="/management/approvals?kayit=task:t1" selectable />],
+    ['a selectable row', <Row key="select" title="MÜDEK raporu" selectable />],
+    ['a button row', <Row key="button" title="MÜDEK raporu" onClick={() => {}} />],
+  ])('%s takes its hover tint on the line-box, the one box that also carries the open row (spec E3.6 ön kod düzeltmesi)', (_, ui) => {
+    // One element carries both tints in every list, so hover and selection are always the same width (Onaylar's and
+    // Personel's link-only tint covered 68–93 % of the row). The target itself paints no background.
+    const classes = (e: Element | null) => e!.className.split(' ')
+    const host = draw(ui)
+    const box = host.querySelector('[data-slot="line-box"]')
+    expect(classes(box)).toEqual(expect.arrayContaining(['rounded-control', 'hover:bg-surface-hover', 'has-[[data-slot=target]:active]:bg-surface-hover']))
+    const target = host.querySelector('[data-slot="target"]')!
+    expect(target.className).not.toMatch(/bg-surface/)
+  })
+
+  it.each([
+    ['a link row', <Row key="link" title="MÜDEK raporu" href="/tasks/t1" current />],
+    ['a link row beside an aside', <Row key="aside" title="MÜDEK raporu" href="/tasks/t1" current aside={<button type="button">2</button>} />],
+  ])('%s that is open is tinted on the same line-box and keeps that tint under the pointer', (_, ui) => {
+    const host = draw(ui)
+    const box = host.querySelector('[data-slot="line-box"]')!.className.split(' ')
+    expect(box).toContain('bg-surface-selected')
+    expect(box).not.toContain('hover:bg-surface-hover')
+    expect(host.querySelector('a')!.className).not.toMatch(/bg-surface/)
+  })
+
+  it('a plain row has no tint at all', () => {
+    expect(draw(<Row title="MÜDEK raporu" meta="27 Kas" />).innerHTML).not.toMatch(/bg-surface-(hover|selected)/)
+  })
+
   it('keeps a detail under the desktop line, not beside it', () => {
     const host = draw(<Row title="Emre Aydın" meta="Çift kayıt" detail="Sorun: aynı sınav iki kez girilmiş." />)
     const line = host.querySelector('[data-slot="line"]')!

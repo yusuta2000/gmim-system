@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-satir-uzerine-gelme',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Onaylar ve Personel’de satırın tamamı vurgulanır',
+    summary: 'Onaylar ve Personel listelerinde fareyle bir satırın üzerine gelince açık renkli zemin artık bütün satırı kaplıyor; seçili satırın zeminiyle aynı genişlikte.',
+    added: [],
+    fixed: [
+      { before: 'Onaylar ve Personel’de üzerine gelinen satırın zemini satırın bir kısmını kaplıyordu; onay kutusu, puan ve “⋯” düğmesi dışarıda kalıyordu.', after: 'Zemin seçili satırdaki gibi satırın tamamını kaplar.' },
+    ],
+    howTo: [],
+  },
+  {
     id: '2026-12-06-kayit-kaynak-ekranda',
     date: '2026-12-06',
     type: 'major',
