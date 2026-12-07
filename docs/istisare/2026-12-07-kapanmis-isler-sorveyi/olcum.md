@@ -127,15 +127,17 @@ Kanıt sütunundaki sayılar yukarıdaki **görüntü kimlikleri**. Yeniden gör
 
 [Sözleşme §6'daki](sozlesme.md#6-yeni-bilgi-hipotezi) tahmin E4–E7'nin açmayacağı ekranlarda 15–30 bulgu ve yarıdan fazlasının durum türünde olmasıydı. 12 görüntüde 9 görsel bulgu var. E3.7'ye düşen 3 bulgunun biri dar liste yerleşimine bağlı. Bir önizleme bulgusu kapsam dışında. Bu örneklem tahmin edilen sayı ve dağılıma ulaşmadı. Otomatik kontrollerde 0 bulgu vardı.
 
-03'ün bağımsız okumaları tamamlandı. 04 devir provası ve 05 düzeltme biletleri sırada.
+03'ün bağımsız okumaları tamamlandı. 05, G01'i 07 numaralı Sıra biletine, G02'yi 08 numaralı Onaylar biletine ve G05'i 09 numaralı giriş kararına bağladı. E3.5'e ayrılan bulgu çıkmadı. 04'ün bağımsız provası ve 06'nın son kabulü açık.
 
 ## Sonraki işler için sörvey girdileri
 
-Aşağıdaki sayılar [tam tekrarın](#kayıt-durumlarıyla-tam-tekrar) ilgili yüzeylerindeki ölçümlerdir. Kabuğun bazı ölçümleri birden çok işi ilgilendirir. Görsel okuma ve devir provası açık. Görsel okumalar tamamlanınca her bulgu, değişmesi gereken davranışın veya parçanın işine yazılır.
+Aşağıdaki sayılar [tam tekrarın](#kayıt-durumlarıyla-tam-tekrar) ilgili yüzeylerindeki ölçümlerdir. Kabuğun bazı ölçümleri birden çok işi ilgilendirir. Görsel bulgular aşağıda kendi işlerine bağlı. Bağımsız devir provası açık.
 
 ### E4 Görevler
 
 96 ölçüm, 0 otomatik bulgu. Görevler, görev sayfası, görev filtreleri ve Duyurular'ın kayıt açılışı için `gorevler`, `gorev-sayfasi`, `gorev-filtreleri`, `duyurular`, `duyuru-sayfasi` yüzeylerine bak.
+
+E4'e ayrılan görsel bulgu çıkmadı.
 
 Devir provası için kaydı bulunan geçmiş örnek `gorevler-secili-satir`. `6a8860d` yerel staging sunucusunda çalışırken `SADECE=gorevler OLCUM_DILIMI=admin:1440:acik OLCUM_KOD_COMMIT=6a8860d` ile [sörvey komutunu](../../runbooks/arayuz-envanteri.md#sörvey) koş. [İlk karşılaştırma](#ilk-karşılaştırma-sonucu) `6a8860d` üzerinde bu bulguyu yakaladı ve `19636a9` üzerinde aynı dilimde yeşil verdi.
 
@@ -143,13 +145,19 @@ Devir provası için kaydı bulunan geçmiş örnek `gorevler-secili-satir`. `6a
 
 76 ölçüm, 0 otomatik bulgu. Takvim, haftalık program, sınav sayfası, olay kartı ve telefon sekmeleri için `takvim`, `haftalik-program`, `sinav-sayfasi`, `sinav-karti`, `telefon-sekmeleri` yüzeylerine bak.
 
+**G03.** Telefon ızgarasında seçili gün düğmesinin zemini köşesiz olmalı. Bugünün ve seçili günün ayırt edilebilirliğini koru. [Görsel kanıt](#görsel-bulgular-ve-yerleri).
+
 ### E6 Görev penceresi ve gözetmen seçimi
 
 24 ölçüm, 0 otomatik bulgu. Görev penceresi ve gözetmen seçimi için `gorev-penceresi`, `gozetmen-secici`, `gozetmen-degistir` yüzeylerine bak.
 
+**G06, G07 ve G08.** Tarihin gösterim biçimini, başlık ve notun kalıcı etiketlerini ve klavye odağındaki 2 px vurgu halkasını pencere spec'inde kabul maddelerine bağla. [Görsel kanıt](#görsel-bulgular-ve-yerleri).
+
 ### E7 Gelen kutusu ve Ayarlar
 
 52 ölçüm, 0 otomatik bulgu. Gelen kutusu ve yönetim gezinmesi için `gelen`, `diger`, `kenar-cubugu`, `telefon-sekmeleri` yüzeylerine bak. Yönetim ekranlarının içi E3.7 kapsamındadır.
+
+**G04.** Son güncellemeler satırındaki tarih biçimini Gelen kutusu spec'inde kabul maddesine bağla. [Görsel kanıt](#görsel-bulgular-ve-yerleri).
 
 ## E3.7-06 için doğrulanan kanıtlar
 
@@ -159,7 +167,7 @@ Yerel dosyalar ana checkout'taki `local-artifacts/olcum/e3-7/` altında. Bu kan�
 |---|---|---|
 | Üç ekran yan yana | Açılış ve kayıt açık hâli, 12 rol/genişlik/tema koşusu ve 48 görüntü. Temsilcide 1280 px için liste/kayıt genişliği 400/630 px, 1440 px için 400/790 px. Seçimle genişlik farkı 0 px. Açılış özeti yeniden yeşil. | `acilis-sonra/acilis-yan-yana.html` |
 | Açılışta yatay taşma | 320–1440 px arasında yedi genişlik, iki tema ve 56 ölçüm. Sayfa düzeyinde taşma 0. | `acilis-tasma.json` |
-| Envanter karşılaştırması | `3863fd7` temel çizgisine göre kalıp artışı yok. Masaüstünde liste ve açık kayıt biçimi 2 → 2. Telefon Takvimi'nde kayıt açmanın iki ölçüm eksiği önceki temel çizgide de kayıtlı. | `envanter-sonra/tablolar.md` |
+| Envanter karşılaştırması | `3863fd7` temel çizgisine göre kalıp artışı yok. Masaüstünde liste ve açık kayıt biçimi 2 → 2. Telefon Takvimi'nde temel çizginin kapsamadığı kayıt açma adımı iki rolde ölçülemedi. | `envanter-sonra/tablolar.md` |
 | Gezinme yürüyüşü | 39 geçiş, 103 ölçülen satır, 0 kopuk. 16 satır ölçülemedi ve yürüyüş raporunda gerekçeleri var. | `gezinme-14-yesil/ozet.md` |
 | Tam sörvey | 580 ölçüm, 0 ölçülemedi, otomatik kontrollerde 0 bulgu. Önceki dilimin başarısız tekrarda kullanılamadığı, 1 ölçüldü → 1 ölçülemedi denemesiyle doğrulandı. | `sorvey-03-tek-kosu-ab6eb9c/sorvey.md`, `sorvey-yeniden-WapCK9/` |
 

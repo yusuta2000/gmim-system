@@ -110,6 +110,6 @@ Her ekran işinin spec'i ayrı bir oturumda yazılabilir. Bağlam bu belgelerde 
 
 **Sıra kuralı.** Bir sonraki ekranın spec'i, öncekinin uygulaması bitince yazılır. Uygulamadan öğrenilen spec'e girer.
 
-**E4–E7 sörvey devri.** İşin satırındaki sörvey girdisini aç. Spec'te o işe atanmış her bulguyu kimliğiyle an ve her biri için tarayıcıda ya da testte sınanabilir bir kabul maddesi yaz. Bulgusu olmayan işte koşu bağlantısını ver. E4 spec'i, işi yapmamış bir okurun ekran listesindeki bağlantıyla bir bulguyu yeniden ürettiği ve kabul maddesini yazdığı devir provası tamamlanınca açılır. Görsel okumalar ve prova açık. [E3.7 spec'i](../../specs/2026-12-07-e3-7-kapanmis-isler-sorveyi.md#implementation-decisions).
+**E4–E7 sörvey devri.** İşin satırındaki sörvey girdisini aç. Spec'te o işe atanmış her bulguyu kimliğiyle an ve her biri için tarayıcıda ya da testte sınanabilir bir kabul maddesi yaz. Bulgusu olmayan işte koşu bağlantısını ver. E4 spec'i, işi yapmamış bir okurun ekran listesindeki bağlantıyla bir bulguyu yeniden ürettiği ve kabul maddesini yazdığı devir provası tamamlanınca açılır. Devir provası açık. [E3.7 spec'i](../../specs/2026-12-07-e3-7-kapanmis-isler-sorveyi.md#implementation-decisions).
 
 **İstisna:** E2 (Görevlendirme sırası) E1'e bağlı değil. Spec'i E1 ile aynı anda yazılabilir.
