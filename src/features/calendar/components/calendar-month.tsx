@@ -1,17 +1,15 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { MonthGrid, type MonthGridEvent, type MonthGridEventCard, type MonthGridView } from '@/components/design-system'
+import { MonthGrid, type MonthGridEvent, type MonthGridEventCard } from '@/components/design-system'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
+import { monthGridViewParam, toMonthGridView, type CalendarView } from '@/features/calendar/calendar-address'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { nearestEvent } from '@/features/calendar/nearest-event'
 import type { ExamCalendar } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
 
-// The address keeps its old words (spec invariant 7): no view is the month, `view=week`, and `view=agenda` is the list.
-const viewOf = (value: string | null): MonthGridView => (value === 'week' ? 'week' : value === 'agenda' || value === 'list' ? 'list' : 'month')
-const viewParam = (view: MonthGridView) => (view === 'week' ? 'week' : view === 'list' ? 'agenda' : null)
 const splitSlot = (slot: string) => slot.split(/\s*[-–]\s*/)
 
 function examEvent(exam: CalendarExam, viewerId: string, manager: boolean): MonthGridEvent {
@@ -51,11 +49,12 @@ function lessonEvents(entries: WeeklyScheduleEntry[], days: string[]): MonthGrid
 // The exams, tasks and (on a person calendar) lessons as a month, a week or a list (canvas T 09, M 04). Day, month and
 // view live in the address (`date`, `view`), so back, reload and a copied link land on the same place. Without a date
 // the calendar opens on the nearest exam. An event opens its card in place; the card's action opens the record.
-export function CalendarMonth({ calendar, schedule, person, viewerId, manager, viewSlot, onReplace }: {
+export function CalendarMonth({ calendar, schedule, person, view, viewerId, manager, viewSlot, onReplace }: {
   calendar: ExamCalendar
   schedule: WeeklyScheduleEntry[]
   // A manager's person calendar: only this person's exams, tasks and lessons.
   person: string | null
+  view: CalendarView
   viewerId: string
   manager: boolean
   viewSlot?: HTMLElement | null
@@ -99,7 +98,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, v
         events={events}
         selectedDay={selectedDay}
         today={today}
-        view={viewOf(params.get('view'))}
+        view={toMonthGridView(view)}
         onSelectDay={(day) => onReplace({ date: day })}
         onMonthChange={(next) => {
           const prefix = `${next.year}-${String(next.month).padStart(2, '0')}-`
@@ -107,7 +106,7 @@ export function CalendarMonth({ calendar, schedule, person, viewerId, manager, v
           onReplace({ date: nearestEvent(inMonth, today)?.day ?? `${prefix}01` })
         }}
         onToday={() => onReplace({ date: today })}
-        onViewChange={(view) => onReplace({ view: viewParam(view) })}
+        onViewChange={(next) => onReplace({ view: monthGridViewParam(next) })}
         eventCard={cardOf}
         openEventId={openEventId}
         viewSlot={viewSlot}

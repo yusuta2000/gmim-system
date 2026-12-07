@@ -1,58 +1,57 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
 import { MoreHorizontal } from 'lucide-react'
-import { EmptyLine, ErrorBlock, fieldControl, ListSkeleton, Menu, PageHeader, recordHeadButton, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
+import { fieldControl, Menu, PageHeader, recordHeadButton, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
-import { CalendarMonth } from '@/features/calendar/components/calendar-month'
+import { buildCalendarAddress, parseCalendarAddress } from '@/features/calendar/calendar-address'
+import { DepartmentCalendarFace } from '@/features/calendar/components/department-calendar-face'
 import { ExamForm } from '@/features/calendar/components/exam-form'
+import { PersonCalendarFace } from '@/features/calendar/components/person-calendar-face'
+import { PersonalCalendarFace } from '@/features/calendar/components/personal-calendar-face'
 import { ScheduleForm, WeeklySchedule } from '@/features/calendar/components/weekly-schedule'
 import { usePersonOptions } from '@/features/calendar/components/supervisor-actions'
-import { useCalendarExams, useExamCalendar, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
-import { pointsKeys } from '@/features/points/queries/point-keys'
-import type { PersonSummary } from '@/features/points/types'
-import { apiFetch } from '@/lib/api-client'
+import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
 import { istanbulDay } from '@/lib/format'
-import { FRESH } from '@/lib/query-freshness'
 import { cn } from '@/lib/utils'
 
 const DOMAINS = [{ key: 'exams', label: 'Sınavlar' }, { key: 'schedule', label: 'Haftalık program' }] as const
 
-// Takvim: the exams and tasks (a month, a week or a list, MonthGrid) and the weekly programme. An event opens its card
-// in place; the card leads to the record (`/calendar/exams/<id>`, or the Peek on a desktop mouse), where a manager
-// assigns supervisors. A manager can open one person's calendar (`?person=<id>`, spec 2026-12-03 §3).
+// Takvim kabuğu (E5-01): adresi (`date`, `view`, `person`, `domain`, `yuz`) çözer ve üç yüzü
+// (Bölüm, Benim, Kişi) ya da Haftalık programı çizer. Bölüm yüzü henüz yer tutucudur ve seçicide gizlidir.
 export function CalendarScreen() {
   const { department, user } = usePortalContext()
   const router = useRouter()
   const pathname = usePathname()
   const navigation = useRecordNavigationSession()
   const searchParams = useSearchParams()
+  const search = searchParams.toString()
   const canManage = user.role !== 'user'
-  const domain = searchParams.get('domain') === 'schedule' ? 'schedule' : 'exams'
-  // ADR-0002 madde 1b: only a manager has a person calendar; an Ar.Gör's address cannot ask for one.
-  const person = canManage ? searchParams.get('person') : null
+  const address = parseCalendarAddress(searchParams, canManage)
+  const { domain, face, person, date, view, needsListRedirect } = address
   const people = usePersonOptions(department, canManage)
   const personField = useId()
   const exams = useCalendarExams(department)
   const schedule = useWeeklySchedule(department)
-  const calendar = useExamCalendar(department, person, searchParams.get('date'), domain === 'exams' && !exams.isError ? exams.data : undefined)
   const [examDialog, setExamDialog] = useState(false)
   const [scheduleDialog, setScheduleDialog] = useState(false)
   const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null)
   const desktop = useDesktopPointer() === true
 
-  function replaceParams(changes: Record<string, string | null>) {
-    const next = new URLSearchParams(searchParams.toString())
-    Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)))
-    const to = `/calendar?${next.toString()}`
+  const replaceParams = useCallback((changes: Record<string, string | null>) => {
+    const to = buildCalendarAddress(new URLSearchParams(search), changes)
     // Reached by a command ("Takvimini gör"), the view changes in place and keeps its way back.
     if (!navigation?.replaceAddress(to)) router.replace(to)
-  }
+  }, [navigation, router, search])
+
+  // Legacy `view=list` addresses redirect to `view=day` without adding a history entry.
+  useEffect(() => {
+    if (needsListRedirect) replaceParams({ view: 'day' })
+  }, [needsListRedirect, replaceParams])
 
   const actions = canManage && (
     <>
@@ -89,7 +88,7 @@ export function CalendarScreen() {
           <select
             id={personField}
             value={person ?? ''}
-            onChange={(event) => replaceParams({ person: event.target.value || null, date: searchParams.get('date') ?? istanbulDay() })}
+            onChange={(event) => replaceParams({ person: event.target.value || null, date: date ?? istanbulDay() })}
             className={cn(fieldControl, 'w-auto')}
           >
             <option value="">Herkes</option>
@@ -104,6 +103,18 @@ export function CalendarScreen() {
     </div>
   )
 
+  const faceProps = {
+    department,
+    askedDay: date,
+    view,
+    viewerId: user.id,
+    canManage,
+    exams,
+    schedule,
+    viewSlot,
+    onReplace: replaceParams,
+  }
+
   return (
     <div>
       {/* Under an exam's own page (/calendar/exams/<id>) the record names the way back, not the calendar. */}
@@ -111,44 +122,15 @@ export function CalendarScreen() {
 
       {!desktop && toolbar}
 
-      {domain === 'exams' && canManage && person && (
-        <div className={desktop ? 'mb-6' : '-mt-4 mb-6'}><PersonMonthSummary department={department} person={person} supervisions={calendar?.supervisions} taskCount={calendar?.taskCount} /></div>
-      )}
-
-      {domain === 'exams' ? (
-        exams.isPending ? (
-          <div role="status" aria-label="Sınavlar yükleniyor"><ListSkeleton /></div>
-        ) : exams.isError ? (
-          <ErrorBlock message={`Sınavlar alınamadı. ${exams.error.message}`} onRetry={() => exams.refetch()} />
-        ) : (
-          <>
-            {/* K23: an Ar.Gör cannot add exams, so their empty calendar does not suggest it. Tasks still show below. */}
-            {exams.data.length === 0 && <div className="mb-4"><EmptyLine text={canManage ? 'Henüz sınav yok. Sınav ekle ile ilk sınavı ekleyin.' : 'Size atanmış bir sınav gözetmenliği yok.'} /></div>}
-            {calendar && <CalendarMonth calendar={calendar} schedule={schedule.data ?? []} person={person} viewerId={user.id} manager={canManage} viewSlot={viewSlot} onReplace={replaceParams} />}
-            {schedule.isError && <p role="alert" className="mt-6 text-meta">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}
-          </>
-        )
-      ) : (
+      {domain === 'schedule' ? (
         <WeeklySchedule department={department} manager={canManage} />
+      ) : face === 'bolum' ? (
+        <DepartmentCalendarFace />
+      ) : face === 'kisi' && person ? (
+        <PersonCalendarFace {...faceProps} person={person} desktop={desktop} />
+      ) : (
+        <PersonalCalendarFace {...faceProps} />
       )}
     </div>
   )
-}
-
-// What a manager needs to decide on one person (spec 2026-12-03 §3): this month's supervisions and tasks, and the total
-// points the fair order is built on. The month is the one the calendar shows.
-function PersonMonthSummary({ department, person, supervisions, taskCount }: { department: string; person: string; supervisions?: number; taskCount?: number }) {
-  const summary = useQuery({
-    queryKey: pointsKeys.person(department, person),
-    queryFn: () => apiFetch<PersonSummary>(`/api/people/${encodeURIComponent(person)}/summary`),
-    staleTime: FRESH.short,
-  })
-  const parts = [
-    supervisions !== undefined ? (supervisions ? `bu ay ${supervisions} gözetmenlik` : 'bu ay gözetmenlik yok') : null,
-    taskCount !== undefined ? (taskCount ? `${taskCount} görev` : 'görev yok') : null,
-    summary.data?.totalPoints !== undefined ? `toplam ${summary.data.totalPoints} puan` : null,
-  ].filter(Boolean)
-  return parts.length > 0
-    ? <p aria-live="polite" className="text-body">{summary.data?.name ?? 'Seçilen kişi'}: {parts.join(', ')}.</p>
-    : null
 }
