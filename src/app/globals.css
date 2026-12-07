@@ -585,7 +585,7 @@
 }
 /* The preview card grows out of the name it describes. */
 .ds-preview {
-  transform-origin: var(--radix-hover-card-content-transform-origin);
+  transform-origin: var(--transform-origin);
 }
 .ds-preview[data-state="open"] {
   animation: ds-pop-in var(--dur-short) var(--ease-out);

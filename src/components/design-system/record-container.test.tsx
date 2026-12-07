@@ -158,7 +158,8 @@ describe('RecordContainer', () => {
     view = await render(<Harness inside={<HoverPreview trigger={<a href="/points?peek=person:p3">Can Öztürk</a>}><p>10 puan, sıra 3 / 10</p></HoverPreview>} />)
     await openRow(tasks[0].title)
     const name = getByRole('link', { name: 'Can Öztürk' })
-    await act(async () => { name.focus(); await new Promise((r) => setTimeout(r, 450)) })
+    // Keyboard focus (a Tab first): a click that focuses the link opens no preview (ui-sdk hover card).
+    await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); name.focus(); await new Promise((r) => setTimeout(r, 450)) })
     expect(queryAllByRole('tooltip')).toHaveLength(1)
 
     await key(name, 'Escape')
