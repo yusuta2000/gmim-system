@@ -33,6 +33,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`staging-e2e.md`](runbooks/staging-e2e.md) | İzole rol testi ve reset operasyonu | Aktif | Her staging rol/veri testi öncesi |
 | [`gezinme-yuruyusu.md`](runbooks/gezinme-yuruyusu.md) | Bütün geçişleri her rolde ve iki genişlikte ölçen yürüyüş; yeni geçiş ekleme | Aktif | Geçiş ekleyen ya da değiştiren her işin sonunda (ADR-0029 madde 10) |
 | [`arayuz-envanteri.md`](runbooks/arayuz-envanteri.md) | Kalıp başına uygulama sayısını iki rol ve üç genişlikte ölçen envanter; temel çizgi ve artışta kırmızı | Aktif | Ekran işi "bitti" denmeden önce (E3.6 K3) ve temel çizgi güncellenirken |
+| [`skill-kaniti.md`](runbooks/skill-kaniti.md) | Biletin "Skill sırası" ile alt ajan kaydında çağrılan skill'lerin farkı; E3.5 temel çizgisi | Aktif | Bilet kapanmadan önce (E3.6 K3) |
 | [`staging görev yoğunluğu`](logbook/2026/2026-12-04-staging-gorev-yogunlugu.md) | 200–500 puanlı demo profilleri, görev sayıları ve doğrulama | Append-only | Puan ve Hesap yoğun veride değerlendirilecekken |
 | [`Personel’den görev ayrıntısı incelemesi`](logbook/2026/2026-12-04-personelden-gorev-ayrintisi-incelemesi.md) | Can Öztürk akışı, kayıt gezinmesi ve beş ekranlık staging ölçümü | Append-only | Kişi profilinden görev açma ve geri dönme ele alınırken |
 | [`Onaydan önce görev geçmişi`](logbook/2026/2026-12-04-onayda-gorev-gecmisi.md) | Kişiye göre görev arama, onay bağlamına dönüş ve iki tıklanabilir taslak | Append-only | Onaylar, Personel veya Puan Tablosu’ndan eski göreve ulaşma ele alınırken |
