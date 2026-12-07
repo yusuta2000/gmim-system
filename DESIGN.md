@@ -455,7 +455,7 @@ Telefonda tam sayfa, masaüstünde kaynak ekranın kabı (ADR-0029 madde 2); ayn
 
 ### Takvim
 
-**Eksen role göre (ADR-0039, 2026-12-08):** yöneticide "Bölüm" kişi × gün (satır kişi, görevlendirme sırasıyla; amaç kimin ne zaman müsait olduğunu göstermek), "Benim" ve Ar.Gör'de olay odaklı. Aşağıdaki görünüş kuralları E5 uygulamasıyla bu eksene göre yenilenir ([E5 spec](docs/specs/2026-12-08-e5-takvim.md)).
+**Eksen role göre (ADR-0039, ADR-0042):** yöneticide varsayılan **Bölüm · Hafta** (`yuz=bolum&view=week`), kişi × gün çizelgesi (`RosterGrid`); amaç iş dağıtırken kimin ne zaman müsait olduğunu tek bakışta göstermek. Sayfa başında `Bölüm` / `Benim` yüz seçicisi (`SegmentedSwitch`), görünüm seçici, tek ana düğme `Sınav ekle` ve `⋯` menüsünde `Görev oluştur`, `Program ekle`, `Haftalık program` bulunur. Kişi sütunu (`Görevlendirme sırası`) ve gün başlıkları yapışkandır; ızgara yatay ve dikey kayar. Kişi adının altında iki ayrı öğe olarak `{puan} puan` ve `{n} gün önce` (yoksa `Görev yok`, bugünse `Bugün`) yer alır; ayraç/orta nokta yoktur. Hücrede en çok 2 iş ve `+{n}` gösterilir; 1280–1439 px'te hafta sonu sütunları daralır (yalnız tür rengi ve durum ikonu). Bugün (`accent-ink` 600 sayı + 1 px accent kenar) ile seçili gün (`surface-selected` zemin) ayrı işaretlenir. Altında ayrı öğelerden oluşan lejant (`Sınav`, `Görev`, `Ders`, `Yokluk`, `kabul etti`, `yanıt bekliyor`, `reddetti`) yer alır. Ar.Gör'de `Bölüm` seçicisi yoktur ve başkasının işi görünmez. "Benim" ve Kişi yüzleri olay odaklı `MonthGrid` kullanır ([E5 spec](docs/specs/2026-12-08-e5-takvim.md)).
 
 Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın olaylı gün seçili (boş ay değil).
 
@@ -645,6 +645,7 @@ Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde 
 | Telefonda seçmek ya da kısa bir iş yapmak | Pencere (telefon) | `alttan-sayfa` | **Alttan sayfa** | `RecordContainer mode="sheet"`, `DecisionDialog` (telefon) | Pencereler ve seçimler; Takvim olay kartı (telefon) | Kayıt göstermek (telefonda kayıt tam sayfa) | ADR-0009 madde 2 ve 4, ADR-0021 madde 4 |
 | Bir adın arkasında ne olduğuna yerinden bakmak | Hepsi (masaüstü, ince imleç) | `onizleme-karti` | **Önizleme kartı** | `HoverPreview` | `EntityLink` üzerinden her yer | Telefon; tam bilgi (→ kayıt) | ADR-0004 madde 5, ADR-0012 madde 7 |
 | Takvimdeki bir olayın özetini görüp kayda geçmek | Takvim | `olay-karti` | **Olay kartı** | `MonthGrid` kart yuvası, içerik `features/calendar` | Takvim | Takvim dışı | ADR-0017 madde 4, ADR-0029 madde 9 |
+| İş dağıtırken kimin ne zaman müsait olduğunu kişi × zaman ızgarasında görmek | Takvim | `kisi-gun-cizelgesi` | **Kişi × gün çizelgesi** | `RosterGrid` | Takvim (Bölüm yüzü) | Olay odaklı tek kişi takvimi (→ `MonthGrid`); düz liste | ADR-0039, ADR-0042 |
 | Satırdaki ya da sayfa başındaki ikincil işlemleri bulmak | Hepsi | `acilir-menu` | **Açılır menü** | `Menu` | Personel, Görevlendirme sırası, gözetmen işlemleri, hesap menüsü; Takvim sayfa başındaki "⋯" | Ana eylem (→ sayfa başı); geri alınamaz onay (→ pencere) | ADR-0013 madde 5, ADR-0031 madde 4 |
 
 ### 5. Durumlar

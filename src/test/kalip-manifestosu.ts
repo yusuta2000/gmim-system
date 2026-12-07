@@ -40,6 +40,7 @@ const kaliplar = {
   'alttan-sayfa': { ad: 'Alttan sayfa', parca: 'RecordContainer mode="sheet", DecisionDialog (telefon)', dosyalar: [`${DS}/record-container.tsx`, `${DS}/decision-dialog.tsx`] },
   'onizleme-karti': { ad: 'Önizleme kartı', parca: 'HoverPreview', dosyalar: [`${DS}/hover-preview.tsx`] },
   'olay-karti': { ad: 'Olay kartı', parca: 'MonthGrid', dosyalar: [`${DS}/month-grid.tsx`] },
+  'kisi-gun-cizelgesi': { ad: 'Kişi × gün çizelgesi', parca: 'RosterGrid', dosyalar: [`${DS}/roster-grid.tsx`] },
   'acilir-menu': { ad: 'Açılır menü', parca: 'Menu', dosyalar: [`${DS}/menu.tsx`] },
   // 5. Durumlar.
   'bos-durum': { ad: 'Boş durum', parca: 'EmptyLine', dosyalar: [`${DS}/empty-line.tsx`] },
