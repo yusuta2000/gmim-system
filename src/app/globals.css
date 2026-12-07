@@ -103,7 +103,7 @@
   --default-transition-duration: var(--dur-micro);
   --default-transition-timing-function: ease;
   /* A list is "wide" from 768 px of its own width: one 44 px line per row; narrower two lines (DESIGN.md "Satır yüksekliği",
-     ADR-0031 madde 3). The Sıra's row reads it as `@min-list-wide/point`. */
+     ADR-0031 madde 3). The list row reads it as `@min-list-wide/row`, the Sıra's row as `@min-list-wide/point`. */
   --container-list-wide: 48rem;
 }
 

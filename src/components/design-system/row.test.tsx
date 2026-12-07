@@ -121,13 +121,13 @@ describe('Row', () => {
     const title = host.querySelector('[data-slot="title"]')!
     const meta = host.querySelector('[data-slot="meta"]')!
     expect([...line.children]).toEqual([title, meta])
-    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['contents', '@2xl/row:flex', '@2xl/row:items-center']))
-    expect(meta.className.split(' ')).toContain('@2xl/row:justify-end')
+    expect(line.className.split(' ')).toEqual(expect.arrayContaining(['contents', '@min-list-wide/row:flex', '@min-list-wide/row:items-center']))
+    expect(meta.className.split(' ')).toContain('@min-list-wide/row:justify-end')
     expect(line.closest('li')!.className.split(' ')).toContain('@container/row')
     const value = host.querySelector('[data-slot="value"]')
     if (value) expect(line.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The line itself is 44 px tall on desktop: the body that holds it carries the height, not padding.
-    expect(line.closest('[data-slot="body"]')!.className.split(' ')).toEqual(expect.arrayContaining(['@2xl/row:min-h-11', '@2xl/row:py-0']))
+    expect(line.closest('[data-slot="body"]')!.className.split(' ')).toEqual(expect.arrayContaining(['@min-list-wide/row:min-h-11', '@min-list-wide/row:py-0']))
   })
 
   it.each([
