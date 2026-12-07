@@ -588,12 +588,6 @@
 .ds-preview {
   transform-origin: var(--transform-origin);
 }
-.ds-preview[data-state="open"] {
-  animation: ds-pop-in var(--dur-short) var(--ease-out);
-}
-.ds-preview[data-state="closed"] {
-  animation: ds-pop-out var(--dur-micro) var(--ease-out) forwards;
-}
 /* On the phone a record is a page pushed from the right; back sends it out the same way. */
 @media (max-width: 1023.98px) {
   .ds-record-page[data-state="open"] {
@@ -635,15 +629,13 @@
   }
 }
 
-/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7), menus and preview cards
-   (ADR-0013 madde 5). The phone record page and bottom sheets keep their motion. */
+/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7) and menus (ADR-0013 madde 5);
+   the preview card has no animation at all. The phone record page and bottom sheets keep their motion. */
 @media (min-width: 1024px) and (pointer: fine) {
   .ds-peek[data-state="open"],
   .ds-peek[data-state="closed"],
   .ds-menu[data-state="open"],
-  .ds-menu[data-state="closed"],
-  .ds-preview[data-state="open"],
-  .ds-preview[data-state="closed"] {
+  .ds-menu[data-state="closed"] {
     animation: none;
   }
 }
@@ -670,7 +662,6 @@
   .ds-dialog[data-state="open"],
   .ds-menu[data-state="open"],
   .ds-peek[data-state="open"],
-  .ds-preview[data-state="open"],
   .ds-record-page[data-state="open"] {
     animation: ds-fade-in var(--dur-micro) var(--ease-out) !important;
   }
@@ -678,7 +669,6 @@
   .ds-dialog[data-state="closed"],
   .ds-menu[data-state="closed"],
   .ds-peek[data-state="closed"],
-  .ds-preview[data-state="closed"],
   .ds-record-page[data-state="closed"] {
     animation: ds-fade-out var(--dur-micro) var(--ease-out) forwards !important;
   }
@@ -701,9 +691,7 @@
   .ds-peek[data-state="open"],
   .ds-peek[data-state="closed"],
   .ds-menu[data-state="open"],
-  .ds-menu[data-state="closed"],
-  .ds-preview[data-state="open"],
-  .ds-preview[data-state="closed"] {
+  .ds-menu[data-state="closed"] {
     animation: none !important;
   }
 }

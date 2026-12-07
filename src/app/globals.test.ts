@@ -162,14 +162,14 @@ function stylesFor(selector: string, property: string) {
 }
 
 
-it('opens menus and preview cards at once on a desktop layer (ADR-0013 madde 5)', () => {
-  for (const selector of ['.ds-menu[data-state="open"]', '.ds-menu[data-state="closed"]', '.ds-preview[data-state="open"]', '.ds-preview[data-state="closed"]']) {
+it('opens menus at once on a desktop layer (ADR-0013 madde 5)', () => {
+  for (const selector of ['.ds-menu[data-state="open"]', '.ds-menu[data-state="closed"]']) {
     expect(stylesFor(selector, 'animation')).toContainEqual({ media: DESK, value: 'none' })
   }
 })
 
 it('adds no motion to desktop layers when the user asks for less motion', () => {
-  for (const selector of ['.ds-peek[data-state="open"]', '.ds-menu[data-state="open"]', '.ds-preview[data-state="open"]']) {
+  for (const selector of ['.ds-peek[data-state="open"]', '.ds-menu[data-state="open"]']) {
     expect(stylesFor(selector, 'animation')).toContainEqual({ media: `(prefers-reduced-motion: reduce) and ${DESK}`, value: 'none' })
   }
 })
