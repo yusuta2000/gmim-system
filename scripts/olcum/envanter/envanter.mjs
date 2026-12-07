@@ -8,6 +8,7 @@ import path from 'node:path'
 import { launch, login, settle, BASE, OUT } from '../gezinme/lib.mjs'
 import { YERLESIM } from './sayim.mjs'
 import { tara } from './tara.mjs'
+import { saltOkunurOnizleme } from './sorvey.mjs'
 
 const ROL = process.argv[2]
 const GENISLIK = Number(process.argv[3])
@@ -217,7 +218,7 @@ const HELPERS = (ETIKET) => {
 }
 
 const browser = await launch()
-const out = { rol: ROL, genislik: GENISLIK, tema, tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [] }
+const out = { rol: ROL, genislik: GENISLIK, tema, sadece: process.env.SADECE?.split(','), tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [] }
 try {
   const page = await login(browser, ACCOUNT, GENISLIK === 390)
   const ctx = page.context()
@@ -225,8 +226,12 @@ try {
   ctx.setDefaultTimeout(OP); ctx.setDefaultNavigationTimeout(OP)
   if (GENISLIK === 1280) await page.setViewportSize({ width: 1280, height: 900 })
   await ctx.addInitScript(HELPERS, YERLESIM)
-  await ctx.route('**/*', (route) => {
-    if (['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())) return route.continue()
+  await ctx.route('**/*', async (route) => {
+    const req = route.request()
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.continue()
+    if (sorvey && await saltOkunurOnizleme(req.method(), req.url(), BASE, req.headers()['content-type'], req.postDataBuffer())) {
+      return route.continue()
+    }
     out.engellenen++
     return route.abort()
   })
@@ -238,7 +243,7 @@ try {
     const clip = { x, y, width: Math.min(vp.width - x, r.w + pad * 2), height: Math.min(vp.height - y, r.h + pad * 2) }
     if (clip.width < 4 || clip.height < 4) return null
     const f = `${name}.png`
-    await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP }).catch((e) => out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`))
+    await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP, mask: [page.getByText(/[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/).filter({ visible: true })], maskColor: '#64748b' }).catch((e) => out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`))
     return f
   }
 
@@ -316,7 +321,7 @@ try {
   }
 
   if (sorvey) {
-    out.hucreler = await tara({ page, base: BASE, rol: ROL, w: GENISLIK, tema, openFirst, shot, sadece: process.env.SADECE?.split(',') })
+    out.hucreler = await tara({ page, base: BASE, rol: ROL, w: GENISLIK, tema, openFirst, shot, sadece: out.sadece })
   }
   for (const [ekran, url] of sorvey ? [] : SCREENS) {
     try {

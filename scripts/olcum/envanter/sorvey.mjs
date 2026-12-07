@@ -4,6 +4,11 @@ export const GENISLIKLER = [1440, 1280, 390]
 export const TEMALAR = ['acik', 'koyu']
 export const DURUMLAR = ['acilis', 'kayit', 'yigin']
 
+/**
+ * @typedef {{ yuzey: string, durum: string, rol: string, w: number, tema: string, uygulanmaz?: string }} Hucre
+ * @param {{ kimlik: string, durumlar: string[], roller?: string[], genislikler?: number[], uygulanmaz?: (hucre: Hucre) => string | undefined }[]} yuzeyler
+ * @returns {Hucre[]}
+ */
 export function kapsamHucreleri(yuzeyler) {
   return yuzeyler.flatMap((y) => DURUMLAR.flatMap((durum) =>
     ROLLER.flatMap((rol) => GENISLIKLER.flatMap((w) => TEMALAR.map((tema) => {
@@ -74,5 +79,17 @@ export function sorveySonucu(kapsam, olcumler, kurallar, katalog) {
   return {
     kirmizi: olculemeyen.length > 0 || bulgular.size > 0,
     olculdu, uygulanmaz, olculemeyen, bulgular: [...bulgular.values()],
+  }
+}
+
+// Workbook preview parses the in-memory sample and only reads staging. No commit or other non-GET is forwarded.
+export async function saltOkunurOnizleme(method, url, base, contentType, body) {
+  if (method !== 'POST' || url !== new URL('/api/sync-workbook', base).href || !body || !contentType) return false
+  try {
+    const form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData()
+    return form.getAll('mode').length === 1 && form.get('mode') === 'preview' &&
+      form.getAll('department').length === 1 && form.get('department') === 'GMIM' && !form.has('previewHash')
+  } catch {
+    return false
   }
 }

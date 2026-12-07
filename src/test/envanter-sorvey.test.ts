@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KALIPLAR } from './kalip-manifestosu'
-import { kapsamHucreleri, sorveySonucu } from '../../scripts/olcum/envanter/sorvey.mjs'
+import { kapsamHucreleri, saltOkunurOnizleme, sorveySonucu } from '../../scripts/olcum/envanter/sorvey.mjs'
 
 const iz = { komut: 'BASE=http://localhost:3017 scripts/olcum/envanter/kosu.sh --sorvey', goruntu: 'sira.png' }
 const ilk = { yuzey: 'sira', durum: 'acilis', rol: 'admin', w: 1440, tema: 'acik' }
@@ -58,4 +58,22 @@ describe('sörvey bulguları', () => {
     expect(() => sorveySonucu([ilk], [], [{ ...kural, kalip: 'uydurma' }], bilinen)).toThrow(/kalıp/)
     expect(() => sorveySonucu([ilk], [], [{ ...kural, yer: '' }], bilinen)).toThrow(/yer/)
   })
+})
+
+
+it('yalnız aynı yerel sunucudaki GMİM Excel önizlemesini geçirir', async () => {
+  const base = 'http://localhost:3017'
+  const url = base + '/api/sync-workbook'
+  async function gecerMi(mode: string, department: string, hedef = url) {
+    const form = new FormData()
+    form.append('mode', mode)
+    form.append('department', department)
+    const req = new Request(hedef, { method: 'POST', body: form })
+    return saltOkunurOnizleme('POST', hedef, base, req.headers.get('content-type'), await req.arrayBuffer())
+  }
+  expect(await gecerMi('preview', 'GMIM')).toBe(true)
+  expect(await gecerMi('commit', 'GMIM')).toBe(false)
+  expect(await gecerMi('preview', 'DUIM')).toBe(false)
+  expect(await gecerMi('preview', 'GMIM', base + '/api/absence-compensation')).toBe(false)
+  expect(await gecerMi('preview', 'GMIM', 'https://example.test/api/sync-workbook')).toBe(false)
 })

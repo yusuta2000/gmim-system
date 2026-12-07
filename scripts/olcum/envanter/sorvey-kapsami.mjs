@@ -8,7 +8,7 @@ const AR_GOR = ['user']
 const KAYIT = '[data-slot="queue-record"], [data-part="record-panel"], [data-part="record-page"]'
 const YIGIN = ':is([data-slot="queue-record"], [data-part="record-panel"], [data-part="record-page"]) a[data-record-focus]:not([data-record-focus^="stack-own:"])'
 const KISI_ADIMI = `${YIGIN}:is([data-record-focus^="period-task:"], [data-record-focus^="entity:exam:"])`
-const DIALOG = '[role="dialog"]'
+const DIALOG = '[role="dialog"], [role="alertdialog"]'
 
 function rota(kimlik, url, secenekler = {}) {
   const durumlar = ['acilis']
@@ -28,7 +28,7 @@ function kayitYolu(kimlik, url, hedefAdres, secici, secenekler = {}) {
 // Rota, kabuk ve yüzen yüzeyler ayrı. Olmayan durumlar rota tanımından çıkar; tetik bulunamazsa ölçüm eksiktir.
 export const YUZEYLER = [
   rota('giris', '/', { hedef: 'main.login' }),
-  rota('gelen', '/dashboard', { kayit: true, yigin: YIGIN }),
+  rota('gelen', '/dashboard', { kayit: true, yigin: YIGIN, yiginAdaylari: 'a[href^="/dashboard?acik="]' }),
   rota('onaylar', '/management/approvals', { roller: TEMSILCI, kayit: true, yigin: YIGIN }),
   rota('gorevler', '/tasks', { kayit: true, yigin: YIGIN }),
   rota('takvim', '/calendar', { kayit: true, yigin: YIGIN }),
@@ -40,7 +40,7 @@ export const YUZEYLER = [
   rota('donem', '/management/periods', { roller: TEMSILCI }),
   rota('raporlar', '/management/reports', { roller: TEMSILCI }),
   katman('raporlar-gozetmenlik', '/management/reports', 'main', ['text=Gözetmenlik kontrol listesi'], { roller: TEMSILCI }),
-  katman('raporlar-plan', '/management/reports', 'main', ['text=Düzeltme planı'], { roller: TEMSILCI }),
+  katman('raporlar-plan', '/management/reports', 'main', ['text=Düzeltme planı'], { uygulanmaz: () => 'Düzeltme planı yalnız yetkili plan sahibine gösterilir. GMİM test rollerinde plan sahibi yok.' }),
   rota('yurtdisi', '/management/absence', { roller: TEMSILCI }),
   rota('baremler', '/management/categories', { roller: TEMSILCI }),
   rota('veri-aktarimi', '/management/import', { roller: TEMSILCI }),
@@ -68,19 +68,28 @@ export const YUZEYLER = [
   katman('daimi-gorev', '/people', DIALOG, ['text=Daimi görev ekle'], { roller: TEMSILCI }),
   katman('sira-indir', '/points', '[role="menu"]', ['button:has-text("İndir")'], { roller: TEMSILCI }),
   katman('donem-onayi', '/management/periods', DIALOG, ['button:has-text("Yeni döneme geç")'], { roller: TEMSILCI }),
-  katman('aktarim-onayi', '/management/import', DIALOG, [], { roller: TEMSILCI, onkosul: 'Onay penceresi için izole Excel önizlemesi gerekiyor.' }),
-  katman('telafi-onayi', '/management/absence', DIALOG, [], { roller: TEMSILCI, onkosul: 'Onay penceresi için izole telafi önizlemesi gerekiyor.' }),
+  katman('aktarim-onayi', '/management/import', DIALOG, ['button:text-is("Önizle")', 'button:has-text("Senkronize et")'], { roller: TEMSILCI, excelOnizleme: true }),
+  katman('telafi-onayi', '/management/absence', DIALOG, ['button:has-text("Hesapla")', 'button:has-text("Telafi puanını ekle")'], {
+    roller: TEMSILCI,
+    hazirlik: [
+      { secici: '#absence-person', sec: 1 },
+      { secici: '#absence-start', deger: '2026-11-19' },
+      { secici: '#absence-end', deger: '2026-11-20' },
+    ],
+  }),
   katman('onaylar-ret', '/management/approvals', DIALOG, ['button:has-text("Reddet")'], { roller: TEMSILCI }),
   katman('gelen-ret', '/dashboard', DIALOG, ['button:has-text("Reddet")']),
   katman('gorev-sil', '/tasks', DIALOG, ['li[data-part="row"] a[href]', 'button[aria-label*="işlemleri"]', '[role="menuitem"]:has-text("Sil")'], { roller: TEMSILCI }),
-  katman('sinav-ekle', '/calendar', DIALOG, ['button:has-text("Yeni sınav")'], { roller: TEMSILCI }),
+  katman('sinav-ekle', '/calendar', DIALOG, ['button:has-text("Sınav ekle")'], { roller: TEMSILCI }),
   katman('sinav-karti', '/calendar', `[data-part="event-card"], ${DIALOG}`, ['[data-record-focus^="event:"]']),
   katman('sinav-duzenle', '/calendar/exams/demo-exam-1', DIALOG, ['button[aria-label*="işlemleri"]', '[role="menuitem"]:has-text("Düzenle")'], { roller: TEMSILCI }),
   katman('sinav-sil', '/calendar/exams/demo-exam-1', DIALOG, ['button[aria-label*="işlemleri"]', '[role="menuitem"]:has-text("Sil")'], { roller: TEMSILCI }),
   katman('gozetmen-ekle', '/calendar/exams/demo-exam-1', DIALOG, ['text=Gözetmen ekle'], { roller: TEMSILCI }),
-  katman('gozetmen-kaldir', '/calendar/exams/demo-exam-1', DIALOG, [], { roller: TEMSILCI, onkosul: 'Silme onayı için atanmış gözetmenin menü adımı ölçülecek.' }),
+  katman('gozetmen-kaldir', '/calendar/exams/demo-exam-1', DIALOG, ['button[aria-label$="için işlemler"]', '[role="menuitem"]:text-is("Çıkar")'], { roller: TEMSILCI }),
+  katman('gozetmen-degistir', '/calendar/exams/demo-exam-1', DIALOG, ['button[aria-label$="için işlemler"]', '[role="menuitem"]:text-is("Değiştir")'], { roller: TEMSILCI }),
+  katman('program-ekle', '/calendar', DIALOG, ['button[aria-label="Takvim işlemleri"]', '[role="menuitem"]:text-is("Program ekle")'], { roller: TEMSILCI }),
   katman('haftalik-program-duzenle', '/calendar?domain=schedule', DIALOG, ['text=Düzenle'], { roller: TEMSILCI }),
-  katman('raporlar-duzeltme', '/management/reports', DIALOG, [], { roller: TEMSILCI, onkosul: 'Puan düzeltme geçmişinde uygun deneme kaydı gerekiyor.' }),
+  katman('raporlar-duzeltme', '/management/reports', DIALOG, [], { uygulanmaz: () => 'Bu karar penceresine yalnız yetkili plan sahibi erişir. GMİM test rollerinde plan sahibi yok.' }),
   katman('bagli-ad-onizleme', '/dashboard', '[data-part="hover-preview"]', [], { genislikler: MASAUSTU, hover: 'a[data-part="entity-link"]' }),
 ]
 

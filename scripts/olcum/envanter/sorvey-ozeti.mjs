@@ -17,7 +17,8 @@ if (dilim && !/^(admin|user):(1440|1280|390):(acik|koyu)$/.test(dilim)) throw ne
 const kapsam = kapsamHucreleri(yuzeyler).filter((h) => !dilim || `${h.rol}:${h.w}:${h.tema}` === dilim)
 const kosular = readdirSync(OUT).filter((f) => /^sorvey-(admin|user)-(1440|1280|390).*\.json$/.test(f))
   .map((f) => JSON.parse(readFileSync(path.join(OUT, f), 'utf8')))
-  .filter((r) => !dilim || `${r.rol}:${r.genislik}:${r.tema}` === dilim)
+  .filter((r) => (!dilim || `${r.rol}:${r.genislik}:${r.tema}` === dilim) &&
+    (r.sadece ?? []).slice().sort().join(',') === (secilen ?? []).slice().sort().join(','))
 const olcumler = kosular.flatMap((r) => r.hucreler ?? [])
 const sonuc = sorveySonucu(kapsam, olcumler, KURALLAR, Object.keys(KALIPLAR))
 const kismi = !!(secilen || dilim)

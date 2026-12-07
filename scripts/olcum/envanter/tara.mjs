@@ -8,7 +8,7 @@ const TIMEOUT = 6500
 const KAYIT = '[data-slot="queue-record"], [data-part="record-panel"], [data-part="record-page"]'
 const YIGIN = '[data-part="stack-step"]'
 const EMAIL = /[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g
-const temiz = (s) => String(s).replace(EMAIL, '[e-posta]').replace(/\s+/g, ' ').slice(0, 180)
+const temiz = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '').replace(EMAIL, '[e-posta]').replace(/\s+/g, ' ').slice(0, 180)
 
 const gorunen = (page, secici) => page.locator(secici).filter({ visible: true }).first()
 
@@ -69,6 +69,20 @@ async function git(page, base, url) {
   await settle(page, 500)
 }
 
+async function excelDosyasiHazirla(page) {
+  const response = await page.request.get(new URL('/api/people?department=GMIM', page.url()).href)
+  if (!response.ok()) throw new Error('GMİM listesi önizleme için okunamadı')
+  const people = await response.json()
+  const { utils, write } = (await import('xlsx')).default
+  const wb = utils.book_new()
+  for (const person of people) {
+    const sheet = utils.aoa_to_sheet([['Sayı', 'Görev', 'Saat', 'Tarih', 'Puan']])
+    utils.book_append_sheet(wb, sheet, person.name.slice(0, 31))
+  }
+  const buffer = write(wb, { type: 'buffer', bookType: 'xlsx' })
+  await page.locator('input[type="file"]').setInputFiles({ name: 'sorvey-onizleme.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer })
+}
+
 export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }) {
   const yuzeyler = YUZEYLER.filter((y) => !sadece || sadece.includes(y.kimlik))
   const kapsam = kapsamHucreleri(yuzeyler).filter((h) => h.rol === rol && h.w === w && h.tema === tema && !h.uygulanmaz)
@@ -82,7 +96,6 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
     let acilis
     for (const h of hucreler) {
       try {
-        if (yuzey.onkosul) throw new Error(yuzey.onkosul)
         let hedef = yuzey.hedef ?? 'main'
         let secim = false
         if (h.durum === 'acilis') {
@@ -92,6 +105,12 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
             const url = new URL(link, base)
             if (url.origin !== new URL(base).origin || !url.pathname.startsWith(yuzey.hedefAdres)) throw new Error('Kayıt adresi bulunamadı')
             await git(page, base, url.pathname + (yuzey.sonEk ?? '') + url.search)
+          }
+          if (yuzey.excelOnizleme) await excelDosyasiHazirla(page)
+          for (const adim of yuzey.hazirlik ?? []) {
+            const alan = gorunen(page, adim.secici)
+            if ('sec' in adim) await alan.selectOption({ index: adim.sec }, { timeout: TIMEOUT })
+            else await alan.fill(adim.deger, { timeout: TIMEOUT })
           }
           for (const tetik of yuzey.tetikler ?? []) {
             await gorunen(page, tetik).click({ timeout: TIMEOUT })
@@ -105,6 +124,16 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
           secim = true
         } else {
           if (yuzey.yiginKaynak?.[rol]) await git(page, base, yuzey.yiginKaynak[rol])
+          if (yuzey.yiginAdaylari && !await gorunen(page, yuzey.yigin).count()) {
+            await git(page, base, yuzey.url)
+            const adaylar = await page.locator(yuzey.yiginAdaylari).evaluateAll((links) =>
+              [...new Set(links.map((link) => link.getAttribute('href')))].slice(0, 8),
+            )
+            for (const aday of adaylar) {
+              await git(page, base, aday)
+              if (await gorunen(page, yuzey.yigin).count()) break
+            }
+          }
           const once = new URL(page.url()).searchParams.get('acik')
           await gorunen(page, yuzey.yigin).click({ timeout: TIMEOUT })
           await page.waitForURL((url) => url.searchParams.has('acik') && url.searchParams.get('acik') !== once, { timeout: TIMEOUT })
@@ -124,6 +153,15 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
         kayitlar.push({
           ...h, sonuc: 'ölçüldü', degerler: alanlariOku({ ...gorunenAlan, acilis, kayit: m, w, secim: secim && gorunenAlan.secim }),
           iz: { goruntu, komut, adres: m.adres.split('?')[0] },
+          olcum: {
+            yerlesim: m.yerlesim,
+            satir: m.satir,
+            sayfaBasi: m.bas,
+            kayitBasi: m.kayitBasi,
+            bolumBasi: m.bolum,
+            geri: m.geri,
+            seciliZemin: m.secili,
+          },
         })
         console.log(h.yuzey, h.durum, 'ölçüldü')
       } catch (error) {
