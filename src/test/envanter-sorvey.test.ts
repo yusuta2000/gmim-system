@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { KALIPLAR } from './kalip-manifestosu'
+import { kapsamHucreleri, sorveySonucu } from '../../scripts/olcum/envanter/sorvey.mjs'
+
+const iz = { komut: 'BASE=http://localhost:3017 scripts/olcum/envanter/kosu.sh --sorvey', goruntu: 'sira.png' }
+const ilk = { yuzey: 'sira', durum: 'acilis', rol: 'admin', w: 1440, tema: 'acik' }
+const ikinci = { ...ilk, w: 1280 }
+const kural = {
+  kimlik: 'ilk-secim', yuzey: 'sira', durum: 'acilis', alan: 'ilkSecili', beklenen: true,
+  kalip: 'kuyruk-bolmesi', kaynak: 'DESIGN.md · Ekran tipleri ve gezinme', kapanis: 'İlk kayıt açık ve seçili.',
+  yer: 'E3.5', sahip: 'E3.5 uygulayıcısı', vade: 'E3.7-03 öncesi',
+}
+const bilinen = Object.keys(KALIPLAR)
+
+describe('sörvey kapsamı', () => {
+  it('kapsamı önceden genişletir ve yetkisi olmayan hücreye gerekçe koyar', () => {
+    const kapsam = kapsamHucreleri([{ kimlik: 'onaylar', roller: ['admin'], durumlar: ['acilis', 'kayit'] }])
+    expect(kapsam).toHaveLength(36)
+    expect(kapsam.find((h) => h.durum === 'acilis' && h.rol === 'user')?.uygulanmaz).toMatch(/erişim/)
+    expect(kapsam.find((h) => h.durum === 'yigin' && h.rol === 'admin')?.uygulanmaz).toBeTruthy()
+  })
+
+  it('eksik hücre, ölçülemedi ve gerekçesiz uygulanmaz koşuyu kırmızı yapar', () => {
+    expect(sorveySonucu([ilk], [], [], bilinen)).toMatchObject({ kirmizi: true, olculemeyen: [ilk] })
+    for (const sonuc of [
+      { ...ilk, sonuc: 'ölçülemedi', neden: 'kayıt yüklenmedi' },
+      { ...ilk, sonuc: 'uygulanmaz' },
+    ]) {
+      expect(sorveySonucu([ilk], [sonuc], [], bilinen).kirmizi).toBe(true)
+    }
+  })
+
+  it('önceden gerekçelendirilmiş hücrede ölçüm aramaz', () => {
+    expect(sorveySonucu([{ ...ilk, uygulanmaz: 'Bu rolde erişim yok.' }], [], [], bilinen))
+      .toMatchObject({ kirmizi: false, olculemeyen: [], uygulanmaz: 1 })
+  })
+})
+
+describe('sörvey bulguları', () => {
+  it('aynı yüzey ve kuralın farklı genişliklerdeki kanıtlarını tek bulguda birleştirir', () => {
+    const olcumler = [ilk, ikinci].map((h) => ({ ...h, sonuc: 'ölçüldü', degerler: { ilkSecili: false }, iz }))
+    const sonuc = sorveySonucu([ilk, ikinci], olcumler, [kural], bilinen)
+    expect(sonuc.kirmizi).toBe(true)
+    expect(sonuc.bulgular).toEqual([
+      expect.objectContaining({ kimlik: 'sira-ilk-secim', yer: 'E3.5', kanitlar: expect.arrayContaining([{ ...ilk, deger: false, ...iz }, { ...ikinci, deger: false, ...iz }]) }),
+    ])
+  })
+
+  it('beklentiye uyan değer sıfır bulgu verir, kayıp değer ölçülemedi sayılır', () => {
+    const m = { ...ilk, sonuc: 'ölçüldü', iz }
+    expect(sorveySonucu([ilk], [{ ...m, degerler: { ilkSecili: true } }], [kural], bilinen))
+      .toMatchObject({ kirmizi: false, bulgular: [] })
+    expect(sorveySonucu([ilk], [{ ...m, degerler: {} }], [kural], bilinen))
+      .toMatchObject({ kirmizi: true, olculemeyen: [ilk] })
+  })
+
+  it('bilinmeyen kalıp ve yeri boş kuralı reddeder', () => {
+    expect(() => sorveySonucu([ilk], [], [{ ...kural, kalip: 'uydurma' }], bilinen)).toThrow(/kalıp/)
+    expect(() => sorveySonucu([ilk], [], [{ ...kural, yer: '' }], bilinen)).toThrow(/yer/)
+  })
+})
