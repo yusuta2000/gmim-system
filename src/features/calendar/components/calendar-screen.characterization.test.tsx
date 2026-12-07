@@ -211,6 +211,17 @@ describe('calendar for a manager', () => {
 
     expect(headings()).toContain('Haftalık program kaydı')
   })
+
+  // E3.6 review 26 (Fatih, 2026-12-07): a screen reader and Tab reach the main action first; the "⋯" keeps its place on
+  // the screen, left of "Sınav ekle", by flex order alone.
+  it('reads "Sınav ekle" before the head menu, which still sits first on the screen', async () => {
+    mockApi(routes([EXAM_GMI_211]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: agenda })
+    const add = findButton('Sınav ekle')!
+    const more = findButton('Takvim işlemleri')!
+    expect(add.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(more.className.split(' ')).toContain('order-first')
+  })
 })
 
 // Spec 2026-12-03 §3, ADR-0002 madde 1b: a manager can open one person's calendar; an Ar.Gör cannot.

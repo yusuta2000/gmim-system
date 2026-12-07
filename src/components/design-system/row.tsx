@@ -5,6 +5,14 @@ import { StatusTag, StatusText } from '@/components/design-system/status'
 import { isWaiting } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+// One box carries the hover and the open row's tint in every list (Row and PointRow), so both are always the row's full
+// width: the box, the link and the aside alike (spec E3.6: a tint on the link alone covered 68-93 % of an Onaylar or
+// Personel row). The hit area runs 12px past the text on both sides. A press tints it only when it lands on the row's
+// target (`data-slot="target"`), not on an aside.
+export function lineBoxTint({ selected, interactive }: { selected: boolean; interactive: boolean }) {
+  return cn('-mx-3 rounded-control px-3', selected ? 'bg-surface-selected' : interactive && 'hover-instant hover:bg-surface-hover has-[[data-slot=target]:active]:bg-surface-hover')
+}
+
 export type RowProps = {
   title: string
   href?: string
@@ -139,17 +147,8 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
     <div className="-mx-3 px-3">{body}</div>
   )
 
-  // One box carries the hover and the open row's tint in every list, so both are always the row's full width: the box,
-  // the link and the aside alike (spec E3.6: a tint on the link alone covered 68-93 % of an Onaylar or Personel row).
-  // A press tints it only when it lands on the row's target, not on the aside.
   const lineBox = (
-    <div
-      data-slot="line-box"
-      className={cn(
-        '-mx-3 flex min-w-0 items-center gap-3 rounded-control px-3',
-        current && href ? 'bg-surface-selected' : (href || onClick || selectable) && 'hover-instant hover:bg-surface-hover has-[[data-slot=target]:active]:bg-surface-hover',
-      )}
-    >
+    <div data-slot="line-box" className={cn(lineBoxTint({ selected: !!(current && href), interactive: !!(href || onClick || selectable) }), 'flex min-w-0 items-center gap-3')}>
       <div className="min-w-0 flex-1">{row}</div>
       {aside && <div data-slot="aside" className="shrink-0">{aside}</div>}
     </div>

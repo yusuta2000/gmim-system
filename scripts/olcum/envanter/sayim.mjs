@@ -15,21 +15,35 @@ export const KALIPLAR = {
   'sayfa-basi': 'Sayfa başı',
 }
 
+// Ölçülen yerleşimin etiketi: envanter.mjs tarayıcıda bunları yazar (sabiti sayfaya argümanla verir), sayım bunları okur.
+// Etiket yalnız burada değişir; bilinmeyen etiket sayımı durdurur (yerlesimKalibi).
+export const YERLESIM = {
+  liste: 'yalnız liste',
+  kuyruk: 'kuyruk',
+  yanKap: 'yan kap',
+  peek: 'Peek (yüzen panel)',
+  tamSayfa: 'tam sayfa',
+  alttanSayfa: 'alttan sayfa',
+  olayKarti: 'olay kartı (açılır)',
+}
+
 const KAP = {
-  kuyruk: 'QueueLayout: liste 400 | kayıt kalan, kıl çizgi',
-  'yan kap': 'RecordContainer side: liste daralır | kayıt 420+32, kıl çizgi',
-  'Peek (yüzen panel)': 'RecordContainer panel: 420 yüzen, liste daralmaz, gölge',
-  'tam sayfa': 'RecordContainer page: tam sayfa',
-  'alttan sayfa': 'RecordContainer sheet: alttan sayfa',
-  'olay kartı (açılır)': 'EventCard: açılır kart, takvimin üstünde',
+  [YERLESIM.kuyruk]: 'QueueLayout: liste 400 | kayıt kalan, kıl çizgi',
+  [YERLESIM.yanKap]: 'RecordContainer side: liste daralır | kayıt 420+32, kıl çizgi',
+  [YERLESIM.peek]: 'RecordContainer panel: 420 yüzen, liste daralmaz, gölge',
+  [YERLESIM.tamSayfa]: 'RecordContainer page: tam sayfa',
+  [YERLESIM.alttanSayfa]: 'RecordContainer sheet: alttan sayfa',
+  [YERLESIM.olayKarti]: 'EventCard: açılır kart, takvimin üstünde',
 }
 
 // Kalıp kural tablosu: ölçülen yerleşim hangi kalıba aittir. Takvimde olaya tıklayınca açılan kart (masaüstünde
 // EventCard, telefonda alttan sayfa) liste + kayıt kabı değildir: ADR-0017 madde 4 onu ayrı kalıp olarak tutar.
 // 2026-12-06 envanteri kartı "Peek beklenir" diye liste + kayıt sayısına katmıştı; bu kural o yanılgıyı kapatır.
 function yerlesimKalibi(m) {
-  if (m.durum === 'liste' || m.yerlesim.tur === 'yalnız liste') return null
-  if (m.yerlesim.tur === 'olay kartı (açılır)' || (m.ekran === 'takvim' && m.durum === 'kart')) return 'olay-karti'
+  const tur = m.yerlesim.tur
+  if (tur !== YERLESIM.liste && !(tur in KAP)) throw new Error(`bilinmeyen yerleşim etiketi "${tur}" (${m.ekran} ${m.durum}); etiketler sayim.mjs YERLESIM'de`)
+  if (m.durum === 'liste' || tur === YERLESIM.liste) return null
+  if (tur === YERLESIM.olayKarti || (m.ekran === 'takvim' && m.durum === 'kart')) return 'olay-karti'
   return 'liste-kayit'
 }
 
@@ -57,7 +71,7 @@ const sayfaBasi = (m) => {
 function uygulamalar(m) {
   const out = []
   const k = yerlesimKalibi(m)
-  if (k) out.push([k, KAP[m.yerlesim.tur] ?? m.yerlesim.tur, m.goruntu?.yerlesim])
+  if (k) out.push([k, KAP[m.yerlesim.tur], m.goruntu?.yerlesim])
   if ((m.durum === 'liste' || m.durum === 'kayit') && m.satir.length) {
     const s = m.satir[0]
     // PointRow'un meta sütunları masaüstünde `contents`: kutusu yok; görsel satır sayısı yükseklikten.
@@ -102,7 +116,7 @@ export function say(olcumler) {
 
 // Kırmızı: bir kalıbın bir cihazdaki uygulama sayısı arttı, ya da temel çizgide ölçülen bir durum bu koşuda yok.
 /** @param {Sayim} temel @param {Sayim} simdi */
-export function karsilastir(temel, simdi) {
+export function temelleKarsilastir(temel, simdi) {
   const satirlar = []
   for (const k of Object.keys(KALIPLAR)) for (const d of ['masaustu', 'telefon']) {
     const t = temel.kaliplar[k]?.[d] ?? { sayi: 0, anahtarlar: [] }, s = simdi.kaliplar[k][d]

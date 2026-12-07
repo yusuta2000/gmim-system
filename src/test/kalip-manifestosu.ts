@@ -18,10 +18,11 @@ type Kalip = {
 const DS = 'src/components/design-system'
 
 const kaliplar = {
-  // 1. Liste ve kayıt. Target on the desktop: the queue layout; Peek and the full page are its two named exceptions.
+  // 1. Liste ve kayıt. The queue layout is the target of the queue, guide and Sıra; the full page is the list and settings
+  // types' own pattern (ADR-0029 madde 2). Peek is the family's one named exception.
   'kuyruk-bolmesi': { ad: 'Kuyruk bölmesi', parca: 'QueueLayout', dosyalar: [`${DS}/queue-layout.tsx`], imza: /<QueueLayout\b/ },
   peek: { ad: 'Peek', parca: 'RecordContainer mode="panel"', dosyalar: [`${DS}/record-container.tsx`], istisna: 'liste-ve-kayit' },
-  'tam-sayfa-kayit': { ad: 'Tam sayfa kayıt', parca: 'RecordContainer mode="page"', dosyalar: [`${DS}/record-container.tsx`], istisna: 'liste-ve-kayit' },
+  'tam-sayfa-kayit': { ad: 'Tam sayfa kayıt', parca: 'RecordContainer mode="page"', dosyalar: [`${DS}/record-container.tsx`] },
   'kayit-yigini': { ad: 'Kayıt yığını', parca: 'RecordStackStep', dosyalar: ['src/components/entity/record-stack-step.tsx', 'src/components/entity/record-stack.ts'] },
   // 2. Satır ve seçim.
   'liste-satiri': { ad: 'Liste satırı', parca: 'Row', dosyalar: [`${DS}/row.tsx`] },
@@ -59,7 +60,7 @@ type Ekran = {
   kalip: KalipKimligi
   // The screen file that renders the part (queue layout screens). Peek and the full page come from the opening table.
   dosya?: string
-  // An exception's end (the screen work that removes it) and its reason.
+  // An exception's end (the screen work that removes it, E4–E7) and its reason.
   bitis?: string
   gerekce?: string
 }
@@ -72,7 +73,7 @@ export const EKRANLAR: Ekran[] = [
   { adres: '/dashboard', tip: 'kuyruk', kalip: 'peek', bitis: 'E7', gerekce: 'gelen kutusu kuyruğu kendi işinde (gezinme modeli §5)' },
   { adres: '/tasks', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },
   { adres: '/announcements', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },
-  { adres: '/account', tip: 'ayarlar', kalip: 'tam-sayfa-kayit', bitis: '—', gerekce: 'ayarlar ve hesap listesiz; kayıt kendi sayfası (ADR-0029 m2)' },
+  { adres: '/account', tip: 'ayarlar', kalip: 'tam-sayfa-kayit' },
 ]
 
 // The layout modes of the shared parts, each a pattern. `tur` reads the union of the mode's values from the part.

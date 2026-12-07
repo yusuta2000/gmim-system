@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HoverPreview } from '@/components/design-system/hover-preview'
@@ -53,7 +55,10 @@ describe('HoverPreview', () => {
     view = await render(preview())
     await showInterest(getByRole('link', { name: 'Can Öztürk' }))
     const card = getByRole('tooltip')
-    expect(card.className.split(' ')).toContain('w-90')
+    // The width is a shell token like --peek-w (E3.6 review 15), named in DESIGN.md.
+    expect(card.className.split(' ')).toContain('w-(--preview-w)')
+    expect(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')).toMatch(/--preview-w:\s*22\.5rem;/)
+    expect(readFileSync(join(process.cwd(), 'DESIGN.md'), 'utf8')).toMatch(/360 px kart \(`--preview-w`\)/)
     expect(card.getAttribute('data-slot')).toBe('hover-card-content')
     expect(card.getAttribute('data-part')).toBe('hover-preview')
   })

@@ -17,7 +17,7 @@ export { PersonRecord, type PersonRecordProps, type PersonBreakdownRow, type Per
 export { DecisionDialog, type DecisionDialogProps } from './decision-dialog'
 export { Menu, type MenuItem } from './menu'
 export { notify, NoticeHost } from './notice'
-export { BackLink, RecordActions, RecordContainer, RecordHeadClose, RecordMenu, recordHeadButton, useRecordHeadClose, type RecordContainerProps, type RecordMenuItem } from './record-container'
+export { BackLink, RecordActions, RecordClose, RecordContainer, RecordHeadClose, RecordMenu, recordHeadButton, useRecordHeadClose, type RecordContainerProps, type RecordMenuItem } from './record-container'
 export { RecordMissing } from './record-missing'
 export { HoverPreview } from './hover-preview'
 export { useDesktopPointer, useQueueSplit } from './use-desktop-pointer'

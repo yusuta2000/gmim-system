@@ -5,7 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
-import { KALIPLAR, karsilastir, say } from './sayim.mjs'
+import { KALIPLAR, temelleKarsilastir, say } from './sayim.mjs'
 
 const HERE = path.dirname(new URL(import.meta.url).pathname)
 const OUT = process.env.OLCUM_CIKTI ?? path.resolve(HERE, '../../../local-artifacts/olcum/envanter', new Date().toISOString().slice(0, 10))
@@ -45,7 +45,7 @@ if (process.argv.includes('--temel')) {
 }
 
 const temel = JSON.parse(fs.readFileSync(TEMEL, 'utf8'))
-const k = karsilastir(temel, simdi)
+const k = temelleKarsilastir(temel, simdi)
 const KIR = '\x1b[31m', YES = '\x1b[32m', SON = '\x1b[0m'
 console.log(`\nTemel çizgi ${temel.tarih} (${temel.commit}) → bu koşu\n`)
 for (const s of k.satirlar) {

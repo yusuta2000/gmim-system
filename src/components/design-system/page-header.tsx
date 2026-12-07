@@ -16,8 +16,8 @@ export function PageHeader({ title, meta, actions, view, back }: { title: string
         {/* Screens move focus here when what had it is gone (a closed dialog, rows that left); not a control, so no ring,
             as on RecordGrid's heading. */}
         {/* Phone: the title sits in the top bar, between the account (left) and the bell and pencil (right); a landscape
-            phone (short), whose bar scrolls away, keeps it in the page. */}
-        <h1 className={cn("text-page-title text-balance focus-visible:outline-none max-lg:block max-lg:truncate max-lg:text-bar-title max-lg:leading-14 short:text-page-title lg:text-list-title lg:whitespace-nowrap", phoneBarSlot)}>{title}</h1>
+            phone (short), whose bar scrolls away, keeps it in the page in the same bar-title role. */}
+        <h1 className={cn("text-page-title text-balance focus-visible:outline-none max-lg:block max-lg:truncate max-lg:text-bar-title max-lg:leading-14 lg:text-list-title lg:whitespace-nowrap", phoneBarSlot)}>{title}</h1>
         {meta && <p className="text-meta lg:truncate">{meta}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">{actions}</div>}

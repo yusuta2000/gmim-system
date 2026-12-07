@@ -96,9 +96,15 @@
   --dur-modal: 240ms;
   --dur-modal-exit: 180ms;
   --dur-panel: 260ms;
+  /* Reduced motion: a loading spinner keeps turning, slowly (DESIGN.md "Azaltılmış hareket"). */
+  --dur-spin-reduced: 6s;
+  --animate-spin-reduced: spin var(--dur-spin-reduced) linear infinite;
   /* A bare `transition` / `transition-colors` uses the same timing as our own hover changes. */
   --default-transition-duration: var(--dur-micro);
   --default-transition-timing-function: ease;
+  /* A list is "wide" from 768 px of its own width: one 44 px line per row; narrower two lines (DESIGN.md "Satır yüksekliği",
+     ADR-0031 madde 3). The Sıra's row reads it as `@min-list-wide/point`. */
+  --container-list-wide: 48rem;
 }
 
 /* DESIGN.md front matter, one line per colour, same names. */
@@ -208,6 +214,8 @@
   --panel-head: 2.75rem;
   --sidebar-w: 15rem;
   --peek-w: 26.25rem;
+  /* The preview card on a name (DESIGN.md "Önizleme kartı"): 360 px. */
+  --preview-w: 22.5rem;
   /* A queue (ADR-0024): the list column, and both panes' height, the inset panel under its head row and hairlines. */
   --queue-w: 25rem;
   --queue-h: calc(100dvh - var(--shell-gap) * 2 - var(--panel-head) - 2px);
@@ -322,6 +330,12 @@
 }
 
 /* Type roles. Sizes come from the variables above, so phone and desktop share one class. */
+/* A record's property grid (DESIGN.md "Tek özellik ızgarası"): the fixed label column (--key-w) and the value column.
+   The record grid, the person record and the record skeleton all use it. */
+@utility grid-cols-key {
+  grid-template-columns: var(--key-w) minmax(0, 1fr);
+}
+
 @utility text-page-title {
   font-size: var(--fs-page-title);
   line-height: var(--lh-page-title);
@@ -574,12 +588,6 @@
 .ds-preview {
   transform-origin: var(--transform-origin);
 }
-.ds-preview[data-state="open"] {
-  animation: ds-pop-in var(--dur-short) var(--ease-out);
-}
-.ds-preview[data-state="closed"] {
-  animation: ds-pop-out var(--dur-micro) var(--ease-out) forwards;
-}
 /* On the phone a record is a page pushed from the right; back sends it out the same way. */
 @media (max-width: 1023.98px) {
   .ds-record-page[data-state="open"] {
@@ -621,15 +629,13 @@
   }
 }
 
-/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7), menus and preview cards
-   (ADR-0013 madde 5). The phone record page and bottom sheets keep their motion. */
+/* Desktop layers appear and leave at once, as Linear's do: the Peek (ADR-0012 madde 7) and menus (ADR-0013 madde 5);
+   the preview card has no animation at all. The phone record page and bottom sheets keep their motion. */
 @media (min-width: 1024px) and (pointer: fine) {
   .ds-peek[data-state="open"],
   .ds-peek[data-state="closed"],
   .ds-menu[data-state="open"],
-  .ds-menu[data-state="closed"],
-  .ds-preview[data-state="open"],
-  .ds-preview[data-state="closed"] {
+  .ds-menu[data-state="closed"] {
     animation: none;
   }
 }
@@ -656,7 +662,6 @@
   .ds-dialog[data-state="open"],
   .ds-menu[data-state="open"],
   .ds-peek[data-state="open"],
-  .ds-preview[data-state="open"],
   .ds-record-page[data-state="open"] {
     animation: ds-fade-in var(--dur-micro) var(--ease-out) !important;
   }
@@ -664,7 +669,6 @@
   .ds-dialog[data-state="closed"],
   .ds-menu[data-state="closed"],
   .ds-peek[data-state="closed"],
-  .ds-preview[data-state="closed"],
   .ds-record-page[data-state="closed"] {
     animation: ds-fade-out var(--dur-micro) var(--ease-out) forwards !important;
   }
@@ -687,9 +691,7 @@
   .ds-peek[data-state="open"],
   .ds-peek[data-state="closed"],
   .ds-menu[data-state="open"],
-  .ds-menu[data-state="closed"],
-  .ds-preview[data-state="open"],
-  .ds-preview[data-state="closed"] {
+  .ds-menu[data-state="closed"] {
     animation: none !important;
   }
 }

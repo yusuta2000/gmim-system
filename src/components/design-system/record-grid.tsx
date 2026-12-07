@@ -67,7 +67,7 @@ export function RecordGrid({ title, titleId, fullTitle, headingLevel = 2, status
           </div>
         )}
       </div>
-      <dl className="grid grid-cols-[var(--key-w)_minmax(0,1fr)] items-baseline gap-3">
+      <dl className="grid grid-cols-key items-baseline gap-3">
         {keyRows.map((row) => (
           <Fragment key={row.label}>
             <dt data-row="key" className="text-meta">{row.label}</dt>

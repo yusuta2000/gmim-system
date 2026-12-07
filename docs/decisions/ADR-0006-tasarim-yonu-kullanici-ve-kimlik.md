@@ -1,6 +1,6 @@
 # ADR-0006 — Tasarım yönü: öncelikli kullanıcı, kurumsal kimlik, hız önceliği
 
-**Status:** Accepted; Değişti: ADR-0013, madde 1 (madde 7: köşe 4/8/12 yerine 8/12/tam); ADR-0031, madde 1 (madde 7: tuval bağlayıcı değil, DESIGN.md tek kaynak); telefon sekmesi adı "Puanlar" → "Sıra" E2 spec'iyle (`docs/specs/2026-12-05-e2-gorevlendirme-sirasi.md`)
+**Status:** Accepted; Değişti: ADR-0013, madde 1 (madde 7: köşe 4/8/12 yerine 8/12/tam); ADR-0031, madde 1 (madde 7: tuval bağlayıcı değil, DESIGN.md tek kaynak); telefon sekmesi adı "Puanlar" → "Sıra" E2 spec'iyle (`docs/specs/2026-12-05-e2-gorevlendirme-sirasi.md`); madde 7: Triage çubuğu kaydın üstünde → kabın altında yapışkan, DESIGN.md mutabakatıyla (`docs/istisare/2026-12-06-tasarim-yonetisimi/mutabakat.md` satır 67)
 
 **Date:** 2026-11-30
 

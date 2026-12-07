@@ -27,7 +27,7 @@ Tuval otoritesinin kalkması bu kaydın konusu değildir: ADR-0031 madde 1 verdi
 | Ekran tipleri | yok (kural yeni işlerin nasıl kurulacağını belirler; ekranın bugünkü hâline dokunmaz) |
 | Kalıplar | tümü: kalıp kataloğu DESIGN.md'de kalıp kimliği taşıyan tek liste olur; yeni kalıp ve adlı istisna kuralları |
 | Ortak parçalar | yok (parçalar değişmez; kullanımları zorunlu hâle gelir) |
-| Değişen kararlar | ADR-0027 madde 1 ve 2 (daralır) |
+| Değişen kararlar | ADR-0027 madde 1 ve 2 (daralır); ADR-0029 madde 2 ("Görünüşü `impeccable` seçer" cümlesi daralır: yalnız katalogda karşılığı olmayan biçim) |
 | DESIGN.md | kalıp kataloğu bölümü (E3.6 bilet 10 ve 11), "Do" listesinde "var olanı kullan" satırı |
 
 ## Alternatives considered
@@ -55,4 +55,4 @@ Tuval otoritesinin kalkması bu kaydın konusu değildir: ADR-0031 madde 1 verdi
 - Spec: `docs/specs/2026-12-06-e3-6-tasarim-duzeni.md` (K2, K3).
 - İstişare: `docs/istisare/2026-12-06-tasarim-yonetisimi/sozlesme.md` (karar 2, §7.4), `mutabakat.md` (U18), `kalip-katalogu-taslak.md`, `kacis-analizi.md`.
 - Onay: Fatih'in 2026-12-06'da onayladığı spec, `docs/specs/2026-12-06-e3-6-tasarim-duzeni.md`, Implementation Decisions → K2 ("ADR-0027 daralır"). Tuval kararı: E3.6 bilet 01, ADR-0031 madde 1.
-- Karşı işaret: ADR-0027 durum satırı; belge denetimi `impact_counter_mark_missing` kontrolü.
+- Karşı işaret: ADR-0027 ve ADR-0029 durum satırları; belge denetimi `impact_counter_mark_missing` kontrolü.
