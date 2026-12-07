@@ -98,3 +98,48 @@ Yer önerisi: 1–3 E6'nın önünde küçük bir iş ("Form parçaları"), çü
 - `web-design-guidelines`: üçüncü denetçi, alınmadı.
 - Pro Max'in yan skill'leri (brand, banner, slides).
 - Tarama yöntemi: bu tur iki aday Fatih'ten geldi; 2026-12-03'teki gibi geniş skills.sh taraması yapılmadı (bilinçli: soru bu iki adayın değeriydi).
+
+---
+
+## 11. İkinci tur (2026-12-07): tarayıcıya bırakılmış başka denetimler ve tarayıcı farkı
+
+### Fatih'in kararları
+
+1. Vercel'in iki skill'i kuruldu **ve işe bağlandı** (bilet skill seçimi, kod incelemesi, AGENTS.md). [ADR-0036](../../decisions/ADR-0036-react-kural-skilleri.md).
+2. UI/UX Pro Max hiç alınmaz; ileride ayrı denetim aracı olarak yeniden bakılabilir.
+3. "Form parçaları" E6'dan önce ayrı iş.
+
+### Envanter: tasarım sistemine girmemiş, tarayıcının kendi denetimi (src, test hariç, `grep`)
+
+| Denetim | Sayı | Yerler | Tarayıcıya göre fark |
+|---|---|---|---|
+| Tarih (`type="date"`) | 6 | görev penceresi, Görevler süzgeci (2), sınav formu, Telafi (2) | Chrome: açılır ızgara takvim ("kare kare"); Safari macOS: kendi açılır takvimi, başka görünüm; iPhone Safari: alttan iOS seçici |
+| Saat (`type="time"`) | 4 | sınav formu başlangıç/bitiş, haftalık program başlangıç/bitiş | Chrome: saat/dakika kutuları + açılır liste; Safari: kutular, seçici yok; iPhone: tekerlek. **Madde 4'teki "program eklerken saat hatası" bu alanda olabilir (hipotez)** |
+| Sayı (`type="number"`) | 4 | görev penceresi puanı, sınav gözetmen sayısı, barem puanı, Onaylar puanı | Ok düğmeleri Chrome'da var, Safari'de yok/farklı; fare tekerleği değeri değiştirebilir |
+| Açılır liste (`<select>`) | 7 | Görevler süzgeci (3), gözetmen formu barem, Telafi kişi, haftalık program kişi ve gün | İşletim sisteminin listesi; aynı uygulamada 3 yerde ui-sdk Select, 7 yerde tarayıcı listesi: **iki ayrı görünüş**. Biçimlenebilir `<select>` (`appearance: base-select`): Chrome 135+, Safari 27 (Eyl 2026), Firefox yok (Modern Web Guidance `branded-select-styling`) |
+| Arama (`type="search"`) | 4 | liste süzgeçleri | Safari kendi yuvarlak kutusunu ve temizle düğmesini, Chrome kendi "x"ini ekler |
+| Onay kutusu | 3 | | İşaret biçimi tarayıcıya göre; `accent-color` ile renk tek yerden |
+| Açılır bölüm (`<details>`) | 2 | | Üçgen işaret tarayıcıya göre |
+| İpucu (`title`) | ~7 | Görevler, haftalık program, satır, puan satırı, ay ızgarası | Gecikmeli, biçimsiz; **telefonda hiç görünmez**; ekran okuyucu tutarsız (Modern Web Guidance `tooltip`) |
+| Dosya seçici | 1 | Veri aktarımı | Kabul edilebilir (seyrek, yönetici) |
+| Tarayıcı doğrulama balonu | 0 | `required` taşıyan formların hepsi `noValidate` | — iyi |
+| `window.confirm/alert` | 0 | | — iyi |
+
+Toplam ~33 denetim. Sayılar `grep` ile; `title` sayısı yaklaşık (bileşen prop'u olan `title` sayılmadı).
+
+### Chrome ile Safari farklı mı
+
+Evet, ama yalnız bu denetimlerde. Bizim CSS'imizle çizilen her şey (satırlar, kayıtlar, düğmeler, ui-sdk parçaları) iki tarayıcıda aynıdır. Tarayıcının kendi denetimi ise her tarayıcıda ve her cihazda kendi biçimini çizer. Ar.Gör'lerin çoğu telefondan girdiği için (PRODUCT.md) iPhone Safari görünüşü en sık görünüş olabilir; bugün bu ekranlar Safari'de hiç ölçülmedi (iPhone simülatörü `safaridriver` iznini bekliyor, CURRENT).
+
+### Gerilim (Form parçaları işinin kararı)
+
+Telefonda tarayıcının kendi tarih ve liste seçicisi çoğu zaman en iyisidir: alttan açılır, büyük, tanıdık, erişilebilir. Masaüstünde tarayıcının seçicisi tasarımla uyuşmaz. Kalıp kararı iki seçenek tartmalı: (a) her yerde ui-sdk parçası; (b) masaüstünde ui-sdk, telefonda tarayıcının kendi seçicisi. Biçimi `impeccable` seçer, Fatih iPhone'da dokunarak karar verir. Linear masaüstünde hiç tarayıcı seçicisi kullanmaz (bildiğim).
+
+### Form parçaları işinin taslak kapsamı
+
+1. Envanter betiğine bu tablo; kalıp testi tarayıcı denetimlerini yakalasın (yeni ekleme kırmızı).
+2. Kalıp satırları: Tarih alanı, Saat alanı (ya da süre seçimiyle birlikte), Sayı alanı, Açılır liste (tek: ui-sdk Select), Arama kutusu, İpucu (ui-sdk Tooltip; telefonda karşılığı).
+3. Geçiş: önce 6 tarih + 4 saat (Fatih'in itirazı ve madde 4), sonra 7 açılır liste, sonra kalanlar.
+4. Kanıt: Chrome ve Safari (macOS) görüntüsü, iPhone simülatörü izni gelirse iPhone.
+
+Skill sırası (taslak): `modern-web-guidance` → `ui-sdk` → `impeccable` → `tdd` → `vercel-react-best-practices` → `better-accessibility` → `hallmark` → `code-review`.

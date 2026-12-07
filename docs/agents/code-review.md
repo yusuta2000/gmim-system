@@ -14,6 +14,7 @@ Hepsi Standards alt ajanının brifine girer:
 - **`DESIGN.md` "Kalıp kataloğu" ve "Ekran tipleri ve gezinme"**: ekran kodu niyetin katalog satırındaki parçayı kullanır. Katalogda olmayan kalıp, ortak parçaya yeni kip, ikinci bir biçim ya da ekran dosyasında elle piksel, yazı boyutu, ağırlık, renk kesin ihlaldir; karar kaydı yoksa kalıp testi bunun çoğunu yakalar, inceleme kalanını.
 - **Sözlük kuralı** (`domain.md` "Sözlüğün dilini kullan"): kullanıcıya görünen metin, test adı, bilet başlığı, alan tipi ve değişken adı `GLOSSARY.md` terimini kullanır. Sözlüğün `_Avoid_` dediği eş anlamlı kesin ihlaldir; sözlükte olmayan yeni alan terimi "boşluk mu, icat mı" diye işaretlenir.
 - **`docs/decisions/`**: değişikliğin dokunduğu alanın karar kayıtları. Çelişki karar ve madde numarasıyla yazılır.
+- **React ve Next.js kuralları** ([ADR-0036](../decisions/ADR-0036-react-kural-skilleri.md)): `.ts`/`.tsx` değişikliğinde `vercel-react-best-practices` kurallarının CRITICAL ve HIGH kümeleri (istek şelalesi, paket boyutu, sunucu tarafı) brife girer; MEDIUM ve altı yalnız değişen dosyada. `src/components/design-system/` parçasının dışa açık API'si değiştiyse `vercel-composition-patterns`. Bulgu kural kimliğiyle yazılır (ör. `async-parallel`).
 
 ## Üçüncü eksen: tasarım uyumu
 

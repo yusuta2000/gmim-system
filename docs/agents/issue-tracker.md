@@ -40,6 +40,18 @@ Skill sırası: `<skill>` (<hangi adımda>) → `<skill>` → …
 - [ ] <doğrulanabilir kutu: komut ve beklenen çıktı ya da gözlem>
 ```
 
+**Skill seçimi** ("Skill sırası" satırı yazılırken; [ADR-0036](../decisions/ADR-0036-react-kural-skilleri.md)):
+
+| Biletin işi | Sıraya giren skill |
+|---|---|
+| Kod yazan her bilet | `tdd` önce |
+| `.ts`/`.tsx` bileşen, sayfa, veri çekme ya da API ucu yazan | `vercel-react-best-practices` (yazarken, `tdd`'den sonra) |
+| `src/components/design-system/` parçası yazan ya da API'sini değiştiren | `vercel-composition-patterns` |
+| Klavye, odak, açılır pencere davranışı | `ui-sdk` |
+| Tarayıcı özelliği, CSS, form denetimi | `modern-web-guidance` |
+| Ekran görünüşü | `impeccable` (biçim) → `hallmark` (denetim) |
+| Kod incelemesi | `code-review` (makine kapısından sonra) |
+
 **Kanıt kapısı** ([ADR-0034](../decisions/ADR-0034-kanit-kapisi.md)): ekran işinde "Kanıt" bölümü bu beş satırı taşır; ekran dışı işte uygulananları.
 
 1. `bun run test src/test/kalip-uygunlugu.test.ts` ve `bun run docs:check` çıktısı: yeşil, 0 hata.
