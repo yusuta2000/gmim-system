@@ -159,6 +159,18 @@ Devir provası için kaydı bulunan geçmiş örnek `gorevler-secili-satir`. `6a
 
 **G04.** Son güncellemeler satırındaki tarih biçimini Gelen kutusu spec'inde kabul maddesine bağla. [Görsel kanıt](#görsel-bulgular-ve-yerleri).
 
+## Düzeltme kanıtları
+
+| Bulgu | Commit ve doğrulama |
+|---|---|
+| G01 · Sıra | `7ffac4f`. 1440 px'te Temsilci satırı üç satırdan ikiye ve 81 px'ten 61 px'e indi. 1280 ve 390 px'te meta ikinci satırda kaldı. 320 px'te 243 px genişliğindeki meta hücreler 252 px alana sığdı. Tarayıcıda uzun ad kısalırken rol ve “(siz)” görünür kaldı. 1279 px'te geniş liste satırı 44 px. |
+| G02 · Onaylar | `a376fe9`. Tam tarih dar ekranda kesilmesin diye meta satırının başına alındı. Tarayıcıda 320, 390, 1280 ve 1440 px'te 12 örnek bildirimin tamamında yıl görünür kaldı. Normal ve puan belirleme uyarılı satır Onaylar ekran testinde doğrulandı. |
+| G05 · Giriş | Kapak ve form başlıkları 320 px'te 46,69/28 px, 390 px'te 59,08/28 px. İki genişlikte bölüm seçenekleri ilk görünümde. Kapak ölçeğinin kararı açık. |
+
+07 ve 08 sonrası yerel çıktı `local-artifacts/olcum/e3-7/duzeltme-07-08-8sroeq_p/`. `envanter/` ve `koyu-dogrulanmis/` içindeki yan yana raporlarda 48/48 görüntü bulundu. Koyu 1440 px ilk ölçümünde Sıra'nın ilk kaydının başlığı yüklenmemişti. Tek başına tekrar koşusunda başlık ve ilk seçim ölçüldü. Koyu açılış karşılaştırması yeşil.
+
+Tam envanter, `3863fd7` temel çizgisine göre iki artış gösterdi. Personel yığın başı, ilk ölçümde iç kayıt başlığı yüklenmeden sayfa başlığına göre sınıflandırıldı. Aynı iç kayıt adresi yerleşince, `810cc4a` ve `a376fe9` sürümlerinin ikisinde de geri bağlantısı kayıt başlığının 48 px üstündeydi. Telefonda Görevler'deki ölçüm açık kişi yığınına denk geldi. Aynı adres `810cc4a` ve `a376fe9` sürümlerinde beş `h3` bölüm başı gösterdi. Tam envanter raporu bu iki farkla kırmızı. 06 kabul koşusunda envanterin iki sürümde aynı kayıt durumunu ölçtüğü doğrulanır.
+
 ## E3.7-06 için doğrulanan kanıtlar
 
 Yerel dosyalar ana checkout'taki `local-artifacts/olcum/e3-7/` altında. Bu kanıtlar kabul öncesi durumu gösterir. 03–05 tamamlanınca 06'nın son koşusu ve değerlendirmesi aynı ölçütlerle kaydedilir.
