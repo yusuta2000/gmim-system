@@ -15,6 +15,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-tasarim-duzeni-inceleme',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Yatay telefonda sayfa başlığı ve Görevlendirme sırasında satır düzeni',
+    summary: 'Telefon yan çevrilince liste sayfalarının başlığı büyümüyor. Görevlendirme sırası listesi, diğer listeler gibi ancak yeterince geniş olduğunda satırları tek satırda gösteriyor.',
+    added: [],
+    fixed: [
+      { before: 'Telefon yan çevrilince liste sayfalarının başlığı kayıt başlığı kadar büyüyordu.', after: 'Başlık dik telefondaki boyutunda kalır; büyük başlık yalnız bir kaydın sayfasında.' },
+      { before: 'Görevlendirme sırası orta genişlikte bir pencerede satırları tek satıra sıkıştırıyordu.', after: 'Liste yeterince geniş değilse her kişi iki satırda: üstte sıra, ad ve puan; altında sapma, görev sayısı ve son görev.' },
+    ],
+    howTo: [],
+  },
+  {
     id: '2026-12-07-tasarim-duzeni-ayrintilar',
     date: '2026-12-07',
     type: 'minor',
