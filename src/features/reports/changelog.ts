@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-sira-satiri',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Görevlendirme sırasındaki dar satırlar kısaldı',
+    summary: 'Dar listede Temsilci ibaresi kişinin adının yanında görünüyor.',
+    added: [],
+    fixed: [
+      { before: 'Temsilci ibaresi ayrı satıra iniyordu.', after: 'Ad ve rol ilk satırda, görev bilgileri ikinci satırda görünüyor.' },
+    ],
+    howTo: ['Görevlendirme sırasını telefonda veya dar listede açın. Kişinin tam adını görmek için kaydını açın.'],
+  },
+  {
     id: '2026-12-07-sira-acilisi',
     date: '2026-12-07',
     type: 'minor',
