@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-takvim-gorev-silme',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Takvim ve diğer ekranlardan açılan görev panelinde “Görevi sil”',
+    summary: 'Yöneticiler Takvim, Personel veya Görevlendirme sırasından açtıkları görev kaydını başka ekrana geçmeden doğrudan panelin başındaki “⋯” menüsünden silebilir.',
+    added: [],
+    fixed: [
+      { before: 'Takvim’den veya başka bir ekrandan “Aç” ile açılan görev panelinde sağ üstte yalnızca kapatma düğmesi vardı; görevi silmek için görev sayfasına geçmek gerekiyordu.', after: 'Yöneticiler için panelin sağ üstünde “⋯” menüsünde “Görevi sil” görünür; silinince panel kapanır, puan ve takvim güncellenir.' },
+    ],
+    howTo: ['Takvim’de bir göreve tıklayıp “Aç” deyin; sağ üstteki “⋯” menüsünden “Görevi sil”i seçin.'],
+  },
+  {
     id: '2026-12-07-tasarim-duzeni',
     date: '2026-12-07',
     type: 'minor',

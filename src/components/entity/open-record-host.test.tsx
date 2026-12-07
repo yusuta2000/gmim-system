@@ -4,7 +4,7 @@ import { EntityLink } from '@/components/entity/entity-link'
 import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { TaskRecord } from '@/features/tasks/components/task-record-page'
-import { click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
+import { calls, click, findLink, flush, getByRole, mockApi, nav, pageText, press, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
 
 function pointer(fine: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: fine, media: query, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -192,6 +192,50 @@ describe('OpenRecordHost', () => {
     mockApi({ 'GET /api/exams/e9': () => new Response(JSON.stringify({ error: 'X' }), { status: 500 }) })
     await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { path: '/calendar', search: 'acik=exam:e9' })
     expect(pageText()).toContain('Kayıt alınamadı.')
+  })
+
+  it('lets a manager delete a task opened in the calendar panel and closes back to the calendar', async () => {
+    pointer(true)
+    const task = {
+      id: 't7', description: 'Fizik 1 sınavı', status: 'approved', points: 3, date: '2026-12-05T00:00:00.000Z',
+      hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
+      assignedBy: { id: 'admin-1', name: 'Sinan COŞKUN' }, assistant: { id: 'p3', name: 'Y.Tarık MUTLU' }, exam: null,
+    }
+    mockApi({
+      'GET /api/tasks/t7': task,
+      'DELETE /api/delete-task': { message: 'Görev silindi' },
+    })
+    function CalendarView() {
+      useScreenHistory()
+      return <OpenRecordHost>{list}</OpenRecordHost>
+    }
+    await renderScreen(<CalendarView />, { role: 'admin', path: '/calendar', search: 'view=month&acik=task:t7' })
+
+    const panel = getByRole('complementary', { name: 'Kayıt: Fizik 1 sınavı' })
+    await click(getByRole('button', { name: 'Görev işlemleri', within: panel }))
+    await click(getByRole('menuitem', { name: 'Görevi sil' }))
+    const dialog = getByRole('alertdialog')
+    await click(getByRole('button', { name: 'Görevi sil', within: dialog }))
+
+    await vi.waitFor(() => expect(nav.search).toBe('view=month'))
+    const deleted = calls.find((call) => call.method === 'DELETE' && call.path === '/api/delete-task')
+    expect(deleted?.query.get('id')).toBe('t7')
+    expect(queryAllByRole('complementary')).toEqual([])
+  })
+
+  it('hides task delete menu from an Ar.Gör in the calendar panel', async () => {
+    pointer(true)
+    mockApi({
+      'GET /api/tasks/t7': {
+        id: 't7', description: 'Fizik 1 sınavı', status: 'approved', points: 3, date: '2026-12-05T00:00:00.000Z',
+        hoursWorked: null, source: 'temsilci_assigned', notes: null, rejectionReason: null, category: null,
+        assignedBy: { id: 'admin-1', name: 'Sinan COŞKUN' }, assistant: { id: 'user-1', name: 'Can Öztürk' }, exam: null,
+      },
+    })
+    await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { role: 'user', path: '/calendar', search: 'acik=task:t7' })
+
+    const panel = getByRole('complementary', { name: 'Kayıt: Fizik 1 sınavı' })
+    expect(queryAllByRole('button', { name: 'Görev işlemleri', within: panel })).toEqual([])
   })
 
   it('draws only the page when ?acik= is absent or names no known kind', async () => {

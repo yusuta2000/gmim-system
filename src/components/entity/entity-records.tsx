@@ -18,7 +18,7 @@ import type { CalendarExam } from '@/features/calendar/types'
 import { pointsKeys } from '@/features/points/queries/point-keys'
 import type { PersonSummary } from '@/features/points/types'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
-import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskRecordBody, TaskReview, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
+import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
@@ -115,7 +115,7 @@ function EntityMissing({ entity, personnel, close }: { entity: OpenRecord; perso
 function RecordBody({ entity, data, headingLevel, close }: { entity: OpenRecord; data: unknown; headingLevel: 1 | 2; close?: RecordClose }) {
   if (entity.kind === 'person') return <PersonBody person={data as PersonSummary} headingLevel={headingLevel} />
   if (entity.kind === 'exam') return <ExamBody exam={data as CalendarExam} close={close} />
-  return <TaskBody task={data as TaskRecordDto} stacked={!!close?.stacked} />
+  return <TaskBody task={data as TaskRecordDto} close={close} />
 }
 
 // The one person record (ADR-0028), the same wherever it is opened. What the summary endpoint returned for this reader is
@@ -179,13 +179,19 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
 }
 
 // "Görev sayfasını açın" is a step in history (G24): going back gives the container back with the task in it.
-function TaskBody({ task, stacked }: { task: TaskRecordDto; stacked: boolean }) {
-  const { userId } = usePortal()
+function TaskBody({ task, close }: { task: TaskRecordDto; close?: RecordClose }) {
+  const { userId, manager } = usePortal()
+  const router = useRouter()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
   const link = useOwnScreenLink()({ kind: 'task', id: task.id }, `task-page:${task.id}`)
-  if (stacked) return <TaskRecordBody task={task} viewerId={userId ?? ''} />
+  const afterDelete = close?.onClose ?? (() => router.replace(openRecordHref(pathname, search, null), { scroll: false }))
+  const remove = manager && <TaskDelete task={task} afterDelete={afterDelete} />
+  if (close?.stacked) return <><TaskRecordBody task={task} viewerId={userId ?? ''} />{remove}</>
   return (
     <div className="flex flex-col gap-6">
       <TaskRecordBody task={task} viewerId={userId ?? ''} />
+      {remove}
       <Link {...link} className="inline-flex min-h-11 items-center self-start text-body text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-0">
         Görev sayfasını açın
       </Link>
