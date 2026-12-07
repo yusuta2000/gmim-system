@@ -2,8 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { buildCalendarAddress, parseCalendarAddress, toMonthGridView } from '@/features/calendar/calendar-address'
 
 describe('parseCalendarAddress', () => {
-  it('defaults to exams, benim face and month view when empty', () => {
+  it('defaults to exams, bolum face and week view for a manager when empty', () => {
     expect(parseCalendarAddress(new URLSearchParams(), true)).toEqual({
+      domain: 'exams',
+      face: 'bolum',
+      yuz: 'bolum',
+      person: null,
+      date: null,
+      view: 'week',
+      needsListRedirect: false,
+    })
+  })
+
+  it('defaults to exams, benim face and month view for an Ar.Gör when empty', () => {
+    expect(parseCalendarAddress(new URLSearchParams(), false)).toEqual({
       domain: 'exams',
       face: 'benim',
       yuz: 'benim',
@@ -14,14 +26,16 @@ describe('parseCalendarAddress', () => {
     })
   })
 
-  it('opens bolum face for a manager when yuz=bolum, never for an Ar.Gör', () => {
-    expect(parseCalendarAddress(new URLSearchParams('yuz=bolum'), true)).toMatchObject({
-      face: 'bolum',
-      yuz: 'bolum',
+  it('opens benim face for a manager when yuz=benim, and never bolum for an Ar.Gör', () => {
+    expect(parseCalendarAddress(new URLSearchParams('yuz=benim'), true)).toMatchObject({
+      face: 'benim',
+      yuz: 'benim',
+      view: 'month',
     })
     expect(parseCalendarAddress(new URLSearchParams('yuz=bolum'), false)).toMatchObject({
       face: 'benim',
       yuz: 'benim',
+      view: 'month',
     })
   })
 

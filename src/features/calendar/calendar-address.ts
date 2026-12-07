@@ -22,15 +22,18 @@ export type CalendarAddress = {
 export function parseCalendarAddress(params: URLSearchParams, canManage: boolean): CalendarAddress {
   const domain: CalendarDomain = params.get('domain') === 'schedule' ? 'schedule' : 'exams'
   const person = canManage ? params.get('person') || null : null
-  const yuz: CalendarYuz = canManage && params.get('yuz') === 'bolum' ? 'bolum' : 'benim'
+  const yuz: CalendarYuz = canManage ? (params.get('yuz') === 'benim' ? 'benim' : 'bolum') : 'benim'
   const face: CalendarFace = person ? 'kisi' : yuz
   const date = params.get('date')
   const rawView = params.get('view')
+  const defaultView: CalendarView = face === 'bolum' ? 'week' : 'month'
   const view: CalendarView = rawView === 'week'
     ? 'week'
     : rawView === 'day' || rawView === 'agenda' || rawView === 'list'
       ? 'day'
-      : 'month'
+      : rawView === 'month'
+        ? 'month'
+        : defaultView
   return {
     domain,
     face,
