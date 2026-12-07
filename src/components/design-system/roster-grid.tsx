@@ -1,6 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import Link from 'next/link'
+import type { MouseEvent, ReactNode } from 'react'
 import { Check, Clock, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -54,7 +55,7 @@ function RosterGridRoot({ children, className }: RosterGridProps) {
 
 function RosterGridLayout({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div data-part="roster-layout" className={cn('flex min-w-0 flex-col gap-4 2xl:flex-row 2xl:items-start', className)}>
+    <div data-part="roster-layout" className={cn('flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start', className)}>
       {children}
     </div>
   )
@@ -73,7 +74,10 @@ function RosterGridPanel({ label, children, className }: { label: string; childr
     <aside
       data-part="roster-panel"
       aria-label={label}
-      className={cn('w-full shrink-0 border-t border-hairline pt-4 2xl:w-80 2xl:border-t-0 2xl:border-l 2xl:pt-0 2xl:pl-4', className)}
+      className={cn(
+        'w-full shrink-0 border-t border-hairline pt-4 xl:max-h-[calc(100dvh-15rem)] xl:w-80 xl:overflow-y-auto xl:overscroll-contain xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4',
+        className,
+      )}
     >
       {children}
     </aside>
@@ -254,10 +258,11 @@ export type RosterCellProps = {
   isSelected?: boolean
   isWeekend?: boolean
   isEmpty?: boolean
+  onClick?: (event: MouseEvent<HTMLTableCellElement>) => void
   className?: string
 }
 
-function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, className }: RosterCellProps) {
+function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, onClick, className }: RosterCellProps) {
   return (
     <td
       data-part="roster-cell"
@@ -265,6 +270,7 @@ function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, cla
       data-selected={isSelected ? 'true' : undefined}
       data-weekend={isWeekend ? 'true' : undefined}
       data-empty={isEmpty ? 'true' : undefined}
+      onClick={onClick}
       className={cn(
         'relative h-14 min-h-14 border-r border-b border-hairline p-1.5 align-top',
         isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
@@ -283,16 +289,20 @@ export type RosterItemProps = {
   label: string
   title?: string
   letter?: string
+  href?: string
+  focusKey?: string
+  onLinkClick?: (event: MouseEvent<HTMLAnchorElement>) => void
   onClick?: () => void
   selected?: boolean
   className?: string
 }
 
-function RosterGridItem({ kind, status, label, title, letter, onClick, selected, className }: RosterItemProps) {
+function RosterGridItem({ kind, status, label, title, letter, href, focusKey, onLinkClick, onClick, selected, className }: RosterItemProps) {
+  const interactive = Boolean(href || onClick)
   const shared = cn(
     'flex w-full min-w-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-label leading-tight',
     selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
-    onClick && 'pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+    interactive && 'pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
     className,
   )
 
@@ -306,6 +316,24 @@ function RosterGridItem({ kind, status, label, title, letter, onClick, selected,
       )}
     </>
   )
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        scroll={false}
+        data-part="roster-item"
+        data-kind={kind}
+        data-status={status}
+        data-record-focus={focusKey}
+        title={title ?? label}
+        onClick={onLinkClick}
+        className={shared}
+      >
+        {inner}
+      </Link>
+    )
+  }
 
   if (onClick) {
     return (
@@ -458,6 +486,7 @@ export const RosterGrid = Object.assign(RosterGridRoot, {
   Item: RosterGridItem,
   Overflow: RosterGridOverflow,
   EmptyCellButton: RosterGridEmptyCellButton,
+  StatusIcon: RosterStatusIcon,
   Legend: RosterGridLegend,
   Skeleton: RosterGridSkeleton,
 })

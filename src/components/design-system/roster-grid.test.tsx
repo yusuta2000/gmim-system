@@ -142,7 +142,7 @@ describe('RosterGrid', () => {
     expect(status.textContent?.trim()).toBe('')
   })
 
-  it('supports composing a side panel slot for day detail (05 readiness)', async () => {
+  it('supports composing a side panel slot at xl (1280 px) with 320 px width', async () => {
     await render(
       <RosterGrid>
         <RosterGrid.Layout>
@@ -156,9 +156,47 @@ describe('RosterGrid', () => {
       </RosterGrid>,
     )
 
+    const layout = document.querySelector('[data-part="roster-layout"]')!
+    expect(layout.className).toContain('xl:flex-row')
+    expect(layout.className).not.toContain('2xl:flex-row')
     const panel = document.querySelector('aside[aria-label="Seçili gün"]')!
     expect(panel).not.toBeNull()
+    expect(panel.className).toContain('xl:w-80')
+    expect(panel.className).not.toContain('2xl:w-80')
     expect(panel.textContent).toContain('Panel içeriği')
+  })
+
+  it('renders RosterGrid.Item as a link when href is provided and preserves focus key and selected state', async () => {
+    await render(
+      <RosterGrid>
+        <RosterGrid.Viewport label="Haftalık çizelge">
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell>
+                <RosterGrid.Item
+                  kind="exam"
+                  status="accepted"
+                  label="GMI 211"
+                  title="GMI 211 Termodinamik I"
+                  href="/calendar?date=2026-12-08&acik=exam:exam-211"
+                  focusKey="roster:exam:exam-211:u-emre"
+                  selected
+                />
+              </RosterGrid.Cell>
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    const link = document.querySelector<HTMLAnchorElement>('a[data-part="roster-item"]')!
+    expect(link).not.toBeNull()
+    expect(link.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=exam:exam-211')
+    expect(link.getAttribute('data-record-focus')).toBe('roster:exam:exam-211:u-emre')
+    expect(link.getAttribute('data-kind')).toBe('exam')
+    expect(link.getAttribute('data-status')).toBe('accepted')
+    expect(link.className).toContain('bg-surface-selected')
+    expect(link.className).toContain('ring-2')
   })
 
   it('stacks narrow 1280–1439 weekend column headers without clipping or truncation', async () => {
