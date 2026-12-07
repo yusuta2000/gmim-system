@@ -376,7 +376,7 @@ Kişi, görev, sınav, duyuru ve barem adları bağlantıdır ama **ink** renkli
 Peek paneli yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gelen kutusu kendi ekran işlerine (E5, gelen kutusu kuyruğu) kadar, Görevler ve Duyurular E4'e kadar. Onaylar, Personel ve Görevlendirme sırası kuyruk yerleşimini kullanır (yukarıda "Layout").
 
 
-- **Önizleme kartı** (`hover-card`; masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart; tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
+- **Önizleme kartı** (`hover-card`; masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart (`--preview-w`); tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
 - **Ada tıklamak** kaydı kaynak ekranın kabında açar (ADR-0029 madde 1–2); telefonda tam sayfa. Kapta "Kendi ekranında aç" kaydı kendi ekranında tam açar. Açık kayıt adreste `acik=<tür>:<id>`; Esc bir basamak kapatır ve odağı açan öğeye döndürür.
 - Yapım: `@ui-sdk/react` (sürüm sabit) hover-card temeli, `ui/hover-card` bağdaştırıcısıyla (ADR-0004). Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
 
@@ -398,7 +398,7 @@ E-posta da bu akışın parçası: konu satırı işi ve zamanı söyler ("Göze
 
 Telefonda tam sayfa, masaüstünde kaynak ekranın kabı (ADR-0029 madde 2); aynı parça, aynı sıra: baş satırı (geri bağlantısı "‹ kaynağın adı" ya da kapta kapat düğmesi; yanında kaydın eylemleri: düzenle kalemi ve "•••" menüsü, silme menüde), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde kabın altında yapışkan: ikincil Reddet + ana Kabul et).
 
-- **Tek özellik ızgarası:** bütün özellik satırları (Ne zaman, Nerede, Atayan, Puan, Açıklama) tek `display: grid` içinde: etiket sütunu sabit 96 px (telefon) / 112 px (masaüstü), değer sütunu `minmax(0, 1fr)`; sütun ve satır aralığı 12. Etiket sütunu esnek değildir.
+- **Tek özellik ızgarası:** bütün özellik satırları (Ne zaman, Nerede, Atayan, Puan, Açıklama) tek `display: grid` içinde: etiket sütunu sabit 96 px (telefon) / 112 px (masaüstü) (`--key-w`), değer sütunu `minmax(0, 1fr)`; sütun ve satır aralığı 12. Etiket sütunu esnek değildir.
 - **Tek sol kenar:** geri bağlantısı, başlık, etiket satırı ve ızgaranın etiket sütunu aynı x'te başlar; bütün değerler tek dikey çizgide başlar.
 - **Tek değer stili (ADR-0017):** bütün değerler aynı rolde (`body`); "Ne zaman" ve "Nerede" yalnız sırada öndedir. Saat aralığı değerle aynı satırda ("10 Aralık Perşembe, 18:00–20:00"). Ek boşluk, kutu ve çizgi yok. Gözetmen sayısı "3 atandı · 2 gerekli".
 - Atayan adı ink; dokununca kişi kaydı aynı kapta açılır (ADR-0029 madde 3).

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { RecordGrid } from '@/components/design-system/record-grid'
@@ -27,8 +29,20 @@ describe('RecordGrid', () => {
   // 112 px desktop, globals.css), never a number in the part.
   it('takes its label column width from the --key-w token', () => {
     const grid = draw(<RecordGrid {...record} />).querySelector('dl')!.className
-    expect(grid).toContain('grid-cols-[var(--key-w)_minmax(0,1fr)]')
+    expect(grid).toContain('grid-cols-key')
     expect(grid).not.toMatch(/\d+px/)
+  })
+
+  // E3.6 review 19: the label column and value column are one utility (globals.css), so the record grid, the person
+  // record and the record skeleton cannot drift apart. No part writes the columns by hand.
+  it('is the one place the label and value columns are written', () => {
+    const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')
+    expect(css).toMatch(/@utility grid-cols-key \{\s*grid-template-columns: var\(--key-w\) minmax\(0, 1fr\);/)
+    for (const part of ['record-grid.tsx', 'person-record.tsx', 'skeletons.tsx']) {
+      const source = readFileSync(join(process.cwd(), 'src/components/design-system', part), 'utf8')
+      expect(source, part).toContain('grid-cols-key')
+      expect(source, part).not.toContain('grid-cols-[var(--key-w)')
+    }
   })
 
   it('renders key rows first and other rows after in one grid', () => {

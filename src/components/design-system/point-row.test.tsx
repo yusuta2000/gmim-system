@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PointRow } from '@/components/design-system/point-row'
@@ -106,10 +108,13 @@ describe('PointRow', () => {
     expect(tint(point)).toEqual(tint(row))
   })
 
-  // ADR-0031 madde 3: a wide list's one-line row is 44 px, like Row's; the height is the row's, not its padding.
-  it('is 44 px on one line in a wide list', () => {
+  // ADR-0031 madde 3: a wide list's one-line row is 44 px, like Row's; the height is the row's, not its padding. "Wide" is
+  // 768 px (DESIGN.md "Satır yüksekliği"), read from the one container token, never a number in the part (E3.6 review 14).
+  it('is 44 px on one line in a list 768 px and wider, the width from the token', () => {
     const host = draw(<PointRow rank={1} name="Can Öztürk" points={7} deviation={3} href="/people/p-4" />)
     const body = host.querySelector('[data-slot="body"]')!.className.split(' ')
-    expect(body).toEqual(expect.arrayContaining(['@min-[40rem]/point:min-h-11', '@min-[40rem]/point:py-0']))
+    expect(body).toEqual(expect.arrayContaining(['@min-list-wide/point:min-h-11', '@min-list-wide/point:py-0']))
+    expect(host.innerHTML).not.toMatch(/@min-\[/)
+    expect(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')).toMatch(/--container-list-wide:\s*48rem;/)
   })
 })
