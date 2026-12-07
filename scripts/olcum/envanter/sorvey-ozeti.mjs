@@ -36,8 +36,9 @@ const md = [
   '|---|---|---|---|---|---|---|---|---|',
 ]
 for (const b of sonuc.bulgular) {
-  const iz = b.kanitlar.map((m) => `${m.rol} ${m.w} ${m.tema}: ${temiz(m.deger)} ([ekran](ekran/${m.goruntu}))`).join('<br>')
-  md.push(`| ${b.kimlik} | ${b.yuzey} · ${b.durum} | ${b.kaynak}, \`${b.kalip}\` · ${b.alan} = ${b.beklenen} | ${iz} | \`${b.kanitlar[0].komut}\` | ${b.kapanis} | ${b.yer} | ${b.sahip} | ${b.vade} |`)
+  const durumlar = [...new Set(b.kanitlar.map((m) => m.durum))].join(', ')
+  const iz = b.kanitlar.map((m) => `${m.durum}, ${m.rol} ${m.w} ${m.tema}: ${temiz(m.deger)} ([ekran](ekran/${m.goruntu}))`).join('<br>')
+  md.push(`| ${b.kimlik} | ${b.yuzey} · ${durumlar} | ${b.kaynak}, \`${b.kalip}\` · ${b.alan} = ${b.beklenen} | ${iz} | \`${b.kanitlar[0].komut}\` | ${b.kapanis} | ${b.yer} | ${b.sahip} | ${b.vade} |`)
 }
 md.push('', '## Ölçülemeyen hücreler', '', ...sonuc.olculemeyen.map((h) => {
   const id = satir(h)

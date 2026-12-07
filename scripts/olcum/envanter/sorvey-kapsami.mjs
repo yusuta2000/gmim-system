@@ -125,7 +125,9 @@ export const KURALLAR = [
   kural('gorevler', 'kayit', 'secili-satir', 'kayitSecili', true, 'uzerine-gelme-ve-secili', 'DESIGN.md · Kabuk', 'Açık görev listede seçili olarak işaretlenir.', 'E4', masaustu),
   kural('takvim', 'acilis', 'bugun-kosesi', 'bugunKosesiz', true, 'olay-karti', 'DESIGN.md · Köşe', 'Gün ızgarasının bugünkü hücresi köşesizdir.', 'E5', masaustu),
   kural('takvim', 'acilis', 'takvim-secici', 'takvimSeciciOlculeri', true, 'sayfa-basi', 'DESIGN.md · Giriş alanları', 'Takvim seçicisi kontrol ölçüsünü ve kenar rengini kullanır.', 'E5', ({ rol, w }) => rol === 'admin' && w >= 1280),
-  ...YUZEYLER.map(({ kimlik }) => kural(kimlik, 'acilis', 'yatay-tasma', 'yatayTasma', false, 'sayfa-basi', 'DESIGN.md · Layout', 'Yüzey ve görünüm yatay taşma yapmaz.', tasmaYeri(kimlik))),
+  ...YUZEYLER.flatMap(({ kimlik, durumlar }) => durumlar.map((durum) =>
+    kural(kimlik, durum, 'yatay-tasma', 'yatayTasma', false, 'sayfa-basi', 'DESIGN.md · Layout', 'Yüzey ve görünüm yatay taşma yapmaz.', tasmaYeri(kimlik)),
+  )),
 ]
 
 function tasmaYeri(yuzey) {

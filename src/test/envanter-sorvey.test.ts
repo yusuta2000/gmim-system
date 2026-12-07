@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KALIPLAR } from './kalip-manifestosu'
+import { KURALLAR } from '../../scripts/olcum/envanter/sorvey-kapsami.mjs'
 import { kapsamHucreleri, saltOkunurOnizleme, sorveySonucu } from '../../scripts/olcum/envanter/sorvey.mjs'
 
 const iz = { komut: 'BASE=http://localhost:3017 scripts/olcum/envanter/kosu.sh --sorvey', goruntu: 'sira.png' }
@@ -52,6 +53,26 @@ describe('sörvey bulguları', () => {
       .toMatchObject({ kirmizi: false, bulgular: [] })
     expect(sorveySonucu([ilk], [{ ...m, degerler: {} }], [kural], bilinen))
       .toMatchObject({ kirmizi: true, olculemeyen: [ilk] })
+  })
+
+  it('açık kayıt ve yığındaki yatay taşmayı yüzey başına tek bulguda toplar', () => {
+    const kayit = { ...ilk, yuzey: 'onaylar', durum: 'kayit' }
+    const yigin = { ...kayit, durum: 'yigin' }
+    const olcumler = [kayit, yigin].map((hucre) => ({
+      ...hucre,
+      sonuc: 'ölçüldü',
+      degerler: { bolmeSabit: true, kapat: false, yatayTasma: true },
+      iz,
+    }))
+    expect(sorveySonucu([kayit, yigin], olcumler, KURALLAR, bilinen)).toMatchObject({
+      kirmizi: true,
+      olculdu: 2,
+      bulgular: [{
+        kimlik: 'onaylar-yatay-tasma',
+        yer: 'E3.7',
+        kanitlar: [expect.objectContaining(kayit), expect.objectContaining(yigin)],
+      }],
+    })
   })
 
   it('bilinmeyen kalıp ve yeri boş kuralı reddeder', () => {
