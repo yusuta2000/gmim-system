@@ -57,10 +57,10 @@ describe('karsilastir: temel çizgiye göre', () => {
     ])
     const k = karsilastir(temel, simdi)
     expect(k.kirmizi).toBe(true)
-    const satir = k.satirlar.find((x: { kalip: string; cihaz: string }) => x.kalip === 'liste-kayit' && x.cihaz === 'masaustu')
+    const satir = k.satirlar.find((x) => x.kalip === 'liste-kayit' && x.cihaz === 'masaustu')
     expect(satir).toMatchObject({ temel: 2, simdi: 3, durum: 'artış' })
-    expect(satir.yeni).toHaveLength(2)
-    expect(satir.giden).toHaveLength(1)
+    expect(satir?.yeni).toHaveLength(2)
+    expect(satir?.giden).toHaveLength(1)
   })
 
   it('azalma kırmızı değildir, temel çizginin güncellenmesi önerilir', () => {
@@ -70,7 +70,7 @@ describe('karsilastir: temel çizgiye göre', () => {
     ])
     const k = karsilastir(temel, simdi)
     expect(k.kirmizi).toBe(false)
-    expect(k.satirlar.find((x: { kalip: string; cihaz: string }) => x.kalip === 'liste-kayit' && x.cihaz === 'masaustu')).toMatchObject({ durum: 'azalış' })
+    expect(k.satirlar.find((x) => x.kalip === 'liste-kayit' && x.cihaz === 'masaustu')).toMatchObject({ durum: 'azalış' })
   })
 
   it('temel çizgide ölçülüp bu koşuda ölçülemeyen durum kırmızıdır (eksik ölçüm sayıyı yalancı düşürür)', () => {

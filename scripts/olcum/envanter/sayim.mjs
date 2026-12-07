@@ -78,7 +78,11 @@ function uygulamalar(m) {
 const cihaz = (w) => (w >= 1280 ? 'masaustu' : 'telefon')
 const durumu = (m) => `${m.ekran}|${m.durum}|${m.rol}|${m.w}`
 
+/** @typedef {{ sayi: number, anahtarlar: string[], ornekler?: Record<string, { ornek: string[], goruntu: string | null }> }} Uygulamalar */
+/** @typedef {{ kaliplar: Record<string, Record<string, Uygulamalar>>, kapsam: string[] }} Sayim */
+
 // olcumler: envanter.mjs çıktısındaki ölçümler, her birine rol ve w eklenmiş.
+/** @param {any[]} olcumler @returns {Sayim} */
 export function say(olcumler) {
   const kaliplar = {}
   for (const id of Object.keys(KALIPLAR)) kaliplar[id] = { masaustu: {}, telefon: {} }
@@ -97,6 +101,7 @@ export function say(olcumler) {
 }
 
 // Kırmızı: bir kalıbın bir cihazdaki uygulama sayısı arttı, ya da temel çizgide ölçülen bir durum bu koşuda yok.
+/** @param {Sayim} temel @param {Sayim} simdi */
 export function karsilastir(temel, simdi) {
   const satirlar = []
   for (const k of Object.keys(KALIPLAR)) for (const d of ['masaustu', 'telefon']) {
