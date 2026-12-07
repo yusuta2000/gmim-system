@@ -458,18 +458,58 @@
   background-image: repeating-linear-gradient(135deg, var(--kind-absence-bg) 0 5px, var(--surface) 5px 10px);
 }
 
-/* RosterGrid (ADR-0042, E5): at 1280–1439 px, weekend columns narrow to show only kind colour and status icon. */
+/* RosterGrid (ADR-0042, E5): today column gets one continuous 1 px accent frame instead of per-cell boxes
+   that double up horizontally between rows; selected column stays distinct on surface-selected. */
+[data-part="roster-grid"] th[data-today="true"] {
+  box-shadow:
+    inset 1px 0 0 0 var(--dept),
+    inset -1px 0 0 0 var(--dept),
+    inset 0 1px 0 0 var(--dept);
+}
+[data-part="roster-grid"] td[data-today="true"] {
+  box-shadow:
+    inset 1px 0 0 0 var(--dept),
+    inset -1px 0 0 0 var(--dept);
+}
+[data-part="roster-grid"] tbody tr:last-child td[data-today="true"] {
+  box-shadow:
+    inset 1px 0 0 0 var(--dept),
+    inset -1px 0 0 0 var(--dept),
+    inset 0 -1px 0 0 var(--dept);
+}
+
+/* RosterGrid (ADR-0042, E5): at 1280–1439 px, weekend columns narrow to show only kind colour and status icon;
+   column headers stack weekday above day number so "Cmt 12" / "Paz 13" never clip. */
 @media (min-width: 1280px) and (max-width: 1439.98px) {
-  [data-part="roster-grid"] [data-weekend="true"] {
-    width: 3rem;
-    min-width: 3rem;
-    max-width: 3rem;
+  [data-part="roster-grid"] [data-weekend="true"]:not([data-compact="true"]) {
+    width: 3.25rem;
+    min-width: 3.25rem;
+    max-width: 3.25rem;
+  }
+  [data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-control"] {
+    justify-content: center;
+    padding-inline: 0.25rem;
+    padding-block: 0.25rem;
+    text-align: center;
+  }
+  [data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-label"] {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+  }
+  [data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-weekday"],
+  [data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-day-number"] {
+    line-height: 1.15;
   }
   [data-part="roster-grid"] [data-weekend="true"] [data-slot="item-label"] {
     display: none;
   }
   [data-part="roster-grid"] [data-weekend="true"] [data-part="roster-item"] {
     justify-content: center;
+    padding-inline: 0.25rem;
+  }
+  [data-part="roster-grid"] [data-weekend="true"] [data-part="roster-overflow"] {
+    align-self: center;
     padding-inline: 0.25rem;
   }
 }

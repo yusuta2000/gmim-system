@@ -139,13 +139,25 @@ function RosterGridColumnHeader({
   ariaLabel,
 }: RosterColumnHeaderProps) {
   const content = label ?? (
-    <span className="inline-flex items-baseline gap-1.5">
-      {weekday && <span className="text-meta">{weekday}</span>}
+    <span
+      data-slot="column-header-label"
+      className={cn(
+        'inline-flex whitespace-nowrap',
+        compact ? 'flex-col items-center gap-0.5' : 'items-baseline gap-1.5',
+      )}
+    >
+      {weekday && (
+        <span data-slot="column-weekday" className={cn('text-meta', compact && 'leading-tight')}>
+          {weekday}
+        </span>
+      )}
       {dayNumber !== undefined && (
         <span
+          data-slot="column-day-number"
           data-numeric="true"
           className={cn(
             'text-list-title tabular-nums',
+            compact && 'leading-tight',
             isToday && 'font-semibold text-dept-ink',
           )}
         >
@@ -162,25 +174,38 @@ function RosterGridColumnHeader({
       data-today={isToday ? 'true' : undefined}
       data-selected={isSelected ? 'true' : undefined}
       data-weekend={isWeekend ? 'true' : undefined}
+      data-compact={compact ? 'true' : undefined}
       className={cn(
         'sticky top-0 z-20 border-r border-b border-hairline p-0 align-middle',
         compact ? 'min-w-10 w-10' : 'min-w-30',
         isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
-        isToday && 'shadow-[inset_0_0_0_1px_var(--dept)]',
+        onSelect && 'hover-instant hover:bg-surface-hover',
       )}
     >
       {onSelect ? (
         <button
           type="button"
+          data-slot="column-header-control"
           aria-label={ariaLabel}
           aria-pressed={isSelected}
           onClick={onSelect}
-          className="flex h-full min-h-10 w-full items-center justify-between gap-1 px-2.5 py-2 text-left hover-instant hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring any-pointer-coarse:min-h-11"
+          className={cn(
+            'flex h-full min-h-10 w-full items-center gap-1 bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring any-pointer-coarse:min-h-11',
+            compact ? 'justify-center px-1 py-1 text-center' : 'justify-between px-2.5 py-2 text-left',
+          )}
         >
           {content}
         </button>
       ) : (
-        <div className="flex min-h-10 items-center px-2.5 py-2">{content}</div>
+        <div
+          data-slot="column-header-control"
+          className={cn(
+            'flex min-h-10 items-center',
+            compact ? 'justify-center px-1 py-1 text-center' : 'px-2.5 py-2',
+          )}
+        >
+          {content}
+        </div>
       )}
     </th>
   )
@@ -244,7 +269,6 @@ function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, cla
         'relative h-14 min-h-14 border-r border-b border-hairline p-1.5 align-top',
         isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
         !isEmpty && 'hover-instant hover:bg-surface-hover',
-        isToday && 'shadow-[inset_0_0_0_1px_var(--dept)]',
         className,
       )}
     >

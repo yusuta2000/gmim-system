@@ -1,6 +1,27 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { RosterGrid } from '@/components/design-system/roster-grid'
 import { click, render } from '@/test/render'
+
+function cssRuleDeclarations(selector: string, media?: string): string[] {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8'))
+  const matches: string[] = []
+  for (const rule of Array.from(sheet.cssRules)) {
+    if (media) {
+      if (!(rule instanceof CSSMediaRule) || rule.conditionText !== media) continue
+      for (const inner of Array.from(rule.cssRules)) {
+        if (inner instanceof CSSStyleRule && inner.selectorText.split(/,\s*/).includes(selector)) {
+          matches.push(inner.style.cssText)
+        }
+      }
+    } else if (rule instanceof CSSStyleRule && rule.selectorText.split(/,\s*/).includes(selector)) {
+      matches.push(rule.style.cssText)
+    }
+  }
+  return matches
+}
 
 describe('RosterGrid', () => {
   it('renders sticky person header, day headers with today/selected/weekend marks, and person rows', async () => {
@@ -138,5 +159,134 @@ describe('RosterGrid', () => {
     const panel = document.querySelector('aside[aria-label="Seçili gün"]')!
     expect(panel).not.toBeNull()
     expect(panel.textContent).toContain('Panel içeriği')
+  })
+
+  it('stacks narrow 1280–1439 weekend column headers without clipping or truncation', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport label="Haftalık çizelge">
+          <RosterGrid.Header corner="Görevlendirme sırası">
+            <RosterGrid.ColumnHeader
+              day="2026-12-12"
+              weekday="Cmt"
+              dayNumber={12}
+              isWeekend
+              onSelect={() => {}}
+            />
+            <RosterGrid.ColumnHeader
+              day="2026-12-13"
+              weekday="Paz"
+              dayNumber={13}
+              isWeekend
+              compact
+              onSelect={() => {}}
+            />
+          </RosterGrid.Header>
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell isWeekend />
+              <RosterGrid.Cell isWeekend />
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      const satHead = container.querySelector('th[data-day="2026-12-12"]')!
+      const control = satHead.querySelector('[data-slot="column-header-control"]')!
+      const label = satHead.querySelector('[data-slot="column-header-label"]')!
+      const weekday = satHead.querySelector('[data-slot="column-weekday"]')!
+      const dayNumber = satHead.querySelector('[data-slot="column-day-number"]')!
+      expect(control).not.toBeNull()
+      expect(label).not.toBeNull()
+      expect(weekday.textContent).toBe('Cmt')
+      expect(dayNumber.textContent).toBe('12')
+      expect(weekday.className).not.toContain('truncate')
+      expect(dayNumber.className).not.toContain('truncate')
+
+      // Compact headers also stack vertically so narrow columns never clip.
+      const sunLabel = container.querySelector('th[data-day="2026-12-13"] [data-slot="column-header-label"]')!
+      expect(sunLabel.className).toContain('flex-col')
+      expect(sunLabel.className).toContain('items-center')
+
+      // 1280–1439 px media query narrows weekend columns cleanly and stacks the header vertically.
+      const narrowMedia = '(min-width: 1280px) and (max-width: 1439.98px)'
+      const weekendWidth = cssRuleDeclarations('[data-part="roster-grid"] [data-weekend="true"]:not([data-compact="true"])', narrowMedia)
+      expect(weekendWidth.join(' ')).toMatch(/min-width:\s*3\.25rem/)
+      const headerControl = cssRuleDeclarations('[data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-control"]', narrowMedia)
+      expect(headerControl.join(' ')).toMatch(/justify-content:\s*center/)
+      expect(headerControl.join(' ')).toMatch(/padding-inline:\s*0\.25rem/)
+      const headerLabel = cssRuleDeclarations('[data-part="roster-grid"] th[data-weekend="true"] [data-slot="column-header-label"]', narrowMedia)
+      expect(headerLabel.join(' ')).toMatch(/flex-direction:\s*column/)
+      expect(headerLabel.join(' ')).toMatch(/align-items:\s*center/)
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('frames the today column with non-doubling 1 px accent edges and keeps selected distinct', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport label="Haftalık çizelge">
+          <RosterGrid.Header corner="Görevlendirme sırası">
+            <RosterGrid.ColumnHeader day="2026-12-08" weekday="Sal" dayNumber={8} isToday onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-09" weekday="Çar" dayNumber={9} isSelected onSelect={() => {}} />
+          </RosterGrid.Header>
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell isToday />
+              <RosterGrid.Cell isSelected />
+            </RosterGrid.Row>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Ayşe Yıldırım" pointsLabel="12 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell isToday />
+              <RosterGrid.Cell isSelected />
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      const todayHead = container.querySelector('th[data-day="2026-12-08"]')!
+      const selectedHead = container.querySelector('th[data-day="2026-12-09"]')!
+      const todayCells = [...container.querySelectorAll('td[data-today="true"]')]
+      const selectedCells = [...container.querySelectorAll('td[data-selected="true"]')]
+
+      // Today header number uses accent-ink semibold; no 4-sided per-cell inset box-shadow utility.
+      const todayNumber = todayHead.querySelector('[data-slot="column-day-number"]')!
+      expect(todayNumber.className).toContain('font-semibold')
+      expect(todayNumber.className).toContain('text-dept-ink')
+      expect(todayHead.className).not.toContain('shadow-[inset_0_0_0_1px_var(--dept)]')
+      for (const cell of todayCells) {
+        expect(cell.className).not.toContain('shadow-[inset_0_0_0_1px_var(--dept)]')
+      }
+
+      // Selected column uses bg-surface-selected while non-selected today stays on bg-canvas.
+      expect(todayHead.className).toContain('bg-canvas')
+      expect(todayHead.className).not.toContain('bg-surface-selected')
+      expect(selectedHead.className).toContain('bg-surface-selected')
+      for (const cell of selectedCells) {
+        expect(cell.className).toContain('bg-surface-selected')
+      }
+
+      // Continuous 1 px accent frame in globals.css: top+left+right on th, left+right on td, bottom only on last row.
+      const thToday = cssRuleDeclarations('[data-part="roster-grid"] th[data-today="true"]').join(' ')
+      expect(thToday).toMatch(/inset 1px 0(?:px)? 0(?:px)? 0(?:px)? var\(--dept\)/)
+      expect(thToday).toMatch(/inset -1px 0(?:px)? 0(?:px)? 0(?:px)? var\(--dept\)/)
+      expect(thToday).toMatch(/inset 0(?:px)? 1px 0(?:px)? 0(?:px)? var\(--dept\)/)
+      expect(thToday).not.toMatch(/inset 0(?:px)? -1px 0(?:px)? 0(?:px)? var\(--dept\)/)
+
+      const tdToday = cssRuleDeclarations('[data-part="roster-grid"] td[data-today="true"]').join(' ')
+      expect(tdToday).toMatch(/inset 1px 0(?:px)? 0(?:px)? 0(?:px)? var\(--dept\)/)
+      expect(tdToday).toMatch(/inset -1px 0(?:px)? 0(?:px)? 0(?:px)? var\(--dept\)/)
+      expect(tdToday).not.toMatch(/inset 0(?:px)? 1px 0(?:px)? 0(?:px)? var\(--dept\)/)
+      expect(tdToday).not.toMatch(/inset 0(?:px)? -1px 0(?:px)? 0(?:px)? var\(--dept\)/)
+
+      const lastTdToday = cssRuleDeclarations('[data-part="roster-grid"] tbody tr:last-child td[data-today="true"]').join(' ')
+      expect(lastTdToday).toMatch(/inset 0(?:px)? -1px 0(?:px)? 0(?:px)? var\(--dept\)/)
+    } finally {
+      await unmount()
+    }
   })
 })
