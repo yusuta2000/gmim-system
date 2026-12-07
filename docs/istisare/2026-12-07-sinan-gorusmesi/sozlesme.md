@@ -187,3 +187,18 @@ Bulgu: zincirdeki `to-spec` skill'i soru sormaz; "yalnız konuşulanı derle" de
 - **Ağırlık:** E5 ve E6 tam grilling (model değişti). E4 ve E7 tek tur (model sabit, yalnız sörvey girdisi).
 - **Sprint değil:** E'leri toplu bitirmek yerine sıra korunur; dosyası çakışmayan işler paralel oturumda yürür (ADR-0003 madde 6). E5 ile Q3 bileti paralel gidebilir.
 - `wayfinder` yalnız tek oturuma sığmayan büyük, sisli işler için (ör. Ş paketi + bildirim kanalı birlikte); E'ler için gerekmez.
+
+---
+
+## Dördüncü tur (2026-12-07): Fatih'in ek maddeleri ve kararları
+
+| # | Madde | Tür | Yeri |
+|---|---|---|---|
+| 18 | **Barem açıklaması yok.** Puan Baremleri'nde ad var, açıklama yok; açıklama eklenmeli | İstek (madde 11–12 ile tek iş) | Barem işi (sıra 5). `PointCategory.description` alanı var (`prisma/schema.prisma:45`), arayüzde gösterilmiyor ve düzenlenmiyor |
+| 19 | **Görev başlığı = barem; "Not ekleyin" alanı nottur.** | **Fatih kararı (2026-12-07)** | E6. ADR-0021'in "Görev başlığı" ayrı alanını değiştirir; ADR ve DESIGN.md E6 spec'inde etki taramasıyla (ADR-0032) yazılır. Karar yeniden sorulmaz |
+| 20 | **Süre açılır listeden seçilir:** 0, 0,5, 1, 1,5 … (yarım saat aralık). Görüşmedeki "süre daha iyi olabilir" bunu kastediyordu | **Fatih kararı (2026-12-07)** | E6. Bugün serbest metin: `src/features/tasks/components/task-compose.tsx:243` (`hoursWorked`, `maxLength={100}`) |
+| 21 | **Görev penceresindeki tarih seçici beğenilmedi:** kare kare görünüm, açılışı ve dokunuşu | Tasarım sorunu | Tarih alanı tarayıcının kendi seçicisi (`type="date"`): 4 ekranda 6 yer — `task-compose.tsx:230`, `tasks-screen.tsx:242,245`, `exam-form.tsx:146`, `absence-screen.tsx:91,94`. DESIGN.md kalıp kataloğunda tarih alanı **yok**. Tek kalıp (ui-sdk Date Picker, DESIGN.md görünümüyle) altısını birden çözer → yeni kalıp kararı (ADR-0033). Ayrıntı: [ui-sdk ve skill taraması](../2026-12-07-ui-sdk-ve-skill-taramasi/sozlesme.md) |
+
+Madde 4 (takvimden program eklerken saat hatası) hâlâ açık: madde 20 görev penceresindeki süreyi açıkladı, program ekleme hatasını değil.
+
+Tam adlar (madde 9): Fatih listeyi verecek. Bölümün web sayfası aramada bulunmadı; kişinin kendi verdiği resmi ad daha güvenilir kaynak.
