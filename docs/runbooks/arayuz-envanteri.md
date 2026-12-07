@@ -109,3 +109,6 @@ Sırasıyla `sorvey.json`, `sorvey.md`, `ekran/` ve `log/` dosyalarına bak. Ayn
 Belirli bir bulguyu denemek için `SADECE=sira,takvim` ve gerekirse `OLCUM_DILIMI=admin:1440:acik` kullan. Rapor bu koşuyu kısmi gösterir. Eski bir kod ağacını ölçerken aletin çalıştığı ağacı değiştirmeden sunucuyu eski ağaçtan aç ve `OLCUM_KOD_COMMIT=<sha>` ver. Geçici bir ağaçta aletin kaynak commit'ini `OLCUM_ALET_COMMIT=<sha>` ile de yazabilirsin. Çıktıya iki sürüm ayrı yazılır.
 
 Sunucu yerel staging ortamında olmalı. Giriş sonrasında GET, HEAD ve OPTIONS dışında yalnız GMİM Excel önizlemesinin salt okunur POST isteği sunucuya ulaşır. Başka istekler ve Excel yazma onayı engellenir. Önizleme dosyası staging kişi listesinden bellekte hazırlanır ve iş bitince kaydedilmez. Yazma gerektiren pencereler güvenli bir hazırlık olmadan ölçülemedi olarak kalır. Tam sörvey bu hücreleri kapatmadan kabul edilmez.
+
+
+Kayıt satırı kendi iç boşluğuna uzayabilir. Yatay taşma, sayfanın görünüm genişliğini aşmasıdır. Aynı pencerenin açılmasını engelleyen veriler için iki örnek kullanılır. Gelen kutusunda var olan bir GMİM onayı, tarayıcıdaki yanıtın odak kartında gösterilir. Haftalık program boşsa yalnız tarayıcıdaki yanıta bir örnek satır eklenir. İki hazırlık da kanıtta belirtilir ve veritabanına yazılmaz.

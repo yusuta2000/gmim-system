@@ -53,7 +53,8 @@ async function gozlem(hedef) {
       rect: { x: Math.round(clip.x), y: Math.round(clip.y), w: Math.round(clip.width), h: Math.round(clip.height) },
       tema: root.classList.contains('dark') ? 'koyu' : 'acik',
       ilkSecili: !!(rows[0]?.getAttribute('aria-current') === 'true' && document.querySelector('[data-slot="queue-record"] h2')),
-      yatayTasma: root.scrollWidth > root.clientWidth + 1 || e.scrollWidth > e.clientWidth + 1,
+      // A row may extend into the record inset. Count only overflow past the viewport.
+      yatayTasma: root.scrollWidth > root.clientWidth + 1,
       secim: !!document.querySelector('li:is([data-part="row"],[data-part="point-row"]) a[aria-current]'),
       kapat: [...document.querySelectorAll('button[aria-label^="Paneli kapat"]')].some(visible),
       cihaz: {
@@ -83,6 +84,40 @@ async function excelDosyasiHazirla(page) {
   await page.locator('input[type="file"]').setInputFiles({ name: 'sorvey-onizleme.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer })
 }
 
+// Keep a form-only example in one browser page. The guarded browser context blocks submissions.
+async function tarayiciGetYaniti(page, url, yanit) {
+  const handler = async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    const result = await route.fetch()
+    if (!result.ok()) return route.fulfill({ response: result })
+    return route.fulfill({ status: 200, json: yanit(await result.json()) })
+  }
+  await page.route(url, handler)
+  return () => page.unroute(url, handler)
+}
+
+// The manager's exam focus hides approval actions on staging. Show an existing pending approval in this page.
+async function onayOdaginiHazirla(page, base) {
+  const response = await page.request.get(new URL('/api/approve-task?department=GMIM', base).href)
+  if (!response.ok()) throw new Error('Bekleyen onaylar okunamadı')
+  const tasks = await response.json()
+  const task = tasks.find((t) => t.points > 0 || t.category)
+  if (!task) throw new Error('Gerekçe penceresi için puanı belli bir bekleyen görev yok.')
+  const url = new URL('/api/dashboard?department=GMIM', base).href
+  return tarayiciGetYaniti(page, url, (dashboard) => dashboard.kind === 'manager' ? {
+    ...dashboard,
+    focus: { kind: 'approval', id: task.id, description: task.description, points: task.points, category: task.category?.name ?? null, date: task.date, assistant: task.assistant, reviewerSetsPoints: false },
+    moreCount: tasks.length - 1,
+  } : dashboard)
+}
+
+function programOrneginiHazirla(page, base) {
+  const url = new URL('/api/weekly-schedule?department=GMIM', base).href
+  return tarayiciGetYaniti(page, url, (rows) => rows.length ? rows : [
+    { id: 'sorvey-ornek-program', assistantId: 'sorvey-ornek-kisi', dayOfWeek: 1, timeSlot: '09:00-10:00', description: 'Laboratuvar programı', assistant: { id: 'sorvey-ornek-kisi', name: 'Örnek kişi' } },
+  ])
+}
+
 export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }) {
   const yuzeyler = YUZEYLER.filter((y) => !sadece || sadece.includes(y.kimlik))
   const kapsam = kapsamHucreleri(yuzeyler).filter((h) => h.rol === rol && h.w === w && h.tema === tema && !h.uygulanmaz)
@@ -95,10 +130,20 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
     if (yuzey.kimlik === 'giris') await page.context().clearCookies()
     let acilis
     for (const h of hucreler) {
+      let ornekKapat
+      let hazirlik
       try {
         let hedef = yuzey.hedef ?? 'main'
         let secim = false
         if (h.durum === 'acilis') {
+          if (yuzey.onayOdagi && rol === 'admin') {
+            ornekKapat = await onayOdaginiHazirla(page, base)
+            hazirlik = 'Mevcut onay kaydı test tarayıcısında odak kartında gösterildi.'
+          }
+          if (yuzey.programOrnegi) {
+            ornekKapat = await programOrneginiHazirla(page, base)
+            hazirlik = 'Program boşsa test tarayıcısında bir örnek satır gösterildi.'
+          }
           await git(page, base, yuzey.url)
           if (yuzey.hedefAdres) {
             const link = await gorunen(page, yuzey.secici).getAttribute('href', { timeout: TIMEOUT })
@@ -112,7 +157,8 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
             if ('sec' in adim) await alan.selectOption({ index: adim.sec }, { timeout: TIMEOUT })
             else await alan.fill(adim.deger, { timeout: TIMEOUT })
           }
-          for (const tetik of yuzey.tetikler ?? []) {
+          const tetikler = [...(w === 390 ? yuzey.telefonTetikleri ?? [] : []), ...(yuzey.tetikler ?? [])]
+          for (const tetik of tetikler) {
             await gorunen(page, tetik).click({ timeout: TIMEOUT })
             await settle(page, 250)
           }
@@ -126,9 +172,10 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
           if (yuzey.yiginKaynak?.[rol]) await git(page, base, yuzey.yiginKaynak[rol])
           if (yuzey.yiginAdaylari && !await gorunen(page, yuzey.yigin).count()) {
             await git(page, base, yuzey.url)
-            const adaylar = await page.locator(yuzey.yiginAdaylari).evaluateAll((links) =>
-              [...new Set(links.map((link) => link.getAttribute('href')))].slice(0, 8),
-            )
+            const adaylar = await page.locator(yuzey.yiginAdaylari).evaluateAll((links) => {
+              const hrefs = [...new Set(links.map((link) => link.getAttribute('href')))]
+              return [...new Set([...hrefs.slice(0, 4), ...hrefs.slice(-4)])]
+            })
             for (const aday of adaylar) {
               await git(page, base, aday)
               if (await gorunen(page, yuzey.yigin).count()) break
@@ -152,7 +199,7 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
         const komut = `SADECE=${h.yuzey} scripts/olcum/envanter/kosu.sh --sorvey`
         kayitlar.push({
           ...h, sonuc: 'ölçüldü', degerler: alanlariOku({ ...gorunenAlan, acilis, kayit: m, w, secim: secim && gorunenAlan.secim }),
-          iz: { goruntu, komut, adres: m.adres.split('?')[0] },
+          iz: { goruntu, komut, adres: m.adres.split('?')[0], ...(hazirlik && { hazirlik }) },
           olcum: {
             yerlesim: m.yerlesim,
             satir: m.satir,
@@ -167,6 +214,8 @@ export async function tara({ page, base, rol, w, tema, openFirst, shot, sadece }
       } catch (error) {
         kayitlar.push({ ...h, sonuc: 'ölçülemedi', neden: temiz(error.message) })
         console.error(h.yuzey, h.durum, 'ölçülemedi', temiz(error.message))
+      } finally {
+        await ornekKapat?.()
       }
     }
   }
