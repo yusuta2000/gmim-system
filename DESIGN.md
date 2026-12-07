@@ -298,7 +298,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 - **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında. **İstisna (E2):** Görevlendirme sırası satırı bir liste satırı değil, karşılaştırılan sayı sütunları taşıyan bir tablodur (sıra, ad, puan, paydan sapma, görev, son görev); üç parça kuralı ona uygulanmaz.
 - **Satır yüksekliği (ADR-0031 madde 3):** liste 768 px ve genişse satır tek satır, 44 px; 768 px'ten darsa (telefon ya da 400 px kuyruk bölmesi) iki satır (başlık + meta), en az 56 px. Kuyruk, Personel ve Görevlendirme sırası aynı kurala uyar. Dokunma hedefi 44 px.
 - **Boşluk ölçeği** 4 px tabanlı: 4, 8, 12, 16, 20, 24, 32, 48. Sayfa kenarı telefon 20, masaüstü 32; sayfa başlığı → ilk öğe 24; bölümler arası telefon 32, masaüstü 40, bölümleri çizgi değil boşluk ayırır; bölüm etiketi → ilk satır 8; liste satırı dikey dolgu telefon 14, masaüstü 10, satır başlığı → meta 4, satırlar arası tek kıl çizgisi (son satırda yok).
-- **Durum URL'de:** filtre, sekme, sayfa, ekranın seçimi ve açık kayıt (`acik=<tür>:<id>`, ADR-0029 madde 6) adreste tutulur; geri tuşu, kapat ve Esc aynı yere döner.
+- **Durum URL'de:** filtre, sekme, sayfa, ekranın seçimi ve açık kayıt adreste tutulur. Adres biçimi ve geri yolu: "Ekran tipleri ve gezinme" → "Adresin iki katmanı".
 - **Mobil filtreler:** tek arama alanı + "Filtreler" düğmesi (alttan açılan panel); liste ilk ekranda görünür.
 
 ## Elevation & Depth
@@ -374,11 +374,10 @@ Kişi, görev, sınav, duyuru ve barem adları bağlantıdır ama **ink** renkli
 
 ### Peek card / Peek panel
 
-Peek paneli yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gelen kutusu kendi ekran işlerine (E5, gelen kutusu kuyruğu) kadar, Görevler ve Duyurular E4'e kadar. Onaylar, Personel ve Görevlendirme sırası kuyruk yerleşimini kullanır (yukarıda "Layout").
-
+Peek paneli yalnız adlı istisnadır; ekranlar ve bitiş işi: "Kalıp kataloğu" → Adlı istisna kuralı.
 
 - **Önizleme kartı** (`hover-card`; masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart (`--preview-w`); tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
-- **Ada tıklamak** kaydı kaynak ekranın kabında açar (ADR-0029 madde 1–2); telefonda tam sayfa. Kapta "Kendi ekranında aç" kaydı kendi ekranında tam açar. Açık kayıt adreste `acik=<tür>:<id>`; Esc bir basamak kapatır ve odağı açan öğeye döndürür.
+- **Ada tıklamak** kaydı kaynak ekranın kabında açar; kap, yığın, geri ve adres: "Ekran tipleri ve gezinme".
 - Yapım: `@ui-sdk/react` (sürüm sabit) hover-card temeli, `ui/hover-card` bağdaştırıcısıyla (ADR-0004). Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
 
 ### Sıra şeridi (imza bileşeni)
@@ -469,7 +468,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 ### Nereden nereye bağlanır
 
-Tıklayınca kayıt kaynak ekranın kabında açılır; kabı ekran tipi seçer (ADR-0029 madde 2 tablosu: kuyruk, rehber ve Sıra'da sağ bölme; Takvim, Gelen kutusu, Görevler ve Duyurular'da geçici Peek; telefonda tam sayfa). Kaynaksız açılış (e-posta, yeni sekme, yer imi) kaydın kendi ekranını kullanır (madde 4). Eski `?peek=` adresleri `acik=`'a, Onaylar'da `kayit=`'a yönlenir (madde 6).
+Tıklayınca kaydın hangi kapta açıldığı, kaynaksız açılış ve eski adresler: ["Ekran tipleri ve gezinme"](#ekran-tipleri-ve-gezinme). Aşağıdaki tablo yalnız her varlığın nerede göründüğünü söyler.
 
 | Varlık | Göründüğü yerler | Kaynaksız açılış |
 |---|---|---|
@@ -492,8 +491,8 @@ Tıklayınca kayıt kaynak ekranın kabında açılır; kabı ekran tipi seçer 
 
 ### Davranış
 
-- **Masaüstü:** hover (400 ms) → kart; tık ya da Enter (odaklıyken) → kaynak ekranın kabı; Esc → bir basamak geri, odak açan öğeye (ADR-0029 madde 3–4).
-- **Telefon:** hover yok; dokunma → tam sayfa kayıt; Geri → kaynağa döner. Takvim kartı adlı istisnadır, bitiş işi E5 (ADR-0029 madde 9; "Kalıp kataloğu").
+- **Masaüstü:** hover (400 ms) → kart. Tık, Enter ve Esc: "Ekran tipleri ve gezinme".
+- **Telefon:** hover yok; dokunma ve geri: "Ekran tipleri ve gezinme". Takvim kartı adlı istisnadır, bitiş işi E5 (ADR-0029 madde 9; "Kalıp kataloğu").
 - **Yükleme:** kart kendi şeklinde iskeletle açılır; veri listedeyse (ad, durum) anında gösterilir, ayrıntı sonra dolar.
 - **Yetkisiz istek:** API 403/404 döner; arayüz bağlantıyı zaten çizmemiştir. Her yeni önizleme ucu `user` rolüyle negatif test alır (ADR-0002 Sonuçlar).
 
