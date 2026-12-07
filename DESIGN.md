@@ -30,6 +30,14 @@ colors:
   status-approved-ink: "oklch(0.420 0.090 155)"
   status-rejected-bg: "oklch(0.960 0.019 25)"
   status-rejected-ink: "oklch(0.480 0.160 27)"
+  kind-exam-bg: "oklch(0.930 0.036 295)"
+  kind-exam-ink: "oklch(0.400 0.150 295)"
+  kind-task-bg: "oklch(0.940 0.055 115)"
+  kind-task-ink: "oklch(0.400 0.085 115)"
+  kind-lesson-bg: "oklch(0.955 0.004 195)"
+  kind-lesson-ink: "oklch(0.450 0.015 195)"
+  kind-absence-bg: "oklch(0.890 0.006 195)"
+  kind-absence-ink: "oklch(0.320 0.013 195)"
   danger: "oklch(0.550 0.190 27)"
   scrim: "oklch(0.200 0.010 255 / 40%)"
   dark-canvas: "oklch(0.175 0.006 200)"
@@ -59,6 +67,14 @@ colors:
   dark-status-approved-ink: "oklch(0.800 0.120 150)"
   dark-status-rejected-bg: "oklch(0.290 0.055 25)"
   dark-status-rejected-ink: "oklch(0.780 0.120 25)"
+  dark-kind-exam-bg: "oklch(0.300 0.070 295)"
+  dark-kind-exam-ink: "oklch(0.860 0.070 295)"
+  dark-kind-task-bg: "oklch(0.300 0.050 115)"
+  dark-kind-task-ink: "oklch(0.870 0.070 115)"
+  dark-kind-lesson-bg: "oklch(0.250 0.006 200)"
+  dark-kind-lesson-ink: "oklch(0.800 0.008 200)"
+  dark-kind-absence-bg: "oklch(0.330 0.008 200)"
+  dark-kind-absence-ink: "oklch(0.900 0.006 200)"
   dark-danger: "oklch(0.700 0.160 27)"
   dark-scrim: "oklch(0 0 0 / 60%)"
 typography:
@@ -227,11 +243,11 @@ components:
 
 ## Colors
 
-Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıtlı**: nötrler + tek bölüm vurgusu + dört durum rengi.
+Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıtlı**: nötrler + tek bölüm vurgusu + dört durum rengi + takvim iş türü renkleri ([ADR-0042](docs/decisions/ADR-0042-takvim-turleri-ve-cizelge-kararlari.md)).
 
 ### Primary: bölüm vurgusu
 
-- **GMİM deniz camgöbeği** (`accent-gmim`, hue 192) yalnız şu görevlerde: ekrandaki tek ana düğme; seçili sekme veya kenar çubuğu öğesi (ikon + yazı `accent-gmim-ink`); odak kartı zemini (`accent-gmim-soft`); metin içi bağlantı ("1 iş daha yanıt bekliyor"); takvimde kullanıcının kendi olayları; odak halkası. Kişi adları ve iş başlıkları camgöbeği olmaz (ink). Başka yerde kullanılmaz.
+- **GMİM deniz camgöbeği** (`accent-gmim`, hue 192) yalnız şu görevlerde: ekrandaki tek ana düğme; seçili sekme veya kenar çubuğu öğesi (ikon + yazı `accent-gmim-ink`); odak kartı zemini (`accent-gmim-soft`); metin içi bağlantı ("1 iş daha yanıt bekliyor"); takvimde bugün işareti (`accent-gmim-ink` 600 sayı ve 1 px kenar); odak halkası. Kişi adları, iş başlıkları ve takvim olay blokları camgöbeği olmaz (`ADR-0042`). Başka yerde kullanılmaz.
 - **DUİM lacivert-mavi** (`accent-duim`, hue 255): aynı roller, DUİM kapsamında.
 - Vurgu, `[data-department]` kapsamında `--primary` dahil **yeniden tanımlanır**.
 
@@ -253,6 +269,19 @@ Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıt
 | Reddedildi | kutusuz renkli metin 500 | yok | `status-rejected-ink` | Puan yok; gerekçe önizlemede |
 
 Etiket kutusu yalnız işlem bekleyen durumdadır; bitmiş durum meta satırında renkli metindir ("Onaylandı, 28 Kas"). Bir ekranda en fazla iki etiket kutusu görünür. Durum her zaman **metinle** söylenir; renk tek başına anlam taşımaz.
+
+### Takvim iş türü renkleri (ADR-0042)
+
+Takvimde iş türü zemin ve yazı tonuyla ayrılır; hue'lar durum renklerinden ve bölüm vurgusundan en az 15° uzaktır. Bütün çiftler açık ve koyu temada sRGB içinde ve ≥ 4.5:1 kontrasttadır.
+
+| Tür | Zemin | Yazı | Not |
+|---|---|---|---|
+| Sınav | `kind-exam-bg` | `kind-exam-ink` | Mor (hue 295) |
+| Görev | `kind-task-bg` | `kind-task-ink` | Zeytin (hue 115) |
+| Ders | `kind-lesson-bg` | `kind-lesson-ink` | Düz nötr |
+| Yokluk | `kind-absence-bg` + `surface` tarama | `kind-absence-ink` | 135°, 5 px token rengi + 5 px yüzey (`bg-kind-absence-hatch`) |
+
+Takvim bloklarında durum (kabul etti, yanıt bekliyor, reddetti) adın önünde lucide ikonuyla (`status-approved-ink`, `status-pending-ink`, `status-rejected-ink`) gösterilir. Yuvarlak kutuda tek taraflı kenar çizgisi (sol şerit) takvimde kullanılmaz.
 
 ### Named Rules
 
@@ -430,7 +459,7 @@ Telefonda tam sayfa, masaüstünde kaynak ekranın kabı (ADR-0029 madde 2); ayn
 
 Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın olaylı gün seçili (boş ay değil).
 
-- **Masaüstü:** varsayılan Ay görünümü. Solda ay adı (`figure`, "Aralık 2026"), ‹ › düğmeleri ve "Bugün"; sağda "Ay / Hafta / Gün gün" seçici. Ay ızgarası her zaman vardır; "Gün gün" görünümü gün gün çizelgedir, ızgaranın yerine geçen düz liste değildir (ADR-0031 madde 6); bugünkü liste adlı istisnadır, bitiş işi E5 ("Kalıp kataloğu"). Varsayılan görünüm E5'te belirlenir. 7 sütun, hücre en az 112 px; gün numarası sol üstte 13/500 tabular; bugün accent-ink 600 sayı ve accent 1 px hücre kenarı. Olaylar hücre içinde küçük bloklar (12/500, "09:30 MAT 103"): yöneticide surface-hover zemin + ink yazı, gözetmeni eksik sınavda "1 eksik" kehribar; Ar.Gör'ün kendi sınavı accent-soft zemin + accent-ink yazı. Hücrede en fazla 3 blok, fazlası "2 tane daha". Bloğa tıklayınca olay kartı açılır; karttaki "Aç" kaydı Takvim'in kabında açar (ADR-0017 madde 4, ADR-0029 madde 9).
+- **Masaüstü:** varsayılan Ay görünümü. Solda ay adı (`figure`, "Aralık 2026"), ‹ › düğmeleri ve "Bugün"; sağda "Ay / Hafta / Gün gün" seçici. Ay ızgarası her zaman vardır; "Gün gün" görünümü gün gün çizelgedir, ızgaranın yerine geçen düz liste değildir (ADR-0031 madde 6); bugünkü liste adlı istisnadır, bitiş işi E5 ("Kalıp kataloğu"). Varsayılan görünüm E5'te belirlenir. 7 sütun, hücre en az 112 px; gün numarası sol üstte 13/500 tabular; bugün `accent-ink` 600 sayı ve 1 px accent hücre kenarı. Olaylar hücre içinde tür rengiyle bloklardır ([ADR-0042](docs/decisions/ADR-0042-takvim-turleri-ve-cizelge-kararlari.md)): sınav `kind-exam-bg`/`kind-exam-ink` (mor), görev `kind-task-bg`/`kind-task-ink` (zeytin), ders `kind-lesson-bg`/`kind-lesson-ink` (nötr), yokluk `bg-kind-absence-hatch`/`kind-absence-ink` (135° tarama). Durum (kabul etti, yanıt bekliyor, reddetti) adın önünde lucide ikonuyla gösterilir; gözetmeni eksik sınavda "1 eksik" kehribar. Tek taraflı kenar çizgisi (sol şerit) yok; `tone: 'own'` kullanılmaz. Açık kaydın bloğu `surface-selected` zemin + odak halkası taşır. Hücrede en fazla 3 blok, fazlası "2 tane daha". Bloğa tıklayınca olay kartı açılır; karttaki "Aç" kaydı Takvim'in kabında açar (ADR-0017 madde 4, ADR-0029 madde 9).
 - **Telefon:** üstte ay adı ve ‹ › (44 px); kompakt ay ızgarası (7 sütun, 44 px hücre, gün numarası 16/450 `body`, tabular); olaylı günün altında 16 × 2 px accent çizgi; bugün accent-ink 600; seçili gün ink zemin + on-accent sayı. Izgaranın altında seçili günün adı (bölüm etiketi) ve o günün olayları satır olarak (saat solda 56 px sütunda, tabular). Ar.Gör yalnız kendi sınavlarını görür.
 
 ### Görevlendirme sırası (eski Puan Tablosu; E2, ADR-0023, ADR-0025)

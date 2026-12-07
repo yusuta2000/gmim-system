@@ -50,6 +50,14 @@
   --color-status-approved-ink: var(--status-approved-ink);
   --color-status-rejected-bg: var(--status-rejected-bg);
   --color-status-rejected-ink: var(--status-rejected-ink);
+  --color-kind-exam-bg: var(--kind-exam-bg);
+  --color-kind-exam-ink: var(--kind-exam-ink);
+  --color-kind-task-bg: var(--kind-task-bg);
+  --color-kind-task-ink: var(--kind-task-ink);
+  --color-kind-lesson-bg: var(--kind-lesson-bg);
+  --color-kind-lesson-ink: var(--kind-lesson-ink);
+  --color-kind-absence-bg: var(--kind-absence-bg);
+  --color-kind-absence-ink: var(--kind-absence-ink);
   --color-danger: var(--danger);
   --color-scrim: var(--scrim);
 
@@ -137,6 +145,14 @@
   --status-approved-ink: oklch(0.420 0.090 155);
   --status-rejected-bg: oklch(0.960 0.019 25);
   --status-rejected-ink: oklch(0.480 0.160 27);
+  --kind-exam-bg: oklch(0.930 0.036 295);
+  --kind-exam-ink: oklch(0.400 0.150 295);
+  --kind-task-bg: oklch(0.940 0.055 115);
+  --kind-task-ink: oklch(0.400 0.085 115);
+  --kind-lesson-bg: oklch(0.955 0.004 195);
+  --kind-lesson-ink: oklch(0.450 0.015 195);
+  --kind-absence-bg: oklch(0.890 0.006 195);
+  --kind-absence-ink: oklch(0.320 0.013 195);
   --danger: oklch(0.550 0.190 27);
   --scrim: oklch(0.200 0.010 255 / 40%);
   --dark-scrim: oklch(0 0 0 / 60%);
@@ -167,6 +183,14 @@
   --dark-status-approved-ink: oklch(0.800 0.120 150);
   --dark-status-rejected-bg: oklch(0.290 0.055 25);
   --dark-status-rejected-ink: oklch(0.780 0.120 25);
+  --dark-kind-exam-bg: oklch(0.300 0.070 295);
+  --dark-kind-exam-ink: oklch(0.860 0.070 295);
+  --dark-kind-task-bg: oklch(0.300 0.050 115);
+  --dark-kind-task-ink: oklch(0.870 0.070 115);
+  --dark-kind-lesson-bg: oklch(0.250 0.006 200);
+  --dark-kind-lesson-ink: oklch(0.800 0.008 200);
+  --dark-kind-absence-bg: oklch(0.330 0.008 200);
+  --dark-kind-absence-ink: oklch(0.900 0.006 200);
   --dark-danger: oklch(0.700 0.160 27);
 
   /* The one shadow, floating layers only (canvas Dil: ink tone at 6% and 16%). */
@@ -278,6 +302,14 @@
   --status-approved-ink: var(--dark-status-approved-ink);
   --status-rejected-bg: var(--dark-status-rejected-bg);
   --status-rejected-ink: var(--dark-status-rejected-ink);
+  --kind-exam-bg: var(--dark-kind-exam-bg);
+  --kind-exam-ink: var(--dark-kind-exam-ink);
+  --kind-task-bg: var(--dark-kind-task-bg);
+  --kind-task-ink: var(--dark-kind-task-ink);
+  --kind-lesson-bg: var(--dark-kind-lesson-bg);
+  --kind-lesson-ink: var(--dark-kind-lesson-ink);
+  --kind-absence-bg: var(--dark-kind-absence-bg);
+  --kind-absence-ink: var(--dark-kind-absence-ink);
   --danger: var(--dark-danger);
   --scrim: var(--dark-scrim); /* a 40% ink veil barely dims a dark page */
   --on-accent: var(--dark-canvas); /* DESIGN.md: koyu vurgu üstü yazı koyu panel zemini */
@@ -418,6 +450,12 @@
       transition-duration: var(--dur-press), 0s, 0s, 0s;
     }
   }
+}
+
+/* Calendar absence hatch (ADR-0042): 135 deg, 5 px token colour + 5 px surface. */
+@utility bg-kind-absence-hatch {
+  background-color: var(--surface);
+  background-image: repeating-linear-gradient(135deg, var(--kind-absence-bg) 0 5px, var(--surface) 5px 10px);
 }
 
 /* The one floating surface (ADR-0016): Peek, notifications, menus, preview and calendar cards, the desktop dialog. */

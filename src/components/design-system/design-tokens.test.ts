@@ -213,7 +213,9 @@ describe('portal design tokens', () => {
     const roles = ['canvas', 'surface', 'surface-sunken', 'surface-hover', 'surface-selected', 'hairline', 'hairline-strong', 'control-border', 'ink', 'ink-secondary', 'ink-muted',
       'accent-gmim', 'accent-gmim-hover', 'accent-gmim-soft', 'accent-gmim-ink', 'accent-duim', 'accent-duim-hover', 'accent-duim-soft', 'accent-duim-ink',
       'status-pending-bg', 'status-pending-ink', 'status-assigned-bg', 'status-assigned-ink', 'status-approved-bg', 'status-approved-ink',
-      'status-rejected-bg', 'status-rejected-ink', 'danger', 'scrim']
+      'status-rejected-bg', 'status-rejected-ink', 'danger', 'scrim',
+      'kind-exam-bg', 'kind-exam-ink', 'kind-task-bg', 'kind-task-ink',
+      'kind-lesson-bg', 'kind-lesson-ink', 'kind-absence-bg', 'kind-absence-ink']
     document.documentElement.classList.add('dark')
     for (const role of roles) {
       expect(colors[`dark-${role}`], `DESIGN.md dark-${role}`).toBeTruthy()
@@ -288,6 +290,32 @@ describe('portal design tokens', () => {
       return rgb.some((v) => v < -0.0005 || v > 1.0005)
     })
     expect(outside.map(([name]) => name)).toEqual([])
+  })
+
+  it('keeps calendar kind text and status icons at least 4.5:1 on kind grounds in both themes', () => {
+    const kindPairs: [string, string][] = [
+      ['--kind-exam-ink', '--kind-exam-bg'],
+      ['--kind-task-ink', '--kind-task-bg'],
+      ['--kind-lesson-ink', '--kind-lesson-bg'],
+      ['--kind-absence-ink', '--kind-absence-bg'],
+      ['--kind-absence-ink', '--surface'],
+    ]
+    const kindGrounds = ['--kind-exam-bg', '--kind-task-bg', '--kind-lesson-bg', '--kind-absence-bg']
+    const statusIcons = ['--status-approved-ink', '--status-pending-ink', '--status-rejected-ink']
+
+    for (const dark of [false, true]) {
+      document.documentElement.classList.toggle('dark', dark)
+      const theme = dark ? 'dark' : 'light'
+      for (const [fg, bg] of kindPairs) {
+        expect(contrast(resolved(document.documentElement, fg), resolved(document.documentElement, bg)), `${theme} ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+      }
+      for (const icon of statusIcons) {
+        for (const bg of kindGrounds) {
+          expect(contrast(resolved(document.documentElement, icon), resolved(document.documentElement, bg)), `${theme} ${icon} on ${bg}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
+    expect(css).toMatch(/@utility bg-kind-absence-hatch\s*\{[^}]*repeating-linear-gradient\(135deg,\s*var\(--kind-absence-bg\)\s+0\s+5px,\s*var\(--surface\)\s+5px\s+10px\)/)
   })
 
   it('does not set tabular-nums on body', () => {
