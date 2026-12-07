@@ -91,3 +91,23 @@ Yerel görüntülere erişim yoksa [runbook](../../runbooks/arayuz-envanteri.md#
 [Sözleşme §6'daki](sozlesme.md#6-yeni-bilgi-hipotezi) tahmin, E4–E7'nin açmayacağı ekranlarda 15–30 bulgu ve yarıdan fazlasının durum türünde olmasıydı. Otomatik kontrollerde 0 bulgu çıktı. Tahminin son karşılaştırması, iki okurun bulguları aynı sayım kuralıyla rapora işlendiğinde yapılır.
 
 E3.7-03'ün görsel okuması tamamlanınca bilet 04 devir ve 05 düzeltme biletleri açılır. Ardından düzeltmeler ve 06 kabulü gelir.
+
+## Sonraki işler için sörvey girdileri
+
+Aşağıdaki sayılar [tam tekrarın](#kayıt-durumlarıyla-tam-tekrar) ilgili yüzeylerindeki ölçümlerdir. Kabuğun bazı ölçümleri birden çok işi ilgilendirir. Görsel okuma ve devir provası açık. Görsel okumalar tamamlanınca her bulgu, değişmesi gereken davranışın veya parçanın işine yazılır.
+
+### E4 Görevler
+
+96 ölçüm, 0 otomatik bulgu. Görevler, görev sayfası, görev filtreleri ve Duyurular'ın kayıt açılışı için `gorevler`, `gorev-sayfasi`, `gorev-filtreleri`, `duyurular`, `duyuru-sayfasi` yüzeylerine bak.
+
+### E5 Takvim
+
+76 ölçüm, 0 otomatik bulgu. Takvim, haftalık program, sınav sayfası, olay kartı ve telefon sekmeleri için `takvim`, `haftalik-program`, `sinav-sayfasi`, `sinav-karti`, `telefon-sekmeleri` yüzeylerine bak.
+
+### E6 Görev penceresi ve gözetmen seçimi
+
+24 ölçüm, 0 otomatik bulgu. Görev penceresi ve gözetmen seçimi için `gorev-penceresi`, `gozetmen-secici`, `gozetmen-degistir` yüzeylerine bak.
+
+### E7 Gelen kutusu ve Ayarlar
+
+52 ölçüm, 0 otomatik bulgu. Gelen kutusu ve yönetim gezinmesi için `gelen`, `diger`, `kenar-cubugu`, `telefon-sekmeleri` yüzeylerine bak. Yönetim ekranlarının içi E3.7 kapsamındadır.
