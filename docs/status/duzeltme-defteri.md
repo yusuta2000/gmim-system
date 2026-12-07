@@ -60,3 +60,7 @@ E7 sonunda "Sonraki işte gözlenen" hücresinde hiç "yakaladı" notu olmayan k
 
 - 2026-12-07 · E3.7-01, E3.5-14. Bir ekran ortak parçayı kullanırken açılış davranışı yine sapabilir. Kontrol, kullanıcı seçim yapmadan açılışı ve sonraki seçimin yerleşimini ayrı ölçer. [Arayüz envanteri](../runbooks/arayuz-envanteri.md#kuyruk-açılışlarını-karşılaştırmak).
 - 2026-12-07 · E3.5-15. Eski sürümde çağrılmamış koşul, başka bir bilet paneli geri getirince çalışabilir. Kaldırmadan hemen önce güncel uçtaki davranış testiyle dene. [Görevler geçmiş testi](../../src/components/entity/open-record-stack.screen.test.tsx).
+
+
+- 2026-12-07 · E3.7. İşin içindeki geri alınabilir uygulama kararlarını oturum alır. Fatih'e ayrılmış bir karar çıkarsa soru, öneri ve gerekçesiyle sorulur. [Karar tablosu](../../AGENTS.md#kim-karar-verir).
+- 2026-12-07 · E3.7. Kullanıcıya görünür metinde spec'in adı ve yerleşik terimleri kullanılır. Bu işin yürütülmesi “sörvey koşusu”, aşaması “otomatik kontroller”. [Spec](../specs/2026-12-07-e3-7-kapanmis-isler-sorveyi.md).
