@@ -1,0 +1,439 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { Check, Clock, Plus, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+export type RosterItemKind = 'exam' | 'task' | 'lesson' | 'absence'
+export type RosterItemStatus = 'accepted' | 'pending' | 'rejected'
+
+const KIND_TONE: Record<RosterItemKind, string> = {
+  exam: 'bg-kind-exam-bg text-kind-exam-ink',
+  task: 'bg-kind-task-bg text-kind-task-ink',
+  lesson: 'bg-kind-lesson-bg text-kind-lesson-ink',
+  absence: 'bg-kind-absence-hatch text-kind-absence-ink',
+}
+
+function RosterStatusIcon({ status }: { status?: RosterItemStatus }) {
+  if (!status) return null
+  if (status === 'accepted') {
+    return (
+      <span data-status-icon="accepted" aria-hidden="true" className="inline-flex shrink-0 items-center text-status-approved-ink">
+        <Check className="size-3" strokeWidth={2.25} />
+      </span>
+    )
+  }
+  if (status === 'pending') {
+    return (
+      <span data-status-icon="pending" aria-hidden="true" className="inline-flex shrink-0 items-center text-status-pending-ink">
+        <Clock className="size-3" strokeWidth={2.25} />
+      </span>
+    )
+  }
+  return (
+    <span data-status-icon="rejected" aria-hidden="true" className="inline-flex shrink-0 items-center text-status-rejected-ink">
+      <X className="size-3" strokeWidth={2.25} />
+    </span>
+  )
+}
+
+export type RosterGridProps = {
+  children: ReactNode
+  className?: string
+}
+
+// Kişi × gün çizelgesi (ADR-0039, ADR-0042): composable person × time matrix for week (7 days),
+// month (28 days), and day (people × hours) ranges, with an optional side panel slot.
+function RosterGridRoot({ children, className }: RosterGridProps) {
+  return (
+    <div data-part="roster-grid" className={cn('flex min-w-0 flex-col gap-3', className)}>
+      {children}
+    </div>
+  )
+}
+
+function RosterGridLayout({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div data-part="roster-layout" className={cn('flex min-w-0 flex-col gap-4 2xl:flex-row 2xl:items-start', className)}>
+      {children}
+    </div>
+  )
+}
+
+function RosterGridMain({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div data-part="roster-main" className={cn('min-w-0 flex-1', className)}>
+      {children}
+    </div>
+  )
+}
+
+function RosterGridPanel({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <aside
+      data-part="roster-panel"
+      aria-label={label}
+      className={cn('w-full shrink-0 border-t border-hairline pt-4 2xl:w-80 2xl:border-t-0 2xl:border-l 2xl:pt-0 2xl:pl-4', className)}
+    >
+      {children}
+    </aside>
+  )
+}
+
+function RosterGridViewport({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div
+      data-part="roster-viewport"
+      className={cn(
+        'max-h-[calc(100dvh-15rem)] min-h-0 w-full overflow-auto overscroll-contain border-t border-l border-hairline bg-canvas',
+        className,
+      )}
+    >
+      <table aria-label={label} className="w-full min-w-full border-separate border-spacing-0 text-left">
+        {children}
+      </table>
+    </div>
+  )
+}
+
+function RosterGridHeader({ corner, children }: { corner: ReactNode; children: ReactNode }) {
+  return (
+    <thead>
+      <tr>
+        <th
+          scope="col"
+          data-slot="roster-corner"
+          className="sticky top-0 left-0 z-30 min-w-44 w-48 border-r border-b border-hairline bg-canvas px-3 py-2 text-left align-middle text-section-label whitespace-nowrap"
+        >
+          {corner}
+        </th>
+        {children}
+      </tr>
+    </thead>
+  )
+}
+
+export type RosterColumnHeaderProps = {
+  day?: string
+  weekday?: string
+  dayNumber?: number
+  label?: ReactNode
+  isToday?: boolean
+  isSelected?: boolean
+  isWeekend?: boolean
+  compact?: boolean
+  onSelect?: () => void
+  ariaLabel?: string
+}
+
+function RosterGridColumnHeader({
+  day,
+  weekday,
+  dayNumber,
+  label,
+  isToday,
+  isSelected,
+  isWeekend,
+  compact,
+  onSelect,
+  ariaLabel,
+}: RosterColumnHeaderProps) {
+  const content = label ?? (
+    <span className="inline-flex items-baseline gap-1.5">
+      {weekday && <span className="text-meta">{weekday}</span>}
+      {dayNumber !== undefined && (
+        <span
+          data-numeric="true"
+          className={cn(
+            'text-list-title tabular-nums',
+            isToday && 'font-semibold text-dept-ink',
+          )}
+        >
+          {dayNumber}
+        </span>
+      )}
+    </span>
+  )
+
+  return (
+    <th
+      scope="col"
+      data-day={day}
+      data-today={isToday ? 'true' : undefined}
+      data-selected={isSelected ? 'true' : undefined}
+      data-weekend={isWeekend ? 'true' : undefined}
+      className={cn(
+        'sticky top-0 z-20 border-r border-b border-hairline p-0 align-middle',
+        compact ? 'min-w-10 w-10' : 'min-w-30',
+        isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
+        isToday && 'shadow-[inset_0_0_0_1px_var(--dept)]',
+      )}
+    >
+      {onSelect ? (
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          aria-pressed={isSelected}
+          onClick={onSelect}
+          className="flex h-full min-h-10 w-full items-center justify-between gap-1 px-2.5 py-2 text-left hover-instant hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring any-pointer-coarse:min-h-11"
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="flex min-h-10 items-center px-2.5 py-2">{content}</div>
+      )}
+    </th>
+  )
+}
+
+function RosterGridBody({ children }: { children: ReactNode }) {
+  return <tbody>{children}</tbody>
+}
+
+function RosterGridRow({ person, children }: { person: ReactNode; children: ReactNode }) {
+  return (
+    <tr data-part="roster-row" className="group/roster-row">
+      <th
+        scope="row"
+        data-slot="roster-person"
+        className="sticky left-0 z-10 min-w-44 w-48 border-r border-b border-hairline bg-canvas px-3 py-2 text-left align-top font-normal"
+      >
+        {person}
+      </th>
+      {children}
+    </tr>
+  )
+}
+
+export type RosterPersonCellProps = {
+  name: ReactNode
+  pointsLabel: string
+  lastTaskLabel: string
+}
+
+function RosterGridPersonCell({ name, pointsLabel, lastTaskLabel }: RosterPersonCellProps) {
+  return (
+    <div className="flex min-h-10 flex-col justify-center gap-0.5">
+      <div className="truncate text-list-title text-ink">{name}</div>
+      <div data-slot="person-meta" className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-meta">
+        <span data-numeric="true" className="tabular-nums">{pointsLabel}</span>
+        <span>{lastTaskLabel}</span>
+      </div>
+    </div>
+  )
+}
+
+export type RosterCellProps = {
+  children?: ReactNode
+  isToday?: boolean
+  isSelected?: boolean
+  isWeekend?: boolean
+  isEmpty?: boolean
+  className?: string
+}
+
+function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, className }: RosterCellProps) {
+  return (
+    <td
+      data-part="roster-cell"
+      data-today={isToday ? 'true' : undefined}
+      data-selected={isSelected ? 'true' : undefined}
+      data-weekend={isWeekend ? 'true' : undefined}
+      data-empty={isEmpty ? 'true' : undefined}
+      className={cn(
+        'relative h-14 min-h-14 border-r border-b border-hairline p-1.5 align-top',
+        isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
+        !isEmpty && 'hover-instant hover:bg-surface-hover',
+        isToday && 'shadow-[inset_0_0_0_1px_var(--dept)]',
+        className,
+      )}
+    >
+      <div className="flex min-h-11 flex-col gap-1">{children}</div>
+    </td>
+  )
+}
+
+export type RosterItemProps = {
+  kind: RosterItemKind
+  status?: RosterItemStatus
+  label: string
+  title?: string
+  letter?: string
+  onClick?: () => void
+  selected?: boolean
+  className?: string
+}
+
+function RosterGridItem({ kind, status, label, title, letter, onClick, selected, className }: RosterItemProps) {
+  const shared = cn(
+    'flex w-full min-w-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-label leading-tight',
+    selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
+    onClick && 'pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+    className,
+  )
+
+  const inner = (
+    <>
+      <RosterStatusIcon status={status} />
+      {letter ? (
+        <span className="shrink-0 font-semibold">{letter}</span>
+      ) : (
+        <span data-slot="item-label" className="min-w-0 truncate">{label}</span>
+      )}
+    </>
+  )
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        data-part="roster-item"
+        data-kind={kind}
+        data-status={status}
+        title={title ?? label}
+        onClick={onClick}
+        className={shared}
+      >
+        {inner}
+      </button>
+    )
+  }
+
+  return (
+    <div
+      data-part="roster-item"
+      data-kind={kind}
+      data-status={status}
+      title={title ?? label}
+      className={shared}
+    >
+      {inner}
+    </div>
+  )
+}
+
+function RosterGridOverflow({ label, onClick }: { label: string; onClick?: () => void }) {
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        data-part="roster-overflow"
+        onClick={onClick}
+        className="self-start rounded-control px-1.5 text-left text-meta text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        {label}
+      </button>
+    )
+  }
+  return (
+    <span data-part="roster-overflow" className="self-start px-1.5 text-meta text-ink-muted">
+      {label}
+    </span>
+  )
+}
+
+function RosterGridEmptyCellButton({ label, onClick }: { label: string; onClick?: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="group/empty flex h-full min-h-11 w-full items-center justify-center rounded-control text-ink-muted focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring hover-instant hover:bg-surface-hover"
+    >
+      <Plus
+        aria-hidden="true"
+        className="size-3.5 opacity-0 transition-opacity duration-(--dur-micro) ease-(--ease-out) group-hover/empty:opacity-100 group-hover/empty:duration-0 group-focus-visible/empty:opacity-100 group-focus-visible/empty:duration-0"
+      />
+    </button>
+  )
+}
+
+const KIND_LEGEND: readonly { kind: RosterItemKind; label: string; swatch: string }[] = [
+  { kind: 'exam', label: 'Sınav', swatch: 'bg-kind-exam-bg ring-1 ring-inset ring-hairline' },
+  { kind: 'task', label: 'Görev', swatch: 'bg-kind-task-bg ring-1 ring-inset ring-hairline' },
+  { kind: 'lesson', label: 'Ders', swatch: 'bg-kind-lesson-bg ring-1 ring-inset ring-hairline' },
+  { kind: 'absence', label: 'Yokluk', swatch: 'bg-kind-absence-hatch ring-1 ring-inset ring-hairline' },
+]
+
+const STATUS_LEGEND: readonly { status: RosterItemStatus; label: string }[] = [
+  { status: 'accepted', label: 'kabul etti' },
+  { status: 'pending', label: 'yanıt bekliyor' },
+  { status: 'rejected', label: 'reddetti' },
+]
+
+function RosterGridLegend({ className }: { className?: string }) {
+  return (
+    <div
+      data-part="roster-legend"
+      aria-label="Takvim açıklaması"
+      className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 text-meta', className)}
+    >
+      {KIND_LEGEND.map((item) => (
+        <span key={item.kind} data-legend-item={item.kind} className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className={cn('inline-block size-3 shrink-0 rounded-control', item.swatch)} />
+          <span>{item.label}</span>
+        </span>
+      ))}
+      {STATUS_LEGEND.map((item) => (
+        <span key={item.status} data-legend-item={item.status} className="inline-flex items-center gap-1.5">
+          <RosterStatusIcon status={item.status} />
+          <span>{item.label}</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
+const skeletonBar = 'block rounded-control bg-surface-hover'
+
+function RosterGridSkeleton({ rows = 6, columns = 7 }: { rows?: number; columns?: number }) {
+  return (
+    <div role="status" aria-label="Takvim yükleniyor" aria-busy="true" className="w-full overflow-hidden border-t border-l border-hairline bg-canvas">
+      <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `12rem repeat(${columns}, minmax(0, 1fr))` }}>
+        <div className="border-r border-hairline px-3 py-3">
+          <span className={`${skeletonBar} h-3.5 w-28`} />
+        </div>
+        {Array.from({ length: columns }, (_, i) => (
+          <div key={i} className="border-r border-hairline px-2.5 py-3">
+            <span className={`${skeletonBar} h-3.5 w-12`} />
+          </div>
+        ))}
+      </div>
+      {Array.from({ length: rows }, (_, rowIndex) => (
+        <div
+          key={rowIndex}
+          className="grid border-b border-hairline"
+          style={{ gridTemplateColumns: `12rem repeat(${columns}, minmax(0, 1fr))` }}
+        >
+          <div className="flex flex-col gap-1.5 border-r border-hairline px-3 py-3">
+            <span className={`${skeletonBar} h-3.5 w-24`} />
+            <span className={`${skeletonBar} h-3 w-20`} />
+          </div>
+          {Array.from({ length: columns }, (_, colIndex) => (
+            <div key={colIndex} className="flex flex-col gap-1.5 border-r border-hairline p-2">
+              {(rowIndex + colIndex) % 3 === 0 && <span className={`${skeletonBar} h-5 w-4/5`} />}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export const RosterGrid = Object.assign(RosterGridRoot, {
+  Layout: RosterGridLayout,
+  Main: RosterGridMain,
+  Panel: RosterGridPanel,
+  Viewport: RosterGridViewport,
+  Header: RosterGridHeader,
+  ColumnHeader: RosterGridColumnHeader,
+  Body: RosterGridBody,
+  Row: RosterGridRow,
+  PersonCell: RosterGridPersonCell,
+  Cell: RosterGridCell,
+  Item: RosterGridItem,
+  Overflow: RosterGridOverflow,
+  EmptyCellButton: RosterGridEmptyCellButton,
+  Legend: RosterGridLegend,
+  Skeleton: RosterGridSkeleton,
+})

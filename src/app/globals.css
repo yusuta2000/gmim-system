@@ -458,6 +458,22 @@
   background-image: repeating-linear-gradient(135deg, var(--kind-absence-bg) 0 5px, var(--surface) 5px 10px);
 }
 
+/* RosterGrid (ADR-0042, E5): at 1280–1439 px, weekend columns narrow to show only kind colour and status icon. */
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  [data-part="roster-grid"] [data-weekend="true"] {
+    width: 3rem;
+    min-width: 3rem;
+    max-width: 3rem;
+  }
+  [data-part="roster-grid"] [data-weekend="true"] [data-slot="item-label"] {
+    display: none;
+  }
+  [data-part="roster-grid"] [data-weekend="true"] [data-part="roster-item"] {
+    justify-content: center;
+    padding-inline: 0.25rem;
+  }
+}
+
 /* The one floating surface (ADR-0016): Peek, notifications, menus, preview and calendar cards, the desktop dialog. */
 @utility surface-float {
   border-radius: var(--radius-panel);
