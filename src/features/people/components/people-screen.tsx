@@ -102,7 +102,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
           <Menu
             trigger={(
               <button type="button" aria-label={`${person.name} için işlemler`} data-record-focus={rowMenuFocus(person.id)} className={recordHeadButton}>
-                <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+                <MoreHorizontal aria-hidden="true" className="size-4" />
               </button>
             )}
             items={actions.actionsFor(person, split && person.id !== selectedId ? { href: open(person), label: person.name } : undefined)}

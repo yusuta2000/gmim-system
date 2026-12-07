@@ -62,7 +62,7 @@ export function CalendarScreen() {
       <Menu
         trigger={(
           <button type="button" aria-label="Takvim işlemleri" className={`${recordHeadButton} order-first`}>
-            <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+            <MoreHorizontal aria-hidden="true" className="size-4" />
           </button>
         )}
         items={[{ label: 'Program ekle', onSelect: () => setScheduleDialog(true) }]}
