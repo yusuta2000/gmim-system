@@ -14,11 +14,12 @@ Fatih 2026-12 boyunca uzun uygulama işlerini (ör. E5 gece koşusu) T3 Code iç
 | Ekran görüntüsü | `run_command` (`IsDaemon: true`) ile `bun run dev`; `preview_open`, `preview_resize` (240–3840 px), `preview_snapshot` ile PNG. |
 | Kayıt | `invoke_subagent` konuşmaları: `~/.t3/userdata/providers/antigravity/<kimlik>/antigravity-acp/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` (brif, araç çağrıları, okunan SKILL.md). `delegate_task` alt thread'i `t3_thread_read` ile okunur; disk yolu bilinmiyor. |
 | Sınırlar | Bağlam ve süre sınırı bilinmiyor. `delegate_task` `mode: "wait"` en çok 45 sn bekler, ajan sürer. Sunucu yeniden başlarsa çalışan alt ajanlar durur; yeniden mesajla sürdürülür. |
-| Modeller (seçicide) | Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen; Orchestrator (Neon / Carbon / Argon); Claude Opus 5.5, Claude Sonnet 5.5; düşünme düzeyi Low / Medium / High / Extra. Aralarındaki fark doğrulanmadı. |
+| Modeller (T3 ajanının beyanı, doğrulanmadı) | Carbon: en derin muhakeme, yavaş, kota yer (`low`–`high`). Neon: repo düzeyinde kodlama ve çok adımlı ajan işi için denge (`low`–`xhigh`). Hydrogen: en hızlı ve ucuz, rutin kod ve test (`low`–`xhigh`). Orchestrator (Neon/Carbon/Argon): planlamayı güçlü modelle, yürütmeyi Hydrogen'le otomatik birleştirir; düşünme düzeyi otomatik. Bağlam 1M (Antigravity'de 512K'ya kadar sınır görülebilir). Kota: Antigravity aboneliğinde 5 saatte yenilenir. |
+| Alt ajanın modeli | `invoke_subagent` yalnız `inherit`, `pro`, `flash`, `flash_lite` kabul eder, düşünme düzeyi yok. Belirli model ve düzey için `delegate_task` (`target.providerInstanceId: "antigravity"`, `target.model`: `gemini-4-neon` / `gemini-4-carbon` / `gemini-4-hydrogen` / `gemini-pro-orchestrator-neon`, `target.options.thought_level`). |
 
 ## Kurallarımız
 
-- Biletler `invoke_subagent` "self" ile, aynı kopyada (`Workspace: "inherit"`), sırayla; paralel ajan ve `delegate_task` yok. Örnek brif: `.scratch/e5-takvim/YONETIM.md`.
+- Orkestratör Gemini 4 Neon High. Biletler `delegate_task` ile bilet başına temiz bağlamlı alt ajana, `isolation: "shared"` (aynı kopya, worktree yok), sırayla; aynı anda tek alt ajan. Alt ajana yalnız görev metni gittiği için brif kendi kendine yeter (AGENTS.md'yi okumasını brif söyler). Model bilet zorluğuna göre: yeniden yapılandırma/çekirdek hesap Carbon high, olağan bilet Neon high, küçük bilet Hydrogen medium. Örnek: `.scratch/e5-takvim/YONETIM.md`.
 - Skill'ler `.agents/skills/` altında Claude skill'lerine bağlantıdır (yerel, `.git/info/exclude`); yeni skill gerekirse oraya bağlanır. Okunan SKILL.md'ler bilet yorumuna yazılır (skill kanıtı aracı T3 kaydını henüz okumaz).
 - Kullanıcıya görünen metin spec'te harfiyen verilir; Gemini metin seçmez.
 - Push, main'e birleştirme, şema ve production Fatih'te; gece koşusunda bunlar sert durma kuralıdır.
