@@ -1,7 +1,7 @@
 {
  "_aciklama": "Arayüz envanteri temel çizgisi: kalıp ve cihaz başına farklı uygulama sayısı. Yalnız ozet.mjs --temel yazar; runbook docs/runbooks/arayuz-envanteri.md.",
  "tarih": "2026-12-07",
- "commit": "f2ee935",
+ "commit": "5580d4b",
  "kaliplar": {
   "liste-kayit": {
    "masaustu": {
@@ -36,7 +36,7 @@
    "masaustu": {
     "sayi": 4,
     "anahtarlar": [
-     "PointRow · dolgu 10px/10px · 1 satır · başlık 13/500",
+     "PointRow · dolgu 0px/0px · 1 satır · başlık 13/500",
      "PointRow · dolgu 10px/10px · 2 satır · başlık 13/500",
      "Row · dolgu 0px/0px · 1 satır · başlık 13/500",
      "Row · dolgu 10px/10px · 2 satır · başlık 13/500"
@@ -52,9 +52,8 @@
   },
   "uzerine-gelme": {
    "masaustu": {
-    "sayi": 2,
+    "sayi": 1,
     "anahtarlar": [
-     "a · tam satır · köşe 8px",
      "div[slot=line-box] · tam satır · köşe 8px"
     ]
    },
@@ -65,9 +64,8 @@
   },
   "secili-zemin": {
    "masaustu": {
-    "sayi": 2,
+    "sayi": 1,
     "anahtarlar": [
-     "a · tam satır · köşe 8px",
      "div[slot=line-box] · tam satır · köşe 8px"
     ]
    },
@@ -96,16 +94,15 @@
    "masaustu": {
     "sayi": 4,
     "anahtarlar": [
-     "h2 13/600 ink-muted alt boşluk 0px · eylem etiket satırında sağda",
      "h2 13/600 ink-muted alt boşluk 8px",
-     "h3 13/600 ink-muted alt boşluk 0px · eylem etiket satırında sağda",
-     "h3 13/600 ink-muted alt boşluk 8px"
+     "h2 13/600 ink-muted alt boşluk 8px · eylem etiket satırında sağda",
+     "h3 13/600 ink-muted alt boşluk 8px",
+     "h3 13/600 ink-muted alt boşluk 8px · eylem etiket satırında sağda"
     ]
    },
    "telefon": {
-    "sayi": 3,
+    "sayi": 2,
     "anahtarlar": [
-     "h2 13/600 ink-muted alt boşluk 0px",
      "h2 13/600 ink-muted alt boşluk 8px",
      "h3 13/600 ink-muted alt boşluk 0px"
     ]
