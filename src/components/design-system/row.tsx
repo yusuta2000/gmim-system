@@ -108,7 +108,7 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
 
   const link = href && (
     // Beside an aside the ring is drawn inside the link, so it never lies over the aside's figures.
-    <Link href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} {...linkProps} className={cn(target, current && 'bg-surface-selected hover:bg-surface-selected', aside && 'focus-visible:-outline-offset-2')}>{body}</Link>
+    <Link href={href} scroll={scroll} replace={replace} aria-current={current || undefined} onClick={onClick} {...linkProps} className={cn(target, current && 'bg-surface-selected hover:bg-surface-selected', aside && 'hover:bg-transparent active:bg-transparent focus-visible:-outline-offset-2')}>{body}</Link>
   )
 
   const row = selectable && link ? (
@@ -141,13 +141,13 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
     <div className="-mx-3 px-3">{body}</div>
   )
 
-  // With an aside the hairline runs under both, so the row still reads as one line; the open row's tint covers the box,
-  // the link and the aside alike.
+  // With an aside the hairline runs under both, so the row still reads as one line; the open row's tint and the hover
+  // tint cover the box, the link and the aside alike, one box for both (spec E3.6: the link alone covered 68-93 %).
   return (
     <li data-part="row" data-leaving={leaving ? '' : undefined} inert={leaving} className="ds-row group/row @container/row list-none">
       {aside ? (
         <div className="border-b border-hairline group-last/row:border-transparent">
-          <div data-slot="line-box" className={cn('-mx-3 flex min-w-0 items-center gap-3 rounded-control px-3', current && 'bg-surface-selected')}>
+          <div data-slot="line-box" className={cn('-mx-3 flex min-w-0 items-center gap-3 rounded-control px-3', current ? 'bg-surface-selected' : 'hover-instant hover:bg-surface-hover has-[a:active]:bg-surface-hover')}>
             <div className="min-w-0 flex-1">{row}</div>
             <div data-slot="aside" className="shrink-0">{aside}</div>
           </div>
