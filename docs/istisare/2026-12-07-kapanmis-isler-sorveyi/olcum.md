@@ -57,6 +57,8 @@ GMİM Ar.Gör ve Temsilci için 12 dilimin tümü yeniden ölçüldü. Uygulama 
 
 Yerel çıktı ana checkout'taki `local-artifacts/olcum/e3-7/sorvey-03-tek-kosu-ab6eb9c/` altında. `sorvey.md` özeti, `sorvey.json` ve 12 dilim dosyası hücre kanıtını, `ekran/` görüntüleri içerir. İlk koşunun kalibrasyon ve örneklem kayıtları yukarıda durur.
 
+Görüntü alımı başarısızsa ya da rapor hazırlanırken görüntü dosyası eksik veya boşsa hücre “ölçülemedi” olur. Regresyon testinde eksik dosya önce çıkış 0, düzeltmeden sonra çıkış 1 verdi. Giriş yüzeyinde tarayıcıyla yapılan denemede görüntü yazılamadığında 1 ölçülemedi, görüntü yazıldığında 1 ölçüldü sonucu alındı. Tam tekrarın 580 ölçümü yeni denetimle de yeşil. Tarayıcı denemesinin yerel çıktısı `local-artifacts/olcum/e3-7/sorvey-goruntu-Ri3dN2/`.
+
 ## Bağımsız görsel okuma
 
 Fatih 2026-12-07'de iki bağımsız değerlendirmenin şimdilik açık kalmasını istedi.

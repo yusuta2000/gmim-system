@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { KALIPLAR } from './kalip-manifestosu'
 import { KURALLAR } from '../../scripts/olcum/envanter/sorvey-kapsami.mjs'
@@ -34,6 +38,26 @@ describe('sörvey kapsamı', () => {
   it('önceden gerekçelendirilmiş hücrede ölçüm aramaz', () => {
     expect(sorveySonucu([{ ...ilk, uygulanmaz: 'Bu rolde erişim yok.' }], [], [], bilinen))
       .toMatchObject({ kirmizi: false, olculemeyen: [], uygulanmaz: 1 })
+  })
+
+  it('dosyası eksik ekran görüntüsüyle gelen ölçümü kabul etmez', ({ onTestFinished }) => {
+    const cikti = mkdtempSync(join(tmpdir(), 'gmim-sorvey-'))
+    onTestFinished(() => rmSync(cikti, { recursive: true, force: true }))
+    const hucre = { ...ilk, yuzey: 'giris' }
+    writeFileSync(join(cikti, 'sorvey-admin-1440-giris.json'), JSON.stringify({
+      rol: 'admin', genislik: 1440, tema: 'acik', sadece: ['giris'], engellenen: 0,
+      hucreler: [{ ...hucre, sonuc: 'ölçüldü', degerler: { yatayTasma: false }, iz }],
+    }))
+
+    const kosu = spawnSync('bun', ['scripts/olcum/envanter/sorvey-ozeti.mjs'], {
+      env: { ...process.env, OLCUM_CIKTI: cikti, SADECE: 'giris', OLCUM_DILIMI: 'admin:1440:acik' },
+    })
+
+    expect(kosu.status).toBe(1)
+    expect(JSON.parse(readFileSync(join(cikti, 'sorvey.json'), 'utf8'))).toMatchObject({
+      kirmizi: true, olculdu: 0, olculemeyen: [hucre],
+    })
+    expect(readFileSync(join(cikti, 'sorvey.md'), 'utf8')).toContain('Ekran görüntüsü dosyası bulunamadı veya boş.')
   })
 })
 

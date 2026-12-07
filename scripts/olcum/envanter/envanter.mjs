@@ -243,8 +243,13 @@ try {
     const clip = { x, y, width: Math.min(vp.width - x, r.w + pad * 2), height: Math.min(vp.height - y, r.h + pad * 2) }
     if (clip.width < 4 || clip.height < 4) return null
     const f = `${name}.png`
-    await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP, mask: [page.getByText(/[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/).filter({ visible: true })], maskColor: '#64748b' }).catch((e) => out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`))
-    return f
+    try {
+      await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP, mask: [page.getByText(/[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/).filter({ visible: true })], maskColor: '#64748b' })
+      return f
+    } catch (e) {
+      out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`)
+      return null
+    }
   }
 
   async function record(ekran, durum) {

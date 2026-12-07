@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { KALIPLAR } from '../../../src/test/kalip-manifestosu.ts'
 import { kapsamHucreleri, sorveySonucu } from './sorvey.mjs'
@@ -19,7 +19,13 @@ const kosular = readdirSync(OUT).filter((f) => /^sorvey-(admin|user)-(1440|1280|
   .map((f) => JSON.parse(readFileSync(path.join(OUT, f), 'utf8')))
   .filter((r) => (!dilim || `${r.rol}:${r.genislik}:${r.tema}` === dilim) &&
     (r.sadece ?? []).slice().sort().join(',') === (secilen ?? []).slice().sort().join(','))
-const olcumler = kosular.flatMap((r) => r.hucreler ?? [])
+const olcumler = kosular.flatMap((r) => r.hucreler ?? []).map((m) => {
+  if (m.sonuc !== 'ölçüldü') return m
+  const goruntu = m.iz?.goruntu
+  const dosya = goruntu && statSync(path.join(OUT, 'ekran', goruntu), { throwIfNoEntry: false })
+  if (dosya?.isFile() && dosya.size > 0) return m
+  return { ...m, sonuc: 'ölçülemedi', neden: 'Ekran görüntüsü dosyası bulunamadı veya boş.' }
+})
 const sonuc = sorveySonucu(kapsam, olcumler, KURALLAR, Object.keys(KALIPLAR))
 const kismi = !!(secilen || dilim)
 const engellenen = kosular.reduce((sayi, r) => sayi + r.engellenen, 0)
