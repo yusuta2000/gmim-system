@@ -116,7 +116,7 @@ export function say(olcumler) {
 
 // Kırmızı: bir kalıbın bir cihazdaki uygulama sayısı arttı, ya da temel çizgide ölçülen bir durum bu koşuda yok.
 /** @param {Sayim} temel @param {Sayim} simdi */
-export function karsilastir(temel, simdi) {
+export function temelleKarsilastir(temel, simdi) {
   const satirlar = []
   for (const k of Object.keys(KALIPLAR)) for (const d of ['masaustu', 'telefon']) {
     const t = temel.kaliplar[k]?.[d] ?? { sayi: 0, anahtarlar: [] }, s = simdi.kaliplar[k][d]

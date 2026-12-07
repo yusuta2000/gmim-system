@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { karsilastir, kayitCoz, kayitOneki, skillSirasi } from './skill.mjs'
+import { skillFarki, kayitCoz, kayitOneki, skillSirasi } from './skill.mjs'
 
 function dur(mesaj) {
   console.error(`HATA: ${mesaj}`)
@@ -65,7 +65,7 @@ for (const f of fs.readdirSync(biletKlasoru).filter((f) => /^\d\d-.*\.md$/.test(
     satirlar.push(`| ${no} | ${liste(beklenen)} | kayıt yok | — | — |`)
     continue
   }
-  const { cagrilan, eksik, fazla } = karsilastir(beklenen, cagrilar.get(no))
+  const { cagrilan, eksik, fazla } = skillFarki(beklenen, cagrilar.get(no))
   if (eksik.length) kirmizi = true
   satirlar.push(`| ${no} | ${liste(beklenen)} | ${liste(cagrilan)} | ${liste(eksik)} | ${liste(fazla)} |`)
 }

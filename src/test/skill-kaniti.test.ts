@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { karsilastir, kayitCoz, kayitOneki, skillSirasi } from '../../scripts/olcum/skill-kaniti/skill.mjs'
+import { skillFarki, kayitCoz, kayitOneki, skillSirasi } from '../../scripts/olcum/skill-kaniti/skill.mjs'
 
 // Kanıt betiği: bir biletin alt ajan kaydında çağrılan skill'ler ile biletin "Skill sırası" farkı (spec E3.6 K3).
 // Fixture elle yazılmıştır; gerçek konuşma kaydı kullanılmaz. Runbook: docs/runbooks/skill-kaniti.md.
@@ -39,9 +39,9 @@ describe('skillSirasi: bilet dosyası', () => {
   })
 })
 
-describe('karsilastir', () => {
+describe('skillFarki', () => {
   it('eksik ve fazla skill listelenir; tekrar eden çağrı bir kez sayılır', () => {
-    expect(karsilastir(['tdd', 'impeccable', 'ui-sdk'], ['tdd', 'ui-sdk', 'tdd', 'modern-web-guidance'])).toEqual({
+    expect(skillFarki(['tdd', 'impeccable', 'ui-sdk'], ['tdd', 'ui-sdk', 'tdd', 'modern-web-guidance'])).toEqual({
       cagrilan: ['tdd', 'ui-sdk', 'modern-web-guidance'],
       eksik: ['impeccable'],
       fazla: ['modern-web-guidance'],

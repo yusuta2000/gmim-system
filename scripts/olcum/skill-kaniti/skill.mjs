@@ -60,7 +60,7 @@ export function skillSirasi(bilet, ad) {
   return adlar
 }
 
-export function karsilastir(beklenen, cagrilar) {
+export function skillFarki(beklenen, cagrilar) {
   const cagrilan = [...new Set(cagrilar)]
   return {
     cagrilan,

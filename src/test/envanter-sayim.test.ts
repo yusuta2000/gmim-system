@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { karsilastir, say, YERLESIM } from '../../scripts/olcum/envanter/sayim.mjs'
+import { temelleKarsilastir, say, YERLESIM } from '../../scripts/olcum/envanter/sayim.mjs'
 
 // Arayüz envanteri: kalıp başına farklı uygulama sayısı ve temel çizgiyle karşılaştırma.
 // Runbook: docs/runbooks/arayuz-envanteri.md. Tarayıcı ölçümü scripts/olcum/envanter/envanter.mjs'tedir; burada yalnız sayım.
@@ -41,14 +41,14 @@ describe('say: kalıp kural tablosu', () => {
   })
 })
 
-describe('karsilastir: temel çizgiye göre', () => {
+describe('temelleKarsilastir: temel çizgiye göre', () => {
   const temel = say([
     olcum({ ekran: 'onaylar', durum: 'kayit', yerlesim: { tur: 'kuyruk' } }),
     olcum({ ekran: 'gorevler', durum: 'kayit', yerlesim: { tur: 'Peek (yüzen panel)' } }),
   ])
 
   it('aynı sayı yeşildir', () => {
-    expect(karsilastir(temel, temel).kirmizi).toBe(false)
+    expect(temelleKarsilastir(temel, temel).kirmizi).toBe(false)
   })
 
   it('bir kalıba ikinci uygulama eklenince kırmızıdır ve yeni anahtarı söyler', () => {
@@ -57,7 +57,7 @@ describe('karsilastir: temel çizgiye göre', () => {
       olcum({ ekran: 'gorevler', durum: 'kayit', yerlesim: { tur: 'tam sayfa' } }),
       olcum({ ekran: 'sira', durum: 'kayit', yerlesim: { tur: 'yan kap' } }),
     ])
-    const k = karsilastir(temel, simdi)
+    const k = temelleKarsilastir(temel, simdi)
     expect(k.kirmizi).toBe(true)
     const satir = k.satirlar.find((x) => x.kalip === 'liste-kayit' && x.cihaz === 'masaustu')
     expect(satir).toMatchObject({ temel: 2, simdi: 3, durum: 'artış' })
@@ -70,14 +70,14 @@ describe('karsilastir: temel çizgiye göre', () => {
       olcum({ ekran: 'onaylar', durum: 'kayit', yerlesim: { tur: 'kuyruk' } }),
       olcum({ ekran: 'gorevler', durum: 'kayit', yerlesim: { tur: 'kuyruk' } }),
     ])
-    const k = karsilastir(temel, simdi)
+    const k = temelleKarsilastir(temel, simdi)
     expect(k.kirmizi).toBe(false)
     expect(k.satirlar.find((x) => x.kalip === 'liste-kayit' && x.cihaz === 'masaustu')).toMatchObject({ durum: 'azalış' })
   })
 
   it('temel çizgide ölçülüp bu koşuda ölçülemeyen durum kırmızıdır (eksik ölçüm sayıyı yalancı düşürür)', () => {
     const simdi = say([olcum({ ekran: 'onaylar', durum: 'kayit', yerlesim: { tur: 'kuyruk' } })])
-    const k = karsilastir(temel, simdi)
+    const k = temelleKarsilastir(temel, simdi)
     expect(k.kirmizi).toBe(true)
     expect(k.eksik).toEqual(['gorevler|kayit|admin|1440'])
   })
