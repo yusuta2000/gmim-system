@@ -1,6 +1,6 @@
 # ADR-0017 — Liste tam genişlik, panel üstüne biner, kayıt değerleri tek stil, takvim kartı "Aç"
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0024, madde 2; ADR-0028, madde 5; ADR-0029, madde 2 ve 9 (madde 2: panel listenin üstüne yalnız Takvim ve Gelen kutusunda biner; Onaylar, Personel ve Sıra kuyruk yerleşimini, Görevler ve Duyurular E4'e kadar Peek'i kullanır)
 
 **Date:** 2026-12-04
 

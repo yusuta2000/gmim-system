@@ -1,6 +1,6 @@
 # ADR-0028 — Tek kişi kaydı ve Personel rehberi
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0029, madde 1, 3 ve 4 ile Consequences (madde 2 ve 3: kişi kaydı kaynak ekranda açılır, geri kaynağa döner; madde 1 kaynaksız açılış adresi olarak kalır)
 
 **Date:** 2026-12-05
 

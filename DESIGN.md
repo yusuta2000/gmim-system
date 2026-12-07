@@ -506,6 +506,7 @@ Tıklayınca kayıt kaynak ekranın kabında açılır; kabı ekran tipi seçer 
 - Sıra her yerde aynı yönde: 1 = en düşük puan = ilk görev.
 - Her ekranda tek odak kur; kişi adlarını ve iş başlıklarını ink bırak.
 - Telefon ve masaüstünü aynı uygulama olarak çiz: parçaları tek kaynaktan al.
+- Önce var olanı kullan: yeni ekran işi niyetini kalıp kataloğunda arar ve satırdaki parçayı kullanır; yeni kalıp yalnız karar kaydıyla (ADR-0033).
 
 ### Don't
 

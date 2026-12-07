@@ -1,6 +1,6 @@
 # ADR-0004 — Arayüz yenilemesi: araçlar ve yön
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0006, madde 6 (madde 4: referans artık yalnız Linear); ADR-0029, madde 2 (madde 5: önizleme ve açılış biçimi ekran tipine bağlı); ADR-0031, madde 1 (madde 6: tuval otoritesi kalktı)
 
 **Date:** 2026-11-30
 
