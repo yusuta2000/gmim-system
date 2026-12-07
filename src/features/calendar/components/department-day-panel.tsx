@@ -116,12 +116,11 @@ export function DepartmentDayPanel({ detail, onBack }: DepartmentDayPanelProps) 
                   <ul className="flex flex-col gap-0.5">
                     {entry.items.map((item, index) => {
                       const text = entry.statusEntries[index]
-                      const linkable = item.kind === 'exam' || item.kind === 'task'
                       return (
                         <li key={item.id} className="flex min-w-0 items-center gap-1.5 text-meta">
                           {item.status && <RosterGrid.StatusIcon status={item.status} />}
                           <span className="min-w-0 truncate">
-                            {linkable ? (
+                            {item.kind === 'exam' || item.kind === 'task' ? (
                               <EntityLink kind={item.kind} id={item.recordId}>{text}</EntityLink>
                             ) : (
                               text

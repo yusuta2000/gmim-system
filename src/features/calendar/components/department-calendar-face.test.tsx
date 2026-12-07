@@ -279,7 +279,7 @@ describe('Bölüm · Hafta gün paneli (E5-05)', () => {
     expect(panel?.textContent).toContain('Tüm gün')
 
     // Görevlendirme sırası: busy person shows time/all-day items; free people show "Boş".
-    const peopleSection = panel?.querySelector('[data-slot="day-panel-people"]')!
+    const peopleSection = panel!.querySelector('[data-slot="day-panel-people"]')!
     expect(peopleSection).not.toBeNull()
     expect(peopleSection.textContent).toContain('Emre Aydın')
     expect(peopleSection.textContent).toContain('09:30-11:30 GMI 211')
