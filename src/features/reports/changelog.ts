@@ -15,6 +15,26 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-temsilci-kabul-kaydi',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Telefonda anlaşılan görev tek adımda kabul edildi olarak kaydediliyor',
+    summary: 'Temsilci başkasına görev eklerken kişiyle telefonda anlaşıldıysa doğrudan puanı işleyebilir; daha önce atanmış ve yanıt bekleyen görevlerde de kişi adına kabul veya ret kaydedebilir.',
+    added: [
+      'Yeni görev penceresinde başkası seçiliyken iki açık seçenek: “Kişinin yanıtını bekle” ve “Kişi kabul etti, puanı ekle”.',
+      'Yanıt bekleyen görev kaydında yöneticiler kişi adına “Kabul et” veya gerekçesiyle “Reddet” diyebilir.',
+      'Kimin kaydettiği tarihle birlikte görev notuna yazılır ve ilgili kişiye uygulama içi bildirim gider; fazladan e-posta gönderilmez.',
+    ],
+    fixed: [
+      { before: 'Temsilci başkası adına “Kayıt bildir” yaptığında görev Onaylar ekranına düşüyor, kendi girdiği işi tekrar onaylaması gerekiyordu.', after: 'Üstteki “Görev ata / Kayıt bildir” seçimi kaldırıldı; başkası için tek adımda puanlanır, kendi adını seçtiğinde onaya gider.' },
+      { before: 'Atanan görev kişi portala girip onaylayana kadar “Yanıt bekliyor” kalıyor, telefonda kabul edilen iş kapatılamıyordu.', after: 'Temsilci yanıt bekleyen görev kaydında kişi adına “Kabul et” ya da gerekçeyle “Reddet” diyerek işlemi tamamlayabilir.' },
+    ],
+    howTo: [
+      'Kenar çubuğundaki kalemden veya Görevler’deki “Görev oluştur”dan pencereyi açın, kişi ve baremi seçin; telefonda anlaşıldıysa “Kişi kabul etti, puanı ekle” seçili bırakıp “Görev oluştur”a basın.',
+      'Önceden atanmış bir görevde kişi telefonda dönüş yaptıysa görevin kaydını açıp alttaki “Kabul et” ya da “Reddet” düğmesini kullanın.',
+    ],
+  },
+  {
     id: '2026-12-07-takvim-gorev-silme',
     date: '2026-12-07',
     type: 'minor',

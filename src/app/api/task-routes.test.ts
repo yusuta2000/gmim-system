@@ -256,6 +256,86 @@ describe('task routes', () => {
     expect(task.create).not.toHaveBeenCalled()
   })
 
+  it('tasks POST kind=accepted lets a manager record an accepted task in one step, adds points, notes the recorder and skips email (Q3)', async () => {
+    requireSessionMock.mockResolvedValue({ ...adminUser, name: 'Sinan Coşkun' })
+    task.create.mockResolvedValue({ ...baseTask, status: 'approved', points: 5, assistant: { ...targetAssistant, email: 'target@example.com', role: 'user' } })
+
+    const response = await createTask(jsonRequest('/api/tasks', {
+      ...createBody,
+      kind: 'accepted',
+      notes: 'Telefonda konuşuldu',
+    }))
+
+    expect(response.status).toBe(201)
+    expect(task.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        status: 'approved',
+        source: 'temsilci_assigned',
+        assignedBy: 'admin-1',
+        assistantId: 'target-1',
+        points: 5,
+        notes: expect.stringMatching(/^Telefonda konuşuldu\n\nKabul kaydı: Sinan Coşkun \(.+\)$/),
+      }),
+    }))
+    expect(researchAssistant.update).toHaveBeenCalledWith({
+      where: { id: 'target-1' },
+      data: { totalPoints: { increment: 5 } },
+    })
+    expect(notification.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        assistantId: 'target-1',
+        type: 'success',
+        relatedId: 'task-1',
+      }),
+    }))
+    expect(sendEmailMock).not.toHaveBeenCalled()
+  })
+
+  it('tasks POST kind=accepted with 0 points does not increment totalPoints', async () => {
+    requireSessionMock.mockResolvedValue({ ...adminUser, name: 'Sinan Coşkun' })
+    task.create.mockResolvedValue({ ...baseTask, status: 'approved', points: 0 })
+
+    const response = await createTask(jsonRequest('/api/tasks', {
+      ...createBody,
+      points: 0,
+      kind: 'accepted',
+    }))
+
+    expect(response.status).toBe(201)
+    expect(researchAssistant.update).not.toHaveBeenCalled()
+    expect(sendEmailMock).not.toHaveBeenCalled()
+  })
+
+  it('tasks POST kind=accepted returns 403 for a regular user (even for themselves)', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    researchAssistant.findUnique.mockResolvedValue({ id: 'user-1', name: 'User One', department: 'GMIM' })
+
+    const response = await createTask(jsonRequest('/api/tasks', {
+      ...createBody,
+      assistantId: 'user-1',
+      kind: 'accepted',
+    }))
+
+    expect(response.status).toBe(403)
+    expect(task.create).not.toHaveBeenCalled()
+    expect(researchAssistant.update).not.toHaveBeenCalled()
+  })
+
+  it('tasks POST kind=accepted returns 403 when a manager tries to record their own task as directly accepted', async () => {
+    requireSessionMock.mockResolvedValue({ ...adminUser, name: 'Sinan Coşkun' })
+    researchAssistant.findUnique.mockResolvedValue({ id: 'admin-1', name: 'Sinan Coşkun', department: 'GMIM' })
+
+    const response = await createTask(jsonRequest('/api/tasks', {
+      ...createBody,
+      assistantId: 'admin-1',
+      kind: 'accepted',
+    }))
+
+    expect(response.status).toBe(403)
+    expect(task.create).not.toHaveBeenCalled()
+    expect(researchAssistant.update).not.toHaveBeenCalled()
+  })
+
   it('approve-task GET requires a manager session and department access', async () => {
     requireSessionMock.mockResolvedValue(regularUser)
 
@@ -360,6 +440,104 @@ describe('task routes', () => {
 
     expect(response.status).toBe(403)
     expect(task.update).not.toHaveBeenCalled()
+  })
+
+  it('respond-task PUT lets a same-department manager accept an assigned task on behalf of the assistant, notes the recorder and skips email (Q3)', async () => {
+    requireSessionMock.mockResolvedValue({ ...adminUser, name: 'Sinan Coşkun' })
+    const assigned = {
+      ...baseTask,
+      points: 5,
+      status: 'assigned',
+      notes: 'Sınav notu',
+      assistantId: 'target-1',
+      assistant: { ...storedAssistant, id: 'target-1', name: 'Target User', department: 'GMIM' },
+    }
+    task.findUnique.mockResolvedValue(assigned)
+    task.findUniqueOrThrow.mockResolvedValue({ id: 'task-1', points: 5, assistant: { department: 'GMIM' } })
+
+    const response = await respondTask(jsonRequest('/api/respond-task', {
+      taskId: 'task-1',
+      action: 'accept',
+    }))
+
+    expect(response.status).toBe(200)
+    expect(task.updateMany).toHaveBeenCalledWith({
+      where: { id: 'task-1', assistantId: 'target-1', status: 'assigned', points: 5 },
+      data: {
+        status: 'approved',
+        notes: expect.stringMatching(/^Sınav notu\n\nKabul kaydı: Sinan Coşkun \(.+\)$/),
+      },
+    })
+    expect(researchAssistant.update).toHaveBeenCalledWith({
+      where: { id: 'target-1' },
+      data: { totalPoints: { increment: 5 } },
+    })
+    expect(notification.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        assistantId: 'target-1',
+        type: 'success',
+        relatedId: 'task-1',
+      }),
+    }))
+    expect(sendEmailMock).not.toHaveBeenCalled()
+  })
+
+  it('respond-task PUT lets a same-department manager reject an assigned task on behalf of the assistant with a reason and skips email', async () => {
+    requireSessionMock.mockResolvedValue({ ...adminUser, name: 'Sinan Coşkun' })
+    const assigned = {
+      ...baseTask,
+      points: 5,
+      status: 'assigned',
+      source: 'auto_assigned',
+      notes: '[SINAV] exam-7',
+      assistantId: 'target-1',
+      assistant: { ...storedAssistant, id: 'target-1', name: 'Target User', department: 'GMIM' },
+    }
+    task.findUnique.mockResolvedValue(assigned)
+    task.findUniqueOrThrow.mockResolvedValue({ id: 'task-1', points: 5, assistant: { department: 'GMIM' } })
+
+    const response = await respondTask(jsonRequest('/api/respond-task', {
+      taskId: 'task-1',
+      action: 'reject',
+      rejectionReason: 'Telefonda ders çakışması bildirdi',
+    }))
+
+    expect(response.status).toBe(200)
+    expect(task.updateMany).toHaveBeenCalledWith({
+      where: { id: 'task-1', assistantId: 'target-1', status: 'assigned', points: 5 },
+      data: {
+        status: 'rejected',
+        notes: expect.stringMatching(/^\[SINAV\] exam-7\n\n\[RET_SEBEBI\]\nTelefonda ders çakışması bildirdi \(Kaydeden: Sinan Coşkun, .+\)$/),
+      },
+    })
+    expect(db.examSupervisor.deleteMany).toHaveBeenCalledWith({ where: { examId: 'exam-7', assistantId: 'target-1' } })
+    expect(notification.create).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({
+        assistantId: 'target-1',
+        type: 'warning',
+        relatedId: 'task-1',
+      }),
+    }))
+    expect(sendEmailMock).not.toHaveBeenCalled()
+  })
+
+  it('respond-task PUT returns 403 when a manager of another department responds on behalf of an assistant', async () => {
+    requireSessionMock.mockResolvedValue({ id: 'admin-duim', role: 'admin', department: 'DUIM', name: 'DUIM Temsilci' })
+    task.findUnique.mockResolvedValue({
+      ...baseTask,
+      status: 'assigned',
+      assistantId: 'target-1',
+      assistant: { ...storedAssistant, id: 'target-1', department: 'GMIM' },
+    })
+
+    const response = await respondTask(jsonRequest('/api/respond-task', {
+      taskId: 'task-1',
+      action: 'accept',
+    }))
+
+    expect(response.status).toBe(403)
+    expect(task.updateMany).not.toHaveBeenCalled()
+    expect(researchAssistant.update).not.toHaveBeenCalled()
   })
 
   it.each([6, 0])('respond-task PUT returns the assigned user only the task id and written points (%i)', async (points) => {

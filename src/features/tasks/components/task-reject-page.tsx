@@ -37,7 +37,7 @@ export function TaskRejectPage({ id }: { id: string }) {
   // The record page reads the browser on its first draw (how it was opened); the server draws a placeholder, as on the record.
   if (!ready) return <div data-part="record-placeholder" aria-busy="true" className="min-h-[50dvh]" />
   if (record.data && answerable) {
-    return <RejectStep task={record.data} way={way} onBack={back} onSent={() => { sent.current = true; back() }} />
+    return <RejectStep task={record.data} own={record.data.assistant.id === user.id} way={way} onBack={back} onSent={() => { sent.current = true; back() }} />
   }
   return (
     <RecordContainer mode="page" backHref={way.href} backLabel={way.label} onClose={back}>
@@ -48,7 +48,7 @@ export function TaskRejectPage({ id }: { id: string }) {
   )
 }
 
-function RejectStep({ task, way, onBack, onSent }: { task: TaskRecordDto; way: { href: string; label: string }; onBack: () => void; onSent: () => void }) {
+function RejectStep({ task, own, way, onBack, onSent }: { task: TaskRecordDto; own: boolean; way: { href: string; label: string }; onBack: () => void; onSent: () => void }) {
   const [reason, setReason] = useState('')
   const answer = useTaskAnswer(task, onSent)
   const send = () => answer.mutateAsync({ action: 'reject', rejectionReason: reason.trim() }).catch(() => undefined)
@@ -67,9 +67,9 @@ function RejectStep({ task, way, onBack, onSent }: { task: TaskRecordDto; way: {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-focus-title">Neden reddediyorsunuz?</h1>
+          <h1 className="text-focus-title">{own ? 'Neden reddediyorsunuz?' : 'Neden reddediliyor?'}</h1>
           <p className="text-body text-ink-muted wrap-anywhere">{task.description}</p>
-          <p className="text-meta">Gerekçeniz temsilciye gider, temsilci başka birini atar.</p>
+          <p className="text-meta">{own ? 'Gerekçeniz temsilciye gider, temsilci başka birini atar.' : `Gerekçe bildirim olarak şu kişiye gider: ${task.assistant.name}.`}</p>
         </div>
         <RejectReasonField id="task-reject-reason" value={reason} onChange={setReason} disabled={answer.isPending} error={answer.isError ? answer.error.message : undefined} autoFocus />
       </div>

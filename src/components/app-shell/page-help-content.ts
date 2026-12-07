@@ -89,10 +89,10 @@ const PAGE_HELP: Record<string, PageHelp> = {
   '/tasks': {
     title: 'Görevler',
     items: [
-      '"Görev oluştur" → Görev ata: yapılacak iş; kişi Görevler ekranında kabul edince puan eklenir.',
-      '"Görev oluştur" → Kayıt bildir: yapılmış iş; Onaylar ekranında onaylanınca puan eklenir. "Puanı temsilci belirlesin" işaretlenirse puanı onaylayan girer.',
+      '"Görev oluştur" ile başkasına görev verirken "Kişi kabul etti, puanı ekle" seçiliyse görev tek adımda onaylanır ve puanı hemen eklenir; "Kişinin yanıtını bekle" seçilirse kişi kabul edince puan eklenir.',
+      'Kendi adınızı seçtiğinizde kayıt onaya gider; "Puanı temsilci belirlesin" seçeneği bu durumda açılır.',
       'Liste üç bölümdür: onay bekleyen, yanıt bekleyen ve son sonuçlananlar. Filtrelerle açıklama, durum, kişi, kategori ve tarih aralığına göre arayın; telefonda "Filtrele" düğmesindedir.',
-      'Göreve tıklayınca kaydı açılır. Kayıttaki Görevi sil düğmesi kaydı siler; onaylı puan varsa geri alınır. Gözetmenlik görevi silinirse kişi sınavdan da çıkar.',
+      'Göreve tıklayınca kaydı açılır. Yanıt bekleyen bir görevde kişi adına "Kabul et" veya gerekçesiyle "Reddet" diyebilirsiniz. Kayıttaki Görevi sil düğmesi kaydı siler; onaylı puan varsa geri alınır. Gözetmenlik görevi silinirse kişi sınavdan da çıkar.',
       'Size atanan görevi kaydında kabul eder ya da gerekçesiyle reddedersiniz.',
     ],
   },

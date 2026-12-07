@@ -52,7 +52,7 @@ describe('new task window', () => {
 
     expect(dialog('Yeni görev')).toHaveLength(1)
     expect(document.querySelector('[data-part="compose-department"]')?.textContent).toBe('GMİM')
-    expect(findButton('Görev ata')).toBeDefined()
+    expect(findButton('Görev oluştur')).toBeDefined()
   })
 
   // The pencil sits on every screen (sidebar head): the window's lists load when it opens, not with every page.
@@ -70,22 +70,29 @@ describe('new task window', () => {
     expect(sent('GET', '/api/points').map((call) => call.query.get('department'))).toEqual(['GMIM'])
   })
 
-  it('says what each kind of entry does', async () => {
+  it('shows the two open assignment choices for a manager and hides the old kind picker (Q3)', async () => {
     mockApi(routes)
     await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
-    expect(document.body.textContent).toContain('Yapılacak iş; kişi kabul edince puan eklenir.')
+    expect(picker('İşlem türü')).toBeUndefined()
+    expect(getByRole('radio', { name: 'Kişinin yanıtını bekle' })).toBeDefined()
+    expect((getByRole('radio', { name: 'Kişi kabul etti, puanı ekle' }) as HTMLInputElement).checked).toBe(true)
+    expect(findButton('Görev oluştur')).toBeDefined()
   })
 
-  it('the kind of entry is chosen in the head, and the button says the action', async () => {
-    mockApi(routes)
+  it('switches to Onaya gönder and hides the direct-accept choice when a manager picks themselves', async () => {
+    const withSelf = [...assistants, { id: 'admin-1', name: 'Zeynep Arslan', isActive: true, role: 'admin' }]
+    mockApi({ ...routes, 'GET /api/people': withSelf })
     await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
-    expect(picker('İşlem türü').closest('form')).toBeNull()
-    expect(findButton('Görev ata')).toBeDefined()
+    await fill(title(), 'Kendi tutanak görevim')
+    await choose('Araştırma görevlisi', 'Zeynep Arslan')
 
-    await choose('İşlem türü', 'Kayıt bildir')
-
+    expect(queryAllByRole('radio')).toHaveLength(0)
     expect(findButton('Onaya gönder')).toBeDefined()
-    expect(findButton('Görev ata')).toBeUndefined()
+    expect(findButton('Görev oluştur')).toBeUndefined()
+
+    await choose('Barem', 'Puanı temsilci belirlesin')
+    await press('Onaya gönder')
+    expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ assistantId: 'admin-1', kind: 'report', points: 0, categoryId: null })
   })
 
   it('a manager picks the person and the barem; an Ar.Gör reports for themselves', async () => {
@@ -93,7 +100,8 @@ describe('new task window', () => {
     const manager = await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'baskan' })
     expect(picker('Araştırma görevlisi')).toBeDefined()
     expect(picker('Barem')).toBeDefined()
-    expect(picker('İşlem türü')).toBeDefined()
+    expect(picker('İşlem türü')).toBeUndefined()
+    expect(queryAllByRole('radio')).toHaveLength(2)
     await manager.unmount()
     const rankingAsks = sent('GET', '/api/points').length
 
@@ -102,9 +110,10 @@ describe('new task window', () => {
     expect(dialog('Görev bildir')).toHaveLength(1)
     expect(picker('Araştırma görevlisi')).toBeUndefined()
     expect(picker('İşlem türü')).toBeUndefined()
+    expect(queryAllByRole('radio')).toHaveLength(0)
     expect(picker('Barem')).toBeDefined()
     expect(findButton('Onaya gönder')).toBeDefined()
-    expect(findButton('Görev ata')).toBeUndefined()
+    expect(findButton('Görev oluştur')).toBeUndefined()
     // An Ar.Gör has no person to pick, so the ranking is not asked for.
     expect(sent('GET', '/api/points')).toHaveLength(rankingAsks)
   })
@@ -185,8 +194,9 @@ describe('new task window', () => {
     expect(describedBy(optionNamed('Cem Kaya'))).toBe('')
   })
 
-  it('the barem list starts with "Barem dışı"; "Puanı temsilci belirlesin" only when reporting', async () => {
-    mockApi(routes)
+  it('the barem list starts with "Barem dışı"; "Puanı temsilci belirlesin" only when reporting for self', async () => {
+    const withSelf = [...assistants, { id: 'admin-1', name: 'Zeynep Arslan', isActive: true, role: 'admin' }]
+    mockApi({ ...routes, 'GET /api/people': withSelf })
     await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
     await pointerPress(picker('Barem'))
     await flush()
@@ -195,27 +205,41 @@ describe('new task window', () => {
     await pointerPress(optionNamed('Tutanak'))
     await flush()
 
-    await choose('İşlem türü', 'Kayıt bildir')
+    await choose('Araştırma görevlisi', 'Zeynep Arslan')
     await pointerPress(picker('Barem'))
     await flush()
     expect(optionNames()).toEqual(['Barem dışı, puanı yaz', 'Puanı temsilci belirlesin', 'Tutanak'])
   })
 
-  it('sends the same request as the old form', async () => {
+  it('sends kind=accepted by default and kind=assign when waiting for the person', async () => {
     mockApi(routes)
-    await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
+    const first = await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
     await fill(title(), 'Bölüm kurulu toplantı tutanağı')
     await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
     await choose('Barem', 'Tutanak')
     await fill(byLabel('Tarih'), '2026-12-01')
     await fill(byLabel('Çalışma süresi (isteğe bağlı)'), '3 saat')
     await fill(byLabel<HTMLTextAreaElement>('Not (isteğe bağlı)'), 'Ek not')
-    await press('Görev ata')
+    await press('Görev oluştur')
 
     expect(sent('POST', '/api/tasks').map((call) => call.body)).toEqual([{
       description: 'Bölüm kurulu toplantı tutanağı', date: '2026-12-01', assistantId: 'u-ayse', categoryId: 'cat-tutanak', points: 2,
-      hoursWorked: '3 saat', notes: 'Ek not', kind: 'assign',
+      hoursWorked: '3 saat', notes: 'Ek not', kind: 'accepted',
     }])
+    await first.unmount()
+
+    mockApi(routes)
+    await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
+    await fill(title(), 'Bekleyen görev')
+    await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
+    await choose('Barem', 'Tutanak')
+    await fill(byLabel('Tarih'), '2026-12-01')
+    await click(getByRole('radio', { name: 'Kişinin yanıtını bekle' }))
+    await press('Görev oluştur')
+
+    expect(sent('POST', '/api/tasks')[1].body).toMatchObject({
+      description: 'Bekleyen görev', assistantId: 'u-ayse', categoryId: 'cat-tutanak', points: 2, kind: 'assign',
+    })
   })
 
   it('a chosen barem shows its points on the button and sends them', async () => {
@@ -248,16 +272,16 @@ describe('new task window', () => {
   it('the first field with an error takes focus: title, then person, then barem', async () => {
     mockApi(routes)
     await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
-    await press('Görev ata')
+    await press('Görev oluştur')
     expect(alerts()).toEqual(['Görev başlığı en az 3 harf olmalı.', 'Bir kişi seçin.', 'Barem seçin ya da barem dışı puanı yazın.'])
     expect(document.activeElement).toBe(title())
 
     await fill(title(), 'Bölüm kurulu toplantı tutanağı')
-    await press('Görev ata')
+    await press('Görev oluştur')
     expect(document.activeElement).toBe(picker('Araştırma görevlisi'))
 
     await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
-    await press('Görev ata')
+    await press('Görev oluştur')
     expect(document.activeElement).toBe(picker('Barem'))
     expect(sent('POST', '/api/tasks')).toHaveLength(0)
   })
@@ -341,7 +365,7 @@ describe('new task window', () => {
     await renderScreen(<TaskCompose open onOpenChange={() => {}} />, { role: 'admin' })
     await fill(title(), 'Bölüm kurulu toplantı tutanağı')
     await choose('Barem', 'Tutanak')
-    await press('Görev ata')
+    await press('Görev oluştur')
 
     const assignee = picker('Araştırma görevlisi')
     expect(alerts()).toEqual(['Bir kişi seçin.'])

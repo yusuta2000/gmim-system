@@ -278,9 +278,9 @@ describe('GET /api/tasks/[id]', () => {
       expect((await get('task-1')).body.consequence).toBeNull()
     })
 
-    it("returns no consequence to a manager on an answer that is not theirs to give", async () => {
+    it("returns the on-behalf accept consequence to a manager on another person's assigned task (Q3)", async () => {
       session.mockResolvedValue({ id: 'admin-1', role: 'admin', department: 'GMIM' })
-      expect((await get('task-1')).body.consequence).toBeNull()
+      expect((await get('task-1')).body.consequence).toEqual({ kind: 'accept_on_behalf', points: 4, totalAfter: 14 })
       expect(people.findMany).not.toHaveBeenCalled()
     })
   })

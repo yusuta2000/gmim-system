@@ -35,11 +35,12 @@ const RANKED_ROLES = ['admin', 'user']
 
 export type TaskConsequence =
   | { kind: 'accept'; points: number; rankNow: number | null; rankAfter: number | null; total: number }
+  | { kind: 'accept_on_behalf'; points: number; totalAfter: number }
   | { kind: 'approve'; points: number; totalAfter: number }
 
 // What answering does, said under the Triage bar (D2b, canvas T 02 and M 02). Accepting adds the points at once, so the
-// reader's own waiting task carries the rank before and after; a manager on a pending task sees the person's new total.
-// A pending task whose points the reviewer sets (0, no category) has nothing to predict.
+// reader's own waiting task carries the rank before and after; a manager on another person's assigned task or a pending
+// task sees the person's new total. A pending task whose points the reviewer sets (0, no category) has nothing to predict.
 async function consequenceOf(task: TaskRecordRow, user: SessionUser): Promise<TaskConsequence | null> {
   if (task.status === 'assigned' && task.assistantId === user.id) {
     const people = await db.researchAssistant.findMany({
@@ -49,6 +50,9 @@ async function consequenceOf(task: TaskRecordRow, user: SessionUser): Promise<Ta
     const rankOf = (list: typeof people) => rankPeople(list).find((entry) => entry.id === task.assistantId)?.rank ?? null
     const after = people.map((person) => (person.id === task.assistantId ? { ...person, totalPoints: person.totalPoints + task.points } : person))
     return { kind: 'accept', points: task.points, rankNow: rankOf(people), rankAfter: rankOf(after), total: rankPeople(people).length }
+  }
+  if (task.status === 'assigned' && task.assistantId !== user.id && isManager(user)) {
+    return { kind: 'accept_on_behalf', points: task.points, totalAfter: task.assistant.totalPoints + task.points }
   }
   if (task.status === 'pending' && isManager(user) && task.points >= 0 && !reviewerSetsPoints(task)) {
     return { kind: 'approve', points: task.points, totalAfter: task.assistant.totalPoints + task.points }

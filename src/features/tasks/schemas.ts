@@ -39,7 +39,7 @@ export const createTaskSchema = z.object({
   hoursWorked: z.string().trim().max(100).nullable().optional(),
   points: z.coerce.number().int().min(0).max(1000).default(0),
   notes: z.string().trim().max(1000).nullable().optional(),
-  kind: z.enum(['report', 'assign']).optional(),
+  kind: z.enum(['report', 'assign', 'accepted']).optional(),
 })
 
 export type TaskListQuery = z.infer<typeof taskListQuerySchema>

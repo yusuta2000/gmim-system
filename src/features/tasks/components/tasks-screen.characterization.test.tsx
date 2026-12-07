@@ -214,38 +214,40 @@ describe('tasks list for a manager', () => {
     await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
     await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Bölüm kurulu toplantı tutanağı')
     await choose('Barem', 'Tutanak')
-    await press('Görev ata')
+    await click(getByRole('button', { name: 'Görev oluştur', within: getByRole('dialog', { name: 'Yeni görev' }) }))
+    await flush()
+    await flush()
 
     const [call] = sent('POST', '/api/tasks')
-    expect(call.body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'u-ayse', kind: 'assign' })
+    expect(call.body).toMatchObject({ description: 'Bölüm kurulu toplantı tutanağı', assistantId: 'u-ayse', kind: 'accepted' })
     await flush()
     await flush()
     expect(queryAllByRole('dialog', { name: 'Yeni görev' })).toHaveLength(0)
     expect(toast.custom).toHaveBeenCalledTimes(1)
   })
 
-  it('still offers the three create modes', async () => {
-    mockApi({ ...routes(everyone), 'POST /api/tasks': { ok: true } })
+  it('offers waiting assignment, direct accept, and self-report modes', async () => {
+    const withSelf = [...assistants, { id: 'admin-1', name: 'Zeynep Arslan', isActive: true, role: 'admin' }]
+    mockApi({ ...routes(everyone), 'GET /api/people': withSelf, 'POST /api/tasks': { ok: true } })
     await renderScreen(<TasksScreen />, { role: 'admin', path: '/tasks' })
     await press('Görev oluştur')
 
-    // 1. Assign: points when the person accepts; no "reviewer sets the points" choice.
-    expect(picker('İşlem türü').textContent).toBe('Görev ata')
+    // 1. Another person: no "reviewer sets the points" choice; can choose waiting or direct accept.
     await pointerPress(picker('Barem'))
     await flush()
     expect(optionNames()).not.toContain('Puanı temsilci belirlesin')
     await pointerPress(queryAllByRole('option', { name: 'Barem dışı, puanı yaz' }).filter(visible)[0])
     await flush()
-    // 2. Report done work for someone, with points.
     await choose('Araştırma görevlisi', 'Ayşe Yıldırım')
     await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Laboratuvar dersi saat çizelgesi')
-    await choose('İşlem türü', 'Kayıt bildir')
     await fill(byLabel<HTMLInputElement>('Puan'), '3')
-    // 3. Report and leave the points to the reviewer.
+    await click(getByRole('radio', { name: 'Kişinin yanıtını bekle' }))
+    // 2. Picking self switches to report and exposes "Puanı temsilci belirlesin".
+    await choose('Araştırma görevlisi', 'Zeynep Arslan')
     await choose('Barem', 'Puanı temsilci belirlesin')
     await press('Onaya gönder')
 
-    expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ kind: 'report', points: 0, categoryId: null, assistantId: 'u-ayse' })
+    expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ kind: 'report', points: 0, categoryId: null, assistantId: 'admin-1' })
   })
 })
 
@@ -461,7 +463,9 @@ describe('task form', () => {
     await press('Görev oluştur')
     await fill(byLabel<HTMLTextAreaElement>('Görev başlığı'), 'Bölüm kurulu toplantı tutanağı')
     await choose('Barem', 'Tutanak')
-    await press('Görev ata')
+    await click(getByRole('button', { name: 'Görev oluştur', within: getByRole('dialog', { name: 'Yeni görev' }) }))
+    await flush()
+    await flush()
 
     expect(alerts()).toEqual(['Bir kişi seçin.'])
     expect(sent('POST', '/api/tasks')).toHaveLength(0)

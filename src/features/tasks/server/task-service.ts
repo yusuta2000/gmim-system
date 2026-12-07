@@ -11,7 +11,7 @@ import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { isManager } from '@/lib/authorization/roles'
 import { TaskServiceError } from './errors'
 import type { CreateTaskInput } from '@/features/tasks/schemas'
-import { appendRejectionReason } from '@/features/tasks/task-notes'
+import { appendAcceptanceNote, appendRejectionReason } from '@/features/tasks/task-notes'
 import { reviewerSetsPoints } from '@/features/tasks/task-review'
 import { formatDay, istanbulDay } from '@/lib/format'
 
@@ -102,15 +102,30 @@ export async function assertTaskPeriodOpen(taskId: string, tx: TaskTransaction) 
   }
 }
 
-export async function createTask(input: { actor: SessionUser; data: CreateTaskInput }) {
+type TaskActor = SessionUser & { name?: string }
+
+async function actorDisplayName(tx: Pick<TaskTransaction, 'researchAssistant'>, actor: TaskActor) {
+  if (actor.name?.trim()) return actor.name.trim()
+  const row = await tx.researchAssistant.findUnique({ where: { id: actor.id }, select: { name: true } })
+  return row?.name?.trim() || 'Temsilci'
+}
+
+export async function createTask(input: { actor: TaskActor; data: CreateTaskInput }) {
   const created = await db.$transaction(async (tx) => {
     const assistant = await tx.researchAssistant.findUnique({ where: { id: input.data.assistantId } })
     if (!assistant) throw new TaskServiceError('NOT_FOUND', 'Kullanıcı bulunamadı')
 
     assertDepartmentAccess(input.actor, assistant.department as SessionUser['department'])
     const manager = isManager(input.actor)
+    const directAccept = input.data.kind === 'accepted'
     if (!manager && assistant.id !== input.actor.id) {
       throw new TaskServiceError('FORBIDDEN', 'Başka bir kullanıcı adına görev bildirilemez')
+    }
+    if (!manager && directAccept) {
+      throw new TaskServiceError('FORBIDDEN', 'Görevi doğrudan onaylama yetkiniz yok')
+    }
+    if (manager && directAccept && assistant.id === input.actor.id) {
+      throw new TaskServiceError('FORBIDDEN', 'Kendi göreviniz doğrudan onaylanamaz; onaya göndermelisiniz')
     }
 
     const category = input.data.categoryId
@@ -127,9 +142,13 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       select: { number: true },
     })
 
-    const assigning = manager && input.data.kind !== 'report'
-    const status = assigning ? 'assigned' : 'pending'
+    const assigning = manager && input.data.kind !== 'report' && !directAccept
+    const status = directAccept ? 'approved' : assigning ? 'assigned' : 'pending'
     const points = category?.points ?? input.data.points
+    const actorName = directAccept ? await actorDisplayName(tx, input.actor) : null
+    const notes = directAccept
+      ? appendAcceptanceNote(input.data.notes || null, actorName!, formatDay(istanbulDay(), 'list'))
+      : (input.data.notes || null)
     const task = await tx.task.create({
       data: {
         number: (maxTask?.number || 0) + 1,
@@ -138,8 +157,8 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
         date: new Date(`${input.data.date}T00:00:00.000Z`),
         points,
         status,
-        source: assigning ? 'temsilci_assigned' : 'external',
-        notes: input.data.notes || null,
+        source: directAccept || assigning ? 'temsilci_assigned' : 'external',
+        notes,
         assignedBy: manager ? input.actor.id : null,
         assistantId: assistant.id,
         categoryId: category?.id || null,
@@ -147,7 +166,23 @@ export async function createTask(input: { actor: SessionUser; data: CreateTaskIn
       include: { assistant: { select: responseAssistantSelect }, category: true },
     })
 
-    if (status === 'pending') {
+    if (directAccept) {
+      if (points > 0) {
+        await tx.researchAssistant.update({
+          where: { id: assistant.id },
+          data: { totalPoints: { increment: points } },
+        })
+      }
+      await tx.notification.create({
+        data: {
+          title: 'Görev Kabul Edildi',
+          message: `${actorName} "${task.description}" görevini kabul edildi olarak kaydetti.${points > 0 ? ` +${points} puan eklendi.` : ''}`,
+          type: 'success',
+          assistantId: assistant.id,
+          relatedId: task.id,
+        },
+      })
+    } else if (status === 'pending') {
       const managers = await tx.researchAssistant.findMany({
         where: {
           isActive: true,
@@ -343,7 +378,7 @@ export async function respondToTask(input: {
   taskId: string
   action: 'accept' | 'reject'
   rejectionReason?: string
-  responder: SessionUser
+  responder: TaskActor
 }) {
   if (!['accept', 'reject'].includes(input.action)) {
     throw new TaskServiceError('BAD_REQUEST', 'Geçersiz işlem')
@@ -358,19 +393,32 @@ export async function respondToTask(input: {
 
   const { responded, mail } = await db.$transaction(async (tx) => {
     const before = await getTaskForMutation(tx, input.taskId)
-    if (before.assistantId !== input.responder.id) {
+    const own = before.assistantId === input.responder.id
+    const onBehalf = !own && isManager(input.responder)
+    if (!own && !onBehalf) {
       throw new TaskServiceError('FORBIDDEN', 'Bu göreve yanıt verme yetkiniz yok')
+    }
+    if (onBehalf) {
+      assertTaskDepartment(input.responder, before)
     }
     const task = await readTaskUnderExamLock(tx, before)
     const examId = linkedExamId(task)
     await assertTaskPeriodOpen(input.taskId, tx)
 
+    const actorName = onBehalf ? await actorDisplayName(tx, input.responder) : null
+    const today = onBehalf ? formatDay(istanbulDay(), 'list') : null
+    const nextNotes = input.action === 'reject'
+      ? appendRejectionReason(task.notes, onBehalf ? `${rejectionReason!} (Kaydeden: ${actorName!}, ${today!})` : rejectionReason!)
+      : onBehalf
+        ? appendAcceptanceNote(task.notes, actorName!, today!)
+        : undefined
+
     const newStatus = input.action === 'accept' ? 'approved' : 'rejected'
     const updated = await tx.task.updateMany({
-      where: { id: input.taskId, assistantId: input.responder.id, status: 'assigned', points: task.points },
+      where: { id: input.taskId, assistantId: task.assistantId, status: 'assigned', points: task.points },
       data: {
         status: newStatus,
-        ...(input.action === 'reject' ? { notes: appendRejectionReason(task.notes, rejectionReason!) } : {}),
+        ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
       },
     })
     if (updated.count !== 1) {
@@ -385,6 +433,26 @@ export async function respondToTask(input: {
         where: { id: task.assistantId },
         data: { totalPoints: { increment: task.points } },
       })
+    }
+
+    const responded = await tx.task.findUniqueOrThrow({
+      where: { id: input.taskId },
+      select: { id: true, points: true, assistant: { select: { department: true } } },
+    })
+
+    if (onBehalf) {
+      await tx.notification.create({
+        data: {
+          title: input.action === 'accept' ? 'Görev Kabul Edildi' : 'Görev Reddedildi',
+          message: input.action === 'accept'
+            ? `${actorName} "${task.description}" görevini kabul edildi olarak kaydetti.${task.points > 0 ? ` +${task.points} puan eklendi.` : ''}`
+            : `${actorName} "${task.description}" görevinizi reddedildi olarak kaydetti. Sebep: ${rejectionReason}.`,
+          type: input.action === 'accept' ? 'success' : 'warning',
+          assistantId: task.assistantId,
+          relatedId: task.id,
+        },
+      })
+      return { responded, mail: null }
     }
 
     const managers = await tx.researchAssistant.findMany({
@@ -410,10 +478,7 @@ export async function respondToTask(input: {
       },
     })))
     return {
-      responded: await tx.task.findUniqueOrThrow({
-        where: { id: input.taskId },
-        select: { id: true, points: true, assistant: { select: { department: true } } },
-      }),
+      responded,
       mail: {
         to: managers.filter((manager) => manager.role === 'admin').map((manager) => manager.email),
         subject: title,
@@ -422,7 +487,9 @@ export async function respondToTask(input: {
     }
   })
 
-  await sendEmail(mail.to, mail.subject, mail.text, { link: taskMailLink(responded) })
+  if (mail) {
+    await sendEmail(mail.to, mail.subject, mail.text, { link: taskMailLink(responded) })
+  }
   return responded
 }
 

@@ -35,10 +35,16 @@ export type TaskRecordDto = {
 
 export type TaskConsequence =
   | { kind: 'accept'; points: number; rankNow: number | null; rankAfter: number | null; total: number }
+  | { kind: 'accept_on_behalf'; points: number; totalAfter: number }
   | { kind: 'approve'; points: number; totalAfter: number }
 
 // The muted line above the Triage buttons (canvas T 02): the numbers come from the server, the sentence from here.
-export function acceptNote(consequence: TaskConsequence | null | undefined): string | undefined {
+export function acceptNote(consequence: TaskConsequence | null | undefined, personName?: string): string | undefined {
+  if (consequence?.kind === 'accept_on_behalf') {
+    const prefix = personName ? `${personName} adına: k` : 'K'
+    const tail = consequence.points === 0 ? `${consequence.totalAfter} puanda kalır.` : `${consequence.totalAfter} puana çıkar.`
+    return `${prefix}abul edilirse ${formatPoints(consequence.points)} eklenir, ${tail}`
+  }
   if (consequence?.kind !== 'accept') return undefined
   const added = `Kabul ederseniz ${formatPoints(consequence.points)} eklenir`
   const { rankNow, rankAfter } = consequence
@@ -88,10 +94,11 @@ export function TaskRecordBody({ task, viewerId, headingLevel = 2 }: { task: Tas
   )
 }
 
-// The one rule for the Triage bar: the reader's own task that waits for their answer. Containers ask it before they
-// reserve a footer, so a task nobody here can answer gets no empty band.
+// The one rule for the Triage bar: the reader's own waiting task, or (Q3) another person's waiting task when the
+// server confirmed this manager may answer on their behalf (`accept_on_behalf`). Containers ask it before they reserve
+// a footer, so a task nobody here can answer gets no empty band.
 export function awaitsOwnAnswer(task: TaskRecordDto, viewerId: string | undefined): boolean {
-  return !!viewerId && task.assistant.id === viewerId && task.status === 'assigned'
+  return !!viewerId && task.status === 'assigned' && (task.assistant.id === viewerId || task.consequence?.kind === 'accept_on_behalf')
 }
 
 // Accept or reject the reader's own task. Success is said after the server wrote it (spec invariant 11); no "Geri al"
@@ -145,6 +152,7 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
   if (!awaitsOwnAnswer(task, viewerId)) return null
 
   const send = (input: TaskAnswer) => answer.mutateAsync(input).catch(() => undefined)
+  const own = task.assistant.id === viewerId
   const accepting = answer.isPending && answer.variables?.action === 'accept'
   const refusing = answer.isPending && answer.variables?.action === 'reject'
   const reject = () => {
@@ -157,15 +165,15 @@ export function TaskTriage({ task, viewerId }: { task: TaskRecordDto; viewerId: 
     <>
       {answer.isError && !rejecting && <FormError className="mb-2">{answer.error.message}</FormError>}
       <ActionBar
-        note={acceptNote(task.consequence)}
+        note={acceptNote(task.consequence, task.assistant.name)}
         secondary={{ label: 'Reddet', focusKey: `task-reject:${task.id}`, onClick: reject, disabled: answer.isPending }}
         primary={{ label: 'Kabul et', onClick: () => send({ action: 'accept' }), pending: accepting }}
       />
       <DecisionDialog
         open={rejecting}
         onOpenChange={(open) => { setRejecting(open); if (!open) setReason('') }}
-        title="Neden reddediyorsunuz?"
-        description="Gerekçeniz temsilciye gider, temsilci başka birini atar."
+        title={own ? 'Neden reddediyorsunuz?' : 'Neden reddediliyor?'}
+        description={own ? 'Gerekçeniz temsilciye gider, temsilci başka birini atar.' : `Gerekçe bildirim olarak şu kişiye gider: ${task.assistant.name}.`}
         actions={{ primary: { label: 'Reddet', onClick: () => send({ action: 'reject', rejectionReason: reason.trim() }), pending: refusing, disabled: !reason.trim() } }}
       >
         <RejectReasonField id="task-reject-reason" value={reason} onChange={setReason} disabled={refusing} error={answer.isError ? answer.error.message : undefined} />

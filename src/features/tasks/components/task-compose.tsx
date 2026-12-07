@@ -2,8 +2,8 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
-import { CalendarDays, ChevronDown, ChevronRight, Clock, Layers, SquarePen, User, X } from 'lucide-react'
-import { Select, SelectContent, SelectList, SelectSeparator, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { CalendarDays, ChevronRight, Clock, Layers, SquarePen, User, X } from 'lucide-react'
+import { SelectSeparator } from '@ui-sdk/react/select'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { Field, FormError } from '@/components/design-system'
 import { useDialogFocus } from '@/components/design-system/decision-dialog'
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { departmentName } from '@/components/navigation/nav-config'
 import { usePoints } from '@/features/points/queries/use-points'
 import { OWN_POINTS, REVIEWER_POINTS, today, useTaskForm } from '@/features/tasks/components/task-form'
-import { keepPropertySelectEscape, pickerContent, propertyBox, PropertyItem, PropertySelect } from '@/components/design-system/property-select'
+import { keepPropertySelectEscape, propertyBox, PropertyItem, PropertySelect } from '@/components/design-system/property-select'
 import { cn } from '@/lib/utils'
 
 // The sidebar's pencil (ADR-0016 madde 5): opens the new-task window. Contract for the shell: no props, icon-only,
@@ -39,8 +39,6 @@ export function NewTaskButton() {
 // gives way to a 2 px department-coloured line under the field, danger-coloured while the field has an error.
 const bare = 'w-full resize-none border-0 bg-transparent p-0 placeholder:text-ink-muted field-sizing-content focus-visible:outline-none focus-visible:shadow-[0_2px_0_0_var(--dept)] aria-invalid:focus-visible:shadow-[0_2px_0_0_var(--danger)]'
 
-const kinds = [{ value: 'assign', name: 'Görev ata', hint: 'Yapılacak iş' }, { value: 'report', name: 'Kayıt bildir', hint: 'Yapılmış iş' }]
-
 function Icon({ icon: Glyph, children }: { icon: typeof User; children: ReactNode }) {
   return (
     <span className="relative inline-flex max-w-full min-w-0">
@@ -50,24 +48,20 @@ function Icon({ icon: Glyph, children }: { icon: typeof User; children: ReactNod
   )
 }
 
-// The new-task window (ADR-0016 madde 5, ADR-0021; Linear's "New issue"): the department and the kind of entry on top,
-// the task as a large title, a note, one row of properties with their errors under it, and in the foot "Bir tane daha"
-// and the one primary button, named for the action. A bottom sheet on the phone; from 1024 px a 40 rem window fixed
-// near the top that only grows downward. The person list is in Puan Tablosu order (the same query), and the points are
-// one question, "Barem". What is sent and checked is `useTaskForm`'s.
+// The new-task window (ADR-0016 madde 5, ADR-0021, Q3): the department and title on top, the task as a large title,
+// a note, one row of properties with their errors under it, for managers creating for someone else two clear choices
+// (wait for acceptance or record as accepted), and in the foot "Bir tane daha" and one primary button.
 export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const form = useRef<HTMLFormElement>(null)
   const more = useRef(false)
   const [another, setAnother] = useState(false)
-  const [assistantId, setAssistantId] = useState<string | null>(null)
   const focus = useDialogFocus({ initial: () => form.current?.querySelector<HTMLElement>('#task-description') })
   const task = useTaskForm(() => {
     if (!more.current) return onOpenChange(false)
     form.current?.reset()
-    setAssistantId(null)
     form.current?.querySelector<HTMLElement>('#task-description')?.focus()
   })
-  const { manager, kind, errors, selectedCategory } = task
+  const { manager, forSelf, errors, selectedCategory } = task
   // Ranks come from the API (rank.ts); none is computed here. Asked for only while a manager has the window open.
   const points = usePoints(task.department, manager && open)
   const ranked = new Map(points.data?.people.map((person) => [person.id, person]))
@@ -75,11 +69,9 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
   // While the request runs the window cannot be dismissed: the result must land where the person is looking.
   const change = (next: boolean) => {
     if (!next && task.pending) return
-    if (!next) { task.reset(); setAssistantId(null) }
+    if (!next) task.reset()
     onOpenChange(next)
   }
-  const assign = manager && kind === 'assign'
-  const kindHint = kind === 'assign' ? 'Yapılacak iş; kişi kabul edince puan eklenir.' : 'Yapılmış iş; onaylanınca puan eklenir.'
   // Choosing "Barem dışı" (again, too) sends focus to the points box once the list has closed and handed focus back
   // to its button; a sheet keeps the page inert until then.
   const pickedBarem = useRef(false)
@@ -112,25 +104,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
           <div className="flex shrink-0 items-center gap-1.5 pt-3 pr-[calc(var(--edge-right)-0.75rem)] pl-(--edge-left) lg:pt-3 lg:pr-2 lg:pl-4">
             <span data-part="compose-department" className="rounded-control border border-hairline px-1.5 text-label">{departmentName(task.department)}</span>
             <ChevronRight aria-hidden="true" className="size-3.5 text-ink-muted" />
-            {manager ? (
-              <>
-                <DialogPrimitive.Title className="sr-only">Yeni görev</DialogPrimitive.Title>
-                <Select presentation="auto" value={kind} onValueChange={(value: string | null) => value && task.setKind(value as 'assign' | 'report')}>
-                  <SelectTrigger id="task-kind" aria-label="İşlem türü" className="inline-flex h-7 items-center gap-1 rounded-control px-1.5 text-meta text-ink hover:bg-surface-hover any-pointer-coarse:h-11">
-                    <SelectValue />
-                    <ChevronDown aria-hidden="true" className="size-3.5 text-ink-muted" />
-                  </SelectTrigger>
-                  <SelectContent className={cn(pickerContent, 'min-w-48')}>
-                    <SelectList>
-                      {kinds.map((entry) => <PropertyItem key={entry.value} value={entry.value} name={entry.name} hint={entry.hint} />)}
-                    </SelectList>
-                  </SelectContent>
-                </Select>
-                <span className="flex-1" />
-              </>
-            ) : (
-              <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-meta text-ink">Görev bildir</DialogPrimitive.Title>
-            )}
+            <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-meta text-ink">{manager ? 'Yeni görev' : 'Görev bildir'}</DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
               <Button type="button" variant="ghost" size="icon" aria-label="Kapat" className="text-ink-muted">
                 <X aria-hidden="true" />
@@ -155,8 +129,8 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                     icon={User}
                     placeholder="Kişi"
                     name="assistantId"
-                    value={assistantId}
-                    onValueChange={setAssistantId}
+                    value={task.assistantId}
+                    onValueChange={task.setAssistantId}
                     error={errors.assistantId}
                     // Until the ranking arrives the order would jump; without one (an error) the list still works.
                     disabled={task.assistants.isPending || task.assistants.isError || points.isPending}
@@ -195,7 +169,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                   className="w-80"
                 >
                   <PropertyItem value={OWN_POINTS} name="Barem dışı, puanı yaz" label="Barem dışı" />
-                  {kind === 'report' && <PropertyItem value={REVIEWER_POINTS} name="Puanı temsilci belirlesin" />}
+                  {forSelf && <PropertyItem value={REVIEWER_POINTS} name="Puanı temsilci belirlesin" />}
                   <SelectSeparator className="my-1 h-px bg-hairline" />
                   {task.categories.data?.map((category) => (
                     <PropertyItem key={category.id} value={category.id} name={category.name} figure={`${category.points} puan`} description={`${category.points} puan`} />
@@ -251,7 +225,33 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                   {!errors.assistantId && assistantsFailed && <FormError>{assistantsFailed}</FormError>}
                 </div>
               )}
-              <p className="text-meta">{kindHint}</p>
+              {manager && !forSelf && (
+                <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+                  <legend className="sr-only">Atama biçimi</legend>
+                  <label className="inline-flex min-h-(--control-h) cursor-pointer items-center gap-2 text-meta text-ink lg:min-h-0">
+                    <input
+                      type="radio"
+                      name="assignMode"
+                      value="assign"
+                      checked={task.assignMode === 'assign'}
+                      onChange={() => task.setAssignMode('assign')}
+                      className="size-4 accent-dept"
+                    />
+                    <span>Kişinin yanıtını bekle</span>
+                  </label>
+                  <label className="inline-flex min-h-(--control-h) cursor-pointer items-center gap-2 text-meta text-ink lg:min-h-0">
+                    <input
+                      type="radio"
+                      name="assignMode"
+                      value="accepted"
+                      checked={task.assignMode === 'accepted'}
+                      onChange={() => task.setAssignMode('accepted')}
+                      className="size-4 accent-dept"
+                    />
+                    <span>Kişi kabul etti, puanı ekle</span>
+                  </label>
+                </fieldset>
+              )}
               {errors.form && <FormError>{errors.form}</FormError>}
             </div>
 
@@ -267,7 +267,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                 </Switch>
               </label>
               <Button type="submit" disabled={task.pending || (manager && (task.assistants.isPending || task.assistants.isError))} aria-busy={task.pending || undefined}>
-                {task.pending ? 'Gönderiliyor' : assign ? 'Görev ata' : 'Onaya gönder'}
+                {task.pending ? 'Gönderiliyor' : forSelf ? 'Onaya gönder' : 'Görev oluştur'}
               </Button>
             </div>
           </form>

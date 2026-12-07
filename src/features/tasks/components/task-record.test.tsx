@@ -256,6 +256,83 @@ describe('task record', () => {
     expect(view.container.querySelector('[data-tag]')?.textContent).toBe('Yanıt bekliyor')
   })
 
+  it('lets a manager accept or reject another person’s waiting task with the existing Triage bar (Q3)', async () => {
+    desktop()
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    const waiting = { ...record, consequence: { kind: 'accept_on_behalf', points: 5, totalAfter: 15 } }
+    let current: unknown = waiting
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/tasks/task-1') return json(current)
+      if (url === '/api/respond-task' && init?.method === 'PUT') {
+        current = { ...waiting, status: 'approved', consequence: null }
+        return json({ message: 'Görev kabul edildi, puan eklendi', task: { id: 'task-1', points: 5 } })
+      }
+      if (url.startsWith('/api/tasks?')) return json({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 })
+      return json([])
+    })
+    await show()
+
+    const bar = document.querySelector('[data-part="action-bar"]')!
+    expect(bar.querySelector('p')?.textContent).toBe('Ada Yılmaz adına: kabul edilirse 5 puan eklenir, 15 puana çıkar.')
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Reddet', 'Kabul et'])
+
+    await click(button('Kabul et')!)
+    await flush()
+    await flush()
+
+    const respondCall = fetchMock.mock.calls.find(([url]) => url === '/api/respond-task')!
+    expect(JSON.parse(respondCall[1].body)).toEqual({ taskId: 'task-1', action: 'accept' })
+    expect(toastSuccess).toHaveBeenCalledWith('Kabul edildi, 5 puan eklendi.')
+  })
+
+  it('lets a manager reject another person’s waiting task on desktop with a reason', async () => {
+    desktop()
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    const waiting = { ...record, consequence: { kind: 'accept_on_behalf', points: 5, totalAfter: 15 } }
+    let current: unknown = waiting
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === '/api/tasks/task-1') return json(current)
+      if (url === '/api/respond-task' && init?.method === 'PUT') {
+        current = { ...waiting, status: 'rejected', consequence: null }
+        return json({ message: 'Görev reddedildi', task: { id: 'task-1', points: 5 } })
+      }
+      if (url.startsWith('/api/tasks?')) return json({ items: [], page: 1, pageSize: 20, total: 0, totalPages: 0 })
+      return json([])
+    })
+    await show()
+
+    await click(button('Reddet')!)
+    await flush()
+    const dlg = document.querySelector('[role="dialog"]')!
+    expect(dlg.textContent).toContain('Neden reddediliyor?')
+    expect(dlg.textContent).toContain('Ada Yılmaz')
+    const send = [...dlg.querySelectorAll('button')].find((b) => b.textContent === 'Reddet') as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+
+    await typeReason('Telefonda ders çakışması bildirdi')
+    await click(send)
+    await flush()
+    await flush()
+
+    const respondCall = fetchMock.mock.calls.find(([url]) => url === '/api/respond-task')!
+    expect(JSON.parse(respondCall[1].body)).toEqual({
+      taskId: 'task-1',
+      action: 'reject',
+      rejectionReason: 'Telefonda ders çakışması bildirdi',
+    })
+    expect(toastSuccess).toHaveBeenCalledWith('Görev reddedildi.')
+  })
+
+  it('lets a manager use the phone reject page for another person’s waiting task', async () => {
+    portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
+    const waiting = { ...record, consequence: { kind: 'accept_on_behalf', points: 5, totalAfter: 15 } }
+    fetchMock.mockResolvedValue(json(waiting))
+    await show('task-1', RejectPage)
+
+    expect(replace).not.toHaveBeenCalled()
+    expect(view.container.querySelector('h1')?.textContent).toBe('Neden reddediliyor?')
+  })
+
   it('a manager deletes the task from its record after confirming, then goes back to the list', async () => {
     portal.user = { id: 'admin-1', name: 'Zeynep Arslan', role: 'admin', department: 'GMIM' }
     fetchMock.mockResolvedValueOnce(json(record))

@@ -779,7 +779,7 @@ describe('GET /api/tasks/[id] consequence (D2b)', () => {
     for (const manager of ['admin-gmim', 'baskan-gmim', 'dekan']) {
       as(manager)
       expect(await consequenceOf('task-peer-pending-gmim')).toEqual({ kind: 'approve', points: 4, totalAfter: 24 })
-      expect(await consequenceOf('task-user-sup-gmim')).toBeNull()
+      expect(await consequenceOf('task-user-sup-gmim')).toEqual({ kind: 'accept_on_behalf', points: 4, totalAfter: 14 })
       expect(await consequenceOf('task-peer-gmim')).toBeNull()
     }
   })

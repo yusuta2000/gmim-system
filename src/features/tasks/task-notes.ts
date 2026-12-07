@@ -1,5 +1,10 @@
 const REJECTION_REASON_MARKER = '\n\n[RET_SEBEBI]\n'
 
+export function appendAcceptanceNote(notes: string | null, actorName: string, day: string) {
+  const entry = `Kabul kaydı: ${actorName.trim()} (${day})`
+  return notes?.trim() ? `${notes.trim()}\n\n${entry}` : entry
+}
+
 export function appendRejectionReason(notes: string | null, rejectionReason: string) {
   const reason = rejectionReason.trim()
   return notes?.trim() ? `${notes.trim()}${REJECTION_REASON_MARKER}${reason}` : `[RET_SEBEBI]\n${reason}`

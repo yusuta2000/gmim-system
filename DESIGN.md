@@ -610,7 +610,7 @@ Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde 
 | Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
 |---|---|---|---|---|---|---|---|
 | Küçük bir kararı vermek (gerekçe, silme onayı, filtre, form) | Pencere | `pencere` | **Pencere** | `DecisionDialog` | Gerekçe, onay ve form pencereleri; şifre | Kayıt göstermek (pencere kayıt açmaz); sık açılan seçim (→ açılır menü) | ADR-0009 madde 4, ADR-0016 madde 1 |
-| Yeni görev oluşturmak ya da bildirmek | Pencere | `gorev-penceresi` | **Görev penceresi** | `TaskCompose` (`features/tasks`), seçiciler `PropertySelect` | Kalem, Görevler | Başka form (→ pencere) | ADR-0016 madde 5, ADR-0021 |
+| Yeni görev oluşturmak ya da bildirmek | Pencere | `gorev-penceresi` | **Görev penceresi** | `TaskCompose` (`features/tasks`), seçiciler `PropertySelect` | Kalem, Görevler | Başka form (→ pencere) | ADR-0016 madde 5, ADR-0021, ADR-0038 |
 | Telefonda seçmek ya da kısa bir iş yapmak | Pencere (telefon) | `alttan-sayfa` | **Alttan sayfa** | `RecordContainer mode="sheet"`, `DecisionDialog` (telefon) | Pencereler ve seçimler; Takvim olay kartı (telefon) | Kayıt göstermek (telefonda kayıt tam sayfa) | ADR-0009 madde 2 ve 4, ADR-0021 madde 4 |
 | Bir adın arkasında ne olduğuna yerinden bakmak | Hepsi (masaüstü, ince imleç) | `onizleme-karti` | **Önizleme kartı** | `HoverPreview` | `EntityLink` üzerinden her yer | Telefon; tam bilgi (→ kayıt) | ADR-0004 madde 5, ADR-0012 madde 7 |
 | Takvimdeki bir olayın özetini görüp kayda geçmek | Takvim | `olay-karti` | **Olay kartı** | `MonthGrid` kart yuvası, içerik `features/calendar` | Takvim | Takvim dışı | ADR-0017 madde 4, ADR-0029 madde 9 |

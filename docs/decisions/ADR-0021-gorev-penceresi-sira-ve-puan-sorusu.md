@@ -1,6 +1,6 @@
 # ADR-0021 — Görev penceresi: sıra kişi listesinde, puan tek soru
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0038, madde 3
 
 **Date:** 2026-12-04
 

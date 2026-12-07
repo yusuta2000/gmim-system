@@ -287,9 +287,10 @@ const endpoints: Endpoint[] = [
     call: (d, actor) => resetPeriodPOST(send('POST', '/api/reset-period', { action: 'reset', department: d, confirmation: `${d} SIFIRLA`, currentPassword: actor?.user.id ?? 'x' })),
   },
   {
-    // Accepting a supervision duty: only the Ar.Gör it is assigned to.
+    // Accepting a supervision duty: the Ar.Gör it is assigned to, or a manager of that department on their behalf (Q3).
     name: 'respond-task PUT',
-    access: 'owner', ok: 200, writesIn: 'target',
+    access: (actor, d) => (actor.user.role === 'user' ? (actor.user.id === `user-${p(d)}` ? 200 : 403) : actor.user.role === 'dekan' || actor.user.department === d ? 200 : 403),
+    ok: 200, writesIn: 'target',
     call: (d) => respondTaskPUT(send('PUT', '/api/respond-task', { taskId: `task-user-sup-${p(d)}`, action: 'accept' })),
   },
   {
@@ -313,6 +314,12 @@ const endpoints: Endpoint[] = [
     access: (actor, d) => (actor.user.role === 'user' ? (actor.user.id === `user-${p(d)}` ? 201 : 403) : actor.user.role === 'dekan' || actor.user.department === d ? 201 : 403),
     ok: 201, writesIn: 'target',
     call: (d) => tasksPOST(send('POST', '/api/tasks', { description: 'Laboratuvar düzeni', date: '2026-11-20', assistantId: `user-${p(d)}`, points: 2 })),
+  },
+  {
+    // Recording a task accepted by phone (Q3): managers of that department for another person only; never Ar.Gör.
+    name: 'tasks POST (accepted)',
+    access: 'managers', ok: 201, writesIn: 'target',
+    call: (d) => tasksPOST(send('POST', '/api/tasks', { description: 'Telefonda kabul edilen görev', date: '2026-11-20', assistantId: `user-${p(d)}`, points: 2, kind: 'accepted' })),
   },
   {
     name: 'toggle-active PUT',
