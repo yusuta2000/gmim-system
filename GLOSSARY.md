@@ -191,3 +191,10 @@ Koyu temada yüzeylerin açıklık sırası: çerçeve (kenar çubuğu) en koyu,
 
 Seçili gezinme öğesinin ve üzerine gelinen takvim etiketinin zemini. Çizgi renginden ayrı bir roldür; çizgiler değişince seçim değişmez.
 
+## Çalışma düzeni
+
+**Etki taraması**
+
+Bir karar ya da spec yazılırken neye dokunduğunun beş satırlık tablosu: ekran tipleri, kalıplar, ortak parçalar, değiştirdiği önceki kararlar (madde düzeyinde), DESIGN.md'de değişen bölümler. Değişen kararın durum satırına "Değişti" diye karşı işaret konur.
+_Avoid_: etki analizi, değişiklik listesi
+
