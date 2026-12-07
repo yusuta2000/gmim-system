@@ -1,10 +1,16 @@
 'use client'
 
+import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { EmptyLine, ErrorBlock, RosterGrid, SegmentedSwitch } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, RosterGrid, SegmentedSwitch, useQueueSplit } from '@/components/design-system'
+import { EntityLink } from '@/components/entity/entity-link'
+import { openRecordOf } from '@/components/entity/open-record-address'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { CalendarView } from '@/features/calendar/calendar-address'
+import { DepartmentDayPanel } from '@/features/calendar/components/department-day-panel'
 import { useCalendarBoard } from '@/features/calendar/queries/use-calendar-board'
 import { formatDay, formatWeekdayShort, formatWeekRange, istanbulDay } from '@/lib/format'
 
@@ -44,7 +50,7 @@ export type DepartmentCalendarFaceProps = {
   onReplace: (changes: Record<string, string | null>) => void
 }
 
-// Bölüm · Hafta yüzü (E5-04): kişi × gün çizelgesi.
+// Bölüm · Hafta yüzü (E5-04, E5-05): kişi × gün çizelgesi ve sağda 320 px gün paneli.
 export function DepartmentCalendarFace({
   department,
   askedDay,
@@ -55,8 +61,12 @@ export function DepartmentCalendarFace({
 }: DepartmentCalendarFaceProps) {
   const today = istanbulDay()
   const selectedDay = validDay(askedDay) ?? today
-  // Only week is active in ticket 04; tickets 08 and 09 open month and day views.
+  // Only week is active until tickets 08 and 09 open month and day views.
   const activeView: CalendarView = view === 'week' ? 'week' : 'week'
+  const split = useQueueSplit()
+  const [panelOpenNarrow, setPanelOpenNarrow] = useState(false)
+  const recordLink = useRecordLink()
+  const opened = openRecordOf(useSearchParams().toString())
 
   const { board, range, isLoading, isError, refetch } = useCalendarBoard({
     department,
@@ -65,6 +75,27 @@ export function DepartmentCalendarFace({
     enabled: canManage,
     today,
   })
+
+  const selectDay = useCallback((day: string) => {
+    onReplace({ date: day })
+    if (split === false) setPanelOpenNarrow(true)
+  }, [onReplace, split])
+
+  const closeNarrowPanel = useCallback(() => setPanelOpenNarrow(false), [])
+
+  // At 1024–1279 px Escape returns from the day panel to the week grid when no record or popup handles it first.
+  useEffect(() => {
+    if (split !== false || !panelOpenNarrow || opened) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return
+      event.preventDefault()
+      setPanelOpenNarrow(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [split, panelOpenNarrow, opened])
 
   const rangeTitle = formatWeekRange(range.from, range.to)
 
@@ -78,6 +109,9 @@ export function DepartmentCalendarFace({
       className={viewSlot === undefined ? 'ml-auto' : undefined}
     />
   )
+
+  const showGrid = split !== false || !panelOpenNarrow
+  const showPanel = split === true || (split === false && panelOpenNarrow)
 
   return (
     <div data-face="bolum" className="flex min-w-0 flex-col gap-3">
@@ -117,72 +151,118 @@ export function DepartmentCalendarFace({
         <ErrorBlock message="Takvim yüklenemedi." onRetry={refetch} />
       ) : board && board.rows.length > 0 ? (
         <RosterGrid>
-          <RosterGrid.Viewport label={rangeTitle}>
-            <RosterGrid.Header corner="Görevlendirme sırası">
-              {board.days.map((col) => (
-                <RosterGrid.ColumnHeader
-                  key={col.day}
-                  day={col.day}
-                  weekday={formatWeekdayShort(col.day)}
-                  dayNumber={Number(col.day.slice(8))}
-                  isToday={col.isToday}
-                  isSelected={col.isSelected}
-                  isWeekend={col.isWeekend}
-                  ariaLabel={formatDay(col.day, 'weekday')}
-                  onSelect={() => onReplace({ date: col.day })}
-                />
-              ))}
-            </RosterGrid.Header>
-            <RosterGrid.Body>
-              {board.rows.map((row) => (
-                <RosterGrid.Row
-                  key={row.person.id}
-                  person={
-                    <RosterGrid.PersonCell
-                      name={row.person.name}
-                      pointsLabel={row.person.pointsLabel}
-                      lastTaskLabel={row.person.lastTaskLabel}
-                    />
-                  }
-                >
-                  {row.cells.map((cell, index) => {
-                    const col = board.days[index]
-                    const dayShort = formatDay(cell.day, 'short')
-                    return (
-                      <RosterGrid.Cell
-                        key={cell.day}
-                        isToday={col.isToday}
-                        isSelected={col.isSelected}
-                        isWeekend={col.isWeekend}
-                        isEmpty={cell.isEmpty}
-                      >
-                        {cell.isEmpty ? (
-                          <RosterGrid.EmptyCellButton
-                            label={`${row.person.name} için ${dayShort} tarihine ekle`}
-                            onClick={() => onReplace({ date: cell.day })}
-                          />
-                        ) : (
-                          <>
-                            {cell.visibleItems.map((item) => (
-                              <RosterGrid.Item
-                                key={item.id}
-                                kind={item.kind}
-                                status={item.status}
-                                label={item.label}
-                                title={item.title}
-                              />
-                            ))}
-                            {cell.overflowLabel && <RosterGrid.Overflow label={cell.overflowLabel} />}
-                          </>
-                        )}
-                      </RosterGrid.Cell>
-                    )
-                  })}
-                </RosterGrid.Row>
-              ))}
-            </RosterGrid.Body>
-          </RosterGrid.Viewport>
-          <RosterGrid.Legend />
+          <RosterGrid.Layout>
+            {showGrid && (
+              <RosterGrid.Main>
+                <div className="flex min-w-0 flex-col gap-3">
+                  <RosterGrid.Viewport label={rangeTitle}>
+                    <RosterGrid.Header corner="Görevlendirme sırası">
+                      {board.days.map((col) => (
+                        <RosterGrid.ColumnHeader
+                          key={col.day}
+                          day={col.day}
+                          weekday={formatWeekdayShort(col.day)}
+                          dayNumber={Number(col.day.slice(8))}
+                          isToday={col.isToday}
+                          isSelected={col.isSelected}
+                          isWeekend={col.isWeekend}
+                          ariaLabel={formatDay(col.day, 'weekday')}
+                          onSelect={() => selectDay(col.day)}
+                        />
+                      ))}
+                    </RosterGrid.Header>
+                    <RosterGrid.Body>
+                      {board.rows.map((row) => (
+                        <RosterGrid.Row
+                          key={row.person.id}
+                          person={
+                            <RosterGrid.PersonCell
+                              name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
+                              pointsLabel={row.person.pointsLabel}
+                              lastTaskLabel={row.person.lastTaskLabel}
+                            />
+                          }
+                        >
+                          {row.cells.map((cell, index) => {
+                            const col = board.days[index]
+                            const dayShort = formatDay(cell.day, 'short')
+                            return (
+                              <RosterGrid.Cell
+                                key={cell.day}
+                                isToday={col.isToday}
+                                isSelected={col.isSelected}
+                                isWeekend={col.isWeekend}
+                                isEmpty={cell.isEmpty}
+                                onClick={(event) => {
+                                  if ((event.target as HTMLElement).closest('a, button')) return
+                                  selectDay(cell.day)
+                                }}
+                              >
+                                {cell.isEmpty ? (
+                                  <RosterGrid.EmptyCellButton
+                                    label={`${row.person.name} için ${dayShort} tarihine ekle`}
+                                    onClick={() => selectDay(cell.day)}
+                                  />
+                                ) : (
+                                  <>
+                                    {cell.visibleItems.map((item) => {
+                                      if (item.kind === 'exam' || item.kind === 'task') {
+                                        const link = recordLink(
+                                          { kind: item.kind, id: item.recordId },
+                                          `roster:${item.kind}:${item.recordId}:${row.person.id}`,
+                                        )
+                                        const isOpen = opened?.kind === item.kind && opened.id === item.recordId
+                                        return (
+                                          <RosterGrid.Item
+                                            key={item.id}
+                                            kind={item.kind}
+                                            status={item.status}
+                                            label={item.label}
+                                            title={item.title}
+                                            href={link.href}
+                                            focusKey={link['data-record-focus']}
+                                            onLinkClick={link.onClick}
+                                            selected={isOpen}
+                                          />
+                                        )
+                                      }
+                                      return (
+                                        <RosterGrid.Item
+                                          key={item.id}
+                                          kind={item.kind}
+                                          status={item.status}
+                                          label={item.label}
+                                          title={item.title}
+                                          onClick={() => selectDay(cell.day)}
+                                        />
+                                      )
+                                    })}
+                                    {cell.overflowLabel && (
+                                      <RosterGrid.Overflow
+                                        label={cell.overflowLabel}
+                                        onClick={() => selectDay(cell.day)}
+                                      />
+                                    )}
+                                  </>
+                                )}
+                              </RosterGrid.Cell>
+                            )
+                          })}
+                        </RosterGrid.Row>
+                      ))}
+                    </RosterGrid.Body>
+                  </RosterGrid.Viewport>
+                  <RosterGrid.Legend />
+                </div>
+              </RosterGrid.Main>
+            )}
+            {showPanel && (
+              <DepartmentDayPanel
+                detail={board.selectedDay}
+                onBack={split === false ? closeNarrowPanel : undefined}
+              />
+            )}
+          </RosterGrid.Layout>
         </RosterGrid>
       ) : (
         <EmptyLine text="Bu gün iş yok" />

@@ -1,9 +1,19 @@
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN } from '@/test/fixtures'
-import { alerts, findButton, flush, getByRole, headings, json, mockApi, nav, pageText, press, renderScreen, sent, status } from '@/test/screen'
+import { alerts, findButton, flush, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, useScreenHistory } from '@/test/screen'
 import { click } from '@/test/render'
+
+function screenOf(width: number, fine: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const minWidths = [...query.matchAll(/min-width:\s*(\d+)px/g)].map((match) => Number(match[1]))
+    const pointer = query.includes('pointer: fine') ? fine : query.includes('pointer: coarse') ? !fine : true
+    const known = minWidths.length > 0 || query.includes('pointer')
+    return { matches: known && pointer && minWidths.every((min) => width >= min), media: query, addEventListener: () => {}, removeEventListener: () => {} }
+  })
+}
 
 const pointsData = {
   period: { id: 'p-1', name: '2026-2027 Güz', isActive: true },
@@ -220,5 +230,150 @@ describe('Bölüm · Hafta (E5-04)', () => {
     expect(alerts().join()).toContain('Takvim yüklenemedi.')
     await press('Yeniden dene')
     expect(pageText()).toContain('Emre Aydın')
+  })
+})
+
+describe('Bölüm · Hafta gün paneli (E5-05)', () => {
+  const examWithDeclined = {
+    ...EXAM_GMI_211,
+    declined: [{ id: 'u-mehmet', name: 'Mehmet Kaplan' }],
+  }
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('at >= 1280 px shows grid and 320 px day panel side by side with full exam, tasks, supervisors (incl. declined), and ranked people', async () => {
+    screenOf(1280, true)
+    mockApi(routes({ 'GET /api/exams': [examWithDeclined] }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const viewport = document.querySelector('[data-part="roster-viewport"]')
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')
+    expect(viewport).not.toBeNull()
+    expect(panel).not.toBeNull()
+    expect(panel?.className).toContain('xl:w-80')
+
+    // Heading & summary (zeroes omitted, lessons = person count).
+    expect(panel?.textContent).toContain('8 Aralık Salı')
+    expect(panel?.textContent).toContain('1 sınav, 2 görev, 1 ders; 2 kişi boş')
+
+    // Sections: İşler & Görevlendirme sırası.
+    expect(panel?.textContent).toContain('İşler')
+    expect(panel?.textContent).toContain('Görevlendirme sırası')
+
+    // Exam in full: count, missing, supervisors with status icons (including declined).
+    expect(panel?.textContent).toContain('GMI 211 Termodinamik I')
+    expect(panel?.textContent).toContain('3 atandı · 4 gerekli')
+    expect(panel?.textContent).toContain('1 eksik')
+    expect(panel?.querySelector('[data-status-icon="accepted"]')).not.toBeNull()
+    expect(panel?.querySelector('[data-status-icon="pending"]')).not.toBeNull()
+    expect(panel?.querySelector('[data-status-icon="rejected"]')).not.toBeNull()
+
+    // Tasks in İşler.
+    expect(panel?.textContent).toContain('MÜDEK raporu')
+    expect(panel?.textContent).toContain('Tüm gün')
+
+    // Görevlendirme sırası: busy person shows time/all-day items; free people show "Boş".
+    const peopleSection = panel?.querySelector('[data-slot="day-panel-people"]')!
+    expect(peopleSection).not.toBeNull()
+    expect(peopleSection.textContent).toContain('Emre Aydın')
+    expect(peopleSection.textContent).toContain('09:30-11:30 GMI 211')
+    expect(peopleSection.textContent).toContain('10:00-12:00 GMI 105 laboratuvar')
+    expect(peopleSection.textContent).toContain('Tüm gün MÜDEK raporu')
+    expect(peopleSection.textContent).toContain('Ayşe Yıldırım')
+    expect(peopleSection.textContent).toContain('Mehmet Kaplan')
+    expect(peopleSection.textContent).toContain('Boş')
+
+    // Panel links and grid links open records inside Takvim (ADR-0029).
+    const examLink = getByRole('link', { name: 'GMI 211 Termodinamik I', within: panel! })
+    expect(examLink.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=exam:exam-211')
+    const taskLink = getByRole('link', { name: 'MÜDEK raporu', within: panel! })
+    expect(taskLink.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=task:t-1')
+    const gridPersonLink = getByRole('link', { name: 'Emre Aydın', within: viewport as HTMLElement })
+    expect(gridPersonLink.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=person:u-emre')
+    const gridExamLink = viewport!.querySelector<HTMLAnchorElement>('a[data-part="roster-item"][data-kind="exam"]')
+    expect(gridExamLink?.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=exam:exam-211')
+  })
+
+  it('shows "Bu gün iş yok" in İşler when selected day has no exams or tasks', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-09' })
+
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    expect(panel.textContent).toContain('9 Aralık Çarşamba')
+    expect(panel.textContent).toContain('3 kişi boş')
+    expect(panel.textContent).toContain('Bu gün iş yok')
+  })
+
+  it('at 1024–1279 px starts with day panel closed, replaces grid on day click, and returns with "‹ Hafta"', async () => {
+    screenOf(1024, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    // Closed at start.
+    expect(document.querySelector('[data-part="roster-viewport"]')).not.toBeNull()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+
+    // Clicking a day header opens the panel in place of the grid.
+    const dayHeaderBtn = document.querySelector<HTMLButtonElement>('th[data-day="2026-12-08"] button')!
+    await click(dayHeaderBtn)
+    await flush()
+
+    expect(document.querySelector('[data-part="roster-viewport"]')).toBeNull()
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')
+    expect(panel).not.toBeNull()
+    expect(panel?.textContent).toContain('8 Aralık Salı')
+
+    // "‹ Hafta" returns to the week grid.
+    const backBtn = getByRole('button', { name: 'Hafta', within: panel! })
+    await click(backBtn)
+    await flush()
+
+    expect(document.querySelector('[data-part="roster-viewport"]')).not.toBeNull()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+  })
+
+  it('opens an exam from the day panel inside Takvim (no Peek) and restores the day panel on back / Esc', async () => {
+    screenOf(1440, true)
+    mockApi(routes({
+      'GET /api/exams': [examWithDeclined],
+      'GET /api/exams/exam-211': examWithDeclined,
+      'GET /api/exam-supervisors': [],
+      'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', role: 'user', isActive: true, totalPoints: 10, rank: 1, total: 3, deviation: -5, periodTaskCount: 2, lastTaskDate: '2026-12-05T00:00:00.000Z' },
+      'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1, kip: 'kisi', donemAcik: true, aralik: { from: null, to: null }, onayliSayi: 0 },
+    }))
+    function Host() {
+      useScreenHistory()
+      return <OpenRecordHost><main><CalendarScreen /></main></OpenRecordHost>
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    await click(getByRole('link', { name: 'GMI 211 Termodinamik I', within: panel }))
+    await flush()
+    await flush()
+
+    // Opened inside Takvim as full-page RecordContainer (no Peek complementary).
+    expect(nav.pathname).toBe('/calendar')
+    expect(nav.search).toBe('date=2026-12-08&acik=exam:exam-211')
+    expect(queryAllByRole('complementary')).toEqual([])
+    expect(document.querySelector('[data-part="record-page"]')).not.toBeNull()
+    expect(getByRole('heading', { name: 'GMI 211 Termodinamik I' })).toBeTruthy()
+    expect(getByRole('link', { name: 'Takvim' }).getAttribute('href')).toBe('/calendar?date=2026-12-08')
+
+    // Pressing Esc closes the record and restores the day panel.
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    await vi.waitFor(() => expect(nav.search).toBe('date=2026-12-08'))
+    await flush()
+    expect(document.querySelector('[data-part="record-page"]')).toBeNull()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).not.toBeNull()
   })
 })
