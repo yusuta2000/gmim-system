@@ -270,7 +270,7 @@ describe('person calendar', () => {
 
     expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '20 Aralık Pazar']))
     expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
-    await press('Liste')
+    await press('Gün gün')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-20&person=u-emre&view=agenda')
   })
 
@@ -342,7 +342,7 @@ describe('calendar address', () => {
     await press('Önceki hafta')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-01&view=week')
     // The list keeps its old address word (spec invariant 7).
-    await press('Liste')
+    await press('Gün gün')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=agenda')
     await press('Haftalık program')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=week&domain=schedule')
