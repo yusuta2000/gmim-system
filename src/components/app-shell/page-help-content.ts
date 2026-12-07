@@ -80,7 +80,7 @@ const PAGE_HELP: Record<string, PageHelp> = {
       'Paydan sapma, puanın eşit paydan farkıdır: artı payın üstünde, eksi altında demektir. Liste puana göre dizili olduğu için en büyük farklar listenin iki ucundadır.',
       'Görev, bu dönem onaylanan görevlerin sayısıdır; son görev, bunların en yenisinin tarihidir. Yurtdışı telafisi görev sayılmaz, puanı toplama girer.',
       'Bu dönem, puanların son sıfırlandığı ya da taşındığı günden (Dönem Yönetimi) bu yana demektir.',
-      'Bir kişiye tıklayınca kaydı bu ekranda açılır (Personel’deki kayıtla aynı): geniş ekranda kişiler solda kalır, kayıt sağda durur, ok tuşlarıyla kişiden kişiye geçersiniz; kapatınca ya da Esc ile liste yeniden tam genişlikte olur. Telefonda kayıt tam sayfa açılır; "‹ Görevlendirme sırası" ile aynı yere dönersiniz.',
+      'Geniş ekranda liste solda, sıradaki kişinin kaydı sağda açılır. Bir kişiye tıklayın ya da ok tuşlarıyla listede ilerleyin. Telefonda bir kişiye dokununca kayıt tam sayfa açılır. "‹ Görevlendirme sırası" ile listeye dönersiniz.',
       'Kayıttaki bir göreve ya da sınava tıklayınca o kayıt aynı sağ tarafta açılır; "‹ kişinin adı" ya da Esc bir adım geri götürür, "Kendi ekranında aç" kaydı kendi ekranında açar. Onay bekleyen görevde Onayla ve Reddet altta durur.',
       'Pasif kişiler sırada değildir; listenin altında ayrı durur.',
       '"İndir" → "Görevlendirme sırasını indir" sırayı Excel dosyası olarak verir.',

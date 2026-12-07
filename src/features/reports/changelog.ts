@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-sira-acilisi',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Görevlendirme sırası ilk kişinin kaydıyla açılıyor',
+    summary: 'Geniş ekranda liste solda, sıradaki kişinin kaydı sağda açılıyor.',
+    added: [],
+    fixed: [
+      { before: 'Bir kişiye tıklayınca liste daralıyor ve sağda kayıt açılıyordu.', after: 'Liste açılıştan itibaren aynı genişlikte duruyor. Başka bir kişiyi seçince sağdaki kayıt değişiyor.' },
+    ],
+    howTo: ['Bir kişinin kaydını görmek için adına tıklayın ya da listede ok tuşlarıyla ilerleyin.', 'Sıranın bütün sütunları için İndir menüsünden Görevlendirme sırasını indir’i seçin.'],
+  },
+  {
     id: '2026-12-07-tasarim-duzeni',
     date: '2026-12-07',
     type: 'minor',

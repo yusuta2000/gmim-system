@@ -129,7 +129,7 @@ export function useOwnScreenLink() {
 
 // Story 21: a screen reader hears which record a container holds now ("Görev kaydı açıldı: <başlık>"). `label` empty
 // while nothing is open.
-function useRecordAnnouncement(label: string, title: string | undefined) {
+export function useRecordAnnouncement(label: string, title: string | undefined) {
   // The live region is in the page before its first words, or a screen reader may miss them.
   useEffect(() => { announcer() }, [])
   const said = label && title ? `${label} açıldı: ${title}` : ''

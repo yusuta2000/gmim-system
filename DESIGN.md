@@ -435,11 +435,11 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 
 - Adres `/points`. Kenar çubuğunda "Görevlendirme sırası", telefon sekmesinde "Sıra".
 - **Baş:** yan yana üç sade blok (kutu yok), her biri aynı yapıda: bölüm etiketi, `list-title` satırı, `figure` değer, `meta` satırı. "Sıradaki kişi" (ad, puan, "Son görevi 3 Ara 2026" ya da "Bu dönem görevi yok"); "Sizin yeriniz" yalnız sırada yer alan okuyucuya (Ar.Gör, Temsilci): "Görev sırası 6 / 10", puan, "Eşit payın 25 puan üstünde" (`list-title`, H1'in cevabı); "Eşit pay": hesabı ("3750 puan ÷ 10 kişi") ve eşit pay. Altında kural, iki cümle: "Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur." 768 px altında sıradaki kişi tam genişlik, diğer ikisi yan yana.
-- **Liste** panelin tamamını kullanır. Liste 768 px ve genişse satır tek satır (kuyruk bölmesindeki dar liste aşağıdaki iki satırlı biçimi alır, ADR-0031 madde 3): sıra 32 px | ad | puan 64 px | paydan sapma 112 px | görev 56 px | son görev 96 px. Sayı sütunları tabular ve sağa yaslı.
+- **Liste** masaüstünde sol bölmeyi, eşik altında paneli doldurur (ADR-0036). Liste 768 px ve genişse satır tek satırdır (ADR-0031 madde 3). Excel indirmesi sıra, ad, puan, paydan sapma, görev sayısı ve son görev sütunlarını taşır.
 - **Sapma yalnız işaretli sayıdır** ("+25", "−175"; Fatih, 2026-12-05, ADR-0027'ye göre açık bırakılan biçim). Çubuk ya da dağılım görseli yok: sapmanın işi "payımın üstünde miyim, altında mı?" sorusuna cevap vermek, bunu sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunur. Renk yok: payın üstü kötü, altı iyi değildir. Hücre ekran okuyucuya sözle okunur ("eşit payın 25 puan üstünde").
 - **Liste 768 px'ten darsa iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
 - Her sayı hücresinde ekran okuyucu metni: "görev sayısı 72", "son görev 16 Aralık 2026". Sütun başlığı ekran okuyucudan gizli.
-- Bir kişiye tıklayınca kişinin kaydı Sıra'nın sağ bölmesinde açılır (kuyruk yerleşimi, `QueueLayout`; solda dar, iki satırlı liste; ADR-0029 madde 2). Adres yolu `/points/<kimlik>`, kişi değişince yerinde değişir; kapat ya da Esc tam genişlikteki listeye döner. Eşik altında ve telefonda tam sayfa, geri "‹ Görevlendirme sırası".
+- Geniş ekranda ve fareyle girişte sol bölmede dar liste, sağda ilk kişi seçili gelir (`QueueLayout`, ADR-0036). Kişi seçimi `/points/<kimlik>` adresinde yerinde değişir ve bölmeler aynı genişlikte kalır. İlk kaydın bulunduğu bölmenin kapat düğmesi yoktur. Eşik altında ve telefonda liste açılır. Kişiye dokununca kayıt tam sayfa açılır ve “‹ Görevlendirme sırası” listeye döner.
 - **Ar.Gör** başkasının kaydında ad, puan, sıra ve adalet şeridi (sapma, bu dönemki görev, son görev); kendi kaydında ayrıca barem dökümü ve bu dönemin görevleri.
 
 ### Hesap ve bildirimler
@@ -509,7 +509,7 @@ Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın iç
 |---|---|---|---|---|
 | **Kuyruk** | Karar bekleyen işi tek tek bitirmek | Onaylar; Gelen kutusu (hedef; bugün Peek, aşağıda) | Sağ bölme: `QueueLayout`, solda ~400 px liste, liste hiç kaybolmaz | Liste → tam sayfa kayıt, "‹ Onaylar" |
 | **Rehber** | Bir kişiyi bulup kaydını incelemek | Personel (yalnız yönetici; Ar.Gör'de kişi sayfası Görevlendirme sırası kalemine bağlanır, ADR-0028 madde 4) | Sağ bölme, `QueueLayout` | Liste → tam sayfa kayıt, "‹ kaynak" |
-| **Sıra** | "Sıradaki kim, neden?" | Görevlendirme sırası | Sağ bölme, `QueueLayout`; seçim yokken liste tam genişlik (ayrıntı: "Görevlendirme sırası") | Tam sayfa, "‹ Görevlendirme sırası" |
+| **Sıra** | "Sıradaki kim, neden?" | Görevlendirme sırası | İlk kişi seçili, liste ve kayıt baştan yan yana (`QueueLayout`, ADR-0036) | Tam sayfa, "‹ Görevlendirme sırası" |
 | **Takvim** | Gün gün kim nerede, ne var | Takvim | Peek (aşağıda) | Tam sayfa, "‹ Takvim"; tarih, görünüm ve seçim korunur |
 | **Liste ve kayıt sayfası** | Çok satırı süzmek, aramak, sırayla gezmek | Görevler, Duyurular | Hedef (E4): tam sayfa, kaynak ekranın menüsü altında, "3 / 25" ile önceki ve sonraki, "‹ liste" ya da "‹ önceki kaydın adı". Bugün Peek (aşağıda) | Tam sayfa |
 | **Ayarlar** | Seyrek yönetim işi | Puan Baremleri, Dönem Yönetimi, Veri Aktarımı, Yurtdışı Telafisi, Raporlar; Hesap | Tam sayfa, "‹ kaynak" | Aynı |

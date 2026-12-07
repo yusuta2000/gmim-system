@@ -1,21 +1,19 @@
 'use client'
 
-import { useRef } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
-import { BackLink, RecordClose, RecordContainer, RecordHeadClose } from '@/components/design-system'
+import { BackLink, RecordContainer } from '@/components/design-system'
 import { usePersonnelPane } from '@/features/people/components/personnel-pane'
 import { useEntityRecord } from '@/components/entity/entity-records'
 import { useRecordNavigationSession, useRecordReturn, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { openRecordOf, openRecordHref } from '@/components/entity/open-record-address'
-import { useRecordStackStep, useStackStepDuties } from '@/components/entity/record-stack-step'
+import { recordNouns, useRecordAnnouncement, useRecordStackStep } from '@/components/entity/record-stack-step'
 import { linkDepartment, POINTS_PATH } from '@/lib/record-links'
 
 // The person a screen has selected (its address path): Personel's (/people/<id>) and the Görevlendirme sırası's
 // (/points/<id>, E3.5 bilet 13). Beside the screen's list (the pane) or as the page under it; a record opened from the
-// person is a step of a stack over it (ADR-0029 madde 3). The Sıra's pane closes back to the full list (madde 2):
-// its close button stands in the name's row, Esc does the same.
+// person is a step of a stack over it (ADR-0029 madde 3).
 export function PersonnelRecordPage({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const pane = usePersonnelPane()
@@ -38,29 +36,15 @@ export function PersonnelRecordPage({ id }: { id: string }) {
   // A task or an exam opened from the record goes back by the person's name ("‹ Emre Aydın"), in the screen's own pane,
   // or as the page on a phone.
   const step = useRecordStackStep(opened, { href: openRecordHref(pathname, search, null), label: record.title ?? screen.label })
-  // The Sıra's pane closes to the full list: back in history when the list opened it, in place otherwise (a reload, a
-  // shared link, another screen). Esc closes it too, and a screen reader hears which person the pane holds.
-  const fromScreen = returnTo?.href.split('?')[0] === POINTS_PATH
-  const close = () => navigation?.close(screen.address, fromScreen)
-  const closes = sira && pane && !step
-  const view = useRef<HTMLDivElement>(null)
-  useStackStepDuties(closes ? { kind: 'person', id } : null, record.title, close, () => view.current)
-  useRecordSourceLabel(step || closes ? undefined : record.title)
+  useRecordSourceLabel(step ? undefined : record.title)
+  useRecordAnnouncement(pane && sira && !step ? recordNouns.person : '', record.title)
   if (step) return step.view(pane ? 'pane' : 'page')
-  // Beside the list the record has no page frame; opened from another screen it still names the way back.
   if (pane) {
     const fromElsewhere = returnTo && returnTo.href.split('?')[0] !== screen.address.split('?')[0] ? returnTo : undefined
-    const closeButton = closes && <RecordClose onClose={close} />
     return (
-      <div ref={view} className="flex flex-col gap-4">
-        {(fromElsewhere || (closeButton && !record.title)) && (
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="flex min-w-0 flex-1">{fromElsewhere && <BackLink href={fromElsewhere.href} label={fromElsewhere.label} onClick={fromElsewhere.onClick} />}</span>
-            {/* Until the person has arrived (loading, an error) the close button keeps a row of its own. */}
-            {!record.title && closeButton}
-          </div>
-        )}
-        <RecordHeadClose value={record.title ? closeButton : null}>{record.body}</RecordHeadClose>
+      <div className="flex flex-col gap-4">
+        {fromElsewhere && <BackLink href={fromElsewhere.href} label={fromElsewhere.label} onClick={fromElsewhere.onClick} />}
+        {record.body}
       </div>
     )
   }
