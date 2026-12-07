@@ -292,7 +292,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 ## Layout
 
-- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; genişte liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda); liste 768 px'ten darsa (telefon ya da kuyruk bölmesi) satır iki satırdır (aşağıda "Satır yüksekliği"). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Kaydın masaüstü kabı kaynak ekranın tipine bağlıdır (ADR-0029 madde 2). **Kuyruk yerleşimi** (`QueueLayout`): ≥ 1280 px ve ince imleçte solda ~400 px liste, sağda seçili kayıt; Onaylar (kuyruk, ADR-0024), Personel (rehber, ADR-0028 madde 5) ve Görevlendirme sırası aynı bölmeyi kullanır; altında ve dokunmatikte liste ile kayıt ayrı sayfalar. **Peek** 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. Peek yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gelen kutusu kendi ekran işlerine (E5, gelen kutusu kuyruğu), Görevler ve Duyurular E4'e kadar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Sıra, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Sıra, Diğer), üst çubuk sayfa başlığını (`bar-title`), bildirimi ve hesap menüsünü taşır (tema, şifre, çıkış menüye girer); bölüm adını taşımaz, eylemler başlığın altında (ADR-0013 madde 4). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
+- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; genişte liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda); liste 768 px'ten darsa (telefon ya da kuyruk bölmesi) satır iki satırdır (aşağıda "Satır yüksekliği"). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Kaydın masaüstü kabı kaynak ekranın tipine bağlıdır (ADR-0029 madde 2; tablo: "Ekran tipleri ve gezinme"). **Kuyruk yerleşimi** (`QueueLayout`): ≥ 1280 px ve ince imleçte solda ~400 px liste, sağda seçili kayıt; Onaylar (kuyruk, ADR-0024), Personel (rehber, ADR-0028 madde 5) ve Görevlendirme sırası aynı bölmeyi kullanır; altında ve dokunmatikte liste ile kayıt ayrı sayfalar. **Peek** 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. Peek yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gelen kutusu kendi ekran işlerine (E5, gelen kutusu kuyruğu), Görevler ve Duyurular E4'e kadar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Sıra, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Sıra, Diğer), üst çubuk sayfa başlığını (`bar-title`), bildirimi ve hesap menüsünü taşır (tema, şifre, çıkış menüye girer); bölüm adını taşımaz, eylemler başlığın altında (ADR-0013 madde 4). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
 - **Sayfa başı:** masaüstünde 44 px başlık satırı: solda başlık (`list-title`), sağda en fazla bir ana eylem; ikinci eylem sayfa başındaki "⋯" menüsüne girer (Takvim: "Sınav ekle" ana düğme, "Program ekle" menüde; ADR-0031 madde 4). Telefonda başlık üst çubukta. Büyük başlık (`page-title`) yalnız kayıt sayfasında.
 - **Liste, kutusuz satır:** kayıtlar (görev, onay, kişi) doğrudan canvas üzerinde satırdır. Zemin rengi farklı alan (kutu) yalnız iki yerde: **odak kartı** ve **yüzen katmanlar** (Peek paneli, alttan sayfa, pencere, bildirim). Kart içinde kart yok.
 - **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında. **İstisna (E2):** Görevlendirme sırası satırı bir liste satırı değil, karşılaştırılan sayı sütunları taşıyan bir tablodur (sıra, ad, puan, paydan sapma, görev, son görev); üç parça kuralı ona uygulanmaz.
@@ -495,6 +495,64 @@ Tıklayınca kayıt kaynak ekranın kabında açılır; kabı ekran tipi seçer 
 - **Telefon:** hover yok; dokunma → tam sayfa kayıt; Geri → kaynağa döner. Takvim kartı adlı istisnadır (ADR-0029 madde 9).
 - **Yükleme:** kart kendi şeklinde iskeletle açılır; veri listedeyse (ad, durum) anında gösterilir, ayrıntı sonra dolar.
 - **Yetkisiz istek:** API 403/404 döner; arayüz bağlantıyı zaten çizmemiştir. Her yeni önizleme ucu `user` rolüyle negatif test alır (ADR-0002 Sonuçlar).
+
+## Ekran tipleri ve gezinme
+
+Bu bölüm kullanımın güncel kuralıdır; gerekçe karar kayıtlarındadır: [ADR-0029](docs/decisions/ADR-0029-kayit-kaynak-ekranda-acilir.md) (kayıt kaynak ekranda açılır), [ADR-0024](docs/decisions/ADR-0024-onaylar-kuyruk-tipi.md) (kuyruk), [ADR-0028](docs/decisions/ADR-0028-tek-kisi-kaydi-ve-rehber.md) (rehber ve kişi kaydı); niyet [gezinme modeli](docs/design/urun-temeli/gezinme-modeli.md) §1–2. Her ekran bir ekran tipine bağlıdır. Kaydın kabı, geri yolu ve adresi tipten gelir; ekran bunları kendisi seçmez.
+
+### Ekran tipleri ve kayıt açılışı
+
+Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın içinde açılır; menüde ve telefon sekmesinde kaynak ekran seçili kalır. Zil ve hesap menüsü gibi her ekranda duran tetikte kaynak ekran, o an bulunulan ekrandır (ADR-0029 madde 1). Barem kayıt türü değildir. Yan yana eşiği ≥ 1280 px ve ince imleçtir (ADR-0024 madde 1 ve 8; tek yerde `useQueueSplit`). Eşik geçilince (pencere daralır, cihaz döner) açık kayıt korunur, yalnız kabı değişir (ADR-0029 madde 2). Tablonun koddaki tek karşılığı `src/components/entity/record-opening.ts`; onu gezinme oturumu ve kayıt kapları okur.
+
+| Ekran tipi | Niyet | Ekranlar | Eşikte kaydın kabı | Eşik altında ve telefonda |
+|---|---|---|---|---|
+| **Kuyruk** | Karar bekleyen işi tek tek bitirmek | Onaylar; Gelen kutusu (hedef; bugün Peek, aşağıda) | Sağ bölme: `QueueLayout`, solda ~400 px liste, liste hiç kaybolmaz | Liste → tam sayfa kayıt, "‹ Onaylar" |
+| **Rehber** | Bir kişiyi bulup kaydını incelemek | Personel (yalnız yönetici; Ar.Gör'de kişi sayfası Görevlendirme sırası kalemine bağlanır, ADR-0028 madde 4) | Sağ bölme, `QueueLayout` | Liste → tam sayfa kayıt, "‹ kaynak" |
+| **Sıra** | "Sıradaki kim, neden?" | Görevlendirme sırası | Sağ bölme, `QueueLayout`; seçim yokken liste tam genişlik (ayrıntı: "Görevlendirme sırası") | Tam sayfa, "‹ Görevlendirme sırası" |
+| **Takvim** | Gün gün kim nerede, ne var | Takvim | Peek (aşağıda) | Tam sayfa, "‹ Takvim"; tarih, görünüm ve seçim korunur |
+| **Liste ve kayıt sayfası** | Çok satırı süzmek, aramak, sırayla gezmek | Görevler, Duyurular | Hedef (E4): tam sayfa, kaynak ekranın menüsü altında, "3 / 25" ile önceki ve sonraki, "‹ liste" ya da "‹ önceki kaydın adı". Bugün Peek (aşağıda) | Tam sayfa |
+| **Ayarlar** | Seyrek yönetim işi | Puan Baremleri, Dönem Yönetimi, Veri Aktarımı, Yurtdışı Telafisi, Raporlar; Hesap | Tam sayfa, "‹ kaynak" | Aynı |
+| **Pencere** (ekran değil) | Tek bir soruyu cevaplamak | Görev penceresi; gerekçe ve onay pencereleri | Pencere kayıt açmaz. Açarsa pencere kapanır, kayıt pencerenin açıldığı ekranda açılır | Aynı |
+
+**Adlı istisnalar** (ADR-0029 madde 1 ve 9). Her biri bitiş işinde kalkar:
+
+- **Peek kabı:** Takvim (E5), Gelen kutusu (gelen kutusu kuyruğu, E7), Görevler ve Duyurular (E4). ≥ 1024 px ve ince imleçte açılır, panelin içinde listenin üstüne biner (ADR-0017 madde 2; "Layout"); altında ve telefonda tam sayfa. Bu kap da aşağıdaki yığın, geri, adres ve bölüm kurallarına uyar; kişi kaydı bu kapta da açılır.
+- **Duyuru:** her açılışta (zilden de) kendi adresinde açılır ve menü Duyurular'a geçer; duyurunun tek kayıt ucu yok, okundu işareti ve silme sonrası dönüş duyuru sayfasına bağlı. Duyuru kapta açılabilince istisna kalkar.
+
+### Nesne başına tek kayıt
+
+Her nesnenin tek kayıt görünümü vardır: nereden açılırsa açılsın içerik ve sıra aynıdır, yalnız kap değişir (bölme, Peek, tam sayfa). Görünüşü yukarıda "Kayıt anatomisi"ndedir. Yetki kaydın içeriğini süzer, kabı değiştirmez (ADR-0002, ADR-0023). İlişkili kayıtlar kaydın içinde iç içe durur ve ad, görev, sınav bağlantısıdır (ADR-0028 madde 6, gezinme modeli §2):
+
+- **Kişi:** puan özeti ve sıra, adalet şeridi, bu dönemin bütün görevleri ("Tümü (N)" kaydın içinde açılır), yaklaşan gözetmenlikler, daimi görevler, iletişim (yönetici).
+- **Görev:** kişi, barem, bağlı sınav; bildirimse kişinin bu dönem görevleri, benzerler önde (Onaylar kuyruğu).
+- **Sınav:** gözetmenler ve durumları (yönetici), kendi durumu (Ar.Gör).
+
+### Kayıttan kayda: yığın
+
+- Açık kayıttaki bir ada, göreve ya da sınava basınca yeni kayıt **aynı kapta** açılır; başında "‹ önceki kaydın adı" durur (ADR-0029 madde 3).
+- Yığında zaten olan bir kayda basınca yığın o basamağa kadar kısalır. Derinlik sınırı yoktur.
+- Yığının dibinde kapatmak kaynak ekranı, bırakılan seçim ve kaydırmayla geri verir.
+- Başka ekrana yalnız açık komutla geçilir: "Kendi ekranında aç" (kaydı kendi ekranında tam açar), "Takvimini gör", "Gözetmen ekle", "Puan ver", Pano odak kartlarındaki "tümü", telefonda görevin Reddet adımı, Hesap. Hedefte "‹ kaynağın adı" ile geri yolu vardır (madde 5).
+- Peek'te görevden açılan kayıt panelde bir basamaktır, başında "‹ görevin adı" (madde 9).
+
+### Geri = kapat = Esc
+
+- Tarayıcının geri tuşu, geri bağlantısı, kabın kapat düğmesi ve Esc **aynı yeri** bulur: bir basamak geri; yığının dibinde kaynak ekran. Dönüşte odak kaydı açan öğeye gelir (ADR-0029 madde 3, 4 ve 6).
+- **Kaynaksız açılış** (e-posta, yeni sekme, yer imi) kaydın kendi ekranını kullanır: kişi yöneticide Personel, Ar.Gör'de Görevlendirme sırası (adres `/people/<id>`, ADR-0028 madde 1); görev Görevler; sınav Takvim; duyuru Duyurular (ADR-0029 madde 4).
+- Kendi menü öğesi olmayan bir ekran (Hesap) kaynaksız açılınca geri bağlantısı göstermez; yol menüdür.
+
+### Adresin iki katmanı
+
+- **Ekranın seçimi** kendi yerinde durur: Onaylar `?kayit=task:<id>` (ADR-0024), Personel `/people/<id>` (ADR-0028 madde 5), Görevlendirme sırası `/points/<id>`.
+- **Açık kayıt** ayrı sorgu adıyla taşınır: `acik=<tür>:<id>` (ör. `/calendar?date=2026-12-16&acik=exam:<id>`; ADR-0029 madde 6).
+- Yeniden yükleme, yeni sekme ve paylaşılan bağlantı seçimi ve açık kaydı geri getirir. Yığının ara basamakları tarayıcı geçmişindedir; yeniden yüklemede geri yolu ekranın seçimine iner.
+- **Eski adresler yönlenir:** `?peek=task:` ve `?peek=exam:` aynı ekranda `acik=`'a, Onaylar'da `kayit=`'a; `/points?acik=person:<id>` ve `/points?peek=person:<id>` Sıra'nın kişi yoluna.
+- **Bulunamayan kayıt:** seçim adresi bulunamayan ya da başka bölümdeki bir kayda giderse adres değiştirilerek ilk öğeye geçilir; işlenmiş bildirim salt okunur açılır ve "Bu bildirim işlendi" der (ADR-0024 madde 5). Açık kayıt bulunamazsa kap "bulunamadı" der ve geri yolu seçime iner (ADR-0029 madde 6).
+
+### Bölüm değişince
+
+Dekan bölüm değiştirince açık kayıt ve yığın kapanır, `kayit` seçimi silinir; ekran yeni bölümde aynı kalır (ADR-0029 madde 7, ADR-0024 madde 6). Dekan diğer bölümün kaydına basınca kayıt yine kaynak ekranda açılır; kayıttaki işlemler (onay, ret, silme) kaydın kendi bölümünün listelerini tazeler.
+
 ## Do's and Don'ts
 
 ### Do
