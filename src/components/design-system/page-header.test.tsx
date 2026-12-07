@@ -27,6 +27,9 @@ describe('PageHeader', () => {
     // Its own role (ADR-0031 madde 2), never the focus card's key-value.
     expect(host.querySelector('h1')?.className).toContain('max-lg:text-bar-title')
     expect(host.querySelector('h1')?.className).not.toContain('key-value')
+    // A list page has no big title on any phone, a landscape one included: page-title is the record page's alone
+    // (DESIGN.md "Sayfa başı", ADR-0031 madde 2; E3.6 review 16).
+    expect(host.querySelector('h1')?.className).not.toContain('short:text-page-title')
     expect(host.querySelector('header')?.className).toContain('max-lg:mb-0')
     host.innerHTML = renderToStaticMarkup(<PageHeader title="Görevler" actions={<button type="button">Filtrele</button>} />)
     expect(host.querySelector('header')?.className).not.toContain('max-lg:mb-0')
