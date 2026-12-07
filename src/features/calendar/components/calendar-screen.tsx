@@ -55,16 +55,17 @@ export function CalendarScreen() {
 
   const actions = canManage && (
     <>
-      {/* One main action in the page head; the second one is in its "⋯" menu (ADR-0031 madde 4). */}
+      {/* One main action in the page head; the second one is in its "⋯" menu (ADR-0031 madde 4). The main action is read
+          first (Fatih, 2026-12-07); the "⋯" keeps its place left of it on the screen by flex order. */}
+      <Button type="button" onClick={() => setExamDialog(true)}>Sınav ekle</Button>
       <Menu
         trigger={(
-          <Button type="button" variant="ghost" size="icon" aria-label="Takvim işlemleri" className="text-ink-muted">
+          <Button type="button" variant="ghost" size="icon" aria-label="Takvim işlemleri" className="order-first text-ink-muted">
             <MoreHorizontal aria-hidden="true" />
           </Button>
         )}
         items={[{ label: 'Program ekle', onSelect: () => setScheduleDialog(true) }]}
       />
-      <Button type="button" onClick={() => setExamDialog(true)}>Sınav ekle</Button>
       <ExamForm department={department} open={examDialog} onOpenChange={setExamDialog} />
       <ScheduleForm department={department} open={scheduleDialog} onOpenChange={setScheduleDialog} />
     </>
