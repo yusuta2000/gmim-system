@@ -23,6 +23,7 @@ async function compiledCss() {
 
 let compiled = ''
 const reduced: CSSStyleRule[] = []
+const plain: CSSStyleRule[] = []
 const keyframes = new Map<string, string[]>()
 
 beforeAll(async () => {
@@ -41,6 +42,7 @@ beforeAll(async () => {
         walk(rule.cssRules, inReduced || /prefers-reduced-motion:\s*reduce/.test(rule.conditionText ?? rule.media.mediaText))
       } else if (rule instanceof CSSStyleRule) {
         if (inReduced) reduced.push(rule)
+        else plain.push(rule)
       } else if ('cssRules' in rule) {
         walk((rule as CSSGroupingRule).cssRules, inReduced)
       }
@@ -87,10 +89,35 @@ describe('reduced motion', () => {
     }
   })
 
-  it('everything else is cut to an instant change', () => {
-    const all = reduced.find((rule) => rule.selectorText.split(',').map((s) => s.trim()).includes('*'))
-    expect(all?.style.getPropertyValue('transition-duration')).toBe('0.01ms')
-    expect(all?.style.getPropertyValue('animation-duration')).toBe('0.01ms')
+  // DESIGN.md "Azaltılmış hareket" (mutabakat #52, Modern Web Guidance): no global near-zero cut, which makes some
+  // motion more jarring; each part answers for itself and colour changes keep their timing.
+  it('has no global near-zero cut', () => {
+    const cut = reduced.filter((rule) => [rule.style.getPropertyValue('animation-duration'), rule.style.getPropertyValue('transition-duration')].some((value) => value && instant(value)))
+    expect(cut.map((rule) => rule.selectorText)).toEqual([])
+  })
+
+  it('gives every animation that moves, or runs past 150 ms, its own reduced-motion answer', () => {
+    const missing: string[] = []
+    for (const rule of plain) {
+      const animation = rule.style.getPropertyValue('animation')
+      if (!animation || animation === 'none') continue
+      const needs = entries(animation).some((words) => {
+        const name = words.find((word) => keyframes.has(word))
+        const time = words.find((word) => /^[\d.]+m?s$/.test(word))
+        return (name && keyframes.get(name)!.some((prop) => prop !== 'opacity')) || (time && ms(time) > 150)
+      })
+      if (!needs) continue
+      for (const selector of rule.selectorText.split(',').map((part) => part.trim())) {
+        const answered = reduced.some((r) => r.style.getPropertyValue('animation') && r.selectorText.split(',').map((part) => part.trim()).includes(selector))
+        if (!answered) missing.push(selector)
+      }
+    }
+    expect(missing).toEqual([])
+  })
+
+  // Keep the final state (Modern Web Guidance): with its drawing gone the ring is drawn, not left invisible.
+  it('leaves the sign-in rings drawn when their drawing is off', () => {
+    expect(reduced.some((rule) => rule.selectorText === '.login-ring' && rule.style.getPropertyValue('stroke-dashoffset') === '0')).toBe(true)
   })
 
   it('a row leaving a list still fades for 150 ms and does not fold away', () => {

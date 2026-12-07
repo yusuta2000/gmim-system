@@ -20,9 +20,11 @@ const preview = () => (
   </HoverPreview>
 )
 
-// Keyboard focus shows interest the same way the mouse resting does, after the open delay (400 ms, brief §1).
+// Keyboard focus shows interest the same way the mouse resting does, after the open delay (400 ms, brief §1). The focus
+// comes from a key (Tab), as a click that focuses the link opens nothing.
 async function showInterest(trigger: HTMLElement) {
   await act(async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
     trigger.focus()
     await new Promise((r) => setTimeout(r, 450))
   })
@@ -43,6 +45,17 @@ describe('HoverPreview', () => {
     expect(trigger.getAttribute('href')).toBe('/points?peek=person:p3')
     // Interest alone never moves focus (WCAG 3.2.1).
     expect(document.activeElement).toBe(trigger)
+  })
+
+  // DESIGN.md "Önizleme kartı" (mutabakat #5/#59, #61): 360 px, on the @ui-sdk/react hover card (ADR-0004).
+  it('is a 360 px card on the ui-sdk hover card', async () => {
+    pointer(true)
+    view = await render(preview())
+    await showInterest(getByRole('link', { name: 'Can Öztürk' }))
+    const card = getByRole('tooltip')
+    expect(card.className.split(' ')).toContain('w-90')
+    expect(card.getAttribute('data-slot')).toBe('hover-card-content')
+    expect(card.getAttribute('data-part')).toBe('hover-preview')
   })
 
   it('does not render on a coarse pointer', async () => {

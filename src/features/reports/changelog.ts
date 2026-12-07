@@ -15,6 +15,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-tasarim-duzeni-ayrintilar',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Takvim’de tek ana düğme, daha geniş önizleme kartı ve küçük düzen düzeltmeleri',
+    summary: 'Takvim’in başında artık tek ana düğme var; “Program ekle” yanındaki “⋯” menüsünde. Bir adın üzerine gelince açılan önizleme kartı genişledi. Görevlendirme sırasında satırlar diğer listelerle aynı yükseklikte ve aynı biçimde vurgulanıyor.',
+    added: [],
+    fixed: [
+      { before: 'Takvim’in başında “Sınav ekle” ve “Program ekle” iki ayrı düğmeydi.', after: '“Sınav ekle” tek ana düğme; “Program ekle” yanındaki “⋯” menüsünde.' },
+      { before: 'Takvim’de görünüm seçici “Ay / Hafta / Liste” diyordu.', after: '“Ay / Hafta / Gün gün” der; üçüncü görünüm olayları gün gün sıralar.' },
+      { before: 'Bir kişinin adının üzerine gelince açılan önizleme kartı dardı.', after: 'Kart daha geniş; bilgiler daha az satıra bölünür.' },
+      { before: 'Görevlendirme sırasında geniş ekranda satırlar diğer listelerden biraz alçaktı.', after: 'Satırlar diğer listelerle aynı yükseklikte; üzerine gelme ve seçili zemin de aynı biçimde.' },
+      { before: 'Kişi kaydındaki görev bölümünde başlıkla ilk satır arasındaki boşluk diğer bölümlerden fazlaydı.', after: 'Boşluk diğer bölümlerle aynı.' },
+      { before: 'Cihazda “hareketi azalt” açıkken bazı geçişler aniden atlıyordu.', after: 'Hareket kalkar, yerine kısa bir solma kalır; renk geçişleri ve yükleme işareti yavaşça sürer.' },
+    ],
+    howTo: ['Takvim’de haftalık program eklemek için başlığın yanındaki “⋯” düğmesine basıp “Program ekle”yi seçin.'],
+  },
+  {
     id: '2026-12-07-satir-uzerine-gelme',
     date: '2026-12-07',
     type: 'minor',

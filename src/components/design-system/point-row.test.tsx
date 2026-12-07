@@ -81,4 +81,26 @@ describe('PointRow', () => {
     expect(points.getAttribute('data-numeric')).toBe('true')
     expect(points.getAttribute('data-emphasis')).toBe('value')
   })
+
+  // Bilet 07 artığı (E3.6 bilet 15): hover and the open row's tint live on one line-box, as on Row, so every list has one
+  // tint carrier; the link itself paints nothing.
+  it('takes its hover tint on the line-box, and the open row its selected tint there too', () => {
+    const plain = draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" />)
+    const box = plain.querySelector('[data-slot="line-box"]')!.className.split(' ')
+    expect(box).toEqual(expect.arrayContaining(['rounded-control', 'hover:bg-surface-hover', 'has-[a:active]:bg-surface-hover']))
+    expect(plain.querySelector('a')!.className).not.toMatch(/bg-surface/)
+    const open = draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" current />)
+    const openBox = open.querySelector('[data-slot="line-box"]')!.className.split(' ')
+    expect(openBox).toContain('bg-surface-selected')
+    expect(openBox).not.toContain('hover:bg-surface-hover')
+    expect(open.querySelector('a')!.className).not.toMatch(/bg-surface/)
+    expect(draw(<PointRow rank={1} name="Can Öztürk" points={7} />).innerHTML).not.toMatch(/bg-surface-(hover|selected)/)
+  })
+
+  // ADR-0031 madde 3: a wide list's one-line row is 44 px, like Row's; the height is the row's, not its padding.
+  it('is 44 px on one line in a wide list', () => {
+    const host = draw(<PointRow rank={1} name="Can Öztürk" points={7} deviation={3} href="/people/p-4" />)
+    const body = host.querySelector('[data-slot="body"]')!.className.split(' ')
+    expect(body).toEqual(expect.arrayContaining(['@min-[40rem]/point:min-h-11', '@min-[40rem]/point:py-0']))
+  })
 })

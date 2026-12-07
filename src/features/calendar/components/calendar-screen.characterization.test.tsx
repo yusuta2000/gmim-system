@@ -1,7 +1,8 @@
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
-import { alerts, buttons, byLabel, fill, findButton, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, type ApiCall } from '@/test/screen'
+import { alerts, buttons, byLabel, fill, findButton, flush, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, type ApiCall } from '@/test/screen'
 import { click, submit } from '@/test/render'
 
 // The calendar screen (D5b): exams as MonthGrid, the weekly programme, and the two add forms. What a manager does on
@@ -40,7 +41,7 @@ describe('calendar for an Ar.Gör', () => {
     mockApi(routes([EXAM_GMI_211_FOR_CAN]))
     await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: agenda })
 
-    for (const label of ['Sınav ekle', 'Program ekle']) expect(findButton(label), label).toBeUndefined()
+    for (const label of ['Sınav ekle', 'Program ekle', 'Takvim işlemleri']) expect(findButton(label), label).toBeUndefined()
   })
 
   it('user does not ask for the people list or the baremler', async () => {
@@ -195,10 +196,18 @@ describe('calendar for a manager', () => {
     expect(sent('POST', '/api/exams')).toHaveLength(0)
   })
 
-  it('the weekly programme can be added to by a manager', async () => {
+  // ADR-0031 madde 4: one main action in the page head; "Program ekle" is in the head's "⋯" menu.
+  it('the weekly programme can be added to by a manager from the page head menu', async () => {
     mockApi(routes([EXAM_GMI_211]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: agenda })
-    await press('Program ekle')
+    expect(findButton('Program ekle')).toBeUndefined()
+    const more = findButton('Takvim işlemleri')!
+    expect(more.closest('header')).not.toBeNull()
+    more.focus()
+    await act(async () => { more.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+    await flush()
+    await click(getByRole('menuitem', { name: 'Program ekle' }))
+    await flush()
 
     expect(headings()).toContain('Haftalık program kaydı')
   })
@@ -270,7 +279,7 @@ describe('person calendar', () => {
 
     expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '20 Aralık Pazar']))
     expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
-    await press('Liste')
+    await press('Gün gün')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-20&person=u-emre&view=agenda')
   })
 
@@ -342,7 +351,7 @@ describe('calendar address', () => {
     await press('Önceki hafta')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-01&view=week')
     // The list keeps its old address word (spec invariant 7).
-    await press('Liste')
+    await press('Gün gün')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=agenda')
     await press('Haftalık program')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=week&domain=schedule')

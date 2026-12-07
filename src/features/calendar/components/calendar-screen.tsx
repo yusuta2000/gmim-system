@@ -3,7 +3,8 @@
 import { useId, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { EmptyLine, ErrorBlock, ListSkeleton, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
+import { MoreHorizontal } from 'lucide-react'
+import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
@@ -54,8 +55,16 @@ export function CalendarScreen() {
 
   const actions = canManage && (
     <>
+      {/* One main action in the page head; the second one is in its "⋯" menu (ADR-0031 madde 4). */}
+      <Menu
+        trigger={(
+          <Button type="button" variant="ghost" size="icon" aria-label="Takvim işlemleri" className="text-ink-muted">
+            <MoreHorizontal aria-hidden="true" />
+          </Button>
+        )}
+        items={[{ label: 'Program ekle', onSelect: () => setScheduleDialog(true) }]}
+      />
       <Button type="button" onClick={() => setExamDialog(true)}>Sınav ekle</Button>
-      <Button type="button" variant="secondary" onClick={() => setScheduleDialog(true)}>Program ekle</Button>
       <ExamForm department={department} open={examDialog} onOpenChange={setExamDialog} />
       <ScheduleForm department={department} open={scheduleDialog} onOpenChange={setScheduleDialog} />
     </>

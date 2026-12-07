@@ -204,6 +204,8 @@ describe('MonthGrid', () => {
     document.body.append(slot)
     view = await render(<MonthGrid {...props({ viewSlot: slot })} />)
     expect(slot.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+    // ADR-0031 madde 6: the third view is a day-by-day schedule, named so, not a "Liste".
+    expect([...slot.querySelectorAll('[aria-label="Görünüm"] button')].map((b) => b.textContent)).toEqual(['Ay', 'Hafta', 'Gün gün'])
     expect(desktop().querySelector('[aria-label="Görünüm"]')).toBeNull()
     expect(desktop().querySelector('h2')).not.toBeNull()
     slot.remove()

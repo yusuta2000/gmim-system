@@ -23,6 +23,14 @@ function draw(ui: React.ReactElement) {
 }
 
 describe('RecordGrid', () => {
+  // DESIGN.md "Ölçüler yalnız token'lardan" (mutabakat #34): the fixed label column is the --key-w token (96 px phone,
+  // 112 px desktop, globals.css), never a number in the part.
+  it('takes its label column width from the --key-w token', () => {
+    const grid = draw(<RecordGrid {...record} />).querySelector('dl')!.className
+    expect(grid).toContain('grid-cols-[var(--key-w)_minmax(0,1fr)]')
+    expect(grid).not.toMatch(/\d+px/)
+  })
+
   it('renders key rows first and other rows after in one grid', () => {
     const host = draw(<RecordGrid {...record} status="assigned" perspective="self" description="Kağıtlar sınav bitiminde bölüm sekreterliğine teslim edilir." />)
     // One property grid: every label and value is a child of the same <dl>.

@@ -172,6 +172,8 @@
   --dark-panel-shadow: 0 1px 1px oklch(0 0 0 / 0.20), 0 3px 6px -2px oklch(0 0 0 / 0.15);
   /* Reading width: paragraphs, forms and the focus card; lists, tables and grids take the whole panel (ADR-0017). */
   --read-w: 45rem;
+  /* A record's property grid: the fixed label column (DESIGN.md "Tek özellik ızgarası"), 96 px phone, 112 px desktop. */
+  --key-w: 6rem;
 
   /* Type roles (brief 9.1), phone first; desktop values in the media block below. */
   --fs-page-title: 1.75rem;
@@ -228,6 +230,7 @@
     --fs-section-label: 0.8125rem;
     --lh-section-label: 1.125rem;
     --control-h: 2rem;
+    --key-w: 7rem;
   }
 }
 
@@ -369,6 +372,14 @@
   color: var(--ink-muted);
 }
 
+/* The phone top bar's page title (DESIGN.md "bar-title", ADR-0031 madde 2): phone only, so one fixed size. */
+@utility text-bar-title {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* Form field label and status tag text (DESIGN.md "label"). */
 @utility text-label {
   font-size: 0.8125rem;
@@ -446,27 +457,14 @@
   }
 }
 
+/* Reduced motion (DESIGN.md "Azaltılmış hareket"): each part answers for itself below, near its own motion; there is no
+   global near-zero cut, and colour changes keep their timing. Smooth scrolling and the press scale stop. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  * {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
   .pressable:active {
     transform: none;
-  }
-  /* The event card keeps its fade, gentler rather than none (its scale is off in month-grid.tsx). */
-  [data-part='event-card'] {
-    transition-duration: 150ms !important;
-  }
-  [data-part='event-card'][data-ending-style] {
-    transition-duration: 120ms !important;
-  }
-  [data-part='event-card'][data-instant] {
-    transition-duration: 0ms !important;
   }
 }
 
@@ -574,7 +572,7 @@
 }
 /* The preview card grows out of the name it describes. */
 .ds-preview {
-  transform-origin: var(--radix-hover-card-content-transform-origin);
+  transform-origin: var(--transform-origin);
 }
 .ds-preview[data-state="open"] {
   animation: ds-pop-in var(--dur-short) var(--ease-out);
@@ -669,6 +667,9 @@
   .ds-preview[data-state="closed"],
   .ds-record-page[data-state="closed"] {
     animation: ds-fade-out var(--dur-micro) var(--ease-out) forwards !important;
+  }
+  .ds-arrive {
+    animation: ds-fade-in var(--dur-micro) var(--ease-out);
   }
   .ds-notices[data-sonner-toaster] [data-sonner-toast] {
     transition: opacity var(--dur-micro) var(--ease-out) !important;
@@ -1061,10 +1062,28 @@
     padding-left: 48px;
   }
 }
+/* ADR-0007: under reduced motion the motif stands still and only a 150 ms fade is left; the rings are already drawn and
+   a wrong password says so in words, without the shake. */
 @media (prefers-reduced-motion: reduce) {
-  .login *,
-  .login-form {
-    animation-delay: 0s !important;
+  .login-ring {
+    stroke-dashoffset: 0;
+  }
+  .login-ring,
+  .login-depth,
+  .login-guides span,
+  .login-meta,
+  .login-rule,
+  .login-line,
+  .login-code,
+  .login-lede,
+  .login-rise,
+  .login-cover-foot {
+    animation: login-fade var(--dur-micro) var(--ease-out) both;
+  }
+  .login-drift,
+  .login-form[data-shake='a'],
+  .login-form[data-shake='b'] {
+    animation: none;
   }
 }
 @keyframes login-draw {

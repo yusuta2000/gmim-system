@@ -70,7 +70,7 @@ export type MonthGridProps = {
 const VIEWS: { key: MonthGridView; label: string }[] = [
   { key: 'month', label: 'Ay' },
   { key: 'week', label: 'Hafta' },
-  { key: 'list', label: 'Liste' },
+  { key: 'list', label: 'Gün gün' },
 ]
 const MAX_BLOCKS = 3
 // Week view: 08:00 to 20:00. A 30-minute slot takes 44px on touch screens.
