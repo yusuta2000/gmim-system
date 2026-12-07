@@ -299,7 +299,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 - **Satır yüksekliği (ADR-0031 madde 3):** liste 768 px ve genişse satır tek satır, 44 px; 768 px'ten darsa (telefon ya da 400 px kuyruk bölmesi) iki satır (başlık + meta), en az 56 px. Kuyruk, Personel ve Görevlendirme sırası aynı kurala uyar. Dokunma hedefi 44 px.
 - **Boşluk ölçeği** 4 px tabanlı: 4, 8, 12, 16, 20, 24, 32, 48. Sayfa kenarı telefon 20, masaüstü 32; sayfa başlığı → ilk öğe 24; bölümler arası telefon 32, masaüstü 40, bölümleri çizgi değil boşluk ayırır; bölüm etiketi → ilk satır 8; liste satırı dikey dolgu telefon 14, masaüstü 10, satır başlığı → meta 4, satırlar arası tek kıl çizgisi (son satırda yok).
 - **Durum URL'de:** filtre, sekme, sayfa, ekranın seçimi ve açık kayıt adreste tutulur. Adres biçimi ve geri yolu: "Ekran tipleri ve gezinme" → "Adresin iki katmanı".
-- **Mobil filtreler:** tek arama alanı + "Filtreler" düğmesi (alttan açılan panel); liste ilk ekranda görünür.
+- **Mobil filtreler:** sayfanın üstünde tek arama alanı + "Filtrele" düğmesi (alttan açılan panel); liste ilk ekranda görünür. Görevler'de arama bugün filtre panelinin içinde: adlı istisna, bitiş işi E4 ("Kalıp kataloğu" → Adlı istisna kuralı).
 
 ## Elevation & Depth
 
@@ -573,6 +573,7 @@ Bu bölüm "hangi niyet → hangi kalıp → hangi parça" sorusunun tek cevabı
 | Gün gün görünümü liste | Olay kartı (`olay-karti`; parça `MonthGrid`) | Takvim → E5 | "Gün gün" bugün ızgaranın yerine gruplu liste çiziyor; gün gün çizelge E5'te (ADR-0031 madde 6) |
 | Görev penceresi kendi kabını çiziyor | Pencere (`pencere`) | Kalem, Görevler → E6 | `TaskCompose` `DecisionDialog` yerine kendi penceresini kurar; birleştirme pencerenin kendi işinde (E3.6 spec, Out of Scope) |
 | Alttan sayfa üç parça | Alttan sayfa (`alttan-sayfa`) | Pencereler, seçimler, Takvim kartı → E6 | Üç ayrı parça (Radix pencere, ui-sdk alttan sayfa, ui-sdk seçici) tek davranışı çiziyor; birleştirme pencere işinde (E3.6 spec, Out of Scope) |
+| Telefonda arama filtre panelinde | Alttan sayfa (`alttan-sayfa`) | Görevler (telefon) → E4 | Telefonda arama alanı sayfanın üstünde değil, "Filtrele" ile açılan alttan panelin içinde; E4 aramayı sayfanın üstüne alır (ekran listesi E4: "telefonda arama sayfanın üstünde durur"; mutabakat ikinci koşu #44) |
 
 ### 1. Liste ve kayıt
 
