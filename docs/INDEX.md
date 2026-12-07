@@ -126,6 +126,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`ADR-0040`](decisions/ADR-0040-sira-ilk-kisiyle-acilir.md) | Sıra masaüstünde ilk kişi seçili ve bölünmüş açılır | Accepted | Sıra açılışı ve seçim değişirken |
 | [`ADR-0041`](decisions/ADR-0041-giris-kapagi-baslik-olcegi.md) | Giriş kapağının akışkan başlığı ve formun sabit başlık rolü | Accepted | Giriş başlıkları değişirken |
 | [`agents/brif.md`](agents/brif.md) | Alt ajan brif şablonu: bilet, spec, katalog satırı, model ve efor, ortak kurallar, rapor; E4 örnek brifi | Aktif | Bir bileti alt ajana verirken |
+| [`agents/t3-code.md`](agents/t3-code.md) | T3 Code'da Gemini orkestratör ve alt ajanlar: AGENTS.md ve skill keşfi, alt ajan türleri, kayıt yolları, kurallarımız (2026-12-08) | Aktif | T3 Code ile bilet koşusu hazırlanırken |
 | [`agents/code-review.md`](agents/code-review.md) | Kod incelemesinin standart kaynakları, makine kapısı önce, tasarım uyumu ekseni | Aktif | `code-review` çağrılırken |
 | [`E3.5 gezinme istişaresi`](istisare/2026-12-06-e3-5-gezinme/sozlesme.md) | E3.5 denetiminin ajan sözleşmesi: çıta, yöntem, ölçü | Uygulanıyor | E3.5 kararlarının gerekçesi gerektiğinde |
 | [`E3.5 kapanış istişaresi`](istisare/2026-12-06-e3-5-gezinme/kapanis.md) | E3.5 kapanışı: ölçüt denetimi, son düzeltmeler, main'e birleşme kanıtı | Tamamlandı | E3.5'in nasıl kapandığı aranırken |
