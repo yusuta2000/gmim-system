@@ -53,6 +53,17 @@ describe('PointRow', () => {
     expect(host.querySelector('[data-slot="name"]')?.hasAttribute('data-numeric')).toBe(false)
   })
 
+  // E3.6 görsel inceleme 2 (DESIGN.md "Satır yüksekliği"): from a 768 px list the row is one 44 px line, so the role
+  // sits beside the name and "(siz)" there too; under 768 px it goes under the name.
+  it('keeps name, (siz) and role on one line in a wide list', () => {
+    const host = draw(<PointRow rank={7} name="E2E GMİM Temsilci" role="Temsilci" self points={13} deviation={0.2} taskCount={4} lastTask="2026-12-12" href="/points/me" />)
+    const role = host.querySelector('[data-slot="role"]')!
+    const cell = role.parentElement!
+    expect(cell.querySelector('[data-slot="name"]')).not.toBeNull()
+    expect(cell.className.split(' ')).toEqual(expect.arrayContaining(['flex-col', '@min-list-wide/point:flex-row', '@min-list-wide/point:items-baseline']))
+    expect(role.className.split(' ')).toContain('truncate')
+  })
+
   it('shows the role under the name only when it is not Ar.Gör.', () => {
     expect(draw(<PointRow rank={1} name="Begüm Kaya" role="Temsilci" points={6} />).querySelector('[data-slot="role"]')?.textContent).toBe('Temsilci')
     expect(draw(<PointRow rank={2} name="Can Öztürk" role="Ar.Gör." points={7} />).querySelector('[data-slot="role"]')).toBeNull()

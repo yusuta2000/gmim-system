@@ -72,7 +72,8 @@ export function PointRow(props: PointRowProps) {
   const body = (
     <span data-slot="body" className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5 @min-list-wide/point:min-h-11 @min-list-wide/point:content-center @min-list-wide/point:py-0')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
-      <span className="flex min-w-0 flex-col gap-0.5">
+      {/* From a 768 px list one line (DESIGN.md "Satır yüksekliği"): the role beside the name; narrower, under it. */}
+      <span className="flex min-w-0 flex-col gap-0.5 @min-list-wide/point:flex-row @min-list-wide/point:items-baseline @min-list-wide/point:gap-2">
         {/* Only the name is cut short; "(siz)" stays visible on the narrowest phone. */}
         <span data-slot="name" className="flex min-w-0 text-list-title">
           <span title={name} className="truncate">{name}</span>
