@@ -24,13 +24,13 @@ export const REVIEWER_POINTS = '__defer'
 // The points are one question (ADR-0021): with no barem chosen nothing is sent. `submit` validates, focuses the first
 // field with an error (#task-description, #task-assistant, #task-category, #task-points) and posts; `onCreated` runs
 // after the lists are refreshed and the notice is shown.
-export function useTaskForm(onCreated: () => void) {
+export function useTaskForm(onCreated: () => void, initialAssistantId: string | null = null) {
   const { user, department } = usePortalContext()
   const manager = user.role !== 'user'
   const queryClient = useQueryClient()
   const { assistants, categories } = useTaskReferenceData(department, manager)
   const [errors, setErrors] = useState<TaskFormErrors>({})
-  const [assistantId, setAssistantIdState] = useState<string | null>(null)
+  const [assistantId, setAssistantIdState] = useState<string | null>(manager ? initialAssistantId : null)
   const [categoryId, setCategoryId] = useState('')
   const [assignMode, setAssignMode] = useState<ManagerAssignMode>('accepted')
 
@@ -46,9 +46,9 @@ export function useTaskForm(onCreated: () => void) {
     if (manager && next !== user.id && categoryId === REVIEWER_POINTS) setCategoryId('')
   }
 
-  const reset = () => {
+  const reset = (nextAssistantId: string | null = initialAssistantId) => {
     setErrors({})
-    setAssistantIdState(null)
+    setAssistantIdState(manager ? nextAssistantId : null)
     setCategoryId('')
     setAssignMode('accepted')
   }

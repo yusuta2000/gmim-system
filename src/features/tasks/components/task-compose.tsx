@@ -48,19 +48,36 @@ function Icon({ icon: Glyph, children }: { icon: typeof User; children: ReactNod
   )
 }
 
+export type TaskComposeInitial = {
+  assigneeId?: string
+  date?: string
+}
+
 // The new-task window (ADR-0016 madde 5, ADR-0021, Q3): the department and title on top, the task as a large title,
 // a note, one row of properties with their errors under it, for managers creating for someone else two clear choices
 // (wait for acceptance or record as accepted), and in the foot "Bir tane daha" and one primary button.
-export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function TaskCompose({ open, onOpenChange, initial }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initial?: TaskComposeInitial
+}) {
   const form = useRef<HTMLFormElement>(null)
   const more = useRef(false)
   const [another, setAnother] = useState(false)
+  const initialAssigneeId = initial?.assigneeId ?? null
+  const initialDate = initial?.date ?? ''
+  const dateDefault = initialDate || today()
   const focus = useDialogFocus({ initial: () => form.current?.querySelector<HTMLElement>('#task-description') })
   const task = useTaskForm(() => {
     if (!more.current) return onOpenChange(false)
     form.current?.reset()
     form.current?.querySelector<HTMLElement>('#task-description')?.focus()
-  })
+  }, initialAssigneeId)
+  const [prevSession, setPrevSession] = useState({ open, initialAssigneeId, initialDate })
+  if (prevSession.open !== open || prevSession.initialAssigneeId !== initialAssigneeId || prevSession.initialDate !== initialDate) {
+    setPrevSession({ open, initialAssigneeId, initialDate })
+    if (open) task.reset(initialAssigneeId)
+  }
   const { manager, forSelf, errors, selectedCategory } = task
   // Ranks come from the API (rank.ts); none is computed here. Asked for only while a manager has the window open.
   const points = usePoints(task.department, manager && open)
@@ -200,10 +217,11 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                     <Icon icon={CalendarDays}>
                       <input
                         {...control}
+                        key={dateDefault}
                         name="date"
                         type="date"
                         required
-                        defaultValue={today()}
+                        defaultValue={dateDefault}
                         // The calendar button is hidden: a click anywhere on the box opens the picker where supported.
                         onClick={(event) => { try { event.currentTarget.showPicker() } catch { /* no picker: the box stays typeable */ } }}
                         className={cn(propertyBox, 'pr-2.5 pl-7 [&::-webkit-calendar-picker-indicator]:hidden')}

@@ -1,6 +1,7 @@
-import { act } from 'react'
+import { act, useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import { NewTaskButton, TaskCompose } from '@/features/tasks/components/task-compose'
+import { NewTaskButton, TaskCompose, type TaskComposeInitial } from '@/features/tasks/components/task-compose'
+import { today } from '@/features/tasks/components/task-form'
 import { alerts, byLabel, fill, findButton, getByRole, json, mockApi, nameOf, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 import { click, flush, press as pointerPress, type as typeInto } from '@/test/render'
 
@@ -384,5 +385,82 @@ describe('new task window', () => {
 
     expect(alerts()).toEqual(['Bu dönem kapalı'])
     expect(dialog('Görev bildir')).toHaveLength(1)
+  })
+
+  it('prefills person and date for a manager when initial values are given', async () => {
+    mockApi(routes)
+    await renderScreen(
+      <TaskCompose open onOpenChange={() => {}} initial={{ assigneeId: 'u-ayse', date: '2026-12-19' }} />,
+      { role: 'admin' },
+    )
+
+    expect(picker('Araştırma görevlisi').textContent).toContain('Ayşe Yıldırım')
+    expect((byLabel('Tarih') as HTMLInputElement).value).toBe('2026-12-19')
+
+    await fill(title(), 'Hücreden görev')
+    await choose('Barem', 'Tutanak')
+    await press('Görev oluştur')
+
+    expect(sent('POST', '/api/tasks')[0].body).toMatchObject({
+      description: 'Hücreden görev',
+      assistantId: 'u-ayse',
+      date: '2026-12-19',
+      categoryId: 'cat-tutanak',
+      kind: 'accepted',
+    })
+  })
+
+  it('prefills only date for an Ar.Gör reporting a task', async () => {
+    mockApi(routes)
+    await renderScreen(
+      <TaskCompose open onOpenChange={() => {}} initial={{ assigneeId: 'u-ayse', date: '2026-12-19' }} />,
+      { role: 'user' },
+    )
+
+    expect(picker('Araştırma görevlisi')).toBeUndefined()
+    expect((byLabel('Tarih') as HTMLInputElement).value).toBe('2026-12-19')
+
+    await fill(title(), 'Ar.Gör gün bildirimi')
+    await choose('Barem', 'Tutanak')
+    await press('Onaya gönder')
+
+    expect(sent('POST', '/api/tasks')[0].body).toMatchObject({
+      description: 'Ar.Gör gün bildirimi',
+      date: '2026-12-19',
+      kind: 'report',
+    })
+  })
+
+  it('updates prefilled person and date on reopen and clears them when reopened without initial values', async () => {
+    mockApi(routes)
+    function Harness() {
+      const [open, setOpen] = useState(false)
+      const [initial, setInitial] = useState<TaskComposeInitial | undefined>(undefined)
+      return (
+        <>
+          <button type="button" onClick={() => { setInitial({ assigneeId: 'u-ayse', date: '2026-12-19' }); setOpen(true) }}>Ayşe aç</button>
+          <button type="button" onClick={() => { setInitial({ assigneeId: 'u-burak', date: '2026-12-20' }); setOpen(true) }}>Burak aç</button>
+          <button type="button" onClick={() => { setInitial(undefined); setOpen(true) }}>Boş aç</button>
+          <button type="button" onClick={() => setOpen(false)}>Dışarıdan kapat</button>
+          <TaskCompose open={open} onOpenChange={setOpen} initial={initial} />
+        </>
+      )
+    }
+
+    await renderScreen(<Harness />, { role: 'admin' })
+
+    await press('Ayşe aç')
+    expect(picker('Araştırma görevlisi').textContent).toContain('Ayşe Yıldırım')
+    expect((byLabel('Tarih') as HTMLInputElement).value).toBe('2026-12-19')
+
+    await press('Dışarıdan kapat')
+    await press('Burak aç')
+    expect(picker('Araştırma görevlisi').textContent).toContain('Burak Demir')
+    expect((byLabel('Tarih') as HTMLInputElement).value).toBe('2026-12-20')
+
+    await press('Kapat')
+    await press('Boş aç')
+    expect(picker('Araştırma görevlisi').textContent).toContain('Kişi')
+    expect((byLabel('Tarih') as HTMLInputElement).value).toBe(today())
   })
 })
