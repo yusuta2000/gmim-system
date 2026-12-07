@@ -314,7 +314,7 @@ Derinlik önce yüzey basamağı ve kıl çizgisiyle kurulur; belirgin gölge ya
 
 ## Shapes
 
-Tek köşe ölçeği, üç değer (Linear ölçümü, ADR-0013): `control` 8 px (düğme, giriş alanı, satır, sekme, durum etiketi, kenar çubuğu öğesi) · `panel` 12 px (yüzen katmanlar: menü, kart, önizleme, pencere, bildirim, odak kartı; içerik paneli) · `full` yalnız avatar, nokta ve sayaç. Başka değer yok; shadcn `sm/md` = 8, `lg/xl` = 12. İç içe kutuda dış köşe = iç köşe + iç boşluk (ör. 3 px boşluklu sekme kabı 12, sekmesi 8). Tablo ve takvim ızgarası hücreleri köşesiz. Pill düğme yok.
+Tek köşe ölçeği, üç değer (Linear ölçümü, ADR-0013): `control` 8 px (düğme, giriş alanı, satır, sekme, durum etiketi, kenar çubuğu öğesi) · `panel` 12 px (yüzen katmanlar: menü, kart, önizleme, pencere, bildirim, odak kartı; içerik paneli) · `full` yalnız avatar, nokta, sayaç ve anahtar (ray ve topuz; ADR-0035). Başka değer yok; shadcn `sm/md` = 8, `lg/xl` = 12. İç içe kutuda dış köşe = iç köşe + iç boşluk (ör. 3 px boşluklu sekme kabı 12, sekmesi 8). Tablo ve takvim ızgarası hücreleri köşesiz. Pill düğme yok.
 
 ## Motion
 
