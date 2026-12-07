@@ -191,7 +191,7 @@ export function TaskCompose({ open, onOpenChange }: { open: boolean; onOpenChang
                   error={errors.category}
                   searchLabel="Barem ara"
                   empty="Barem bulunamadı"
-                  suffix={selectedCategory && <span className="text-ink-muted tabular-nums">{' · '}{selectedCategory.points} puan</span>}
+                  suffix={selectedCategory && <span className="text-ink-muted tabular-nums">{', '}{selectedCategory.points} puan</span>}
                   className="w-80"
                 >
                   <PropertyItem value={OWN_POINTS} name="Barem dışı, puanı yaz" label="Barem dışı" />

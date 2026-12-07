@@ -225,7 +225,7 @@ describe('new task window', () => {
     await fill(title(), 'Laboratuvar çizelgesi')
     await choose('Barem', 'Tutanak')
 
-    expect(picker('Barem').textContent).toBe('Tutanak · 2 puan')
+    expect(picker('Barem').textContent).toBe('Tutanak, 2 puan')
     expect(label('Puan')).toBeNull()
     await press('Onaya gönder')
     expect(sent('POST', '/api/tasks')[0].body).toMatchObject({ categoryId: 'cat-tutanak', points: 2, kind: 'report' })
