@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { karsilastir, say } from '../../scripts/olcum/envanter/sayim.mjs'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { karsilastir, say, YERLESIM } from '../../scripts/olcum/envanter/sayim.mjs'
 
 // Arayüz envanteri: kalıp başına farklı uygulama sayısı ve temel çizgiyle karşılaştırma.
 // Runbook: docs/runbooks/arayuz-envanteri.md. Tarayıcı ölçümü scripts/olcum/envanter/envanter.mjs'tedir; burada yalnız sayım.
@@ -78,5 +80,18 @@ describe('karsilastir: temel çizgiye göre', () => {
     const k = karsilastir(temel, simdi)
     expect(k.kirmizi).toBe(true)
     expect(k.eksik).toEqual(['gorevler|kayit|admin|1440'])
+  })
+})
+
+// E3.6 review 21: the layout labels the browser writes and the ones the count reads are one constant (sayim.mjs). A label
+// changed on one side must stop the count, not move a measurement silently into a pattern of its own.
+describe('yerleşim etiketleri tek kaynaktan', () => {
+  it('bilinmeyen etiket sayımı durdurur', () => {
+    expect(() => say([olcum({ ekran: 'gorevler', durum: 'kayit', yerlesim: { tur: 'Peek (yüzen)' } })])).toThrow(/yerleşim etiketi/)
+  })
+
+  it('ölçüm betiği etiketleri ortak sabitten alır, kendisi yazmaz', () => {
+    const betik = readFileSync(join(process.cwd(), 'scripts/olcum/envanter/envanter.mjs'), 'utf8')
+    for (const etiket of Object.values(YERLESIM) as string[]) expect(betik, etiket).not.toContain(`'${etiket}'`)
   })
 })
