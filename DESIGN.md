@@ -86,6 +86,12 @@ typography:
     fontWeight: 600
     lineHeight: 1.4
     letterSpacing: "0em"
+  bar-title:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.4
+    letterSpacing: "0em"
   list-title:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.8125rem"
@@ -96,7 +102,7 @@ typography:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 450
-    lineHeight: 1.5
+    lineHeight: 1.43
     letterSpacing: "0em"
   meta:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -117,7 +123,7 @@ typography:
     lineHeight: 1.3
     letterSpacing: "0em"
   mono:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
+    fontFamily: "ui-monospace, monospace"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.4
@@ -180,7 +186,7 @@ components:
   floating-layer:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.panel}"
-  peek-card:
+  hover-card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.overlay}"
     width: "360px"
@@ -193,27 +199,27 @@ components:
 
 # Design System: İTÜ DF Ar.Gör Portalı
 
-> Onaylı görsel kaynak: tuvaldeki "Tasarım dili" sayfası (ADR-0006 madde 7). Bu dosya ile sayfa çelişirse sayfa geçerlidir ve bu dosya düzeltilir.
+> Arayüz ve kullanım için tek güncel kaynak bu dosyadır. Karar kaydı (ADR) gerekçedir ve aynı commit'te buraya işlenir. Tuvalin yerel kopyası (`docs/design/tuval/`) tarihseldir, bağlamaz (ADR-0031 madde 1).
 
 ## Overview
 
 **Yön:** düz zemin, ince çizgiler, kutusuz listeler, tek renkli vurgu; sayılar yalnız karşılaştırıldıkları sütunlarda hizalı. Portal bir pazarlama sitesi değil, her gün iş görülen bir araç (impeccable "Operate" modu). Tasarım kendini göstermez; sıranın kimde olduğunu, işin hangi durumda olduğunu ve bir adın arkasında ne olduğunu bulunduğun yerden gösterir.
 
-**Tek referans: Linear** ([ADR-0006](docs/decisions/ADR-0006-tasarim-yonu-kullanici-ve-kimlik.md) madde 6; kaynak awesome-design-md `design-md/linear.app/DESIGN.md`, commit `fcc7028`). Linear'ın **sistemi** alınır, **markası** alınmaz:
+**Görünüş ve etkileşimin çıtası: Linear** ([ADR-0006](docs/decisions/ADR-0006-tasarim-yonu-kullanici-ve-kimlik.md) madde 6; kaynak awesome-design-md `design-md/linear.app/DESIGN.md`, commit `fcc7028`). Alan modelinin çıtası nöbet ve dağıtım ürünleridir (Planning Center, PagerDuty; ADR-0006 madde 6). Linear'ın **sistemi** alınır, **markası** alınmaz:
 
 | Linear'dan alınan | Bizde | Almadığımız ve nedeni |
 |---|---|---|
 | Tek vurgu, yalnız ana eylem/seçim/odak/bağlantıda | GMİM camgöbeği | Linear'ın lavanta rengi: Linear'ın kimliği |
-| Yüzey basamakları + 1 px kıl çizgisi, panelde gölge yok | Açık tema basamakları (canvas → surface → surface-sunken → surface-hover); koyu tema Linear'ın koyu basamaklarından | Yalnız koyu tema: portal gündüz telefonda kullanılıyor |
-| Yoğun, sakin satırlar; 500/600 ağırlık; büyük başlıkta hafif eksi harf aralığı | Satır 40 px (masaüstü), en az 56 px (telefon) | Pazarlama ölçeğinde 56–80 px başlıklar |
-| Köşe 4 / 8 / 12 px | Etiket 4, kontrol ve satır 8, panel/kart/pencere 12 | |
+| Yüzey basamakları + 1 px kıl çizgisi; içerik panelinde tek, çok hafif gölge | Açık tema basamakları (canvas → surface → surface-sunken → surface-hover); koyu tema Linear'ın koyu basamaklarından | Yalnız koyu tema: portal gündüz telefonda kullanılıyor |
+| Yoğun, sakin satırlar; 500/600 ağırlık; büyük başlıkta hafif eksi harf aralığı | Satır genişte tek satır 44 px; 768 px'ten dar listede iki satır, en az 56 px (ADR-0031 madde 3) | Pazarlama ölçeğinde 56–80 px başlıklar |
+| Köşe ölçeği | 8 / 12 px ve tam yuvarlak: etiket, kontrol ve satır 8; panel, kart, pencere 12 (ADR-0013 madde 1) | Linear'ın 4 px köşesi |
 | Kompakt kontrol (8 × 14 px iç boşluk) | 32 px masaüstü, 44 px telefon | |
 | Inter (Linear'ın belgelenmiş yedek yüzü) | Inter 400/500/600 | impeccable "aşırı kullanılan yazı tipi" uyarısı bilerek kabul edildi: seçilen referansın kendi yüzü |
-| Kalıplar: Inbox, Triage, Peek, mobil uygulama | Ar.Gör gelen kutusu (odak kartı; bildirim → kaydın kendisi), kayıtta Kabul et / Reddet, sağ panelde yerinde önizleme, telefonda sağdan gelen ayrıntı | ⌘K merkezli kullanım (ADR-0004) |
+| Kalıplar: Inbox, Triage, kuyruk, mobil uygulama | Ar.Gör gelen kutusu (odak kartı; bildirim → kaydın kendisi), kayıtta Kabul et / Reddet, kuyruk ve rehber bölmesi; kayıt kaynak ekranda açılır (ADR-0029); telefonda liste → tam sayfa kayıt | ⌘K merkezli kullanım (ADR-0004) |
 
-**İmza nesnesi: Görevlendirme sırası.** Ürünü tanıtan şey bir karşılama başlığı değil, "sıradaki kim" listesi ve herkesin eşit paya göre yeri. Görevlendirme sırası ekranında, ana sayfada ve görev atama penceresinde aynı yön (1 = en düşük puan = ilk görev) ve aynı satır parçası kullanılır. Kupa, madalya, "sıralama", "lider", "puan tablosu" dili kullanılmaz.
+**İmza nesnesi: Görevlendirme sırası.** Ürünü tanıtan şey bir karşılama başlığı değil, "sıradaki kim" listesi ve herkesin eşit paya göre yeri. Görevlendirme sırası ekranında, ana sayfada ve görev atama penceresinde aynı yön kullanılır (1 = en düşük puan = ilk görev). Sıra ekranı ve ana sayfa aynı satır parçasını (`PointRow`) kullanır; pencerenin kişi listesi ADR-0021 madde 1'deki listedir. Kupa, madalya, "sıralama", "lider", "puan tablosu" dili kullanılmaz.
 
-**Telefon ve masaüstü tek uygulamadır** (prototip brifi §9.8): aynı yazı rolleri, aynı parçalar (odak kartı, satır, kayıt ızgarası, ay ızgarası, puan satırı, sekme ikonları, bildirim), aynı renk görevleri, aynı kelimeler. Masaüstü = telefon düzeni + sol kenar çubuğu + Peek paneli; yalnız kap ve ölçek değişir. Parçalar tek kaynaktan gelir, kopyalanmaz.
+**Telefon ve masaüstü tek uygulamadır** (prototip brifi §9.8): aynı yazı rolleri, aynı parçalar (odak kartı, satır, kayıt ızgarası, ay ızgarası, puan satırı, sekme ikonları, bildirim), aynı renk görevleri, aynı kelimeler. Masaüstü = telefon düzeni + sol kenar çubuğu + ekran tipinin kayıt kabı (ADR-0029 madde 2); yalnız kap ve ölçek değişir. Parçalar tek kaynaktan gelir, kopyalanmaz.
 
 **Korunanlar (ürün gerçeği):** ekranlar, roller, akışlar, Türkçe "siz" hitabı, bölüm rengiyle GMİM/DUİM ayrımı, erişilebilirlik temeli (içeriğe atla, görünür odak, 44 px hedef, azaltılmış hareket).
 
@@ -227,7 +233,7 @@ Renkler `oklch` ile tanımlanır (projenin normatif biçimi). Strateji **kısıt
 
 - **GMİM deniz camgöbeği** (`accent-gmim`, hue 192) yalnız şu görevlerde: ekrandaki tek ana düğme; seçili sekme veya kenar çubuğu öğesi (ikon + yazı `accent-gmim-ink`); odak kartı zemini (`accent-gmim-soft`); metin içi bağlantı ("1 iş daha yanıt bekliyor"); takvimde kullanıcının kendi olayları; odak halkası. Kişi adları ve iş başlıkları camgöbeği olmaz (ink). Başka yerde kullanılmaz.
 - **DUİM lacivert-mavi** (`accent-duim`, hue 255): aynı roller, DUİM kapsamında.
-- Vurgu, `[data-department]` kapsamında `--primary` dahil **yeniden tanımlanır** (bugünkü hata: `--primary` `:root`'ta çözüldüğü için uygulama lacivert, giriş ekranı camgöbeği kalıyor; `src/app/globals.css:82`, `:171`).
+- Vurgu, `[data-department]` kapsamında `--primary` dahil **yeniden tanımlanır**.
 
 ### Neutral
 
@@ -254,7 +260,7 @@ Etiket kutusu yalnız işlem bekleyen durumdadır; bitmiş durum meta satırınd
 
 ## Typography
 
-Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). **IBM Plex Mono** yalnız teknik etiketlerde (Veri Aktarımı'ndaki Excel sütun adları gibi). Ölçek sabit `rem`; akışkan başlık yok. Roller aşağıdaki tabloda ve iki cihazda aynıdır.
+Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). Teknik etiketlerde (Veri Aktarımı'ndaki Excel sütun adları gibi) sistemin eş aralıklı yüzü (`ui-monospace`); ayrı yazı tipi yüklenmez. Ölçek sabit `rem`; akışkan başlık yok. Roller aşağıdaki tabloda ve iki cihazda aynıdır.
 
 Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşırı kullanılan yazı tipi" uyarısı); Linear tek referans seçilince (ADR-0006 madde 6) Linear'ın yedek yüzü Inter alındı ve dedektörün bu tek uyarısı bilerek kabul edildi. Uygulamada `next/font/google` ile değişken `Inter` (ağırlık listesi yok; 450 gövde ağırlığı için, ADR-0012).
 
@@ -262,16 +268,17 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 | Token | Telefon | Masaüstü | Renk | Nerede |
 |---|---|---|---|---|
-| `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | her ekranın başı |
+| `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | yalnız kayıt sayfasının büyük başlığı. Liste sayfasında büyük başlık yok: masaüstünde başlık 44 px başlık satırında `list-title` 13 / 500, telefonda üst çubukta `bar-title` (ADR-0013 madde 3, ADR-0031 madde 2) |
+| `bar-title` (çubuk başlığı) | 17 / 600 | — | ink | yalnız telefon üst çubuğunda sayfa başlığı; `key-value` ödünç alınmaz (ADR-0031 madde 2) |
 | `focus-title` | 18 / 500 | 18 / 500 | ink | odak kartı, kayıt ve pencere başlığı, kişi kaydında ad (Linear önizleme başlığı, ADR-0017) |
 | `figure` (büyük değer) | 22 / 600 | 22 / 600 | ink | sıradaki kişinin puanı, takvimde ay adı |
 | `key-value` (anahtar değer) | 17 / 600 | 15 / 600 | ink | odak kartında tarih (kart başlığından büyük olmaz, ADR-0012). Kayıt ızgarasında kullanılmaz (ADR-0017). |
 | `list-title` | 16 / 500 | 13 / 500 | ink | satır başlığı, kişi adı |
-| `body` | 16 / 450, 1.5 | 14 / 450, 1.5 | ink-secondary | açıklama, ayrıntı değerleri, duyuru metni (en fazla 68ch) |
+| `body` | 16 / 450, satır 24 | 14 / 450, satır 20 | ink-secondary | açıklama, ayrıntı değerleri, duyuru metni (en fazla 68ch) |
 | `meta` | 14 / 450 | 13 / 450 | ink-muted | tarih, kişi, açıklama satırı; ayrıntı listesinde alan etiketi |
 | `section-label` (bölüm etiketi) | 13 / 600 | 13 / 600 | ink-muted | "Son güncellemeler", "Bu dönem" gibi bölüm adları; cümle düzeni, harf aralığı yok, altında çizgi yok |
 | `label` | 13 / 500 | 13 / 500 | ink-muted (etiket kutusunda duruma göre) | etiket kutusu ve form etiketi (`text-label`) |
-| `mono` | 12 | 12 | muted | teknik etiket |
+| `mono` | 12, sistem eş aralıklı yüzü | 12, sistem eş aralıklı yüzü | muted | teknik etiket |
 
 **Koyuluk basamakları (Linear ölçümü, ADR-0012):** `ink` başlık ve satır başlığı · `ink-secondary` gövde · `ink-muted` meta ve etiket. Rol yardımcısı rengini kendisi verir; ekran rengi yalnız farklı bir anlam için ezer (ör. hata `danger`).
 
@@ -285,23 +292,23 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 ## Layout
 
-- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; masaüstünde liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Peek 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. **Onaylar'da Peek yok (ADR-0024):** ≥ 1280 px ve ince imleçte kuyruk yerleşimi (solda ~400 px liste, sağda seçili bildirimin kaydı); altında ve dokunmatikte liste ile kayıt ayrı sayfalar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Sıra, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Sıra, Diğer), üst çubukta yalnız bölüm adı, bildirim ve hesap menüsü (tema, şifre, çıkış menüye girer). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
-- **Sayfa başı:** `page-title` + isteğe bağlı tek satır açıklama + sağda en fazla bir ana eylem.
+- **Kabuk (ADR-0013, ADR-0016):** masaüstünde (≥ 1024 px) sayfa zemini `surface-sunken`; 240 px kenar çubuğu (`--sidebar-w`) bu zeminde, kutusuz; başında avatar + ad + ok (hesap menüsü), sağda zil ve kalem (yeni görev). Üst çubuk yok. İçerik gömülü panelde: kenarlardan 8 px (`--shell-gap`), 12 px köşe, kıl çizgisi, kendi içinde kayar; her liste sayfasının 44 px (`--panel-head`) yapışkan başlık satırı. Liste, tablo ve ızgaralar panelin tamamını kullanır; genişte liste satırı tek satır, 44 px (ad solda; meta, durum, değer sağda); liste 768 px'ten darsa (telefon ya da kuyruk bölmesi) satır iki satırdır (aşağıda "Satır yüksekliği"). Paragraf, form ve odak kartı okuma genişliğinde (`--read-w`, 720 px); ekran kendi genişliğini yazmaz. Ana eylem her sayfada panelin sağ üstünde (ADR-0017). Kaydın masaüstü kabı kaynak ekranın tipine bağlıdır (ADR-0029 madde 2). **Kuyruk yerleşimi** (`QueueLayout`): ≥ 1280 px ve ince imleçte solda ~400 px liste, sağda seçili kayıt; Onaylar (kuyruk, ADR-0024), Personel (rehber, ADR-0028 madde 5) ve Görevlendirme sırası aynı bölmeyi kullanır; altında ve dokunmatikte liste ile kayıt ayrı sayfalar. **Peek** 420 px (`--peek-w`), panelin içinde yüzer, içeriği kadar uzar, açılınca içeriği daraltmaz: listenin üstüne biner; açık kayıt listede ve takvimde işaretli. Peek yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gelen kutusu kendi ekran işlerine (E5, gelen kutusu kuyruğu), Görevler ve Duyurular E4'e kadar. Ölçüler yalnız bu token'lardan; bileşende sayı yazılmaz. Telefonda alt sekme çubuğu (Ar.Gör: Gelen, Görevler, Takvim, Sıra, Duyurular; Temsilci: Gelen, Görevler, Onaylar, Sıra, Diğer), üst çubuk sayfa başlığını (`bar-title`), bildirimi ve hesap menüsünü taşır (tema, şifre, çıkış menüye girer); bölüm adını taşımaz, eylemler başlığın altında (ADR-0013 madde 4). Gezinme öğelerinin hepsi ikon + yazıdır: 20 px (telefon) / 18 px (masaüstü), 1.75 çizgi; seçili öğe `accent-gmim-ink`, diğerleri `ink-muted`.
+- **Sayfa başı:** masaüstünde 44 px başlık satırı: solda başlık (`list-title`), sağda en fazla bir ana eylem; ikinci eylem sayfa başındaki "⋯" menüsüne girer (Takvim: "Sınav ekle" ana düğme, "Program ekle" menüde; ADR-0031 madde 4). Telefonda başlık üst çubukta. Büyük başlık (`page-title`) yalnız kayıt sayfasında.
 - **Liste, kutusuz satır:** kayıtlar (görev, onay, kişi) doğrudan canvas üzerinde satırdır. Zemin rengi farklı alan (kutu) yalnız iki yerde: **odak kartı** ve **yüzen katmanlar** (Peek paneli, alttan sayfa, pencere, bildirim). Kart içinde kart yok.
 - **Satır:** en fazla üç parça: başlık (tek satır, sonu "…"), meta satırı, sağda tek değer. Satırda etiket kutusu yok; istisna: Onaylar ve Görevler listesinde işlem bekleyen durum, meta satırının başında. **İstisna (E2):** Görevlendirme sırası satırı bir liste satırı değil, karşılaştırılan sayı sütunları taşıyan bir tablodur (sıra, ad, puan, paydan sapma, görev, son görev); üç parça kuralı ona uygulanmaz.
-- **Satır yüksekliği:** masaüstü 40 px, mobil en az 56 px; dokunma hedefi 44 px.
+- **Satır yüksekliği (ADR-0031 madde 3):** liste 768 px ve genişse satır tek satır, 44 px; 768 px'ten darsa (telefon ya da 400 px kuyruk bölmesi) iki satır (başlık + meta), en az 56 px. Kuyruk, Personel ve Görevlendirme sırası aynı kurala uyar. Dokunma hedefi 44 px.
 - **Boşluk ölçeği** 4 px tabanlı: 4, 8, 12, 16, 20, 24, 32, 48. Sayfa kenarı telefon 20, masaüstü 32; sayfa başlığı → ilk öğe 24; bölümler arası telefon 32, masaüstü 40, bölümleri çizgi değil boşluk ayırır; bölüm etiketi → ilk satır 8; liste satırı dikey dolgu telefon 14, masaüstü 10, satır başlığı → meta 4, satırlar arası tek kıl çizgisi (son satırda yok).
-- **Durum URL'de:** filtre, sekme, sayfa, açık önizleme (`?peek=gorev:<id>`) adreste tutulur; geri tuşu önizlemeyi kapatır.
+- **Durum URL'de:** filtre, sekme, sayfa, ekranın seçimi ve açık kayıt (`acik=<tür>:<id>`, ADR-0029 madde 6) adreste tutulur; geri tuşu, kapat ve Esc aynı yere döner.
 - **Mobil filtreler:** tek arama alanı + "Filtreler" düğmesi (alttan açılan panel); liste ilk ekranda görünür.
 
 ## Elevation & Depth
 
-Derinlik önce yüzey basamağı ve kıl çizgisiyle kurulur; gölge yalnız **yüzen** katmanlarda.
+Derinlik önce yüzey basamağı ve kıl çizgisiyle kurulur; belirgin gölge yalnız **yüzen** katmanlarda. İçerik paneli kıl çizgisinin yanında tek, çok hafif gölge taşır (`--panel-shadow`; Linear ölçümü, ADR-0031 madde 5).
 
 | Seviye | İşlem | Kullanım |
 |---|---|---|
 | 0 | Gölge yok; liste ve tablolar kutusuz, kıl çizgili | Listeler, tablolar, kenar çubuğu |
-| 1 | `surface-hover` zemin | Satır üzeri, seçili satır |
+| 1 | `surface-hover` zemin üzerine gelmede, `surface-selected` zemin seçili satırda | Satır üzeri, seçili satır |
 | 2 | `0 1px 2px oklch(0.2 0.01 255 / 6%), 0 8px 24px -8px oklch(0.2 0.01 255 / 16%)` + kıl çizgisi | Önizleme kartı, açılır menü, popover |
 | 3 | Seviye 2 + `scrim` | Pencere (dialog), alt çekmece (sheet) |
 
@@ -318,7 +325,7 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 | Token | Değer | Ne için |
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Giren/çıkan her şey (varsayılan) |
-| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Ekranda yer değiştiren öğe (liste yeniden sıralama) |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Ekranda yer değiştiren öğe (liste yeniden sıralama). Henüz `globals.css`'te tanımlı değil; ilk kullanan iş ekler |
 | `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Alt çekmece / yan önizleme paneli |
 | `ease` | CSS `ease` | Renk ve zemin geçişleri (hover) |
 
@@ -339,7 +346,7 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 
 Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar süreyi token'dan alır. **Masaüstü Peek, açılır menü, önizleme kartı ve takvim kartı animasyonsuz açılır ve kapanır** (Linear ölçümü; günde onlarca açılır, ADR-0012 madde 7, ADR-0013 madde 5); "hareketi azalt" ayarı bunlara hareket eklemez; telefondaki kayıt sayfası sağdan kayar. **Hover vurgusu anında gelir, `--dur-micro` ile söner** (satır ve gezinme öğesi). Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.
 
-**Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır. Bugünkü genel "0.01 ms" kesintisi (`globals.css:200`) yerine bileşen bazında yumuşak karşılık.
+**Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır; karşılık bileşen bazındadır. Kod bugün bunun yerine genel bir "0.01 ms" kesintisi uyguluyor (`globals.css`, `prefers-reduced-motion` bloğu); hedef bu paragraftır.
 
 **Tek istisna, giriş ekranı** ([ADR-0007](docs/decisions/ADR-0007-giris-ekrani-imza-hareketi.md)): koyu editoryal kapakta bir kez oynayan imza hareketi (ızgara ve çizgiler uzar, derinlik eğrileri 1,3 s'de kendini çizer, başlık maskeden yükselir) ve çok yavaş kayan eğriler serbesttir. Form ilk karede kullanılabilir; bölüm rengi 400 ms'de geçer. Bu hareket başka ekrana taşınmaz.
 
@@ -358,7 +365,7 @@ Tek geçiş yolu `html.dark` sınıfı; `.dark` bloğunda her rol kendi `dark-*`
 
 ### Status tag
 
-Yalnız **işlem bekleyen** durumda (Yanıtınızı bekliyor, Onay bekliyor): açık zemin + koyu yazı, 4 px köşe, 13/500, tek satır (`white-space: nowrap`), meta satırının başında. Bitmiş durum (Onaylandı, Reddedildi, Kabul ettiniz) kutusuz renkli metin 500'dür. Bir ekranda en fazla iki etiket kutusu.
+Yalnız **işlem bekleyen** durumda (Yanıtınızı bekliyor, Onay bekliyor): açık zemin + koyu yazı, 8 px köşe (ADR-0013 madde 1), 13/500, tek satır (`white-space: nowrap`), meta satırının başında. Bitmiş durum (Onaylandı, Reddedildi, Kabul ettiniz) kutusuz renkli metin 500'dür. Bir ekranda en fazla iki etiket kutusu.
 
 ### Entity link (bağlantılı ad)
 
@@ -366,12 +373,12 @@ Kişi, görev, sınav, duyuru ve barem adları bağlantıdır ama **ink** renkli
 
 ### Peek card / Peek panel
 
-Onaylar bu kalıbı kullanmaz; kuyruk tipidir (ADR-0024, aşağıda "Onaylar kuyruğu"). Diğer ekranlarda Peek E4'e kadar kalır.
+Peek paneli yalnız adlı geçici istisnadır (ADR-0029 madde 9): Takvim ve Gelen kutusu kendi ekran işlerine (E5, gelen kutusu kuyruğu) kadar, Görevler ve Duyurular E4'e kadar. Onaylar, Personel ve Görevlendirme sırası kuyruk yerleşimini kullanır (yukarıda "Layout").
 
 
-- **Önizleme kartı** (masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart; tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
-- **Önizleme paneli:** ada tıklayınca sağdan 420 px panel (masaüstü) veya alttan çekmece (mobil, `vaul`); URL `?peek=<tür>:<id>`, Esc kapatır ve odağı ada döndürür, üstte "Sayfayı aç".
-- Yapım: `@ui-sdk/react` (sürüm sabit) popover/hover-card temeli, ADR-0004. Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
+- **Önizleme kartı** (`hover-card`; masaüstü, `pointer: fine`): adın üzerine 400 ms gelince 360 px kart; tetikleyiciden açılır (`transform-origin` tetikleyici), seviye 2 gölge. İçerik iskeleti kartın kendi şeklinde.
+- **Ada tıklamak** kaydı kaynak ekranın kabında açar (ADR-0029 madde 1–2); telefonda tam sayfa. Kapta "Kendi ekranında aç" kaydı kendi ekranında tam açar. Açık kayıt adreste `acik=<tür>:<id>`; Esc bir basamak kapatır ve odağı açan öğeye döndürür.
+- Yapım: hedef `@ui-sdk/react` (sürüm sabit) popover/hover-card temeli, ADR-0004. Önizleme kartı bugün `ui/hover-card` bağdaştırıcısıyla (Radix) çalışır; geçişte yalnız bağdaştırıcı değişir. Yerel `popover="hint"` + `interestfor` + anchor positioning Safari/Firefox'ta henüz yok (Modern Web Guidance, 2026-11); davranış JS ile, erişilebilirlik kuralları platform rehberinden: bağlantıda `aria-describedby` + kartta `role="tooltip"`, bağlantıda `aria-expanded` yok, hover/odakla açılınca odak karta taşınmaz, kart yalnız tamamlayıcı bilgi taşır.
 
 ### Sıra şeridi (imza bileşeni)
 
@@ -387,19 +394,19 @@ E-posta da bu akışın parçası: konu satırı işi ve zamanı söyler ("Göze
 
 ### Kayıt anatomisi (görev, sınav, kişi, duyuru)
 
-**Kişi kaydı ve Personel rehberi (ADR-0028, E3).** Kişinin tek adresi `/people/<id>`; Görevlendirme sırası, görev kaydındaki Kişi ve Atayan, Onaylar'daki bildirim, sınav kaydı, takvim kartı ve gelen kutusu bu adrese sayfa geçişiyle gider. Kişi için önizleme paneli yok; ad üzerine gelince önizleme kartı kalır. Geri bağlantısı kaynağın adını taşır ("‹ Görevlendirme sırası", "‹ <Kişi>'nin bildirimi", görev adı); kaynaksız açılışta yönetici "‹ Personel", Ar.Gör "‹ Görevlendirme sırası". **Rehber:** ≥ 1280 px ve farede solda kişiler (arama; aktif Ar.Gör ve Temsilci, Bölüm yönetimi, pasif kişiler; ok tuşları), sağda kayıt (`QueueLayout`, bölmeler "Kişiler" ve "Seçili kişi"); seçim adres yolunda, değiştirilerek; kişisiz açılışta ilk aktif kişi gösterilir. Altında liste ve kayıt ayrı sayfalar. **Kayıt bölümleri** (tek sütun, kutusuz, bilet 06 impeccable seçimi): ad ve rol (başta "⋯ Kişi işlemleri", satır menüsüyle aynı sıra, Kaldır en sonda); `figure` puan ve "Görev sırası 2 / 10"; altında etiketli özellik şeridi "Paydan sapma" (işaretli sayı, renk yok), "Bu dönemki görev", "Son görev"; barem dökümü; bu dönemin görevleri ("N onaylı görev", ilk 5 satır, "Tümü (N)" yerinde, arama ve sayfa adreste); yaklaşan gözetmenlikler; daimi görevler ve iletişim (yönetici). Görev ve sınav satırı sayfa geçişi, geri "‹ <Kişi>".
+**Kişi kaydı ve Personel rehberi (ADR-0028, E3).** Kişi kaydı kaynak ekranın kabında açılır (ADR-0029 madde 1–3); kayıttan kayda geçişte aynı kapta yığılır, başında "‹ önceki kaydın adı". Ad üzerine gelince önizleme kartı açılır. Kaynaksız açılışta (e-posta, yeni sekme) adres `/people/<id>`; geri yolu yöneticide "‹ Personel", Ar.Gör'de "‹ Görevlendirme sırası" (ADR-0029 madde 4). **Rehber:** ≥ 1280 px ve farede solda kişiler (arama; aktif Ar.Gör ve Temsilci, Bölüm yönetimi, pasif kişiler; ok tuşları), sağda kayıt (`QueueLayout`, bölmeler "Kişiler" ve "Seçili kişi"); seçim adres yolunda, değiştirilerek; kişisiz açılışta ilk aktif kişi gösterilir. Altında liste ve kayıt ayrı sayfalar. **Kayıt bölümleri** (tek sütun, kutusuz, bilet 06 impeccable seçimi): ad ve rol (başta "⋯ Kişi işlemleri", satır menüsüyle aynı sıra, Kaldır en sonda); `figure` puan ve "Görev sırası 2 / 10"; altında etiketli özellik şeridi "Paydan sapma" (işaretli sayı, renk yok), "Bu dönemki görev", "Son görev"; barem dökümü; bu dönemin görevleri ("N onaylı görev", ilk 5 satır, "Tümü (N)" yerinde, arama ve sayfa adreste); yaklaşan gözetmenlikler; daimi görevler ve iletişim (yönetici). Görev ve sınav satırı kaydı aynı kapta yığar, başında "‹ <Kişi>" (ADR-0029 madde 3).
 
-Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş satırı (geri bağlantısı "‹ Gelen kutusu" ya da Peek'te kapat düğmesi; yanında kaydın eylemleri: düzenle kalemi ve "•••" menüsü, silme menüde), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde Peek'in ya da içerik panelinin altında yapışkan: ikincil Reddet + ana Kabul et).
+Telefonda tam sayfa, masaüstünde kaynak ekranın kabı (ADR-0029 madde 2); aynı parça, aynı sıra: baş satırı (geri bağlantısı "‹ kaynağın adı" ya da kapta kapat düğmesi; yanında kaydın eylemleri: düzenle kalemi ve "•••" menüsü, silme menüde), `focus-title` başlık (en fazla 3 satır), meta satırı (işlem bekliyorsa etiket kutusu burada), özellik ızgarası, Triage çubuğu (telefonda altta sabit, masaüstünde kabın altında yapışkan: ikincil Reddet + ana Kabul et).
 
 - **Tek özellik ızgarası:** bütün özellik satırları (Ne zaman, Nerede, Atayan, Puan, Açıklama) tek `display: grid` içinde: etiket sütunu sabit 96 px (telefon) / 112 px (masaüstü), değer sütunu `minmax(0, 1fr)`; sütun ve satır aralığı 12. Etiket sütunu esnek değildir.
 - **Tek sol kenar:** geri bağlantısı, başlık, etiket satırı ve ızgaranın etiket sütunu aynı x'te başlar; bütün değerler tek dikey çizgide başlar.
 - **Tek değer stili (ADR-0017):** bütün değerler aynı rolde (`body`); "Ne zaman" ve "Nerede" yalnız sırada öndedir. Saat aralığı değerle aynı satırda ("10 Aralık Perşembe, 18:00–20:00"). Ek boşluk, kutu ve çizgi yok. Gözetmen sayısı "3 atandı · 2 gerekli".
-- Atayan adı ink; dokununca kişi kaydı (tek adres, ADR-0028).
+- Atayan adı ink; dokununca kişi kaydı aynı kapta açılır (ADR-0029 madde 3).
 
 ### Onaylar kuyruğu (ADR-0024)
 
 - **Yerleşim:** ≥ 1280 px ve ince imleçte solda ~400 px bildirim listesi, sağda seçili bildirimin kaydı (tasarım sistemi parçası "kuyruk yerleşimi"). Liste hiç kaybolmaz. Altında ve dokunmatikte liste → kayıt tam sayfa → "‹ Onaylar".
-- **Adres:** seçim `?kayit=task:<id>`; liste içinde seçim adresi değiştirir (geçmişe adım eklemez), kişi/görev/sınav kaydına geçiş adım ekler. Açılışta ilk bildirim seçili gösterilir, adrese yazılmaz. İşlenmiş bildirim salt okunur ve "Bu bildirim işlendi" notuyla açılır.
+- **Adres:** seçim `?kayit=task:<id>`; liste içinde seçim adresi değiştirir (geçmişe adım eklemez); kayıttaki kişi, görev ya da sınav kaydı sağ bölmede yığılır (ADR-0029 madde 3). Açılışta ilk bildirim seçili gösterilir, adrese yazılmaz. İşlenmiş bildirim salt okunur ve "Bu bildirim işlendi" notuyla açılır.
 - **Kayıt:** görev kaydı, altında "<Kişi>'nin bu dönem görevleri" (açık dönem yoksa "son görevleri") bölümü (parça "ilişkili görev bölümü"): benzerler önde ve "Benzer" sözcüğüyle işaretli, ilk görünüm 5 satır, fazlası "N benzer daha"; "Tümü (N)" aynı kayıtta 20'lik sayfa ve arama açar, durum adreste (`gorevler`, `sayfa`, `ara`).
 - **Karar çubuğu:** kaydın altında, kaydırılmayan yerde; yalnız açık bildirimi karara bağlar. Puanın tek kaynağı satırdaki taslak. Karardan sonra sıradaki bildirim, yoksa önceki; hiç yoksa "Onay bekleyen kayıt yok".
 
@@ -411,7 +418,8 @@ Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş 
 | Kayıt | Başlık, "Ne zaman / Nerede" değerleri, Triage çubuğu | Diğer özellikler gövde boyutunda |
 | Görevler | Üstte "Yanıt bekleyen" bölümü (yalnız varsa) | Diğer görevler sade satır |
 | Takvim | Seçili gün ve olayları | Ay ızgarası sakin |
-| Puanlar | "Sıradaki kişi" bloğu | Liste |
+| Görevlendirme sırası | "Sıradaki kişi" bloğu | Liste |
+| Personel | Seçili kişinin kaydı | Kişi listesi |
 | Onaylar | Seçili bildirimin kaydı ve altındaki karar çubuğu (Reddet / Onayla) | Liste sade; toplu seçim çubuğu yalnız onay kutusu seçiliyken, listenin altında |
 | Duyurular | En yeni okunmamış duyuru (başlık 16/600, iki satır özet) | Diğerleri tek satır |
 
@@ -419,18 +427,18 @@ Telefonda tam sayfa, masaüstünde Peek paneli; aynı parça, aynı sıra: baş 
 
 Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın olaylı gün seçili (boş ay değil).
 
-- **Masaüstü:** varsayılan Ay görünümü. Solda ay adı (`figure`, "Aralık 2026"), ‹ › düğmeleri ve "Bugün"; sağda "Ay / Hafta / Liste" seçici. 7 sütun, hücre en az 112 px; gün numarası sol üstte 13/500 tabular; bugün accent-ink 600 sayı ve accent 1 px hücre kenarı. Olaylar hücre içinde küçük bloklar (12/500, "09:30 MAT 103"): yöneticide surface-hover zemin + ink yazı, gözetmeni eksik sınavda "1 eksik" kehribar; Ar.Gör'ün kendi sınavı accent-soft zemin + accent-ink yazı. Hücrede en fazla 3 blok, fazlası "2 tane daha". Bloğa tıklayınca Peek.
+- **Masaüstü:** varsayılan Ay görünümü. Solda ay adı (`figure`, "Aralık 2026"), ‹ › düğmeleri ve "Bugün"; sağda "Ay / Hafta / Gün gün" seçici. Ay ızgarası her zaman vardır; "Gün gün" görünümü gün gün çizelgedir, ızgaranın yerine geçen düz liste değildir (ADR-0031 madde 6). Varsayılan görünüm E5'te belirlenir. 7 sütun, hücre en az 112 px; gün numarası sol üstte 13/500 tabular; bugün accent-ink 600 sayı ve accent 1 px hücre kenarı. Olaylar hücre içinde küçük bloklar (12/500, "09:30 MAT 103"): yöneticide surface-hover zemin + ink yazı, gözetmeni eksik sınavda "1 eksik" kehribar; Ar.Gör'ün kendi sınavı accent-soft zemin + accent-ink yazı. Hücrede en fazla 3 blok, fazlası "2 tane daha". Bloğa tıklayınca olay kartı açılır; karttaki "Aç" kaydı Takvim'in kabında açar (ADR-0017 madde 4, ADR-0029 madde 9).
 - **Telefon:** üstte ay adı ve ‹ › (44 px); kompakt ay ızgarası (7 sütun, 44 px hücre, gün numarası 16/400 tabular); olaylı günün altında 16 × 2 px accent çizgi; bugün accent-ink 600; seçili gün ink zemin + on-accent sayı. Izgaranın altında seçili günün adı (bölüm etiketi) ve o günün olayları satır olarak (saat solda 56 px sütunda, tabular). Ar.Gör yalnız kendi sınavlarını görür.
 
 ### Görevlendirme sırası (eski Puan Tablosu; E2, ADR-0023, ADR-0025)
 
 - Adres `/points`. Kenar çubuğunda "Görevlendirme sırası", telefon sekmesinde "Sıra".
 - **Baş:** yan yana üç sade blok (kutu yok), her biri aynı yapıda: bölüm etiketi, `list-title` satırı, `figure` değer, `meta` satırı. "Sıradaki kişi" (ad, puan, "Son görevi 3 Ara 2026" ya da "Bu dönem görevi yok"); "Sizin yeriniz" yalnız sırada yer alan okuyucuya (Ar.Gör, Temsilci): "Görev sırası 6 / 10", puan, "Eşit payın 25 puan üstünde" (`list-title`, H1'in cevabı); "Eşit pay": hesabı ("3750 puan ÷ 10 kişi") ve eşit pay. Altında kural, iki cümle: "Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur." 768 px altında sıradaki kişi tam genişlik, diğer ikisi yan yana.
-- **Liste** panelin tamamını kullanır. 768 px ve üstünde satır tek satır: sıra 32 px | ad | puan 64 px | paydan sapma 112 px | görev 56 px | son görev 96 px. Sayı sütunları tabular ve sağa yaslı.
+- **Liste** panelin tamamını kullanır. Liste 768 px ve genişse satır tek satır (kuyruk bölmesindeki dar liste aşağıdaki iki satırlı biçimi alır, ADR-0031 madde 3): sıra 32 px | ad | puan 64 px | paydan sapma 112 px | görev 56 px | son görev 96 px. Sayı sütunları tabular ve sağa yaslı.
 - **Sapma yalnız işaretli sayıdır** ("+25", "−175"; Fatih, 2026-12-05, ADR-0027'ye göre açık bırakılan biçim). Çubuk ya da dağılım görseli yok: sapmanın işi "payımın üstünde miyim, altında mı?" sorusuna cevap vermek, bunu sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunur. Renk yok: payın üstü kötü, altı iyi değildir. Hücre ekran okuyucuya sözle okunur ("eşit payın 25 puan üstünde").
-- **768 px altında iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
+- **Liste 768 px'ten darsa iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
 - Her sayı hücresinde ekran okuyucu metni: "görev sayısı 72", "son görev 16 Aralık 2026". Sütun başlığı ekran okuyucudan gizli.
-- Bir kişiye tıklayınca kişinin tek kaydı sayfa olarak açılır (ADR-0028, yukarıda "Kişi kaydı ve Personel rehberi"); geri bağlantısı "‹ Görevlendirme sırası".
+- Bir kişiye tıklayınca kişinin kaydı Sıra'nın sağ bölmesinde açılır (kuyruk yerleşimi, `QueueLayout`; solda dar, iki satırlı liste; ADR-0029 madde 2). Adres yolu `/points/<kimlik>`, kişi değişince yerinde değişir; kapat ya da Esc tam genişlikteki listeye döner. Eşik altında ve telefonda tam sayfa, geri "‹ Görevlendirme sırası".
 - **Ar.Gör** başkasının kaydında ad, puan, sıra ve adalet şeridi (sapma, bu dönemki görev, son görev); kendi kaydında ayrıca barem dökümü ve bu dönemin görevleri.
 
 ### Hesap ve bildirimler
@@ -452,7 +460,7 @@ Tek toast sistemi: **Sonner**; telefonda alt sekme çubuğunun hemen üstünde, 
 
 ### Navigation
 
-Kenar çubuğu iki grup ("Çalışma", "Yönetim"); her öğe ikon + yazı (gelen kutusu tepsisi, onay kutulu liste, takvim, numaralı liste, megafon, onay işareti, üç nokta); seçili öğenin ikonu ve yazısı `accent-ink` + 600 ağırlık, zemin değişmez (sol kenar çizgisi yok: impeccable'ın "side-tab" kalıbı). Yönetim grubu yedi öğe; az kullanılanlar (Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi) "Ayarlar" altında toplanabilir (karar bekliyor, eleştiri belgesi).
+Kenar çubuğu iki grup: başlıksız çalışma grubu ve "Yönetim" (yalnız yöneticide); her öğe ikon + yazı (gelen kutusu tepsisi, onay kutulu liste, takvim, numaralı liste, megafon, onay işareti, üç nokta); seçili öğe `surface-selected` zemin, ikon ve yazı `accent-ink` + 600 ağırlık; sol kenar çizgisi yok (impeccable'ın "side-tab" kalıbı; ADR-0031 madde 7). Yönetim grubu beş öğe; bu seyrek işler (Veri Aktarımı, Puan Baremleri, Dönem Yönetimi, Yurtdışı Telafisi, Raporlar) "Ayarlar" altında toplanır: karar gezinme modelinde verildi (`docs/design/urun-temeli/gezinme-modeli.md` §1), uygulaması sonraki ekran işinde.
 
 ## Bağlantılı içerik ve önizleme (ADR-0004 madde 5)
 
@@ -460,13 +468,15 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 ### Nereden nereye bağlanır
 
-| Varlık | Göründüğü yerler | Tıklayınca (panel) | "Sayfayı aç" |
-|---|---|---|---|
-| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, takvim kartı, Personel, gelen kutusu | Panel yok (ADR-0028): kişi kaydı sayfası, geri bağlantısı kaynağın adıyla | `/people/<id>` her okuyucu için; eski `/points/<id>` ve `?peek=person:` buraya yönlenir |
-| **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi önizlemesi | Görev önizlemesi + satır içi eylem (Onaylar'da: listede `?kayit=task:<id>`, dönem görevlerinden görev kaydı sayfası) | `/tasks?peek=gorev:<id>` |
-| **Sınav** | Takvim, ana sayfa yaklaşan sınavlar, gözetmenlik görevi, Raporlar kontrol listesi | Sınav önizlemesi | `/calendar?domain=exams&peek=sinav:<id>` |
-| **Duyuru** | Duyurular, bildirim, ana sayfa | Duyuru önizlemesi | `/announcements?peek=duyuru:<id>` |
-| **Barem** | Görev satırı, Onaylar, atama penceresi | Barem önizlemesi | Yönetici: Puan Baremleri |
+Tıklayınca kayıt kaynak ekranın kabında açılır; kabı ekran tipi seçer (ADR-0029 madde 2 tablosu: kuyruk, rehber ve Sıra'da sağ bölme; Takvim, Gelen kutusu, Görevler ve Duyurular'da geçici Peek; telefonda tam sayfa). Kaynaksız açılış (e-posta, yeni sekme, yer imi) kaydın kendi ekranını kullanır (madde 4). Eski `?peek=` adresleri `acik=`'a, Onaylar'da `kayit=`'a yönlenir (madde 6).
+
+| Varlık | Göründüğü yerler | Kaynaksız açılış |
+|---|---|---|
+| **Kişi** | Görev satırı, Onaylar, Sıra şeridi, Görevlendirme sırası, sınav gözetmenleri, takvim kartı, Personel, gelen kutusu | `/people/<id>`: yöneticide Personel, Ar.Gör'de Görevlendirme sırası |
+| **Görev** | Görevler, ana sayfa son hareketler, Onaylar, bildirim, kişi kaydı | Görevler |
+| **Sınav** | Takvim, ana sayfa yaklaşan sınavlar, gözetmenlik görevi, Raporlar kontrol listesi | Takvim |
+| **Duyuru** | Duyurular, bildirim, ana sayfa | Duyurular (bugün her açılışta kendi ekranında; ADR-0029 madde 1 istisnası) |
+| **Barem** | Görev satırı, Onaylar, atama penceresi | Kayıt türü değil; yönetici için Puan Baremleri |
 
 ### Önizlemede ne görünür (role göre)
 
@@ -475,18 +485,16 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 | **Kişi (başkası)** | Ad, rol, aktif/pasif; toplam puan, sıra, paydan sapma, bu dönemki görev sayısı, son görev; barem dökümü; bu dönemin bütün görevleri; yaklaşan gözetmenlikleri; daimi görevleri; e-posta/telefon | Ad, toplam puan, görevlendirme sırası, paydan sapma, bu dönemki görev sayısı ve son görev tarihi (ADR-0023 madde 1, kayıtta da). İletişim, barem dökümü, görev, gözetmenlik yok. Pasif kişi görünmez |
 | **Kişi (kendisi)** | Yukarıdakinin tamamı | Ad, puan, sıra, kendi kategori dökümü, kendi bekleyen işleri |
 | **Görev** | Açıklama, durum, puan, barem (bağlantı), tarih, kişi (bağlantı), atayan/onaylayan, notlar, ret gerekçesi, bağlı sınav (bağlantı); bekliyorsa Onayla/Reddet (puan düzeltme alanıyla) | **Yalnız kendi görevleri** bağlantıdır. Aynı alanlar (kendi kaydı); yanıt bekliyorsa Kabul/Reddet. Başkasının görevi listede yoktur, bağlantı da olmaz |
-| **Sınav** | Ders kodu ve adı, tarih-saat, yer/kampüs, gereken/atanan gözetmen sayısı, gözetmenler ve durumları (bağlantılı), reddedenler, önerilen barem; "Gözetmen ekle" | **Yalnız görevli olduğu sınavlar** bağlantıdır: ders, tarih-saat, yer, **kendi** durumu ve puanı, Kabul/Reddet. Diğer gözetmenler, sayılar, eksikler, reddedenler yok |
+| **Sınav** | Ders kodu ve adı, tarih-saat, yer/kampüs, gereken/atanan gözetmen sayısı, gözetmenler ve durumları (bağlantılı), reddedenler, önerilen barem; "Gözetmen ekle" | **Yalnız görevli olduğu sınavlar** bağlantıdır: ders, tarih-saat, yer, **kendi** durumu ve puanı, Kabul/Reddet; gözetmen sayısı ve diğer aktif gözetmenlerin adı (ADR-0002 madde 1a). Başkalarının kabul/ret durumları ve reddedenler yok |
 | **Duyuru** | Başlık, tarih, yazan, ilk 3 satır, müsaitlik sorusu yanıt özeti | Başlık, tarih, yazan, ilk 3 satır, kendi yanıtı |
 | **Barem** | Ad, puan, kural açıklaması, bu dönem kaç kez kullanıldığı | Ad, puan, kural açıklaması |
 
 ### Davranış
 
-- **Masaüstü:** hover (400 ms) → kart; tık → panel; Enter (odaklıyken) → panel; Esc → kapat, odak geri.
-- **Mobil:** hover yok; dokunma → alt çekmece; aşağı kaydırma veya Geri → kapat.
+- **Masaüstü:** hover (400 ms) → kart; tık ya da Enter (odaklıyken) → kaynak ekranın kabı; Esc → bir basamak geri, odak açan öğeye (ADR-0029 madde 3–4).
+- **Telefon:** hover yok; dokunma → tam sayfa kayıt; Geri → kaynağa döner. Takvim kartı adlı istisnadır (ADR-0029 madde 9).
 - **Yükleme:** kart kendi şeklinde iskeletle açılır; veri listedeyse (ad, durum) anında gösterilir, ayrıntı sonra dolar.
 - **Yetkisiz istek:** API 403/404 döner; arayüz bağlantıyı zaten çizmemiştir. Her yeni önizleme ucu `user` rolüyle negatif test alır (ADR-0002 Sonuçlar).
-- **Gerekli API (bugün yok):** rol bilinçli özet uçları: kişi özeti, tek görev, tek sınav (`src/app/api/...`, API oturumuyla koordineli).
-
 ## Do's and Don'ts
 
 ### Do
@@ -503,7 +511,7 @@ Kural: **önizleme, kişinin görme yetkisini aşmaz** ([ADR-0002](docs/decision
 
 - Kupa, madalya, "sıralama/lider" dili kullanma.
 - Kart içinde kart, listede kırmızı dolu düğme, üst etiket, orta noktayla birleştirilmiş meta dizisi kullanma.
-- Bitmiş duruma etiket kutusu, "Ne zaman / Nerede" için zemin kutusu, gövdede tabular rakam, adlarda camgöbeği, liste biçiminde takvim kullanma.
+- Bitmiş duruma etiket kutusu, "Ne zaman / Nerede" için zemin kutusu, gövdede tabular rakam, adlarda camgöbeği kullanma; takvimi yalnız liste olarak verme (ay ızgarası her zaman var, ADR-0031 madde 6).
 - Sayfa yüklenirken orkestre giriş animasyonu, sık eylemde animasyon, `transition: all` kullanma.
 - `#2000` gibi kullanıcıya anlamsız kimlik numarası gösterme.
 - Ar.Gör'e başkasının görev, gözetmenlik, iletişim veya eksik gözetmen bilgisini (önizleme dahil) gösterme; tek istisna kendi sınavındaki gözetmen sayısı ve diğer gözetmenlerin adı (ADR-0002 madde 1a).
