@@ -1,6 +1,6 @@
 # ADR-0015 — Arayüz iyileştirme turu `improve-ui` skill'i ile yürür
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0034, madde 3 (bağımsız görsel inceleme yalnız makine kapısından sonra, yalnız görünüşün kalitesine)
 
 **Date:** 2026-12-03
 

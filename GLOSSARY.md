@@ -217,3 +217,13 @@ _Avoid_: geçici çözüm, özel durum
 **Var olanı kullan**
 
 Yeni ekran işinin önce var olan kalıbı ve parçayı kullanması kuralı; yeni görünüş yalnız karşılığı olmayan niyet için seçilir.
+
+**Bağlam paketi**
+
+Bir bileti uygulamak için gereken her şeyin bilette ve brifte işaretli durması: işaret edilen spec, kalıp kataloğu satırı ve parçalar, ortak kurallar, model ve efor, kanıt listesi. Uygulayıcı konuşmadan bir şey çıkarmak zorunda kalmaz.
+_Avoid_: bağlam, ön bilgi
+
+**Kanıt kapısı**
+
+Bir ekran işinin "bitti" sayılmadan önce gösterdiği çıktılar: önce makine (kalıp testi, belge denetimi, envanter karşılaştırması, üç genişlikte ekran görüntüsü, skill listesi), sonra yalnız görünüşün kalitesi için insan gözü.
+_Avoid_: kontrol listesi, kabul kriteri, "testler yeşil"
