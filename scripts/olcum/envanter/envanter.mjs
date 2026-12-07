@@ -1,0 +1,332 @@
+// Arayüz envanteri (Brad Frost): her ekranda liste+kayıt yerleşimi, satır, hover/seçili zemin, geri bağlantısı,
+// bölüm etiketi, sayfa başı ölçülür. Yalnız okur: GET/HEAD/OPTIONS dışı her istek engellenir (giriş hariç).
+// Tek rol ve genişlik: OLCUM_CIKTI=<klasör> BASE=http://localhost:3007 node envanter.mjs <admin|user> <1440|1280|390>
+// Hepsi ve karşılaştırma: kosu.sh. Runbook: docs/runbooks/arayuz-envanteri.md
+import fs from 'node:fs'
+import path from 'node:path'
+import { launch, login, settle, BASE, OUT } from '../gezinme/lib.mjs'
+
+const ROL = process.argv[2]
+const W = Number(process.argv[3])
+const ACCOUNT = { admin: 'e2e-admin-gmim', user: 'e2e-user-gmim' }[ROL]
+if (!ACCOUNT || ![1440, 1280, 390].includes(W)) throw new Error('kullanım: <admin|user> <1440|1280|390>')
+const SHOTS = path.join(OUT, 'ekran')
+fs.mkdirSync(SHOTS, { recursive: true })
+const OP = 15000
+
+const SCREENS = [
+  ['gelen', '/dashboard'],
+  ['onaylar', '/management/approvals', 'admin'],
+  ['gorevler', '/tasks'],
+  ['takvim', '/calendar'],
+  ['sira', '/points'],
+  ['personel', '/people', 'admin'],
+  ['duyurular', '/announcements'],
+  ['hesap', '/account'],
+].filter(([, , only]) => !only || only === ROL).filter(([e]) => !process.env.SADECE || process.env.SADECE.split(',').includes(e))
+
+const HELPERS = () => {
+  document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'nextjs-portal{display:none!important}'; document.head.appendChild(st) })
+  const EMAIL = /[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
+  const txt = (e) => (e?.innerText || e?.getAttribute?.('aria-label') || '').replace(EMAIL, '[e-posta]').replace(/\s+/g, ' ').trim().slice(0, 70)
+  const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[inert], [aria-hidden="true"]')
+  const R = (e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } }
+  const font = (e) => { const s = getComputedStyle(e); return `${parseFloat(s.fontSize)}/${s.fontWeight}` }
+  let tokens
+  const tokenOf = (color) => {
+    if (!tokens) {
+      tokens = {}
+      for (const t of ['surface-hover', 'surface-selected', 'surface', 'canvas', 'surface-sunken', 'accent-gmim-soft', 'ink', 'ink-secondary', 'ink-muted', 'accent-gmim-ink', 'hairline', 'hairline-strong']) {
+        const p = document.createElement('div'); p.style.background = `var(--${t})`; document.body.appendChild(p)
+        const c = getComputedStyle(p).backgroundColor; tokens[c] = tokens[c] ? tokens[c] + '|' + t : t; p.remove()
+      }
+    }
+    return tokens[color] ?? color
+  }
+  const where = (e) => {
+    const out = []
+    for (let n = e; n && n !== document.body && out.length < 4; n = n.parentElement) {
+      const k = n.dataset?.part ? `part=${n.dataset.part}` : n.dataset?.slot ? `slot=${n.dataset.slot}` : n.tagName === 'HEADER' || n.tagName === 'MAIN' || n.tagName === 'ASIDE' ? n.tagName.toLowerCase() : null
+      if (k) out.push(k)
+    }
+    return out.join(' < ')
+  }
+  const rowEls = () => [...document.querySelectorAll('li[data-part="row"], li[data-part="point-row"]:not([aria-hidden="true"]), [data-part="account-row"]')].filter(vis).filter((e) => !e.closest('nav, [data-part="notification-panel"]'))
+  window.__inv = {
+    rowCount: () => rowEls().length,
+    rowLink(i) { const r = rowEls()[i]; const a = r?.querySelector('a[href]'); return a ? a.getAttribute('href') : null },
+    rowRect(i) { const r = rowEls()[i]; return r ? R(r) : null },
+    titleCenter(i) {
+      const r = rowEls()[i]; if (!r) return null
+      const t = r.querySelector('[data-slot="title"], [data-slot="name"]') || r
+      const b = t.getBoundingClientRect(); return { x: Math.round(b.left + Math.min(40, b.width / 2)), y: Math.round(b.top + b.height / 2) }
+    },
+    selectedIndex() { return rowEls().findIndex((r) => r.querySelector('[aria-current], [aria-selected="true"]') || r.matches('[aria-current]') || [...r.querySelectorAll('*')].some((e) => tokenOf(getComputedStyle(e).backgroundColor).split('|').includes('surface-selected'))) },
+    snapBg(i) { const r = rowEls()[i]; this._snap = [r, ...r.querySelectorAll('*')].map((e) => [e, getComputedStyle(e).backgroundColor]); this._row = r },
+    diffBg() {
+      const li = this._row, lr = li.getBoundingClientRect()
+      const pane = li.closest('[data-slot="queue-list"], [data-part="side-layout"] > div, ul, ol') || li.parentElement
+      const changed = this._snap.filter(([e, c]) => getComputedStyle(e).backgroundColor !== c)
+      return changed.map(([e]) => zone(e, li, lr, pane))
+    },
+    selectedZone() {
+      const rows = rowEls()
+      for (const li of rows) {
+        const e = [li, ...li.querySelectorAll('*')].find((x) => tokenOf(getComputedStyle(x).backgroundColor).split('|').includes('surface-selected'))
+        if (e) return zone(e, li, li.getBoundingClientRect(), li.closest('ul, ol') || li.parentElement)
+      }
+      return null
+    },
+    measure() {
+      const main = document.querySelector('main')
+      const ms = getComputedStyle(main)
+      const content = { left: Math.round(main.getBoundingClientRect().left + parseFloat(ms.paddingLeft)), right: Math.round(main.getBoundingClientRect().right - parseFloat(ms.paddingRight)) }
+      // 1. Yerleşim
+      const q = document.querySelector('[data-part="queue-layout"]')
+      const side = document.querySelector('[data-part="side-layout"]')
+      const panel = [...document.querySelectorAll('[data-part="record-panel"]')].find(vis)
+      const page = [...document.querySelectorAll('[data-part="record-page"]')].find(vis)
+      const sheet = [...document.querySelectorAll('[role="dialog"]')].find((e) => vis(e) && e.querySelector('[data-part="record-page"], h2'))
+      let layout = { tur: 'yalnız liste', parca: null }
+      if (q && vis(q)) {
+        const l = q.querySelector('[data-slot="queue-list"]'), rr = q.querySelector('[data-slot="queue-record"]'), ls = getComputedStyle(l)
+        layout = { tur: 'kuyruk', parca: 'QueueLayout (src/components/design-system/queue-layout.tsx)', liste: R(l).w, kayit: R(rr).w, ayrac: `border-right ${ls.borderRightWidth} ${tokenOf(ls.borderRightColor)}`, kayitOkumaGenisligi: R(rr.querySelector('.max-w-\\(--read-w\\)') || rr).w }
+      } else if (side && vis(side) && panel) {
+        const ps = getComputedStyle(panel)
+        layout = { tur: 'yan kap', parca: 'RecordNavigation yan-kap + RecordContainer mode="side" (src/components/entity/record-navigation.tsx, record-container.tsx)', liste: R(side.firstElementChild).w, kayit: R(panel).w, ayrac: `border-left ${ps.borderLeftWidth} ${tokenOf(ps.borderLeftColor)} + gap ${getComputedStyle(side).columnGap}`, zemin: tokenOf(ps.backgroundColor) }
+      } else if (panel) {
+        const ps = getComputedStyle(panel)
+        layout = { tur: 'Peek (yüzen panel)', parca: 'RecordContainer mode="panel" (record-container.tsx)', liste: content.right - content.left, kayit: R(panel).w, ayrac: `gölge ${ps.boxShadow === 'none' ? 'yok' : 'var'}; liste daralmaz (üstüne biner)`, zemin: tokenOf(ps.backgroundColor) }
+      } else if (page) {
+        layout = { tur: 'tam sayfa', parca: 'RecordContainer mode="page" (record-container.tsx)', kayit: R(page).w, liste: 0, ayrac: 'yok' }
+      } else if ([...document.querySelectorAll('[data-part="event-card"]')].some(vis)) {
+        const c = [...document.querySelectorAll('[data-part="event-card"]')].find(vis), cs = getComputedStyle(c)
+        layout = { tur: 'olay kartı (açılır)', parca: 'event-card (src/features/calendar/components/event-card.tsx)', liste: content.right - content.left, kayit: R(c).w, ayrac: `gölge ${cs.boxShadow === 'none' ? 'yok' : 'var'}; takvimin üstüne biner`, zemin: tokenOf(cs.backgroundColor) }
+      } else if (sheet) {
+        layout = { tur: 'alttan sayfa', parca: 'RecordContainer mode="sheet"', kayit: R(sheet).w }
+      }
+      layout.panel = R(main)
+      // 6. Sayfa başı
+      const h1s = [...document.querySelectorAll('h1')].filter((e) => vis(e) && !e.classList.contains('sr-only'))
+      const h1 = h1s[0]
+      const header = main.querySelector('header')
+      let bas = null
+      if (h1) {
+        const hr = R(h1)
+        const meta = header && vis(header) ? [...header.querySelectorAll('p')].find(vis) : null
+        const acts = header && vis(header) ? [...header.querySelectorAll('button, a')].filter((e) => vis(e) && !h1.contains(e) && !e.closest('[data-part="view-row"], [data-part="screen-back"]') && !e.querySelector('svg.lucide-chevron-left')) : []
+        bas = {
+          baslik: txt(h1), font: font(h1), x: hr.x, y: hr.y, solKenarFarki: hr.x - content.left, yer: where(h1),
+          aciklama: meta ? { metin: txt(meta), font: font(meta), ayniSatir: Math.abs(R(meta).y - hr.y) < 8 } : null,
+          eylemler: acts.map((a) => { const ar = R(a); const s = getComputedStyle(a); return { metin: txt(a).slice(0, 30), x: ar.x, sagBosluk: content.right - (ar.x + ar.w), h: ar.h, zemin: tokenOf(s.backgroundColor), ayniSatir: Math.abs((ar.y + ar.h / 2) - (hr.y + hr.h / 2)) < 12 } }),
+          gorunumSatiri: !!main.querySelector('[data-part="view-row"]'),
+          yapiskan: header ? getComputedStyle(header).position : null, yukseklik: header ? R(header).h : null,
+        }
+      }
+      // 5. Bölüm etiketleri ve bölüm başı eylemleri
+      const labels = [...document.querySelectorAll('h2, h3, span, p, div')].filter((e) => vis(e) && e.classList.contains('text-section-label') && e.childElementCount <= 1 && txt(e).length < 60).filter((e) => !e.closest('nav'))
+      const bolum = labels.slice(0, 8).map((e) => {
+        const s = getComputedStyle(e), er = R(e)
+        const sec = e.closest('section') || e.parentElement
+        const tumu = [...sec.querySelectorAll('a, button')].filter((b) => vis(b) && /^(Tümü|Tümünü|Hepsi)|daha$|Tümü \(/.test(txt(b)))
+        return {
+          metin: txt(e), etiket: e.tagName.toLowerCase(), font: font(e), renk: tokenOf(s.color), altBosluk: s.marginBottom, x: er.x, solKenarFarki: er.x - content.left, yer: where(e),
+          eylem: tumu.slice(0, 2).map((b) => { const br = R(b); return { metin: txt(b).slice(0, 30), konum: Math.abs(br.y - er.y) < 10 ? 'etiket satırında sağda' : br.y > er.y ? 'listenin altında' : 'üstte', x: br.x, font: font(b), renk: tokenOf(getComputedStyle(b).color) } }),
+        }
+      })
+      // 2. Liste satırı
+      const rows = rowEls()
+      const satir = rows.slice(0, 3).map((li) => {
+        const lr = R(li)
+        const body = li.querySelector('[data-slot="body"]') || li.querySelector(':scope > span, :scope > a > span, :scope > div')
+        const bs = body ? getComputedStyle(body) : null
+        const title = li.querySelector('[data-slot="title"], [data-slot="name"]')
+        const meta = li.querySelector('[data-slot="meta"], [data-slot="role"], [data-slot="queue"]')
+        const lh = title ? parseFloat(getComputedStyle(title).lineHeight) : 0
+        return {
+          parca: li.dataset.part, h: lr.h, w: lr.w, dolgu: bs ? `${bs.paddingTop}/${bs.paddingBottom}` : null,
+          baslik: title ? { font: font(title), renk: tokenOf(getComputedStyle(title).color), satir: lh ? Math.round(R(title).h / lh) : null } : null,
+          meta: meta ? { font: font(meta), renk: tokenOf(getComputedStyle(meta).color), baslikla: title ? (Math.abs(R(meta).y + R(meta).h / 2 - (R(title).y + R(title).h / 2)) < 6 ? 'aynı satır' : 'alt satır') : null } : null,
+          deger: !!li.querySelector('[data-slot="value"], [data-slot="points"]'), yan: !!li.querySelector('[data-slot="aside"]'), secim: !!li.querySelector('input[type=checkbox]'),
+          gorselSatir: title && meta ? (Math.abs(R(meta).y - R(title).y) < 6 ? 1 : 2) : 1,
+          solKenarFarki: (title ? R(title).x : lr.x) - content.left,
+        }
+      })
+      // 4. Geri bağlantısı ve kayıt başı
+      const backs = [...document.querySelectorAll('a')].filter((a) => vis(a) && !a.closest('nav') && a.querySelector('svg.lucide-chevron-left'))
+      const geri = backs.slice(0, 3).map((a) => {
+        const ar = R(a), s = getComputedStyle(a)
+        const box = a.closest('[data-part="record-panel"], [data-part="record-page"], [data-slot="queue-record"], header, main') || main
+        const hs = [...box.querySelectorAll('h1, h2')].filter((h) => vis(h) && !h.classList.contains('sr-only') && !a.contains(h))
+        const h = hs[0] || h1
+        const hr = h ? R(h) : null
+        return {
+          metin: txt(a), font: font(a), renk: tokenOf(s.color), x: ar.x, y: ar.y, h: ar.h, yer: where(a),
+          baslik: h ? txt(h).slice(0, 40) : null,
+          konum: hr ? (Math.abs((ar.y + ar.h / 2) - (hr.y + hr.h / 2)) < 12 ? 'başlık satırında' : ar.y < hr.y ? 'başlığın üstünde' : 'başlığın altında') : 'başlık yok',
+          metinX: Math.round((a.querySelector('span') || a).getBoundingClientRect().left), ikonX: Math.round(a.querySelector('svg').getBoundingClientRect().left),
+          baslikX: hr?.x ?? null, solHizaFarki: hr ? Math.round(a.querySelector('svg').getBoundingClientRect().left) - hr.x : null, icerikSolFarki: ar.x - content.left,
+          ustBar: a.closest('.max-lg\\:fixed') ? 'telefon üst çubuğu' : null,
+        }
+      })
+      const head = [...document.querySelectorAll('[data-slot="record-head"]')].find(vis)
+      const kayitBasi = head ? { yer: where(head), h: R(head).h, x: R(head).x, cocuklar: [...head.children].filter(vis).map((c) => c.dataset.slot || c.tagName.toLowerCase() + (c.getAttribute('aria-label') ? `[${c.getAttribute('aria-label').slice(0, 20)}]` : '')) } : null
+      const recHeading = (() => { const c = panel || page || q?.querySelector('[data-slot="queue-record"]'); const h = c && [...c.querySelectorAll('h1, h2')].find((x) => vis(x) && !x.classList.contains('sr-only')); return h ? { metin: txt(h).slice(0, 40), font: font(h), x: R(h).x } : null })()
+      return { adres: location.pathname + location.search, icerik: content, yerlesim: layout, bas, bolum, satirSayisi: rows.length, satir, secili: this.selectedZone(), geri, kayitBasi, kayitBasligi: recHeading }
+    },
+    regions() {
+      const main = document.querySelector('main')
+      const pick = (sel) => { const e = [...document.querySelectorAll(sel)].find(vis); return e ? R(e) : null }
+      const rows = rowEls().slice(0, 3)
+      const rr = rows.length ? (() => { const a = R(rows[0]), b = R(rows[rows.length - 1]); return { x: a.x, y: a.y, w: Math.max(a.w, b.w), h: b.y + b.h - a.y } })() : null
+      const back = [...document.querySelectorAll('a')].find((a) => vis(a) && !a.closest('nav') && a.querySelector('svg.lucide-chevron-left'))
+      const label = [...document.querySelectorAll('.text-section-label')].find((e) => vis(e) && !e.closest('nav'))
+      const h1 = [...document.querySelectorAll('h1')].find((e) => vis(e) && !e.classList.contains('sr-only'))
+      return {
+        yerlesim: R(main), bas: pick('main header') || (h1 ? R(h1) : null), satir: rr,
+        geri: back ? (() => { const b = R(back); const c = back.closest('[data-slot="record-head"], [data-part="record-page"], header, main') || main; const cr = R(c); return { x: cr.x, y: b.y - 12, w: Math.min(cr.w, 700), h: b.h + 90 } })() : null,
+        bolum: label ? (() => { const b = R(label); const s = label.closest('section') || label.parentElement; const sr = R(s); return { x: sr.x, y: b.y, w: sr.w, h: Math.min(sr.h - (b.y - sr.y), 260) } })() : null,
+      }
+    },
+  }
+  function zone(e, li, lr, pane) {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e)
+    const pr = pane.getBoundingClientRect()
+    return {
+      eleman: e.tagName.toLowerCase() + (e.dataset.slot ? `[slot=${e.dataset.slot}]` : ''), zemin: tokenOf(s.backgroundColor), kose: s.borderTopLeftRadius,
+      x: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), satirW: Math.round(lr.width), satirOrani: +(r.width / lr.width).toFixed(2),
+      solTasma: Math.round(lr.left - r.left), sagEksik: Math.round(lr.right - r.right), bolmeW: Math.round(pr.width),
+    }
+  }
+}
+
+const browser = await launch()
+const out = { rol: ROL, genislik: W, tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [] }
+try {
+  const page = await login(browser, ACCOUNT, W === 390)
+  const ctx = page.context()
+  ctx.setDefaultTimeout(OP); ctx.setDefaultNavigationTimeout(OP)
+  if (W === 1280) await page.setViewportSize({ width: 1280, height: 900 })
+  await ctx.addInitScript(HELPERS)
+  await ctx.route('**/*', (route) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())) return route.continue()
+    out.engellenen++
+    return route.abort()
+  })
+
+  async function shot(name, r, pad = 12) {
+    if (!r || r.w < 4 || r.h < 4) return null
+    const vp = page.viewportSize()
+    const x = Math.max(0, r.x - pad), y = Math.max(0, r.y - pad)
+    const clip = { x, y, width: Math.min(vp.width - x, r.w + pad * 2), height: Math.min(vp.height - y, r.h + pad * 2) }
+    if (clip.width < 4 || clip.height < 4) return null
+    const f = `${name}.png`
+    await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP }).catch((e) => out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`))
+    return f
+  }
+
+  async function record(ekran, durum) {
+    await page.mouse.move(1, 1)
+    await page.waitForTimeout(150)
+    const m = await page.evaluate(() => window.__inv.measure())
+    const base = `${ekran}-${durum}-${ROL}-${W}`
+    const reg = await page.evaluate(() => window.__inv.regions())
+    m.goruntu = {
+      yerlesim: await shot(`yerlesim-${base}`, reg.yerlesim, 0),
+      bas: await shot(`bas-${base}`, reg.bas),
+      satir: await shot(`satir-${base}`, reg.satir),
+      geri: await shot(`geri-${base}`, reg.geri, 4),
+      bolum: await shot(`bolum-${base}`, reg.bolum),
+    }
+    if (m.secili) {
+      const idx = await page.evaluate(() => window.__inv.selectedIndex())
+      if (idx >= 0) m.goruntu.secili = await shot(`secili-${base}`, await page.evaluate((i) => window.__inv.rowRect(i), idx), 16)
+    }
+    // 3. Üzerine gelme: seçili olmayan ilk satır; dokunmatikte yok.
+    if (W !== 390 && m.satirSayisi > 0) {
+      const sel = await page.evaluate(() => window.__inv.selectedIndex())
+      const i = sel === 0 ? (m.satirSayisi > 1 ? 1 : -1) : 0
+      if (i >= 0) {
+        const c = await page.evaluate((k) => window.__inv.titleCenter(k), i)
+        await page.evaluate((k) => window.__inv.snapBg(k), i)
+        await page.mouse.move(c.x, c.y)
+        await page.waitForTimeout(350)
+        m.hover = await page.evaluate(() => window.__inv.diffBg())
+        m.goruntu.hover = await shot(`hover-${base}`, await page.evaluate((k) => window.__inv.rowRect(k), i), 16)
+        await page.mouse.move(1, 1)
+      }
+    }
+    out.olcumler.push({ ekran, durum, ...m })
+    console.log(ekran, durum, m.yerlesim.tur, m.satirSayisi, (m.geri[0]?.metin) ?? '-')
+  }
+
+  async function openFirst(scopeSel, ekran) {
+    // İlk satır bağlantısı; yoksa kayıt açan ilk öğe.
+    if (ekran === 'takvim') {
+      await page.locator('main [data-record-focus^="event:"]:visible').first().click({ timeout: OP })
+      await settle(page, 700)
+      await record(ekran, 'kart')
+      const link = page.locator('[data-part="event-card"] a[href]:visible').first()
+      if (!(await link.count())) return false
+      await link.click({ timeout: OP })
+      await page.waitForTimeout(400); await settle(page, 700)
+      return true
+    }
+    const loc = ekran === 'takvim' ? page.locator('main [data-record-focus^="event:"]') : page.locator(`${scopeSel} li[data-part="row"] a[href], ${scopeSel} li[data-part="point-row"] a[href], ${scopeSel} [data-record-focus]:not([data-record-focus=""]):not(nav *)`)
+    const n = await loc.count()
+    for (let i = 0; i < Math.min(n, 6); i++) {
+      const el = loc.nth(i)
+      if (!(await el.isVisible())) continue
+      const cur = await el.getAttribute('aria-current')
+      if (cur) continue
+      const before = page.url()
+      await el.click({ timeout: OP })
+      await page.waitForTimeout(400)
+      await settle(page, 700)
+      if (page.url() !== before || (await page.evaluate(() => !!document.querySelector('[data-part="record-panel"], [data-part="record-page"]')))) return true
+    }
+    return false
+  }
+
+  for (const [ekran, url] of SCREENS) {
+    try {
+      await page.goto(BASE + url, { waitUntil: 'domcontentloaded' })
+      await settle(page, 900)
+      await record(ekran, 'liste')
+      if (ekran === 'hesap') continue
+      if (await openFirst('main', ekran)) {
+        await settle(page, 900)
+        await record(ekran, 'kayit')
+        // Kaydın içinden bir kişi kaydına geçiş (geri bağlantısı "‹ kaynak").
+        const inner = page.locator('[data-part="record-panel"] a[href*="person"], [data-part="record-panel"] a[href*="/people/"], [data-slot="queue-record"] a[href*="/people/"], [data-slot="queue-record"] a[href*="person"], [data-part="record-page"] a[href*="/people/"], [data-part="record-page"] a[href*="person"]')
+        const k = await inner.count()
+        for (let i = 0; i < k; i++) {
+          const el = inner.nth(i)
+          if (!(await el.isVisible())) continue
+          await el.click({ timeout: OP })
+          await page.waitForTimeout(400)
+          await settle(page, 700)
+          await record(ekran, 'ic-kayit')
+          break
+        }
+      } else out.hatalar.push(`${ekran}: kayıt açılamadı`)
+    } catch (e) {
+      out.hatalar.push(`${ekran}: ${e.message.slice(0, 120)}`)
+    }
+  }
+  // Doğrudan kayıt adresleri (kaynaksız açılış).
+  for (const [ekran, sel] of [['gorev-sayfasi', '/tasks'], ['duyuru-sayfasi', '/announcements']]) {
+    try {
+      await page.goto(BASE + sel, { waitUntil: 'domcontentloaded' }); await settle(page, 700)
+      const href = await page.evaluate(() => window.__inv.rowCount() ? window.__inv.rowLink(0) : null)
+      if (!href) { out.hatalar.push(`${ekran}: satır yok`); continue }
+      const id = href.split('?')[0].split('/').pop()
+      const direct = href.startsWith('/tasks/') || href.startsWith('/announcements/') ? href.split('?')[0] : `${sel}/${id}`
+      await page.goto(BASE + direct, { waitUntil: 'domcontentloaded' }); await settle(page, 900)
+      await record(ekran, 'dogrudan')
+    } catch (e) { out.hatalar.push(`${ekran}: ${e.message.slice(0, 120)}`) }
+  }
+} finally {
+  fs.writeFileSync(path.join(OUT, `sonuc-${ROL}-${W}${process.env.SADECE ? "-" + process.env.SADECE : ""}.json`), JSON.stringify(out, null, 1))
+  await browser.close()
+}
