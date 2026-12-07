@@ -73,6 +73,7 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/tasks/components/task-record-page.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G23)' },
   { yer: 'src/features/calendar/components/exam-record.tsx › router.push(listHref, { scroll: false })', neden: 'silme sonrası, oturum yoksa (G31)' },
   { yer: 'src/components/entity/entity-records.tsx › router.replace(openRecordHref(pathname, search, null), { scroll: false })', neden: 'önizlemede silme sonrası, kapatma yoksa (G31)' },
+  { yer: 'src/components/entity/entity-records.tsx › router.replace(openRecordHref(pathname, search, null), { scroll: false })', neden: 'görev panelinde silme sonrası, kapatma yoksa: sınavdakiyle aynı (G31, 67c49b3)' },
   { yer: 'src/features/announcements/components/announcement-record.tsx › router.push(listHref)', neden: 'silme sonrası, oturum yoksa (G38)' },
   // Downloads.
   { yer: 'src/features/points/components/points-screen.tsx › href: `/api/export-excel?type=ranking&department=${department}`', neden: 'Excel indirme' },
