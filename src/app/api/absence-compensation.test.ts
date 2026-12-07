@@ -99,6 +99,8 @@ describe('absence compensation', () => {
         status: 'approved',
         source: 'absence_compensation',
         date: new Date('2026-10-09T00:00:00.000Z'),
+        // DESIGN.md "Tarih tek biçim": the list date, never "13.07.2026".
+        description: 'Yurtdışı dönüşü telafi puanı (13 Tem 2026 – 9 Eki 2026)',
         notes: expect.stringContaining('[YURTDISI] 2026-07-13..2026-10-09'),
       }),
     })

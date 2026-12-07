@@ -282,6 +282,21 @@ describe('POST /api/exam-supervisors', () => {
     expect((await add()).status).toBe(201)
     expect(task.create).toHaveBeenCalledTimes(1)
   })
+
+  // DESIGN.md "Tarih tek biçim" and the mail rule under "Gelen kutusu ve odak kartı": the subject names the work and its
+  // time, the notification and the mail write the exam day as "2 Ara 2026 Çar", and the mail's one link is "Görevi aç".
+  it('names the exam and its time in the mail subject and writes its day in the one date format', async () => {
+    exam.findUnique.mockResolvedValue({ ...lockedExam, requiredSupervisors: 3 })
+
+    expect((await add()).status).toBe(201)
+    expect(notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ message: expect.stringContaining('Tarih: 2 Ara 2026 Çar, Saat: 16:30-17:00') }) })
+    expect(sendEmail).toHaveBeenCalledWith(
+      expect.any(String),
+      'Gözetmenlik: ERS 1, 2 Ara 2026 Çar 16:30-17:00',
+      expect.stringContaining('Tarih: 2 Ara 2026 Çar'),
+      expect.objectContaining({ linkLabel: 'Görevi aç' }),
+    )
+  })
 })
 
 describe('DELETE /api/exam-supervisors', () => {
@@ -526,7 +541,7 @@ describe('PUT /api/exam-supervisors', () => {
     expect(notification.create).toHaveBeenCalledWith({ data: expect.objectContaining({ title: 'Gözetmenlik Ataması - Yanıt Bekleniyor', assistantId: 'assistant-3' }) })
     expect(sendEmail).toHaveBeenCalledTimes(2)
     expect(sendEmail).toHaveBeenCalledWith('assistant-1@example.com', 'Gözetmenlik Kaldırıldı', expect.stringContaining('ERS 1 - Engine Room Simulator sınavındaki gözetmenliğiniz temsilci tarafından kaldırıldı. 4 puan düşürüldü.'))
-    expect(sendEmail).toHaveBeenCalledWith('assistant-3@example.com', 'Gözetmenlik Ataması', expect.any(String), { link: '/tasks/t-new?department=GMIM' })
+    expect(sendEmail).toHaveBeenCalledWith('assistant-3@example.com', 'Gözetmenlik: ERS 1, 2 Ara 2026 Çar 16:30-17:00', expect.any(String), { link: '/tasks/t-new?department=GMIM', linkLabel: 'Görevi aç' })
     expect(JSON.stringify(body)).not.toMatch(/email|@example\.com/)
   })
 
