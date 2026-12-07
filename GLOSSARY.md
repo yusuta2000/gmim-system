@@ -204,6 +204,11 @@ _Avoid_: etki analizi, değişiklik listesi
 Bir kullanıcı niyetine (ör. listeden kaydı açmak) verilen tek, adlı çözüm biçimi. Aynı niyet her ekranda aynı kalıpla karşılanır.
 _Avoid_: şablon, düzen (ekran düzeniyle karışır)
 
+**Kalıp kataloğu**
+
+DESIGN.md'deki niyet → ekran tipi → kalıp → parça listesi; kalıp kimliklerini taşıyan tek liste, kalıp testindeki manifestoyla aynıdır. Yeni ekran işi niyetini önce burada arar.
+_Avoid_: bileşen listesi, desen kütüphanesi
+
 **Adlı istisna**
 
 Bir kalıbın hedef dışı, geçici kullanımı: bitiş işi ve gerekçesi yazılıdır. Hedefe ulaşmanın yolu olarak kullanılamaz.

@@ -7,7 +7,7 @@ Matt Pocock skill'leri kodu incelemeye başlamadan önce projenin alan belgeleri
 - **`GLOSSARY.md`** (kökte): terimler. Tek bağlam; `GLOSSARY-MAP.md` yok.
 - **`docs/decisions/`**: kararlar (ADR). Dosya adı `ADR-NNNN-kisa-ad.md`. Dokunacağın alana değen ADR'leri oku. Yeni ADR, `docs/decisions/TEMPLATE.md` şablonuyla yazılır; `docs/adr/` kullanılmaz.
 - **`PRODUCT.md`**: amaçlar ve başarı ölçütleri (T1–S1). Ölçütler spec'lerde bu adlarla anılır.
-- **`DESIGN.md`**: tasarım kuralları.
+- **`DESIGN.md`**: arayüz ve kullanım (UI + UX) için tek güncel kaynak; karar kaydı gerekçedir, ikisi aynı commit'te değişir. Ekran işinde önce "Kalıp kataloğu" (niyet → kalıp → parça), sonra "Ekran tipleri ve gezinme" (açılış, yığın, geri, adres, bölüm).
 - **`docs/design/urun-temeli/`**: iş envanteri, nesne haritası, değişmezler, gezinme modeli, ekran listesi.
 - **`AGENTS.md`**: proje kuralları. Çatışmada AGENTS.md önce gelir.
 
