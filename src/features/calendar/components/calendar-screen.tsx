@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { MoreHorizontal } from 'lucide-react'
-import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, recordHeadButton, SegmentedSwitch, useDesktopPointer } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
@@ -60,9 +60,9 @@ export function CalendarScreen() {
       <Button type="button" onClick={() => setExamDialog(true)}>Sınav ekle</Button>
       <Menu
         trigger={(
-          <Button type="button" variant="ghost" size="icon" aria-label="Takvim işlemleri" className="order-first text-ink-muted">
-            <MoreHorizontal aria-hidden="true" />
-          </Button>
+          <button type="button" aria-label="Takvim işlemleri" className={`${recordHeadButton} order-first`}>
+            <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+          </button>
         )}
         items={[{ label: 'Program ekle', onSelect: () => setScheduleDialog(true) }]}
       />

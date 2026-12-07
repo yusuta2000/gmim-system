@@ -4,6 +4,7 @@ import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
 import { alerts, buttons, byLabel, fill, findButton, flush, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, type ApiCall } from '@/test/screen'
 import { click, submit } from '@/test/render'
+import { recordHeadButton } from '@/components/design-system'
 
 // The calendar screen (D5b): exams as MonthGrid, the weekly programme, and the two add forms. What a manager does on
 // one exam (supervisors, barem, delete) moved with the old exam card to the exam's record (exam-record.test.tsx).
@@ -221,6 +222,14 @@ describe('calendar for a manager', () => {
     const more = findButton('Takvim işlemleri')!
     expect(add.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(more.className.split(' ')).toContain('order-first')
+  })
+
+  // E3.6 review 28 (Fatih, 2026-12-07): the head's "⋯" is the record head's icon button, not a ghost button tinted here.
+  it('draws the head menu trigger as the record head\'s icon button', async () => {
+    mockApi(routes([EXAM_GMI_211]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: agenda })
+    const more = findButton('Takvim işlemleri')!
+    expect(more.className.split(' ').filter((name) => name !== 'order-first').sort()).toEqual(recordHeadButton.split(' ').sort())
   })
 })
 

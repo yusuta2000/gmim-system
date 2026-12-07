@@ -4,6 +4,7 @@ import { PeopleScreen } from '@/features/people/components/people-screen'
 import { person } from '@/test/fixtures'
 import { click, flush, submit } from '@/test/render'
 import { PAGE } from '@/test/copy'
+import { recordHeadButton } from '@/components/design-system'
 import { alerts, buttons, byLabel, fill, findButton, getByRole, headings, json, labelOf, mockApi, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 
 const duty = { id: 'duty-1', name: 'Staj komisyonu', description: null }
@@ -140,7 +141,8 @@ describe('people screen', () => {
     const expectTouchSize = (name: string) => {
       expect([...findButton(name)!.classList]).toEqual(expect.arrayContaining(['size-11', 'lg:not-any-pointer-coarse:size-9']))
     }
-    expectTouchSize('Can Öztürk için işlemler')
+    // E3.6 review 28: the row's "⋯" is the record head's icon button (32 px with a mouse, 44 px with touch).
+    expect(findButton('Can Öztürk için işlemler')!.className.split(' ').sort()).toEqual(recordHeadButton.split(' ').sort())
     await openMenu('Can Öztürk')
     await choose('Daimi görevler')
     expectTouchSize('Staj komisyonu görevini sil')

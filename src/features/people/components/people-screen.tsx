@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal, Search } from 'lucide-react'
-import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, FormError, ListSkeleton, Menu, PageHeader, QueueLayout, recordHeadButton, RecordSkeleton, Row, SectionLabel, notify } from '@/components/design-system'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { openRecordOf } from '@/components/entity/open-record-address'
@@ -101,9 +101,9 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
         aside={menu ? (
           <Menu
             trigger={(
-              <Button type="button" variant="ghost" size="icon" aria-label={`${person.name} için işlemler`} data-record-focus={rowMenuFocus(person.id)} className="size-11 text-ink-muted lg:not-any-pointer-coarse:size-9">
-                <MoreHorizontal aria-hidden="true" className="size-4" />
-              </Button>
+              <button type="button" aria-label={`${person.name} için işlemler`} data-record-focus={rowMenuFocus(person.id)} className={recordHeadButton}>
+                <MoreHorizontal aria-hidden="true" className="size-[18px]" strokeWidth={1.75} />
+              </button>
             )}
             items={actions.actionsFor(person, split && person.id !== selectedId ? { href: open(person), label: person.name } : undefined)}
           />
