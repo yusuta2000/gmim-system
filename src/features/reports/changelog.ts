@@ -19,10 +19,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-07',
     type: 'minor',
     title: 'Onaylar listesinde tarih yılıyla görünüyor',
-    summary: 'Bekleyen bildirimlerde tam tarih, açıklamanın başında görünüyor.',
+    summary: 'Bekleyen bildirimlerde tarih artık yılıyla birlikte, açıklamanın başında görünüyor.',
     added: [],
     fixed: [
-      { before: 'Bildirim satırında “27 Kas” görünüyordu.', after: 'Bildirim satırında “27 Kas 2026” görünüyor.' },
+      { before: 'Bildirim satırında “27 Kas” yazıyordu.', after: 'Bildirim satırında “27 Kas 2026” yazıyor.' },
     ],
     howTo: ['Onaylar’ı açıp bekleyen bildirimin altındaki tarihe bakın.'],
   },
@@ -30,13 +30,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     id: '2026-12-07-sira-satiri',
     date: '2026-12-07',
     type: 'minor',
-    title: 'Görevlendirme sırasındaki dar satırlar kısaldı',
-    summary: 'Dar listede Temsilci ibaresi kişinin adının yanında görünüyor.',
+    title: 'Görevlendirme sırasındaki satırlar kısaldı',
+    summary: 'Soldaki listede ve telefonda Temsilci bilgisi kişinin adının yanında görünüyor.',
     added: [],
     fixed: [
-      { before: 'Temsilci ibaresi ayrı satıra iniyordu.', after: 'Ad ve rol ilk satırda, görev bilgileri ikinci satırda görünüyor.' },
+      { before: 'Temsilci bilgisi ayrı satıra iniyordu.', after: 'Ad ve Temsilci bilgisi ilk satırda, görev bilgileri ikinci satırda görünüyor.' },
     ],
-    howTo: ['Görevlendirme sırasını telefonda veya dar listede açın. Kişinin tam adını görmek için kaydını açın.'],
+    howTo: ['Görevlendirme sırasını telefonda veya geniş ekranda soldaki listede açın. Kişinin tam adını görmek için adına tıklayın.'],
   },
   {
     id: '2026-12-07-sira-acilisi',
@@ -44,7 +44,10 @@ export const CHANGELOG: ChangelogEntry[] = [
     type: 'minor',
     title: 'Görevlendirme sırası ilk kişinin kaydıyla açılıyor',
     summary: 'Geniş ekranda liste solda, sıradaki kişinin kaydı sağda açılıyor.',
-    added: [],
+    added: [
+      'Görevlendirme sırası geniş ekranda açılır açılmaz sıradaki kişinin kaydını sağda gösterir.',
+      'İndir menüsünden alınan Excel dosyasında bütün sıra sütunları yer alır.',
+    ],
     fixed: [
       { before: 'Bir kişiye tıklayınca liste daralıyor ve sağda kayıt açılıyordu.', after: 'Liste açılıştan itibaren aynı genişlikte duruyor. Başka bir kişiyi seçince sağdaki kayıt değişiyor.' },
     ],
