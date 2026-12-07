@@ -41,6 +41,9 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
 7. **Bölüm değişince** (Dekan) açık kayıt ve yığın kapanır; ekran yeni bölümde aynı kalır. Dekan diğer bölümün kaydına basınca kayıt yine kaynak ekranda açılır (madde 1); kayıttaki işlemler (onay, ret, silme) kaydın kendi bölümünün listelerini tazeler.
 8. **Her kayıt bağlantısı tek gezinme parçasından geçer.** Kayıt adresini, açılış biçimini ve dönüş yolunu bu parça verir; ekranlar kayıt açmak ya da başka ekrana geçmek için adrese kendileri itmez. Aynı ekranda seçim ve süzgeç değiştirmek (Onaylar ve Personel seçimi, "Kimin takvimi", arama) bu kuralın dışındadır. Kural testle korunur. Sunucunun e-posta ve bildirim adresleri aynı saf adres fonksiyonlarını kullanır.
 9. **Geçici istisna.** Takvim'in ve Gelen kutusunun bugünkü önizleme kabı, kendi ekran işlerine (E5 ve gelen kutusu kuyruğu) kadar kendi eşiği ve davranışıyla kalır (ADR-0009 madde 5, ADR-0017 madde 2: 1024–1279 px'te listenin üstüne biner). Bu kap madde 3, 4, 6 ve 7'ye uyar. Kişi kaydı bu kapta da açılır. Görevler ve Duyurular da kendi ekran işlerine (E4, tam sayfa kayıt ve "3 / 25") kadar kaydı bugünkü Peek panelinde, listenin yanında açar (kendi eşiği: ≥1024 px ve ince imleç); bunun altında ve telefonda tam sayfa. Görev zinciri (madde 3) bu panelde yığılır: görevde basılan kayıt panelde bir basamak olur, başında "‹ görevin adı"; görevin paneli altında kapanır, Esc ve geri bağlantısı onu geri verir.
+
+   *Düzeltme notu (2026-12-07, Fatih):* madde 9'daki "listenin yanında" değil, listenin üstünde: Görevler ve Duyurular'ın Peek paneli de panelin içinde listenin üstüne biner (kod ve DESIGN.md "Layout" bunu yazar; mutabakat ikinci koşu #82). Peek E4–E7'de kalkar.
+
 10. **Kalıcı ölçüm.** Geçiş ekleyen ya da değiştiren her iş, gezinme yürüyüşüne satır ekler ve yürüyüşü geçirir.
 
 ## Alternatives considered
