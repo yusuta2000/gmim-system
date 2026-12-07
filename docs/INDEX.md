@@ -19,6 +19,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`AGENTS.md`](../AGENTS.md) | Tek ajan rehberi (Claude Code ve diğer araçlar) | Aktif | Her AI oturumu başında |
 | [`GLOSSARY.md`](../GLOSSARY.md) | Portalda kullanılan alan terimleri | Aktif | Gözetmen ataması ve sınava bağlı görev üzerinde çalışırken |
 | [`CURRENT.md`](status/CURRENT.md) | Tek güncel durum panosu | Aktif | Her çalışma başlangıcı ve kapanışı |
+| [`duzeltme-defteri.md`](status/duzeltme-defteri.md) | Fatih'in her düzeltmesi → kaçtığı halka → kontrol (ya da kabul edilen risk), sahip, vade, etkinlik ölçüsü; E4 tekrar oranı ölçümü | Aktif | Fatih bir şeyi düzelttiğinde, E4 kapanışında, E7 sonunda gözden geçirmede |
 | [`SISTEM_DOKUMANTASYONU.md`](../SISTEM_DOKUMANTASYONU.md) | Ayrıntılı teknik/işletim açıklaması | Aktif, ayrıştırılacak legacy belge | Sistem davranışı veya kurulum ayrıntısı gerektiğinde |
 | [`architecture/README.md`](architecture/README.md) | Mimari belgelerin yönlendiricisi | Aktif | Kod alanı veya veri akışı incelenirken |
 | [`logbook/TEMPLATE.md`](logbook/TEMPLATE.md) | Oturum kayıt şablonu | Aktif | Anlamlı oturum kapanışında |
