@@ -120,6 +120,18 @@
     { "id": "G40b", "ad": "Sıra'nın eski kişi adresleri → Sıra'nın kişi yolu", "tur": "derin", "roller": ["user", "admin", "baskan", "dekan"],
       "adresler": ["/points?acik=person:demo-gmim-1", "/points?peek=person:demo-gmim-1"], "beklenen": "/points/demo-gmim-1",
       "not": "ADR-0029 madde 6 (E3.5 bilet 13): eski Sıra kişi adresleri /points/<kimlik>'e yönlenir." },
-    { "id": "G41", "ad": "Giriş next → istenen sayfa", "tur": "giris", "muaf": true, "roller": ["user"], "hedef": "/announcements/demo-ann-1" }
+    { "id": "G41", "ad": "Giriş next → istenen sayfa", "tur": "giris", "muaf": true, "roller": ["user"], "hedef": "/announcements/demo-ann-1" },
+    { "id": "G42", "ad": "Takvim Bölüm gün paneli iş → sınav kaydı", "tur": "kayit", "roller": ["admin", "baskan", "dekan"], "cihazlar": ["masaustu"], "kaynak": "/calendar?date=2026-12-08",
+      "tetik": { "secici": "[data-part='roster-panel'] a[data-record-focus^='entity:exam:']", "sira": 0 },
+      "not": "E5-05 (ADR-0042): gün panelindeki sınav kaydı Takvim'in içinde tam sayfa açılır (Peek yok); geri/Esc gün panelini geri verir." },
+    { "id": "G43", "ad": "Takvim Bölüm gün paneli kişi → kişi kaydı", "tur": "kayit", "roller": ["admin", "baskan", "dekan"], "cihazlar": ["masaustu"], "kaynak": "/calendar?date=2026-12-08",
+      "tetik": { "secici": "[data-part='roster-panel'] a[data-record-focus^='entity:person:']", "sira": 0 },
+      "not": "E5-05 (ADR-0042): gün panelindeki kişi kaydı Takvim'in içinde tam sayfa açılır; geri/Esc gün panelini geri verir." },
+    { "id": "G44", "ad": "Takvim Bölüm ızgarası iş → sınav kaydı", "tur": "kayit", "roller": ["admin", "baskan", "dekan"], "cihazlar": ["masaustu"], "kaynak": "/calendar?date=2026-12-08",
+      "tetik": { "secici": "[data-part='roster-viewport'] a[data-record-focus^='roster:exam:']", "sira": 0 },
+      "not": "E5-05 (ADR-0042): ızgaradaki sınav hücresi kaydı Takvim'in içinde tam sayfa açar; geri/Esc odağı hücre öğesine döndürür." },
+    { "id": "G45", "ad": "Takvim Bölüm ızgarası kişi → kişi kaydı", "tur": "kayit", "roller": ["admin", "baskan", "dekan"], "cihazlar": ["masaustu"], "kaynak": "/calendar?date=2026-12-08",
+      "tetik": { "secici": "[data-part='roster-viewport'] a[data-record-focus^='entity:person:']", "sira": 0 },
+      "not": "E5-05 (ADR-0042): ızgaradaki kişi adı kaydı Takvim'in içinde tam sayfa açar; geri/Esc odağı kişi adına döndürür." }
   ]
 }

@@ -57,7 +57,7 @@ BASE=http://localhost:3007 scripts/olcum/gezinme/kosu.sh G18,G19    # yalnız bu
 
 Ölçüm sınırları:
 - Masaüstünde aynı ekranda açılan kayıt (bölme, önizleme) için geri bağlantısı aranmaz; dönüş kapatma düğmesiyle ölçülür.
-- Ayar ekranlarında (Ayarlar, Hesap) kayıt her genişlikte tam sayfadır (ADR-0029 madde 2): masaüstünde kaynak liste görünmese de menü aynı kalır ve "‹ kaynak" varsa ölçüt 1 geçer. Görevler ve Duyurular E4'e kadar masaüstünde bugünkü Peek panelinde açar (madde 9): kaynak liste görünür kalmalıdır.
+- Ayar ekranlarında (Ayarlar, Hesap) ve Takvim'de (ADR-0042: Peek istisnası kalktı) kayıt her genişlikte tam sayfadır (ADR-0029 madde 2): masaüstünde kaynak liste görünmese de menü aynı kalır ve "‹ kaynak" varsa ölçüt 1 geçer. Bölüm · Hafta gün paneli ve ızgara geçişleri G42–G45 satırlarındadır. Görevler ve Duyurular E4'e kadar masaüstünde bugünkü Peek panelinde açar (madde 9): kaynak liste görünür kalmalıdır.
 - Açık komut (`"komut": true`; madde 5: Hesap, "Gözetmen ekle", "Puan ver", "tümü", "Takvimini gör", "Kendi ekranında aç", telefonda Reddet adımı; masaüstünde Reddet yerinde pencere açar) ve zilden duyuru (madde 1 istisnası) ekranı bilerek değiştirir: ölçüt 1 uygulanamaz, ölçüt 9 yalnız dönüşün kaynağa inip inmediğini ölçer; geri bağlantısının adı ve adresi yine ölçülür.
 - Hazırlıkta tıklanan ya da bulunan liste öğesi (`hazirlikYalnizGorunurluk`, G34/G35 ve hazırlıksız kolları G34b/G35b) yalnız kaynak listenin görünür olduğunu kanıtlar; odak ve kaydırma tetiğin kendisine bakar (madde 6).
 - `"satirSecer": true` (G36b): masaüstünde seçili olmayan satırdaki komut önce o satırı seçer; dönüş adresi, seçim ve tarayıcı geri o seçime göre ölçülür (bilet 07).

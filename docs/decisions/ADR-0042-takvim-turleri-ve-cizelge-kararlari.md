@@ -19,7 +19,8 @@ Takvimde sınav, görev ve ders blokları nötr yüzey basamaklarıyla (`surface
 3. **Tek taraflı kenar çizgisi yok.** Takvim olay bloklarında ve kartlarında tek taraflı kenar çizgisi (`border-l` / sol şerit) kullanılmaz.
 4. **`tone: 'own'` kalkar.** Ar.Gör'ün kendi sınavı dahil bütün bloklar tür rengini alır. Açık kaydın bloğu `surface-selected` zemin ve odak halkası (`ring-2 ring-ring`) taşır. Bugün işareti `accent-ink` 600 sayı ve 1 px accent hücre kenarı olarak kalır.
 5. **Kişi × gün çizelgesi kalıbı (`kisi-gun-cizelgesi`, parça `RosterGrid`).** Var olan `MonthGrid` gün × olay ızgarasıdır; satırları görevlendirme sırasındaki kişiler, sütunları gün/saat olan yapışkan başlıklı ve yapışkan kişi sütunlu matrisi kip eklemeden taşıyamaz (ADR-0033 madde 3). Bu niyet için tasarım sistemine bileşik `RosterGrid` parçası eklenir: hafta (7 gün), ay (28 gün) ve gün (saatler) aralıklarını ve sağ gün paneli yuvasını aynı parça taşır. Hücrede en çok 2 iş + `+{n}` gösterilir; 1280–1439 px'te hafta sonu sütunları daraltılır (yalnız tür rengi ve durum ikonu).
-6. **Yönetici varsayılan görünümü (`Bölüm · Hafta`).** Yönetici Takvim'i açtığında varsayılan olarak `Bölüm · Hafta` açılır; sayfa başında `Bölüm`/`Benim` yüz seçicisi, görünüm seçici, tek ana düğme `Sınav ekle` ve `⋯` menüsünde `Görev oluştur`, `Program ekle`, `Haftalık program` yer alır. Ar.Gör'de `Bölüm` seçicisi yoktur ve başkasının işi görünmez.
+6. **Yönetici varsayılan görünümü (`Bölüm · Hafta`) ve gün paneli.** Yönetici Takvim'i açtığında varsayılan olarak `Bölüm · Hafta` açılır; sayfa başında `Bölüm`/`Benim` yüz seçicisi, görünüm seçici, tek ana düğme `Sınav ekle` ve `⋯` menüsünde `Görev oluştur`, `Program ekle`, `Haftalık program` yer alır. Ar.Gör'de `Bölüm` seçicisi yoktur ve başkasının işi görünmez. ≥ 1280 px'te ızgaranın sağında 320 px gün paneli (`RosterGrid.Panel`) yan yana durur; 1024–1279 px'te kapalı başlar, güne basınca ızgaranın yerine geçer ve `‹ Hafta` ile döner. Panelde `İşler` (sınav bütün hâliyle, gözetmenler ve durum ikonları, reddeden dahil) ve `Görevlendirme sırası` yer alır.
+7. **Takvim'in Peek istisnası kalkar.** Takvim'de (ızgarada, gün panelinde ve sınav kaydında) açılan sınav, görev ve kişi kayıtları Takvim'in içinde tam sayfa (`RecordContainer mode="page"`, `‹ Takvim` / `‹ önceki kaydın adı`, ADR-0029 madde 2 ve 3) açılır; geri/Esc kapanınca gün paneli ve seçili gün geri döner. ADR-0029 madde 2 (Takvim satırı) ve madde 9 (Takvim Peek istisnası) bu kararla değişir.
 
 ## Etki
 
@@ -28,10 +29,10 @@ Etki taraması ([ADR-0032](ADR-0032-etki-taramasi.md)).
 | Dokunduğu | Ne |
 |---|---|
 | Ekran tipleri | Takvim (masaüstü ve telefon, Ar.Gör ve yönetici, açık ve koyu tema) |
-| Kalıplar | `olay-karti` (tür rengi ve durum ikonu), yeni `kisi-gun-cizelgesi` (`RosterGrid`, Bölüm yüzü) |
-| Ortak parçalar | `MonthGrid` (tür tonları token'dan, durum ikonu, açık kayıt `surface-selected` + odak halkası, `tone: 'own'` kalkar; yeni kip yok), yeni `RosterGrid` (`src/components/design-system/roster-grid.tsx`) |
-| Değişen kararlar | yok (bu kayıt E5 renk, sol şerit, kişi × gün çizelgesi kalıbı ve yönetici varsayılan görünüm kararlarını ekler; Peek ve olay kartı istisna kapanışları E5'in ilgili biletlerinde işlenir) |
-| DESIGN.md | Colors (tür token'ları, bölüm vurgusu kapsamı), Takvim (Bölüm · Hafta, blok renkleri, durum ikonu, tek taraflı kenar çizgisi yasağı, açık kayıt ve bugün işareti), Kalıp kataloğu (`kisi-gun-cizelgesi` satırı) |
+| Kalıplar | `olay-karti` (tür rengi ve durum ikonu), yeni `kisi-gun-cizelgesi` (`RosterGrid`, Bölüm yüzü ve gün paneli), `tam-sayfa-kayit` (Takvim kayıtları; `peek` Takvim için kalkar) |
+| Ortak parçalar | `MonthGrid` (tür tonları token'dan, durum ikonu, açık kayıt `surface-selected` + odak halkası, `tone: 'own'` kalkar; yeni kip yok), yeni `RosterGrid` (`src/components/design-system/roster-grid.tsx`), `RecordContainer mode="page"` (`record-opening.ts`) |
+| Değişen kararlar | ADR-0029 madde 2 (Takvim satırı: tam sayfa kayıt) ve madde 9 (Takvim'in Peek istisnası kalkar) |
+| DESIGN.md | Colors (tür token'ları, bölüm vurgusu kapsamı), Takvim (Bölüm · Hafta, 320 px gün paneli, blok renkleri, durum ikonu, tek taraflı kenar çizgisi yasağı, açık kayıt ve bugün işareti), Ekran tipleri ve gezinme (Takvim satırı), Kalıp kataloğu (`kisi-gun-cizelgesi` satırı; Peek istisnasından Takvim kalkar) |
 
 ## Alternatives considered
 
