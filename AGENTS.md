@@ -85,6 +85,8 @@ Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in
 
 Spec, bilet ve uygulama Matt Pocock skill'leriyle yürür. Zincir: `wayfinder` (karar haritası) → `/to-spec` → `/to-tickets` → `/implement-spec`. Bunları Fatih yazar; model çağıramaz.
 
+**ambition ile zincir.** Fatih'in çağırdığı skill'in akışı yürür (zincirin skill'leri, `improve-ui`); çatışmada o geçer. `ambition` bu akışın içinde derinlik ve çıta aracıdır: anlaşma metni ve ek soru turu eklemez. Zincir dışında yeni plan, tahmin, ölçüm ya da öneri `ambition` ile başlar.
+
 ### Bilet takibi
 
 Biletler `.scratch/<is>/issues/` altında yerel markdown dosyalarında, spec'ler git içinde `docs/specs/` altında. Bkz. `docs/agents/issue-tracker.md`.
@@ -122,9 +124,9 @@ Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tek
 
 ## Oturum
 
-**Başta:** `docs/INDEX.md` ve `docs/status/CURRENT.md`; işle ilgili runbook; `CURRENT.md`'nin bağladığı logbook/ADR/spec. Sonra `git status`, dal, son commit'ler, upstream. İsteği tamamlanmış işlerle karşılaştır; doğrulanmış işi eski plandaki açık kutu yüzünden tekrarlama. Bilinmeyen untracked dosyaları koru.
+**Başta:** çok maddeli istekte işe başlamadan maddeler numaralı, madde başına bir satır Fatih'e geri okunur; madde sayısı mesajdaki istek sayısına eşittir. `docs/INDEX.md` ve `docs/status/CURRENT.md`; işle ilgili runbook; `CURRENT.md`'nin bağladığı logbook/ADR/spec. Sonra `git status`, dal, son commit'ler, upstream. İsteği tamamlanmış işlerle karşılaştır; doğrulanmış işi eski plandaki açık kutu yüzünden tekrarlama. Bilinmeyen untracked dosyaları koru.
 
-**Sonda:**
+**Sonda:** teslim git içinde tıklanabilir bir yoldadır (commit'li dosya ya da bağlantı); git dışı yerel yol yalnız ek olarak verilir.
 1. Değişiklikle orantılı test/build/tarayıcı doğrulaması.
 2. Kullanıcıya görünen her değişiklikte `src/features/reports/changelog.ts` dizisinin **en üstüne** kayıt: tarih, `major`/`minor`, eklenenler, "eskiden → şimdi" düzeltmeler, kullanım talimatı. Yöneticiler bunu Raporlar → Değişiklikler'de okur; günlük Türkçeyle, dosya adı ve teknik terim olmadan yaz.
 3. Anlamlı oturumda `docs/logbook/YYYY/` altına append-only kayıt (`docs/logbook/TEMPLATE.md` başlıkları).
