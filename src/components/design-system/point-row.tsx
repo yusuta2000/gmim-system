@@ -69,7 +69,7 @@ export function PointRow(props: PointRowProps) {
   const { rank, name, role, points, href, scroll, current, linkProps, self, deviation, taskCount = 0, lastTask = null, embedded = false } = props
   const queue = deviation !== undefined
   const body = (
-    <span className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5 @min-[40rem]/point:min-h-11 @min-[40rem]/point:content-center @min-[40rem]/point:py-0')}>
+    <span data-slot="body" className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5 @min-[40rem]/point:min-h-11 @min-[40rem]/point:content-center @min-[40rem]/point:py-0')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         {/* Only the name is cut short; "(siz)" stays visible on the narrowest phone. */}
