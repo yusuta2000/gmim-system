@@ -574,7 +574,7 @@ describe('approvals screen', () => {
 
     expect(headings()).toContain(PAGE.approvals)
     const rows = queryAllByRole('listitem', { within: getByRole('region', { name: 'Onay bekleyen kayıtlar' }) })
-    expect(rows.map((row) => row.querySelector('[data-slot="meta"]')?.textContent)).toEqual(['Ayşe Yıldırım, 27 Kas', 'Elif Şahin, 26 Kas, puanı siz belirleyin'])
+    expect(rows.map((row) => row.querySelector('[data-slot="meta"]')?.textContent)).toEqual(['27 Kas 2026, Ayşe Yıldırım', '26 Kas 2026, Elif Şahin, puanı siz belirleyin'])
     // K2: no status tag on an approval row; the section says they wait.
     expect(rows.some((row) => row.querySelector('[data-tag]'))).toBe(false)
     expect(byLabel(`${mudek.description} puanı`).value).toBe('4')

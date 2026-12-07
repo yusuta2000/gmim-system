@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-07-onaylar-tarih',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Onaylar listesinde tarih yılıyla görünüyor',
+    summary: 'Bekleyen bildirimlerde tam tarih, açıklamanın başında görünüyor.',
+    added: [],
+    fixed: [
+      { before: 'Bildirim satırında “27 Kas” görünüyordu.', after: 'Bildirim satırında “27 Kas 2026” görünüyor.' },
+    ],
+    howTo: ['Onaylar’ı açıp bekleyen bildirimin altındaki tarihe bakın.'],
+  },
+  {
     id: '2026-12-07-sira-satiri',
     date: '2026-12-07',
     type: 'minor',
