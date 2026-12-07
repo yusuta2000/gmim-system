@@ -326,7 +326,7 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 |---|---|---|
 | `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Giren/çıkan her şey (varsayılan) |
 | `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Ekranda yer değiştiren öğe (liste yeniden sıralama). Henüz `globals.css`'te tanımlı değil; ilk kullanan iş ekler |
-| `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Alt çekmece / yan önizleme paneli |
+| `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Alt çekmece / Peek |
 | `ease` | CSS `ease` | Renk ve zemin geçişleri (hover) |
 
 `ease-in` hiçbir arayüz öğesinde kullanılmaz.

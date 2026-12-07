@@ -137,9 +137,10 @@ Paragraf, form ve odak kartının en fazla uzanabildiği genişlik. Listeler, ta
 Karar bekleyen kayıtların tek tek bitirildiği ekran: solda kayıtların listesi, yanında seçili kaydın tamamı. Seçim değişince yalnız kayıt değişir, liste yerinde kalır. Onaylar bir kuyruktur.
 _Avoid_: gelen kutusu (Ar.Gör'ün kendi ekranı), panel, önizleme
 
-**Önizleme paneli**
+**Peek**
 
-Masaüstünde bir kayda tıklanınca sağda yüzen panel. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır.
+Masaüstünde bir kayda tıklanınca sağda yüzen kayıt kabı. Sayfayı itmez, listenin üstüne biner; telefonda aynı kayıt tam sayfa açılır. Hedef kap değildir: yalnız adlı istisna olarak, kendi ekran işine kadar yaşar.
+_Avoid_: önizleme paneli, yan panel, önizleme (önizleme kartı ayrı bir şeydir: adın üzerine gelince açılan küçük kart)
 
 **Kişi kaydı**
 
@@ -159,7 +160,7 @@ _Avoid_: önceki sayfa, geri sayfası
 **Açık kayıt**
 
 Kaynak ekranın içinde açık duran kayıt. Ekranın kendi seçiminden ayrı durur ve adreste taşınır; geri, ileri, yeniden yükleme ve paylaşılan bağlantı aynı ekranı aynı kayıtla açar.
-_Avoid_: peek, önizleme (önizleme paneli kayıt kaplarından yalnız biri)
+_Avoid_: peek, önizleme (Peek kayıt kaplarından yalnız biri)
 
 **Yığın**
 
@@ -173,11 +174,11 @@ _Avoid_: kırık bağlantı (adres çalışıyor olabilir)
 
 **Kayıt başı eylemleri**
 
-Önizleme panelinin ya da kayıt sayfasının başında, kapatma düğmesinin yanında duran düzenle düğmesi ve "•••" menüsü. Silme her zaman bu menüdedir.
+Peek'in ya da kayıt sayfasının başında, kapatma düğmesinin yanında duran düzenle düğmesi ve "•••" menüsü. Silme her zaman bu menüdedir.
 
 **Masaüstü katmanı**
 
-Önizleme paneli, açılır menü ve önizleme kartı gibi yalnız geniş ekranda ve fareyle açılan yüzeyler. Dokunmatik geniş ekranda bunların yerine telefon biçimi (tam sayfa ya da alttan sayfa) kullanılır.
+Peek, açılır menü ve önizleme kartı gibi yalnız geniş ekranda ve fareyle açılan yüzeyler. Dokunmatik geniş ekranda bunların yerine telefon biçimi (tam sayfa ya da alttan sayfa) kullanılır.
 
 **Tema seçimi**
 

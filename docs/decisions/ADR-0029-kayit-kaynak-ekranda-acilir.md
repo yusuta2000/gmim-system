@@ -1,6 +1,6 @@
 # ADR-0029 — Kayıt, kaynak ekranda açılır
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0033, madde 2 (madde 2: "Görünüşü `impeccable` seçer" yalnız katalogda karşılığı olmayan biçim için)
 
 **Date:** 2026-12-06
 
