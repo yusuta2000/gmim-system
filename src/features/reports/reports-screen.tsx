@@ -221,7 +221,7 @@ function Changelog() {
       {CHANGELOG.map((entry, index) => (
         <details key={entry.id} open={index === 0} className="group border-b border-hairline py-3.5 last:border-transparent lg:py-2.5">
           <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 [&::-webkit-details-marker]:hidden">
-            <ChevronRight aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-ink-muted transition-transform duration-(--dur-micro) group-open:rotate-90 lg:size-[18px]" />
+            <ChevronRight aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-ink-muted transition-transform duration-(--dur-micro) group-open:rotate-90 motion-reduce:transition-none lg:size-[18px]" />
             <span className="flex min-w-0 flex-col gap-1">
               <h2 className="text-list-title wrap-anywhere">{entry.title}</h2>
               <span className="text-meta">{dateLabel(entry.date)}, {entry.type === 'major' ? 'Majör' : 'Minör'}</span>

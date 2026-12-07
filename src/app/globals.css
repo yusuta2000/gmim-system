@@ -457,27 +457,14 @@
   }
 }
 
+/* Reduced motion (DESIGN.md "Azaltılmış hareket"): each part answers for itself below, near its own motion; there is no
+   global near-zero cut, and colour changes keep their timing. Smooth scrolling and the press scale stop. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  * {
     scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
   .pressable:active {
     transform: none;
-  }
-  /* The event card keeps its fade, gentler rather than none (its scale is off in month-grid.tsx). */
-  [data-part='event-card'] {
-    transition-duration: 150ms !important;
-  }
-  [data-part='event-card'][data-ending-style] {
-    transition-duration: 120ms !important;
-  }
-  [data-part='event-card'][data-instant] {
-    transition-duration: 0ms !important;
   }
 }
 
@@ -680,6 +667,9 @@
   .ds-preview[data-state="closed"],
   .ds-record-page[data-state="closed"] {
     animation: ds-fade-out var(--dur-micro) var(--ease-out) forwards !important;
+  }
+  .ds-arrive {
+    animation: ds-fade-in var(--dur-micro) var(--ease-out);
   }
   .ds-notices[data-sonner-toaster] [data-sonner-toast] {
     transition: opacity var(--dur-micro) var(--ease-out) !important;
@@ -1072,10 +1062,28 @@
     padding-left: 48px;
   }
 }
+/* ADR-0007: under reduced motion the motif stands still and only a 150 ms fade is left; the rings are already drawn and
+   a wrong password says so in words, without the shake. */
 @media (prefers-reduced-motion: reduce) {
-  .login *,
-  .login-form {
-    animation-delay: 0s !important;
+  .login-ring {
+    stroke-dashoffset: 0;
+  }
+  .login-ring,
+  .login-depth,
+  .login-guides span,
+  .login-meta,
+  .login-rule,
+  .login-line,
+  .login-code,
+  .login-lede,
+  .login-rise,
+  .login-cover-foot {
+    animation: login-fade var(--dur-micro) var(--ease-out) both;
+  }
+  .login-drift,
+  .login-form[data-shake='a'],
+  .login-form[data-shake='b'] {
+    animation: none;
   }
 }
 @keyframes login-draw {
