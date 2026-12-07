@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type KeyboardEvent, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle } from '@ui-sdk/react/drawer'
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
@@ -30,11 +30,12 @@ export type MonthGridEvent = {
   label: string
   title?: string
   place?: string
-  // 'own' marks the viewer's own exam. missing is how many supervisors are still needed: only managers' data carries it.
-  tone?: 'own' | 'default'
+  // Missing is how many supervisors are still needed: only managers' data carries it.
   missing?: number
-  // An exam (the default), a task (all day: tasks have a date, no time) or a lesson of the weekly programme.
-  kind?: 'exam' | 'task' | 'lesson'
+  // An exam (the default), a task (all day: tasks have a date, no time), a lesson of the weekly programme, or an absence.
+  kind?: 'exam' | 'task' | 'lesson' | 'absence'
+  // Optional viewer/person status for the block: shown as a lucide icon before the name (ADR-0042).
+  status?: 'accepted' | 'pending' | 'rejected'
   allDay?: boolean
 }
 
@@ -111,16 +112,37 @@ function byDay(events: MonthGridEvent[]) {
 // The name under the code in a week block: the title without the code it starts with.
 const courseName = (event: MonthGridEvent) => (event.title?.startsWith(`${event.label} `) ? event.title.slice(event.label.length + 1) : event.title)
 const missingWords = (event: MonthGridEvent) => (event.missing ? `${event.missing} gözetmen eksik` : '')
-const longLabel = (event: MonthGridEvent) => [event.allDay ? `Tüm gün ${event.title ?? event.label}` : `${event.time} ${event.title ?? event.label}`, missingWords(event)].filter(Boolean).join(', ')
-const KIND_WORDS = [['exam', 'sınav'], ['task', 'görev'], ['lesson', 'ders']] as const
+const STATUS_WORDS: Record<NonNullable<MonthGridEvent['status']>, string> = {
+  accepted: 'kabul etti',
+  pending: 'yanıt bekliyor',
+  rejected: 'reddetti',
+}
+const longLabel = (event: MonthGridEvent) => [
+  event.allDay ? `Tüm gün ${event.title ?? event.label}` : `${event.time} ${event.title ?? event.label}`,
+  event.status ? STATUS_WORDS[event.status] : '',
+  missingWords(event),
+].filter(Boolean).join(', ')
+const KIND_WORDS = [['exam', 'sınav'], ['task', 'görev'], ['lesson', 'ders'], ['absence', 'yokluk']] as const
 const dayLabel = (day: string, list: MonthGridEvent[]) => [
   formatDay(day, 'weekday'),
   ...KIND_WORDS.map(([kind, word]) => [list.filter((event) => (event.kind ?? 'exam') === kind).length, word] as const).filter(([n]) => n).map(([n, word]) => `${n} ${word}`),
 ].join(', ')
 const blockTone = (event: MonthGridEvent) =>
-  event.kind === 'task' ? 'border border-hairline bg-surface text-ink hover:bg-surface-hover'
-    : event.kind === 'lesson' ? 'bg-surface-sunken text-ink-muted hover:bg-surface-hover'
-      : event.tone === 'own' ? 'bg-dept-soft text-dept-ink' : 'bg-surface-hover text-ink hover:bg-surface-selected'
+  event.kind === 'task' ? 'bg-kind-task-bg text-kind-task-ink hover:ring-1 hover:ring-hairline-strong'
+    : event.kind === 'lesson' ? 'bg-kind-lesson-bg text-kind-lesson-ink hover:ring-1 hover:ring-hairline-strong'
+      : event.kind === 'absence' ? 'bg-kind-absence-hatch text-kind-absence-ink hover:ring-1 hover:ring-hairline-strong'
+        : 'bg-kind-exam-bg text-kind-exam-ink hover:ring-1 hover:ring-hairline-strong'
+
+function EventStatusIcon({ status }: { status?: MonthGridEvent['status'] }) {
+  if (!status) return null
+  if (status === 'accepted') {
+    return <span data-status-icon="accepted" aria-hidden="true" className="inline-flex shrink-0 self-center text-status-approved-ink"><Check className="size-3" /></span>
+  }
+  if (status === 'pending') {
+    return <span data-status-icon="pending" aria-hidden="true" className="inline-flex shrink-0 self-center text-status-pending-ink"><Clock className="size-3" /></span>
+  }
+  return <span data-status-icon="rejected" aria-hidden="true" className="inline-flex shrink-0 self-center text-status-rejected-ink"><X className="size-3" /></span>
+}
 
 function chunk<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, i * size + size))
@@ -324,6 +346,7 @@ export function MonthGrid(props: MonthGridProps) {
                       {list.slice(0, MAX_BLOCKS).map((event) => (
                         <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
                           {!event.allDay && <span data-numeric="true" className="tabular-nums">{event.time}</span>}
+                          <EventStatusIcon status={event.status} />
                           <span className="min-w-0 truncate">{event.label}</span>
                           {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
                         </EventBlock>
@@ -413,8 +436,8 @@ function EventTarget({ event, eventHref, onOpenEvent, eventCard, openEventId, ca
     title: longLabel(event),
     'aria-label': longLabel(event),
     'data-part': 'event-block',
-    'data-tone': event.tone ?? 'default',
     'data-kind': event.kind ?? 'exam',
+    'data-status': event.status,
     'data-open': openEventId === event.id ? 'true' : undefined,
     // Coming back from the record its card opened, focus returns to the event (ADR-0029 madde 6).
     'data-record-focus': `event:${event.id}`,
@@ -530,7 +553,10 @@ function EventSheet({ event, card, onLeave }: { event: MonthGridEvent; card: Mon
 const cardIconButton = cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'text-ink-muted hover:text-ink')
 
 const swatch = (event: MonthGridEvent) =>
-  event.kind === 'task' ? 'border border-ink-muted' : event.kind === 'lesson' ? 'bg-hairline-strong' : event.tone === 'own' ? 'bg-dept' : 'bg-ink-muted'
+  event.kind === 'task' ? 'bg-kind-task-ink'
+    : event.kind === 'lesson' ? 'bg-kind-lesson-ink'
+      : event.kind === 'absence' ? 'bg-kind-absence-hatch border border-kind-absence-ink'
+        : 'bg-kind-exam-ink'
 
 function EventBlock({ event, children, style, positioned, ...opens }: Opens & { event: MonthGridEvent; layout: Layout; children: ReactNode; style?: React.CSSProperties; positioned?: boolean }) {
   return (
@@ -541,7 +567,7 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
       className={cn(
         'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-control px-2 py-0.5 text-left text-section-label any-pointer-coarse:min-h-11',
         positioned && 'absolute border border-canvas px-2 py-1',
-        event.id === opens.openEventId ? 'bg-dept text-on-accent hover:bg-dept **:text-on-accent' : blockTone(event),
+        event.id === opens.openEventId ? 'bg-surface-selected text-ink ring-2 ring-ring ring-offset-1 ring-offset-canvas' : blockTone(event),
       )}
     >
       {children}
@@ -554,13 +580,16 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[]; lay
     <ul>
       {events.map((event) => (
         <li key={event.id} className="group/event list-none">
-          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover data-open:bg-surface-hover">
+          <EventTarget event={event} {...opens} className="-mx-3 block w-[calc(100%+1.5rem)] rounded-control px-3 text-left text-ink hover-instant hover:bg-surface-hover active:bg-surface-hover data-open:bg-surface-selected data-open:ring-2 data-open:ring-ring">
             <span className="grid grid-cols-[56px_minmax(0,1fr)] items-baseline gap-x-3 border-b border-hairline py-3.5 group-last/event:border-transparent lg:not-any-pointer-coarse:py-2.5">
               {event.allDay
                 ? <span className="text-meta">Tüm gün</span>
                 : <span data-numeric="true" className="text-list-title tabular-nums">{event.time}</span>}
               <span className="flex min-w-0 flex-col gap-1">
-                <span title={event.title ?? event.label} className="truncate text-list-title">{event.title ?? event.label}</span>
+                <span title={event.title ?? event.label} className="flex min-w-0 items-center gap-1.5 text-list-title">
+                  <EventStatusIcon status={event.status} />
+                  <span className="min-w-0 truncate">{event.title ?? event.label}</span>
+                </span>
                 {(event.place || !!event.missing) && (
                   <span className="min-w-0 text-meta [overflow-wrap:anywhere]">
                     {event.place}
@@ -597,6 +626,7 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
             <div key={day} data-all-day={day} className="flex min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
               {(days.get(day) ?? []).filter((event) => event.allDay).map((event) => (
                 <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
+                  <EventStatusIcon status={event.status} />
                   <span className="min-w-0 truncate">{event.label}</span>
                 </EventBlock>
               ))}
@@ -652,8 +682,9 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
                 }}
               >
                 <span data-numeric="true" className="tabular-nums">{event.time}</span>
+                <EventStatusIcon status={event.status} />
                 <span className="min-w-0 truncate">{event.label}</span>
-                {event.title && <span className="min-w-0 basis-full truncate font-normal text-ink-muted">{courseName(event)}</span>}
+                {event.title && <span className="min-w-0 basis-full truncate font-normal">{courseName(event)}</span>}
                 {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
               </EventBlock>
             ))}

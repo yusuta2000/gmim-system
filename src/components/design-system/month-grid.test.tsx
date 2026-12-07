@@ -9,7 +9,7 @@ const events: MonthGridEvent[] = [
   { id: 'e1', date: '2026-11-27', time: '13:30', label: 'GMI 105', title: 'GMI 105 Teknik Resim', place: 'Tuzla Kampüsü A-101' },
   { id: 'e2', date: '2026-12-08', time: '09:30', label: 'GMI 211', title: 'GMI 211 Termodinamik I', place: 'Tuzla Kampüsü A-101', missing: 1 },
   { id: 'e3', date: '2026-12-11', time: '09:30', label: 'MAT 103', title: 'MAT 103 Matematik I', place: 'Tuzla Kampüsü A-201', missing: 1 },
-  { id: 'e4', date: '2026-12-11', time: '17:30', label: 'GEM 312E', title: 'GEM 312E Gemi Makineleri II', place: 'Tuzla Kampüsü B-204', tone: 'own' },
+  { id: 'e4', date: '2026-12-11', time: '17:30', label: 'GEM 312E', title: 'GEM 312E Gemi Makineleri II', place: 'Tuzla Kampüsü B-204' },
   { id: 'e5', date: '2026-12-15', time: '13:30', label: 'GEM 221', title: 'GEM 221 Mukavemet', place: 'Tuzla Kampüsü B-105' },
 ]
 
@@ -70,11 +70,57 @@ describe('MonthGrid', () => {
     expect(eleven.textContent).not.toContain('tane daha')
   })
 
-  it("marks the user's own exam with the own tone", async () => {
-    view = await render(<MonthGrid {...props()} />)
-    const blocks = [...desktopCell('2026-12-11').querySelectorAll('[data-part="event-block"]')]
-    expect(blocks.map((b) => b.getAttribute('data-tone'))).toEqual(['default', 'own'])
-    expect(blocks[1].getAttribute('aria-label')).toBe('17:30 GEM 312E Gemi Makineleri II')
+  it('colours event blocks by work kind with no tone:own and no one-sided left border', async () => {
+    const typed: MonthGridEvent[] = [
+      { id: 'k-exam', date: '2026-12-08', time: '09:30', label: 'GMI 211', kind: 'exam' },
+      { id: 'k-task', date: '2026-12-09', time: '', allDay: true, label: 'MÜDEK raporu', kind: 'task' },
+      { id: 'k-lesson', date: '2026-12-10', time: '10:00', label: 'GMI 105 lab', kind: 'lesson' },
+      { id: 'k-absence', date: '2026-12-11', time: '', allDay: true, label: 'Yurtdışı', kind: 'absence' },
+    ]
+    view = await render(<MonthGrid {...props({ events: typed })} />)
+    const exam = desktopCell('2026-12-08').querySelector('[data-part="event-block"]')!
+    const taskEl = desktopCell('2026-12-09').querySelector('[data-part="event-block"]')!
+    const lesson = desktopCell('2026-12-10').querySelector('[data-part="event-block"]')!
+    const absence = desktopCell('2026-12-11').querySelector('[data-part="event-block"]')!
+
+    expect(exam.className).toContain('bg-kind-exam-bg')
+    expect(exam.className).toContain('text-kind-exam-ink')
+    expect(taskEl.className).toContain('bg-kind-task-bg')
+    expect(taskEl.className).toContain('text-kind-task-ink')
+    expect(lesson.className).toContain('bg-kind-lesson-bg')
+    expect(lesson.className).toContain('text-kind-lesson-ink')
+    expect(absence.className).toContain('bg-kind-absence-hatch')
+    expect(absence.className).toContain('text-kind-absence-ink')
+
+    for (const block of [exam, taskEl, lesson, absence]) {
+      expect(block.hasAttribute('data-tone')).toBe(false)
+      expect(block.className).not.toContain('bg-dept-soft')
+      expect(block.className).not.toMatch(/\bborder-l(?:-\d)?\b/)
+    }
+  })
+
+  it('shows a lucide status icon before the name and states status in aria-label', async () => {
+    const withStatuses: MonthGridEvent[] = [
+      { id: 's-ok', date: '2026-12-08', time: '09:00', label: 'MAT 103', kind: 'exam', status: 'accepted' },
+      { id: 's-wait', date: '2026-12-08', time: '11:00', label: 'FIZ 101', kind: 'exam', status: 'pending' },
+      { id: 's-no', date: '2026-12-08', time: '14:00', label: 'GMI 211', kind: 'exam', status: 'rejected' },
+    ]
+    view = await render(<MonthGrid {...props({ events: withStatuses })} />)
+    const blocks = [...desktopCell('2026-12-08').querySelectorAll('[data-part="event-block"]')]
+    expect(blocks).toHaveLength(3)
+
+    const [ok, wait, no] = blocks
+    expect(ok.querySelector('[data-status-icon="accepted"] svg')).not.toBeNull()
+    expect(ok.querySelector('[data-status-icon="accepted"]')?.className).toContain('text-status-approved-ink')
+    expect(ok.getAttribute('aria-label')).toContain('kabul etti')
+
+    expect(wait.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+    expect(wait.querySelector('[data-status-icon="pending"]')?.className).toContain('text-status-pending-ink')
+    expect(wait.getAttribute('aria-label')).toContain('yanıt bekliyor')
+
+    expect(no.querySelector('[data-status-icon="rejected"] svg')).not.toBeNull()
+    expect(no.querySelector('[data-status-icon="rejected"]')?.className).toContain('text-status-rejected-ink')
+    expect(no.getAttribute('aria-label')).toContain('reddetti')
   })
 
   it("shows '1 eksik' only when the data says so", async () => {
@@ -307,12 +353,15 @@ describe('MonthGrid', () => {
       expect(action.querySelector('svg')).toBeNull()
     })
 
-    it('marks the open event with the department colour, in every view', async () => {
+    it('marks the open event with surface-selected and focus ring, in every view', async () => {
       view = await render(<MonthGrid {...props({ eventCard: card, openEventId: 'e2' })} />)
       expect(blockOf('2026-12-08').getAttribute('data-open')).toBe('true')
-      expect(blockOf('2026-12-08').className).toContain('bg-dept')
+      expect(blockOf('2026-12-08').className).toContain('bg-surface-selected')
+      expect(blockOf('2026-12-08').className).toContain('ring-2')
+      expect(blockOf('2026-12-08').className).toContain('ring-ring')
+      expect(blockOf('2026-12-08').className).not.toContain('bg-dept')
       expect(blockOf('2026-12-11').hasAttribute('data-open')).toBe(false)
-      expect(blockOf('2026-12-11').className).not.toContain(' bg-dept ')
+      expect(blockOf('2026-12-11').className).not.toContain('bg-surface-selected')
     })
 
     it('puts focus on its first control when it opens', async () => {

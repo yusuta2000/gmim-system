@@ -58,7 +58,7 @@ const calendarEvents: MonthGridEvent[] = [
   { id: 'x1', date: '2026-11-27', time: '13:30', label: 'GMI 105', title: 'GMI 105 Teknik Resim', place: 'Tuzla Kampüsü A-101' },
   { id: 'x2', date: '2026-12-08', time: '09:30', label: 'GMI 211', title: 'GMI 211 Termodinamik I', place: 'Tuzla Kampüsü A-101', missing: 1 },
   { id: 'x3', date: '2026-12-11', time: '09:30', label: 'MAT 103', title: 'MAT 103 Matematik I', place: 'Tuzla Kampüsü A-201', missing: 1 },
-  { id: 'x4', date: '2026-12-11', time: '17:30', endTime: '19:30', label: 'GEM 312E', title: 'GEM 312E Gemi Makineleri II', place: 'Tuzla Kampüsü B-204', tone: 'own' },
+  { id: 'x4', date: '2026-12-11', time: '17:30', endTime: '19:30', label: 'GEM 312E', title: 'GEM 312E Gemi Makineleri II', place: 'Tuzla Kampüsü B-204', status: 'accepted' },
   { id: 'x5', date: '2026-12-15', time: '13:30', label: 'GEM 221', title: 'GEM 221 Mukavemet', place: 'Tuzla Kampüsü B-105' },
   { id: 'x6', date: '2026-12-18', time: '09:30', label: 'FIZ 101', title: 'FIZ 101 Fizik I', place: 'Tuzla Kampüsü A-201' },
   { id: 'x7', date: '2026-12-18', time: '10:00', label: 'KIM 101', title: 'KIM 101 Genel Kimya', place: 'Tuzla Kampüsü A-202' },
