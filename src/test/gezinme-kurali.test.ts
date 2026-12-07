@@ -60,7 +60,7 @@ const SERBEST: Entry[] = [
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar seçimi, oturum yoksa (G13)' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.replace(to, { scroll: false })', neden: 'Onaylar: bulunamayan seçim ilk bildirime iner' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › router.push(listHref, { scroll: false })', neden: 'Onaylar telefonda seçimi kapatır, oturum yoksa (G17)' },
-  { yer: 'src/features/calendar/components/calendar-screen.tsx › router.replace(to)', neden: '"Kimin takvimi" süzgeci, oturum yoksa (G30)' },
+  { yer: 'src/features/calendar/components/calendar-screen.tsx › router.replace(to)', neden: 'aynı ekranda yüz, görünüm, tarih, "Kimin takvimi" seçimi ve eski view=list→day yönlendirmesi, oturum yoksa (G30, E5-01)' },
   { yer: 'src/features/people/components/people-screen.tsx › router.replace(to, { scroll: false })', neden: 'Personel seçimi, oturum yoksa (G33)' },
   { yer: 'src/features/tasks/components/period-tasks.tsx › router.replace(to, { scroll: false })', neden: 'dönem görevleri görünüm seçimi, oturum yoksa' },
   { yer: 'src/features/tasks/components/tasks-screen.tsx › router.replace(href)', neden: 'Görevler arama ve süzgeç, oturum yoksa' },
