@@ -7,7 +7,7 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
     ['kuyruk', 'bolme', 'sayfa'],
     ['rehber', 'bolme', 'sayfa'],
     ['sira', 'bolme', 'sayfa'],
-    ['takvim', 'onizleme', 'sayfa'],
+    ['takvim', 'sayfa', 'sayfa'],
     ['gelen-kutusu', 'onizleme', 'sayfa'],
     ['liste', 'onizleme', 'sayfa'],
     ['ayarlar', 'sayfa', 'sayfa'],
@@ -20,7 +20,7 @@ describe('openingFor (ADR-0029 madde 2 tablosu)', () => {
   // Before the window is measured: known only where both sides of the threshold agree.
   it('is null while the threshold is unknown, unless the screen opens the same way on both sides', () => {
     expect(openingFor('kuyruk', null)).toBeNull()
-    expect(openingFor('takvim', null)).toBeNull()
+    expect(openingFor('takvim', null)).toBe('sayfa')
     expect(openingFor('liste', null)).toBeNull()
     expect(openingFor('ayarlar', null)).toBe('sayfa')
   })

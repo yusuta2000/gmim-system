@@ -179,23 +179,24 @@ const calendarRoutes = (record: unknown) => ({
 })
 
 describe('G28, G29: sınav kaydında gözetmenler Takvim\'de kalır', () => {
-  it('G28 (yönetici): a supervisor opens as a step of the same preview container; closing goes back a step, then to the Takvim', async () => {
+  it('G28 (yönetici): a supervisor opens as a step of Takvim\'s record container; back goes back a step, then to the Takvim', async () => {
     pointer(true)
     mockApi({ ...calendarRoutes(EXAM_GMI_211), 'GET /api/people/u-emre/summary': emre })
     await renderScreen(<Calendar />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08&acik=exam:exam-211' })
-    const link = await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın', within: panel('GMI 211 Termodinamik I') }))
+    const link = await vi.waitFor(() => getByRole('link', { name: 'Emre Aydın' }))
     expect(link.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=person:u-emre')
     await click(link)
     await settle()
 
     expect(nav.pathname).toBe('/calendar')
     expect(menu('admin')).toBe('Takvim')
-    await vi.waitFor(() => expect(panel('Emre Aydın')).toBeTruthy())
-    // The person is a step over the exam (ADR-0029 madde 3, bilet 06): close gives the exam back, then the Takvim.
-    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    expect(document.querySelector('[data-part="record-page"]')).not.toBeNull()
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın' })).toBeTruthy())
+    // The person is a step over the exam (ADR-0029 madde 3, ADR-0042): back gives the exam back, then the Takvim.
+    await click(getByRole('link', { name: 'GMI 211 Termodinamik I' }))
     await vi.waitFor(() => expect(nav.search).toBe('date=2026-12-08&acik=exam:exam-211'))
-    await vi.waitFor(() => expect(panel('GMI 211 Termodinamik I')).toBeTruthy())
-    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'GMI 211 Termodinamik I' })).toBeTruthy())
+    await click(getByRole('link', { name: 'Takvim' }))
     await vi.waitFor(() => expect(nav.search).toBe('date=2026-12-08'))
     expect(nav.pathname).toBe('/calendar')
   })
@@ -224,13 +225,13 @@ describe('G28, G29: sınav kaydında gözetmenler Takvim\'de kalır', () => {
     const forCan = exam({ supervisors: [EXAM_GMI_211.supervisors[1]], declined: [], coSupervisors: [{ id: 'u-burak', name: 'Burak Demir' }] })
     mockApi({ ...calendarRoutes(forCan), 'GET /api/people/u-burak/summary': summary('u-burak', 'Burak Demir') })
     await renderScreen(<Calendar />, { role: 'user', path: '/calendar', search: 'acik=exam:exam-211' })
-    const link = await vi.waitFor(() => getByRole('link', { name: 'Burak Demir', within: panel('GMI 211 Termodinamik I') }))
+    const link = await vi.waitFor(() => getByRole('link', { name: 'Burak Demir' }))
     expect(link.getAttribute('href')).toBe('/calendar?acik=person:u-burak')
     await click(link)
     await settle()
     expect(nav.pathname).toBe('/calendar')
     expect(menu('user')).toBe('Takvim')
-    await vi.waitFor(() => expect(panel('Burak Demir')).toBeTruthy())
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'Burak Demir' })).toBeTruthy())
   })
 })
 
@@ -255,8 +256,8 @@ describe('G27: takvim kartında kişi', () => {
     await click(link)
     await settle()
     expect(nav.pathname).toBe('/calendar')
-    await vi.waitFor(() => expect(panel('Emre Aydın')).toBeTruthy())
-    await click(getByRole('button', { name: 'Paneli kapat (Esc)' }))
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın' })).toBeTruthy())
+    await click(getByRole('link', { name: 'Takvim' }))
     await vi.waitFor(() => expect(nav.search).toBe('date=2026-12-08&view=week'))
     await settle()
     expect(document.activeElement).toBe(getByRole('link', { name: 'Emre Aydın' }))

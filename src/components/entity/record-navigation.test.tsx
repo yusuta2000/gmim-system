@@ -44,14 +44,23 @@ const openFromTasks = async (to: string) => {
 }
 
 describe('a record opened from Görevler keeps its way back from before the queue (E1 brings it to Onaylar only)', () => {
-  it.each(['/tasks/t-1', `/calendar/exams/${exam.id}`])('on desktop the panel of %s has no back link, only its close button', async (to) => {
+  it('on desktop the panel of /tasks/t-1 has no back link, only its close button', async () => {
     windowOf(true)
     mockApi(routes)
-    await openFromTasks(to)
+    await openFromTasks('/tasks/t-1')
 
     const panel = await vi.waitFor(() => getByRole('complementary'))
     expect(queryAllByRole('link', { within: panel }).filter((link) => link.textContent === 'Görevler')).toEqual([])
     expect(panel.querySelector('[data-slot="record-head"] a')).toBeNull()
+  })
+
+  it('on desktop an exam page opens as a full record page (no Peek, ADR-0042) with its way back to Takvim', async () => {
+    windowOf(true)
+    mockApi(routes)
+    await openFromTasks(`/calendar/exams/${exam.id}`)
+
+    expect(queryAllByRole('complementary')).toEqual([])
+    await vi.waitFor(() => expect(findLink('Takvim')?.getAttribute('href')).toBe('/calendar'))
   })
 
   it.each([

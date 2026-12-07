@@ -24,11 +24,12 @@ export function screenTypeOf(pathname: string): ScreenType {
 }
 
 // Madde 2 tablosu. `wide` is the side-by-side threshold (ADR-0024 madde 1 and 8: ≥1280 px and a fine pointer).
+// Takvim's Peek exception ended in E5 (ADR-0042): records open as a full page inside Takvim.
 const table: Record<ScreenType, Opening> = {
   kuyruk: 'bolme',
   rehber: 'bolme',
   sira: 'bolme',
-  takvim: 'onizleme',
+  takvim: 'sayfa',
   'gelen-kutusu': 'onizleme',
   liste: 'onizleme',
   ayarlar: 'sayfa',

@@ -37,8 +37,8 @@ describe('OpenRecordHost', () => {
     await vi.waitFor(() => expect(nav.pathname).toBe('/dashboard'))
     expect(document.activeElement).toBe(getByRole('link', { name: 'Gözetmenlik bildirimi' }))
   })
-  // Takvim keeps its preview container (ADR-0029 madde 9); Görevler opens a record as the page (madde 2).
-  it('closes to the filtered list and returns focus to the link that opened it', async () => {
+  // Takvim opens records as full page inside Takvim (ADR-0042, no Peek); returning restores the calendar and focus.
+  it('closes to the filtered calendar and returns focus to the link that opened it', async () => {
     pointer(true)
     const task = {
       id: 't7', description: 'Staj defteri kontrolü', status: 'approved', points: 2, date: '2026-12-01T00:00:00.000Z',
@@ -57,12 +57,14 @@ describe('OpenRecordHost', () => {
     await flush()
     await flush()
 
-    const panel = getByRole('complementary', { name: 'Kayıt: Staj defteri kontrolü' })
-    expect(panel.contains(document.activeElement)).toBe(true)
-    await press('Paneli kapat (Esc)')
-    await vi.waitFor(() => expect(nav.search).toBe('view=week&date=2026-12-08'))
     expect(queryAllByRole('complementary')).toEqual([])
-    expect(document.activeElement).toBe(opener)
+    const page = document.querySelector<HTMLElement>('[data-part="record-page"]')!
+    expect(page).not.toBeNull()
+    expect(page.contains(document.activeElement)).toBe(true)
+    await click(getByRole('link', { name: 'Takvim', within: page }))
+    await vi.waitFor(() => expect(nav.search).toBe('view=week&date=2026-12-08'))
+    expect(document.querySelector('[data-part="record-page"]')).toBeNull()
+    expect(document.activeElement).toBe(getByRole('link', { name: 'Staj defteri kontrolü' }))
   })
 
   it('opens the record named in ?acik= and closes by removing it', async () => {
@@ -87,8 +89,9 @@ describe('OpenRecordHost', () => {
       // A manager's exam record carries the supervisor tools (D5b): people, baremler and the weekly programme.
       'GET /api/people': [], 'GET /api/categories': [], 'GET /api/weekly-schedule': [], 'GET /api/exams': [], 'GET /api/exam-supervisors': [] })
     await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { role: 'dekan', path: '/calendar', search: 'department=DUIM&acik=exam:e1' })
-    expect(getByRole('complementary', { name: 'Kayıt: GEM 312E Gemi Dinamiği' })).toBeTruthy()
-    await press('Paneli kapat (Esc)')
+    expect(queryAllByRole('complementary')).toEqual([])
+    expect(getByRole('heading', { name: 'GEM 312E Gemi Dinamiği' })).toBeTruthy()
+    await click(getByRole('link', { name: 'Takvim' }))
     expect(nav.replace).toHaveBeenCalledWith('/calendar?department=DUIM', { scroll: false })
   })
 
@@ -194,7 +197,7 @@ describe('OpenRecordHost', () => {
     expect(pageText()).toContain('Kayıt alınamadı.')
   })
 
-  it('lets a manager delete a task opened in the calendar panel and closes back to the calendar', async () => {
+  it('lets a manager delete a task opened in the calendar record page and closes back to the calendar', async () => {
     pointer(true)
     const task = {
       id: 't7', description: 'Fizik 1 sınavı', status: 'approved', points: 3, date: '2026-12-05T00:00:00.000Z',
@@ -211,8 +214,9 @@ describe('OpenRecordHost', () => {
     }
     await renderScreen(<CalendarView />, { role: 'admin', path: '/calendar', search: 'view=month&acik=task:t7' })
 
-    const panel = getByRole('complementary', { name: 'Kayıt: Fizik 1 sınavı' })
-    await click(getByRole('button', { name: 'Görev işlemleri', within: panel }))
+    const page = document.querySelector<HTMLElement>('[data-part="record-page"]')!
+    expect(page).not.toBeNull()
+    await click(getByRole('button', { name: 'Görev işlemleri', within: page }))
     await click(getByRole('menuitem', { name: 'Görevi sil' }))
     const dialog = getByRole('alertdialog')
     await click(getByRole('button', { name: 'Görevi sil', within: dialog }))
@@ -220,10 +224,10 @@ describe('OpenRecordHost', () => {
     await vi.waitFor(() => expect(nav.search).toBe('view=month'))
     const deleted = calls.find((call) => call.method === 'DELETE' && call.path === '/api/delete-task')
     expect(deleted?.query.get('id')).toBe('t7')
-    expect(queryAllByRole('complementary')).toEqual([])
+    expect(document.querySelector('[data-part="record-page"]')).toBeNull()
   })
 
-  it('hides task delete menu from an Ar.Gör in the calendar panel', async () => {
+  it('hides task delete menu from an Ar.Gör in the calendar record page', async () => {
     pointer(true)
     mockApi({
       'GET /api/tasks/t7': {
@@ -234,8 +238,9 @@ describe('OpenRecordHost', () => {
     })
     await renderScreen(<OpenRecordHost>{list}</OpenRecordHost>, { role: 'user', path: '/calendar', search: 'acik=task:t7' })
 
-    const panel = getByRole('complementary', { name: 'Kayıt: Fizik 1 sınavı' })
-    expect(queryAllByRole('button', { name: 'Görev işlemleri', within: panel })).toEqual([])
+    const page = document.querySelector<HTMLElement>('[data-part="record-page"]')!
+    expect(page).not.toBeNull()
+    expect(queryAllByRole('button', { name: 'Görev işlemleri', within: page })).toEqual([])
   })
 
   it('draws only the page when ?acik= is absent or names no known kind', async () => {

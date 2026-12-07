@@ -7,7 +7,7 @@ import { ErrorBlock, RecordGrid, RecordMissing, RecordSkeleton, Status, timeRang
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
 import { EntityLink } from '@/components/entity/entity-link'
-import { RecordNavigation } from '@/components/entity/record-navigation'
+import { RecordNavigation, useScreenOpening } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession, useRecordSourceLabel } from '@/components/entity/record-navigation-context'
 import { calendarKeys } from '@/features/calendar/queries/calendar-keys'
 import { useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
@@ -134,6 +134,7 @@ export function ExamRecordPage({ id }: { id: string }) {
   const { user, department } = usePortalContext()
   const router = useRouter()
   const navigation = useRecordNavigationSession()
+  const opening = useScreenOpening()
   const exam = useExam(id)
   const listHref = ownScreenHref('exam', user.role, linkDepartment(user, department))
   // A deleted exam goes back to where it was opened from, the calendar otherwise (ADR-0029 madde 4, E3.5 G31).
@@ -147,6 +148,7 @@ export function ExamRecordPage({ id }: { id: string }) {
       backLabel="Takvim"
       title={exam.data ? examTitle(exam.data) : undefined}
       recordKey={`${id}:${exam.data ? 'ready' : 'loading'}`}
+      opening={opening}
     >
       {(headingLevel) => <ExamRecordContent id={id} headingLevel={headingLevel} onDeleted={afterDelete} />}
     </RecordNavigation>
