@@ -95,3 +95,17 @@ Giriş bilgileri yalnız `lib.mjs` içinde koddan okunur. Çıktıda e-postalar 
 - `BASE` production'a ya da dev sunucusu production veritabanına bakıyor.
 - Giriş `login 4xx` ile düşüyor: hesaplar `docs/runbooks/staging-e2e.md` ile sıfırlanır.
 - Engellenen yazma isteği sayısı beklenmedik biçimde yüksek ya da staging verisi değişmiş görünüyor: koşu durdurulur.
+
+## Sörvey
+
+```sh
+BASE=http://localhost:3007 scripts/olcum/envanter/kosu.sh --sorvey
+```
+
+Kapsam ölçümden önce `scripts/olcum/envanter/sorvey-kapsami.mjs` içinde tanımlanır. Her yüzey, durum, rol, genişlik ve tema bileşimi raporda yer alır. Yetki, cihaz veya yüzey türü nedeniyle ölçülmeyen hücrenin gerekçesi manifestodan gelir. Tetik, değer ya da ekran görüntüsü eksikse hücre “ölçülemedi” olur. Ölçülemeyen hücre ve bulgu, çıkış kodunu 1 yapar.
+
+Sırasıyla `sorvey.json`, `sorvey.md`, `ekran/` ve `log/` dosyalarına bak. Aynı kuralın aynı yüzeydeki kanıtları tek bulgu altında toplanır. Ekrandan veya bileşenden sorumlu iş, değişen davranışa göre kuralın yer sütununda yazılıdır.
+
+Belirli bir bulguyu denemek için `SADECE=sira,takvim` ve gerekirse `OLCUM_DILIMI=admin:1440:acik` kullan. Rapor bu koşuyu kısmi gösterir. Eski bir kod ağacını ölçerken aletin çalıştığı ağacı değiştirmeden sunucuyu eski ağaçtan aç ve `OLCUM_KOD_COMMIT=<sha>` ver. Geçici bir ağaçta aletin kaynak commit'ini `OLCUM_ALET_COMMIT=<sha>` ile de yazabilirsin. Çıktıya iki sürüm ayrı yazılır.
+
+Sunucu yerel staging ortamında olmalı. Giriş sonrasında GET, HEAD ve OPTIONS dışındaki istekler sunucuya gönderilmez. Etkileşim öncesinde yazma gerektiren pencereler güvenli hazırlık olmadan ölçülemedi olarak kalır. Tam sörvey bu hücreleri kapatmadan kabul edilmez.

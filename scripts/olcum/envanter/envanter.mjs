@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { launch, login, settle, BASE, OUT } from '../gezinme/lib.mjs'
 import { YERLESIM } from './sayim.mjs'
+import { tara } from './tara.mjs'
 
 const ROL = process.argv[2]
 const GENISLIK = Number(process.argv[3])
@@ -15,6 +16,10 @@ if (!ACCOUNT || ![1440, 1280, 390].includes(GENISLIK)) throw new Error('kullanı
 const SHOTS = path.join(OUT, 'ekran')
 fs.mkdirSync(SHOTS, { recursive: true })
 const OP = 15000
+const sorvey = process.env.SORVEY === '1'
+if (sorvey && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) {
+  throw new Error('Sörvey yalnız yerel staging sunucusunda koşar')
+}
 const tema = process.env.TEMA === 'koyu' ? 'koyu' : 'acik'
 const kuyruklar = ['onaylar', 'sira', 'personel']
 
@@ -280,13 +285,14 @@ try {
     console.log(ekran, durum, m.yerlesim.tur, m.satirSayisi, (m.geri[0]?.metin) ?? '-')
   }
 
-  async function openFirst(scopeSel, ekran) {
+  async function openFirst(scopeSel, ekran, envantereEkle = true) {
     // İlk satır bağlantısı; yoksa kayıt açan ilk öğe.
     if (ekran === 'takvim') {
       await page.locator('main [data-record-focus^="event:"]:visible').first().click({ timeout: OP })
       await settle(page, 700)
-      await record(ekran, 'kart')
-      const link = page.locator('[data-part="event-card"] a[href]:visible').first()
+      if (envantereEkle) await record(ekran, 'kart')
+      const secici = envantereEkle ? '[data-part="event-card"] a[href]:visible' : '[data-part="event-card"] a[href]:visible, [role="dialog"] a[href]:visible'
+      const link = page.locator(secici).first()
       if (!(await link.count())) return false
       await link.click({ timeout: OP })
       await page.waitForTimeout(400); await settle(page, 700)
@@ -309,7 +315,10 @@ try {
     return false
   }
 
-  for (const [ekran, url] of SCREENS) {
+  if (sorvey) {
+    out.hucreler = await tara({ page, base: BASE, rol: ROL, w: GENISLIK, tema, openFirst, shot, sadece: process.env.SADECE?.split(',') })
+  }
+  for (const [ekran, url] of sorvey ? [] : SCREENS) {
     try {
       await page.goto(BASE + url, { waitUntil: 'domcontentloaded' })
       await settle(page, 900)
@@ -337,7 +346,7 @@ try {
     }
   }
   // Doğrudan kayıt adresleri (kaynaksız açılış).
-  for (const [ekran, sel] of process.env.SADECE ? [] : [['gorev-sayfasi', '/tasks'], ['duyuru-sayfasi', '/announcements']]) {
+  for (const [ekran, sel] of sorvey || process.env.SADECE ? [] : [['gorev-sayfasi', '/tasks'], ['duyuru-sayfasi', '/announcements']]) {
     try {
       await page.goto(BASE + sel, { waitUntil: 'domcontentloaded' }); await settle(page, 700)
       const href = await page.evaluate(() => window.__inv.rowCount() ? window.__inv.rowLink(0) : null)
@@ -349,6 +358,6 @@ try {
     } catch (e) { out.hatalar.push(`${ekran}: ${e.message.slice(0, 120)}`) }
   }
 } finally {
-  fs.writeFileSync(path.join(OUT, `sonuc-${ROL}-${GENISLIK}${tema === 'koyu' ? '-koyu' : ''}${process.env.SADECE ? "-" + process.env.SADECE : ""}.json`), JSON.stringify(out, null, 1))
+  fs.writeFileSync(path.join(OUT, `${sorvey ? 'sorvey' : 'sonuc'}-${ROL}-${GENISLIK}${tema === 'koyu' ? '-koyu' : ''}${process.env.SADECE ? "-" + process.env.SADECE : ""}.json`), JSON.stringify(out, null, 1))
   await browser.close()
 }
