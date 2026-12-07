@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PointRow } from '@/components/design-system/point-row'
+import { Row } from '@/components/design-system/row'
 
 function draw(ui: React.ReactElement) {
   const host = document.createElement('ul')
@@ -87,7 +88,7 @@ describe('PointRow', () => {
   it('takes its hover tint on the line-box, and the open row its selected tint there too', () => {
     const plain = draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" />)
     const box = plain.querySelector('[data-slot="line-box"]')!.className.split(' ')
-    expect(box).toEqual(expect.arrayContaining(['rounded-control', 'hover:bg-surface-hover', 'has-[a:active]:bg-surface-hover']))
+    expect(box).toEqual(expect.arrayContaining(['rounded-control', 'hover:bg-surface-hover', 'has-[[data-slot=target]:active]:bg-surface-hover']))
     expect(plain.querySelector('a')!.className).not.toMatch(/bg-surface/)
     const open = draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" current />)
     const openBox = open.querySelector('[data-slot="line-box"]')!.className.split(' ')
@@ -95,6 +96,14 @@ describe('PointRow', () => {
     expect(openBox).not.toContain('hover:bg-surface-hover')
     expect(open.querySelector('a')!.className).not.toMatch(/bg-surface/)
     expect(draw(<PointRow rank={1} name="Can Öztürk" points={7} />).innerHTML).not.toMatch(/bg-surface-(hover|selected)/)
+  })
+
+  // E3.6 review 13: one tint box for every list. The Sıra's row and Row draw it from one source, so they cannot drift.
+  it.each([false, true])('paints the same tint box as Row (open: %s)', (current) => {
+    const tint = (host: HTMLElement) => host.querySelector('[data-slot="line-box"]')!.className.split(' ').filter((name) => /bg-|rounded|-mx-|px-|hover/.test(name)).sort()
+    const point = draw(<PointRow rank={1} name="Can Öztürk" points={7} href="/people/p-4" current={current} />)
+    const row = draw(<Row title="Can Öztürk" href="/people/p-4" current={current} />)
+    expect(tint(point)).toEqual(tint(row))
   })
 
   // ADR-0031 madde 3: a wide list's one-line row is 44 px, like Row's; the height is the row's, not its padding.

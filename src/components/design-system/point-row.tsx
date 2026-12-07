@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { deviationLabel, formatDay, formatDeviation, formatPoints, roleLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { lineBoxTint } from '@/components/design-system/row'
 
 export type PointRowProps =
   // `queue` draws the Görevlendirme sırası columns (E2) in the header; rows show them when they are given.
@@ -108,10 +109,9 @@ export function PointRow(props: PointRowProps) {
   return (
     <li data-part="point-row" data-width="fill" className="group/point @container/point list-none">
       {href ? (
-        // As on Row, one line-box carries the hover and the open row's tint, so every list has one tint carrier; the
-        // link paints none. The hit area runs 12px past the text on both sides, so the columns keep the page's left edge.
-        <div data-slot="line-box" className={cn('-mx-3 rounded-control px-3', current ? 'bg-surface-selected' : 'hover-instant hover:bg-surface-hover has-[a:active]:bg-surface-hover')}>
-          <Link href={href} scroll={scroll} aria-current={current || undefined} {...linkProps} className="-mx-3 block rounded-control px-3">
+        // Row's line-box (lineBoxTint) carries the hover and the open row's tint; the link paints none.
+        <div data-slot="line-box" className={lineBoxTint({ selected: !!current, interactive: true })}>
+          <Link data-slot="target" href={href} scroll={scroll} aria-current={current || undefined} {...linkProps} className="-mx-3 block rounded-control px-3">
             {body}
           </Link>
         </div>
