@@ -172,6 +172,8 @@
   --dark-panel-shadow: 0 1px 1px oklch(0 0 0 / 0.20), 0 3px 6px -2px oklch(0 0 0 / 0.15);
   /* Reading width: paragraphs, forms and the focus card; lists, tables and grids take the whole panel (ADR-0017). */
   --read-w: 45rem;
+  /* A record's property grid: the fixed label column (DESIGN.md "Tek özellik ızgarası"), 96 px phone, 112 px desktop. */
+  --key-w: 6rem;
 
   /* Type roles (brief 9.1), phone first; desktop values in the media block below. */
   --fs-page-title: 1.75rem;
@@ -228,6 +230,7 @@
     --fs-section-label: 0.8125rem;
     --lh-section-label: 1.125rem;
     --control-h: 2rem;
+    --key-w: 7rem;
   }
 }
 
