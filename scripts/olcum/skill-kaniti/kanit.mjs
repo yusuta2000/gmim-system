@@ -1,12 +1,14 @@
 // Kanıt betiği: bir işin biletleri için "Skill sırası" ile alt ajan kayıtlarında gerçekten çağrılan skill'leri karşılaştırır.
 // Kullanım: node scripts/olcum/skill-kaniti/kanit.mjs <.scratch/<is>/issues klasörü> [kayıt kökü]
-// Kayıt kökü varsayılanı ~/.claude/projects; altında -Users-fatih-Desktop-gmim-system*/<oturum>/subagents/*.jsonl okunur.
+// Kayıt kökü varsayılanı ~/.claude/projects; altında <repo yolu, '/' ve '.' yerine '-'>*/<oturum>/subagents/*.jsonl okunur
+// (ana checkout'un yolu: worktree'den çalışınca da aynı önek).
 // Çıktı yalnız bilet no ve skill adlarıdır. Çıkış: 0 eksik yok, 1 eksik skill ya da kaydı olmayan bilet, 2 kullanım/biçim hatası.
 // Runbook: docs/runbooks/skill-kaniti.md
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { karsilastir, kayitCoz, skillSirasi } from './skill.mjs'
+import { karsilastir, kayitCoz, kayitOneki, skillSirasi } from './skill.mjs'
 
 function dur(mesaj) {
   console.error(`HATA: ${mesaj}`)
@@ -17,9 +19,13 @@ const [biletKlasoru, kok = path.join(os.homedir(), '.claude/projects')] = proces
 if (!biletKlasoru) dur('bilet klasörü verilmedi (ör. .scratch/e3-5-gezinme-denetimi/issues)')
 const is = path.basename(path.dirname(path.resolve(biletKlasoru)))
 
+// Ana checkout'un kökü: worktree'de --show-toplevel worktree'yi verir, ortak .git klasörünün üstü ise ana checkout'u.
+const ortakGit = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: import.meta.dirname, encoding: 'utf8', timeout: 10_000 }).trim()
+const onek = kayitOneki(path.dirname(ortakGit))
+
 const kayitDosyalari = fs
   .readdirSync(kok)
-  .filter((d) => d.startsWith('-Users-fatih-Desktop-gmim-system'))
+  .filter((d) => d.startsWith(onek))
   .flatMap((d) => fs.readdirSync(path.join(kok, d), { withFileTypes: true }).filter((o) => o.isDirectory()).map((o) => path.join(kok, d, o.name, 'subagents')))
   .filter((s) => fs.existsSync(s))
   .flatMap((s) => fs.readdirSync(s).filter((f) => f.endsWith('.jsonl')).map((f) => path.join(s, f)))

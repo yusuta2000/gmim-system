@@ -9,6 +9,10 @@ const sade = (ad) => ad.replace(/^\//, '').split(':').pop()
 const metin = (icerik) =>
   typeof icerik === 'string' ? icerik : Array.isArray(icerik) ? icerik.map((c) => (c && typeof c.text === 'string' ? c.text : '')).join(' ') : null
 
+// Claude Code bir projenin kayıtlarını, yolundaki '/' ve '.' yerine '-' yazılmış klasörde tutar; worktree'ler aynı
+// önekle başlar (…-gmim-system--claude-worktrees-…). Repo kökünden türetilir, makineye bağlı sabit yok.
+export const kayitOneki = (repoKoku) => repoKoku.replace(/[/.]/g, '-')
+
 export function kayitCoz(jsonl, ad) {
   let istem = null
   let asistan = false

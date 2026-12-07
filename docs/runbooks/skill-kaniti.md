@@ -8,7 +8,7 @@ Betikler `scripts/olcum/skill-kaniti/`: `skill.mjs` saf parçadır (kayıt çöz
 
 Eşleme kuralları:
 
-- Kayıt: `~/.claude/projects/-Users-fatih-Desktop-gmim-system*/<oturum>/subagents/*.jsonl`. Ana oturum kaydı okunmaz; ana oturumda uygulanan bilet `kayıt yok` görünür.
+- Kayıt: `~/.claude/projects/<önek>*/<oturum>/subagents/*.jsonl`; önek ana checkout'un yolundan türetilir (`/` ve `.` yerine `-`, ör. `-Users-fatih-Desktop-gmim-system`), worktree'den çalışınca da aynıdır. Ana oturum kaydı okunmaz; ana oturumda uygulanan bilet `kayıt yok` görünür.
 - Bilet ↔ kayıt: alt ajanın ilk kullanıcı iletisinde (istem) geçen `.scratch/<is>/issues/NN-….md` yolu. İstem birden çok bilet anıyorsa çağrılar her birine yazılır ve tablonun altına not düşülür; o biletlerin "Fazla" sütunu öbürünün skill'lerini de içerebilir. Bir bilet birden çok kayıtta geçiyorsa çağrılar birleşir.
 - Skill: `Skill` aracının `input.skill` değeri; eklenti öneki atılır (`mattpocock-skills:tdd` → `tdd`). Beklenen: bilette `Skill sırası:` ile başlayan satırdaki ters tırnaklı adlar, parantez içi açıklama hariç. Karşılaştırma küme üzerindendir; sıra denetlenmez.
 
