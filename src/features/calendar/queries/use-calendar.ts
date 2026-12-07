@@ -17,12 +17,12 @@ export function fetchWeeklySchedule(department: string): Promise<WeeklyScheduleE
   return apiFetch<WeeklyScheduleEntry[]>(`/api/weekly-schedule?department=${department}`)
 }
 
-export function useCalendarExams(department: string) {
-  return useQuery({ queryKey: calendarKeys.exams(department), queryFn: () => fetchCalendarExams(department), staleTime: FRESH.short })
+export function useCalendarExams(department: string, enabled = true) {
+  return useQuery({ queryKey: calendarKeys.exams(department), queryFn: () => fetchCalendarExams(department), staleTime: FRESH.short, enabled })
 }
 
-export function useWeeklySchedule(department: string) {
-  return useQuery({ queryKey: calendarKeys.schedule(department), queryFn: () => fetchWeeklySchedule(department) })
+export function useWeeklySchedule(department: string, enabled = true) {
+  return useQuery({ queryKey: calendarKeys.schedule(department), queryFn: () => fetchWeeklySchedule(department), enabled })
 }
 
 export function useExamCalendar(department: string, person: string | null, askedDay: string | null, exams: CalendarExam[] | undefined) {
