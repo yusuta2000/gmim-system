@@ -1,6 +1,6 @@
 # ADR-0009 — Telefon ve masaüstü kendi kurallarıyla
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0017, madde 2; ADR-0024, madde 1 ve 2; ADR-0029, madde 2 ve 9 (madde 5: önizleme bugün yalnız Takvim ve Gelen kutusunda listenin üstüne biner; Onaylar, Personel ve Sıra kuyruk yerleşimini kullanır)
 
 **Date:** 2026-12-01
 

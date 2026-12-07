@@ -1,6 +1,6 @@
 # ADR-0016 — Tek yüzen yüzey, Linear kenar çubuğu başı, yeni görev penceresi, bildirim listesi
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0017, madde 2; ADR-0024, madde 2; ADR-0029, madde 2 ve 9 (madde 2: Peek listenin yanında değil üstüne biner ve yalnız Takvim ile Gelen kutusunda geçerli)
 
 **Date:** 2026-12-03
 

@@ -1,6 +1,6 @@
 # ADR-0012 — Linear ölçülerine hizalama: metin rolü, renk sözlüğü, hareket token'ı
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0018, madde 1 (madde 2: `ink-secondary` tonu 255 yerine 195)
 
 **Date:** 2026-12-03
 
