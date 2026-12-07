@@ -64,3 +64,10 @@ ADR yok. Önerilen kararlar istişare §9 ve §19'da, Fatih'te.
 Bir E'ye başlamadan önce istişare §18–20'yi oku; aynı oturumda `grill-with-docs` → `/to-spec`. Madde 5–6 için yeniden karar sorma: Q3–Q4 kabul edildi.
 
 ## Addenda
+
+### 2026-12-07 — Fizik 1 teşhisi (Gemini) ve takvimden görev silme (sonradan kayda geçirildi)
+
+- Gemini (Antigravity, `@fizik1`) madde 1–2'yi koddan, salt okuma teşhis etti; kod değişikliği ve commit yok. Kayıt repoya yazılmamıştı; bu satır Claude ana oturumu tarafından Gemini'nin pano mesajlarından (`~/.gemini/antigravity/brain/0141e9ad-…/.system_generated/swarm/board.jsonl`, #3 ve #5) aktarıldı.
+- Bulgu: takvim `Exam` kayıtlarını ve `/api/calendar/tasks` görevlerini birlikte çizer. Görev ucu yalnız sınava bağlı görevleri eler (kaynak `auto_assigned` ve notta `[SINAV] <id>`). Bağı olmayan gözetmenlik görevleri (Excel aktarımı ya da elle girilmiş) takvimde ayrı kutu olur. En olası açıklama: 1 sınav + 4 bağsız görev = 5 kutu. Kimya'da bağ sağlam. `[SINAV]` işaretini yalnız sınav gözetmen akışı yazar.
+- Madde 2 açıklandı: takvimdeki görev kartında yalnız "Aç" vardı, "Görevi sil" yoktu; sınav kartındaki "gözetmeni çıkar" bağsız görevlere dokunmaz. Düzeltme `67c49b3`: takvimden ve başka ekranlardan açılan görev panelinde yöneticiye "⋯ → Görevi sil".
+- Açık: hipotez production verisinde doğrulanmadı (salt okuma sorgusu: Fizik 1 tarihindeki gözetmenlik görevlerinin kaynağı ve `[SINAV]` notu). Bağsız görevlerin sınava bağlanması ya da silinmesi (veri düzeltmesi) yapılmadı; Fatih'in kararı.
