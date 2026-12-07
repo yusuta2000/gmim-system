@@ -134,3 +134,5 @@ Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tek
 3. Anlamlı oturumda `docs/logbook/YYYY/` altına append-only kayıt (`docs/logbook/TEMPLATE.md` başlıkları).
 4. Güncel gerçek değiştiyse `docs/status/CURRENT.md`; belge eklendi/taşındıysa `docs/INDEX.md`.
 5. `bun run docs:check` → 0 hata; stage'de sır ya da geçici dosya yok.
+6. Fatih bu oturumda bir şeyi düzelttiyse `docs/status/duzeltme-defteri.md`'ye satır: ders → halka → kontrol (dosya yolu) ya da kabul edilen risk.
+7. Kod incelemesi (`code-review`) standartlarını `docs/agents/code-review.md`'den alır: önce makine kapısı, ekran işinde tasarım uyumu ekseni.
