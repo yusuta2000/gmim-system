@@ -32,6 +32,9 @@ Sıralama ölçütleri:
 | **E6** | **Görev penceresinde "kim uygun".** Kişi listesine o gün sınav ya da ders çakışması ve son görev tarihi eklenir. Gözetmen seçici ve "Uygun gözetmenleri ata" aynı ölçütü kullanır. Açılış biçimi ADR-0029 tablosundan | Pencere | T1 0/10 satırda → 10/10 satırda; "üç yerde üç ölçüt" → tek ölçüt | Paralel oturumun B bölümü (aynı gün gözetmenliği tek yerde) | Orta |
 | E7 | Gelen kutusu kuyruk biçiminde; Ayarlar tek grupta toplanır. Açılış biçimi ADR-0029 tablosundan | Kuyruk, Ayarlar | A2 korunur; seyrek işler toplanır | E1'in kuyruk parçası | Küçük |
 
+E4 gezinme girdisi (E3.5-15, 2026-12-07). Görevler'in yan panelinde başka görev seçilince tarayıcı geçmişi büyümez. Bu davranışı `useRecordLink` içindeki `besideOwn` sağlar. E4 paneli kaldırdığında aynı test, yeni tasarımın seçim ve tarayıcı geri davranışını sınar. Dal yalnız çağıranı kalmadığı kanıtlandığında kaldırılır. [Kanıt](../../logbook/2026/2026-12-06-e3-5-gezinme-uygulama.md#2026-12-07--e35-15-yeniden-kabul)
+
+
 ## 2. Şema gerektiren işler (repo sahibiyle, ayrı hat)
 
 | Sıra | İş | Ölçüt | Not |

@@ -56,3 +56,7 @@ Tekil kayıtlar (22, 26, 27, 40, 43, 51, 70) küme değildir; tekrar ederse yeni
 ## Sona erme
 
 E7 sonunda "Sonraki işte gözlenen" hücresinde hiç "yakaladı" notu olmayan kontrol gözden geçirilir: gereksizse kaldırılması Fatih'e önerilir (kontroller de sediment olmaz). Kaldırma Fatih kararıdır.
+
+
+- 2026-12-07 · E3.7-01, E3.5-14. Bir ekran ortak parçayı kullanırken açılış davranışı yine sapabilir. Kontrol, kullanıcı seçim yapmadan açılışı ve sonraki seçimin yerleşimini ayrı ölçer. [Arayüz envanteri](../runbooks/arayuz-envanteri.md#kuyruk-açılışlarını-karşılaştırmak).
+- 2026-12-07 · E3.5-15. Eski sürümde çağrılmamış koşul, başka bir bilet paneli geri getirince çalışabilir. Kaldırmadan hemen önce güncel uçtaki davranış testiyle dene. [Görevler geçmiş testi](../../src/components/entity/open-record-stack.screen.test.tsx).
