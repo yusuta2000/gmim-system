@@ -59,6 +59,22 @@ function createFixture() {
   return { root, trackedFiles }
 }
 
+function impactTable(rows: Partial<Record<string, string>> = {}) {
+  const values = {
+    'Ekran tipleri': 'yok',
+    'Kalıplar': 'yok',
+    'Ortak parçalar': 'yok',
+    'Değişen kararlar': 'yok',
+    'DESIGN.md': 'yok',
+    ...rows,
+  }
+  return ['## Etki', '', '| Dokunduğu | Ne |', '|---|---|', ...Object.entries(values).map(([label, value]) => `| ${label} | ${value} |`)].join('\n')
+}
+
+function adr(number: string, { status = 'Accepted', body = impactTable() } = {}) {
+  return `# ADR-${number} — Deneme\n\n**Status:** ${status}\n\n**Date:** 2026-12-07\n\n## Decision\n\nKarar.\n\n${body}\n`
+}
+
 describe('project documentation validation', () => {
   it('accepts a complete canonical documentation fixture', () => {
     const fixture = createFixture()
@@ -104,6 +120,78 @@ describe('project documentation validation', () => {
     expect(errors.some((error) => error.startsWith('markdown_link_broken:'))).toBe(true)
     expect(errors).toContain('credential_table_label: SISTEM_DOKUMANTASYONU.md')
     expect(errors.join('\n')).not.toContain('Giriş Bilgileri')
+  })
+
+  describe('impact scan (ADR-0032)', () => {
+    function validateWith(files: Record<string, string>) {
+      const fixture = createFixture()
+      for (const [path, content] of Object.entries(files)) write(fixture.root, path, content)
+      return validateProjectDocs(fixture.root, {
+        trackedFiles: [...fixture.trackedFiles, ...Object.keys(files)],
+        isIgnored: () => true,
+      })
+    }
+
+    it('rejects a new decision record without an impact section', () => {
+      expect(validateWith({
+        'docs/decisions/ADR-0032-yeni.md': adr('0032', { body: '## Consequences\n\nSonuç.' }),
+      })).toContain('impact_section_missing: docs/decisions/ADR-0032-yeni.md')
+    })
+
+    it('rejects an impact section that leaves out a row', () => {
+      const body = impactTable().split('\n').filter((line) => !line.startsWith('| Ortak parçalar')).join('\n')
+      expect(validateWith({
+        'docs/decisions/ADR-0033-yeni.md': adr('0033', { body }),
+      })).toContain('impact_row_missing: docs/decisions/ADR-0033-yeni.md -> Ortak parçalar')
+    })
+
+    it('rejects a spec written after E3.6 without an impact section', () => {
+      expect(validateWith({
+        'docs/specs/2026-12-07-e4-deneme.md': '# E4\n\n## Problem Statement\n\nSorun.\n',
+      })).toContain('impact_section_missing: docs/specs/2026-12-07-e4-deneme.md')
+    })
+
+    it('exempts records and specs written before the cut-off', () => {
+      expect(validateWith({
+        'docs/decisions/ADR-0031-eski.md': adr('0031', { body: '## Consequences\n\nSonuç.' }),
+        'docs/specs/2026-12-06-eski.md': '# Eski\n',
+      })).toEqual([])
+    })
+
+    it('rejects a changed decision whose status line does not point back', () => {
+      expect(validateWith({
+        'docs/decisions/ADR-0010-eski.md': adr('0010'),
+        'docs/decisions/ADR-0032-yeni.md': adr('0032', { body: impactTable({ 'Değişen kararlar': 'ADR-0010 madde 2' }) }),
+      })).toContain('impact_counter_mark_missing: docs/decisions/ADR-0032-yeni.md -> ADR-0010')
+    })
+
+    it('accepts a changed decision marked in its status line', () => {
+      expect(validateWith({
+        'docs/decisions/ADR-0010-eski.md': adr('0010', { status: 'Accepted; Değişti: ADR-0032, madde 2' }),
+        'docs/decisions/ADR-0032-yeni.md': adr('0032', { body: impactTable({ 'Değişen kararlar': 'ADR-0010 madde 2' }) }),
+      })).toEqual([])
+    })
+
+    it('rejects a record that changes DESIGN.md when DESIGN.md does not name it', () => {
+      expect(validateWith({
+        'DESIGN.md': '# Design\n\nKural (ADR-0031).\n',
+        'docs/decisions/ADR-0032-yeni.md': adr('0032', { body: impactTable({ 'DESIGN.md': 'Layout bölümü' }) }),
+      })).toContain('impact_design_md_mention_missing: docs/decisions/ADR-0032-yeni.md')
+    })
+
+    it('accepts a record that changes DESIGN.md when DESIGN.md names it', () => {
+      expect(validateWith({
+        'DESIGN.md': '# Design\n\nKural (ADR-0032).\n',
+        'docs/decisions/ADR-0032-yeni.md': adr('0032', { body: impactTable({ 'DESIGN.md': 'Layout bölümü' }) }),
+      })).toEqual([])
+    })
+
+    it('accepts a new record with a complete impact table that changes nothing', () => {
+      expect(validateWith({
+        'docs/decisions/ADR-0032-yeni.md': adr('0032'),
+        'docs/specs/2026-12-07-e4-deneme.md': `# E4\n\n${impactTable()}\n`,
+      })).toEqual([])
+    })
   })
 
   it('validates the repository documentation as committed', () => {

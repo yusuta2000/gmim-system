@@ -115,6 +115,63 @@ function validateTrackedSecrets(root: string, trackedFiles: string[], errors: st
   }
 }
 
+// ADR-0032: etki taraması. Bu kesimden sonra yazılan karar kayıtları ve spec'ler denetlenir; eskiler muaf.
+export const IMPACT_ROWS = ['Ekran tipleri', 'Kalıplar', 'Ortak parçalar', 'Değişen kararlar', 'DESIGN.md'] as const
+const IMPACT_FIRST_ADR = 32
+const IMPACT_SPECS_AFTER = '2026-12-06'
+
+function impactSection(source: string) {
+  const match = source.match(/^## Etki[ \t]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)
+  return match ? match[1] : null
+}
+
+function impactRow(section: string, label: string) {
+  for (const line of section.split('\n')) {
+    const cells = line.split('|').map((cell) => cell.trim())
+    if (cells.length >= 4 && cells[1] === label) return cells.slice(2, -1).join(' | ')
+  }
+  return null
+}
+
+function validateImpactScan(root: string, trackedFiles: string[], errors: string[]) {
+  const documents = trackedFiles.filter((path) => {
+    const adr = path.match(/^docs\/decisions\/ADR-(\d{4})-.*\.md$/)
+    if (adr) return Number(adr[1]) >= IMPACT_FIRST_ADR
+    const spec = path.match(/^docs\/specs\/(\d{4}-\d{2}-\d{2})-.*\.md$/)
+    return spec ? spec[1] > IMPACT_SPECS_AFTER : false
+  })
+
+  for (const path of documents) {
+    if (!existsSync(join(root, path))) continue
+    const section = impactSection(read(root, path))
+    if (section === null) {
+      errors.push(`impact_section_missing: ${path}`)
+      continue
+    }
+    for (const label of IMPACT_ROWS) {
+      if (impactRow(section, label) === null) errors.push(`impact_row_missing: ${path} -> ${label}`)
+    }
+
+    // Karşı işaret ve DESIGN.md anılması yalnız karar kaydında aranır; spec'in değiştirdiği karar, spec'in yazdığı karar kaydıyla işaretlenir.
+    const self = path.match(/^docs\/decisions\/(ADR-\d{4})-/)?.[1]
+    if (!self) continue
+    const changed = new Set(impactRow(section, 'Değişen kararlar')?.match(/ADR-\d{4}/g) ?? [])
+    changed.delete(self)
+    for (const other of changed) {
+      const otherPath = trackedFiles.find((file) => file.startsWith(`docs/decisions/${other}-`))
+      const status = otherPath && existsSync(join(root, otherPath))
+        ? read(root, otherPath).match(/^\*\*Status:\*\*.*$/m)?.[0] ?? ''
+        : ''
+      if (!status.includes(self)) errors.push(`impact_counter_mark_missing: ${path} -> ${other}`)
+    }
+
+    const designRow = impactRow(section, 'DESIGN.md') ?? ''
+    const changesDesign = designRow !== '' && !/^(?:yok|—|-)/i.test(designRow)
+    const design = existsSync(join(root, 'DESIGN.md')) ? read(root, 'DESIGN.md') : ''
+    if (changesDesign && !design.includes(self)) errors.push(`impact_design_md_mention_missing: ${path}`)
+  }
+}
+
 export function validateProjectDocs(root: string, options: ProjectDocsValidationOptions = {}): string[] {
   const absoluteRoot = resolve(root)
   const errors: string[] = []
@@ -161,6 +218,7 @@ export function validateProjectDocs(root: string, options: ProjectDocsValidation
 
   validateMarkdownLinks(absoluteRoot, trackedFiles, errors)
   validateTrackedSecrets(absoluteRoot, trackedFiles, errors)
+  validateImpactScan(absoluteRoot, trackedFiles, errors)
 
   return [...new Set(errors)].sort()
 }
