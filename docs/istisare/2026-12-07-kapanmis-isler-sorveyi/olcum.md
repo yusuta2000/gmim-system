@@ -119,7 +119,7 @@ Kanıt sütunundaki sayılar yukarıdaki **görüntü kimlikleri**. Yeniden gör
 | G02 | Onaylar, açılış | DESIGN.md Tarih tek biçim, `liste-satiri`. Sol listedeki tarihte yıl görünür. | 02, `onaylar`, `admin:1280:koyu`. Kuyruk yılı göstermeyen `short` biçimini kullanıyor. | E3.7 | E3.7 uygulayıcısı | E3.7 kabulü |
 | G03 | Takvim, telefonda seçili gün | DESIGN.md Shapes. Seçili gün hücresi köşesiz. | 05, `takvim`, `user:390:acik`. Seçili düğmede `rounded-control` var. | E5 | Takvim uygulayıcısı | E5 kabulü |
 | G04 | Gelen kutusu, son güncellemeler | DESIGN.md Gelen kutusu ve odak kartı, `liste-satiri`. Satırda takvim tarihi görünür. | 06, `gelen`, `user:1280:acik`. Göreli zaman kullanılıyor. | E7 | Gelen kutusu uygulayıcısı | E7 kabulü |
-| G05 | Giriş, telefonda bölüm seçimi | DESIGN.md Typography, `page-title`. 28 px giriş başlığı ile onaylı editoryal kapakta ayrı ölçek arasında karar gerekliydi. | 08, `giris`, `user:390:acik`. Kapak başlığı 28 px bölüm seçiminin yaklaşık iki katı. | E3.7-09 · [ADR-0038](../../decisions/ADR-0038-giris-kapagi-baslik-olcegi.md) ile kapandı | Fatih | E3.7 kabulü |
+| G05 | Giriş, telefonda bölüm seçimi | DESIGN.md Typography, `page-title`. 28 px giriş başlığı ile onaylı editoryal kapakta ayrı ölçek arasında karar gerekliydi. | 08, `giris`, `user:390:acik`. Kapak başlığı 28 px bölüm seçiminin yaklaşık iki katı. | E3.7-09 · `8cd6888` · [ADR-0038](../../decisions/ADR-0038-giris-kapagi-baslik-olcegi.md) ile kapandı | Fatih | E3.7 kabulü |
 | G06 | Görev penceresi, açılış | DESIGN.md Tarih tek biçim. Tarih alanı yerel tarayıcıda noktalı değer gösteriyor. E6, tarih biçimi kararını mevcut giriş ve klavye kullanımıyla birlikte sınar. | 09, `gorev-penceresi`, `admin:1280:koyu`. Yerel tarih alanında noktalı tarih. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
 | G07 | Görev penceresi, açılış | DESIGN.md Inputs, `gorev-penceresi`. Başlık ve notun etiketleri yazarken de görünür. | 09, `gorev-penceresi`, `admin:1280:koyu`. Başlık ve notta `hideLabel` kullanılıyor. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
 | G08 | Görev penceresi, ilk odak | DESIGN.md Inputs, `gorev-penceresi`. Başlık alanında odakta 2 px vurgu halkası görünür. | 09, `gorev-penceresi`, `admin:1280:koyu`. Odak alt çizgiyle gösteriliyor. | E6 | Görev penceresi uygulayıcısı | E6 kabulü |
@@ -222,3 +222,40 @@ Tam envanter tekrarında altı dilimde 110 ölçüm ve 0 engellenen yazma isteğ
 - **Sınanabilir kabul maddesi (E5 / G03):** Kullanıcı rolüyle 390 px genişlikte Takvim → Sınavlar ayında bir gün seçildiğinde seçili gün hücresinin zemini köşesiz (`border-radius: 0`) olmalı; bugün (renkli rakam) ile seçili gün (dolu zemin) yine ayırt edilmelidir. Doğrulama: `month-grid.test.tsx` içinde seçili gün düğmesinin sınıf listesinde `rounded-control` bulunmaz; tarayıcıda `getComputedStyle(seçiliDüğme).borderRadius === '0px'` ve aynı dilimde yeniden koşuda görüntü köşesi düz olur.
 - **E4 girdisi doğrulaması:** Bağlantı çözülüyor; 96 ölçüm, 0 otomatik bulgu, yüzey adları (`gorevler`, `gorev-sayfasi`, `gorev-filtreleri`, `duyurular`, `duyuru-sayfasi`), görsel bulgu çıkmadığı bilgisi, geçmiş örnek `gorevler-secili-satir` ile `6a8860d` komutu ve `19636a9` yeşil sonucu eksiksiz. Not: Geçmiş örneği koşmak için sunucunun `6a8860d` ağacından açılması gerekir (runbook'ta yazılı).
 - **Belge notları (düzeltildi):** Komutların ilgili dal/worktree kökünden `BASE`, `OLCUM_ARACLARI` ve `OLCUM_CIKTI` verilerek koşulacağı ve provanın geçtiği ekran listesi §6'ya eklendi; G03 satırındaki `05` numaralı görüntü kimliğinin `sorvey-03-sonuc` örneklemi için olduğu, tekil yeniden koşuda dosya adının `sorvey-takvim-acilis-user-390-acik.png` olduğu not edildi.
+
+## E3.7-06 son kabul koşusu
+
+- **Son tam sörvey (`sorvey-06-kabul-2`, Turbopack, alet ve ölçülen kod `63e5445`):** 58 yüzey, 2.088 kapsam hücresi, **580 ölçüldü**, 1.508 uygulanmaz, **0 ölçülemedi**, **0 otomatik bulgu**, **0 engellenen yazma isteği**, **580/580 PNG** (hepsi boş değil). İlk `--webpack` denemesindeki (`sorvey-06-kabul`) 5 ölçülemedi ve 1 engellenen yazma isteğinin worktree'deki symlink `node_modules` kaynaklı olduğu; `node_modules` APFS copy-on-write klonu sonrası Turbopack tanı koşusunda (`sorvey-06-tani`, `user:1280:acik` ve `user:390:acik`: 5+5 ölçüldü, 0 ölçülemedi, 0 bulgu, 0 engellenen) ve tam kabul koşusunda 0'a düştüğü doğrulandı. Yerel çıktı: `local-artifacts/olcum/e3-7/sorvey-06-kabul-2/sorvey.md`.
+- **Taze yan yana açılış (`acilis-06-kabul`):** Temsilci (Sıra, Onaylar, Personel) ve Ar.Gör (Sıra) için 1440 ve 1280 px, açık ve koyu temada açılış ve kayıt açık hâli ölçüldü: **YEŞİL**, çıkış 0, seçimle genişlik farkı **0 px** (1280 px'te liste 400 / kayıt 630 px; 1440 px'te liste 400 / kayıt 790 px). Yerel çıktı: `local-artifacts/olcum/e3-7/acilis-06-kabul/acilis-yan-yana.html`.
+- **Gezinme:** `1044b36..HEAD -- src/` farkı 6 dosya (`point-row.tsx`/test, `approvals-screen.tsx`/test, `changelog.ts`, `envanter-sorvey.test.ts`); gezinme geçiş dosyası değişmedi. `local-artifacts/olcum/e3-7/gezinme-14-yesil/ozet.md` (39 geçiş, 103 ölçülen satır, 0 kopuk) geçerli.
+
+### Bağımsız görsel yeniden sınama
+
+`sorvey-06-kabul-2/ekran/` altındaki aynı 12 PNG (`01`–`12`, tümü mevcut ve boş değil) ve güncel `DESIGN.md` ile işi yapmamış iki bağımsız okur (`2× Claude Sonnet 5.5 (Medium)`, birbirinin yanıtını ve önceki `olcum.md` bulgularını görmeden) kör yeniden okuma yaptı.
+
+- **E3.7 bulgularının kapanışı:** **G01** (`01 Sıra`, `7ffac4f`), **G02** (`02 Onaylar`, `a376fe9`) ve **G05** (`08 Giriş`, `8cd6888` / [ADR-0038](../../decisions/ADR-0038-giris-kapagi-baslik-olcegi.md)) iki okurda da kapandı; **E3.7 kapsamında 0 görsel bulgu.**
+- **Uyum:** Katı `sapma` etiketleri (küçük notlar hariç) bazında 5/12 (%41,7, Cohen κ = 0,00; `gorsel-2` tüm görüntülere küçük/kırpım/fixture notu düştü); tüm notlar dahil 12/12 (%100, κ tanımsız).
+- **Ayrılık çözümü ve Fatih'e açık notlar:**
+  - *Kırpım / kadraj kaynaklı notlar (`03, 07, 11`):* Envanter ekran görüntüsü kırpımı nedeniyle yığın/sayfa başı veya tetikleyici kadraj dışında.
+  - *Fixture verisi (`02, 06`):* `H1 …1796109…` gibi test başlıkları staging demo/test verisi artığıdır.
+  - *E4–E7 ve kapsam dışı (`04, 05, 06, 09, 11`):* Görevler Peek (`04`), Takvim segmanı/boşluk (`05`), Gelen kutusu (`06`), Görev penceresi etiket/kontrast (`09`), Kişi önizlemesi kapsamı (`11`) ilgili sonraki işlere/karara bağlıdır.
+  - *İki okurun ortak işaretlediği yeni karar gerektiren gözlemler ([ADR-0033](../../decisions/ADR-0033-var-olani-kullan-ve-kalip-katalogu.md) gereği E3.7'de dokunulmadı, Fatih'e not):* koyuda devre dışı ana düğme kontrastı (`07, 10`), `07` Veri Aktarımı silme uyarısı vurgusu ve yerel dosya seçici (`ADR-0036` Form parçaları), `01` dar sol bölmede üç bloklu baş sıkışması, `08` Giriş bölüm satırı ok/ipucu ve kapak çizgi-metin çakışması ([ADR-0007](../../decisions/ADR-0007-giris-ekrani-imza-hareketi.md)).
+
+### Üç eksenli code-review (`573fc57...HEAD`)
+
+Üç bağımsız okur (`3× Claude Sonnet 5.5 (Medium)`) tarafından yürütüldü.
+
+### Standards
+
+- **Kesin ihlal:** (1) **ADR numarası çakışması:** Bu daldaki `docs/decisions/ADR-0036-sira-ilk-kisiyle-acilir.md` ile `main` dalındaki `ADR-0036-react-kural-skilleri.md` çakışıyor (ayrıca `main`'de `ADR-0037` ve `ADR-0038` dolu, bu dalda `ADR-0038-giris-kapagi-baslik-olcegi.md` var); `main`'e birleştirmeden önce bu daldaki ADR'ler `ADR-0039+` olarak numaralanıp atıflar hizalanmalı. (2) **Changelog dili:** `src/features/reports/changelog.ts` içindeki `2026-12-07-sira-satiri` ("dar listede", "ibaresi") ve `2026-12-07-sira-acilisi` (`added` boş) günlük Türkçe kuralı açısından işaretlendi → **`9829fec` ile düzeltildi**.
+- **Yargı çağrıları:** `points-screen.tsx` içinde `useMemo`/kararlı referanslar, `point-row.tsx` içinde `queue`/`embedded` boolean dallanması (4. varyantta bölünmeli), `record-stack-step.tsx` export kapsamı, `kalip-uygunlugu.test.ts` regex kırılganlığı ve isimlendirme (`selectedInPane`, `scrollPage`). E3.7 kapsamında davranış bozan hata yok.
+
+### Spec
+
+- Önceki `olcum.md` ara durumunda okunan 03 okur uyumu ve 04/06 kapanış eksikleri bu kapanış koşusu ve belgeleriyle giderildi; G05 kapatan commit (`8cd6888`) yukarıdaki tabloya işlendi.
+- Yargı/kapsam notları: [ADR-0038](../../decisions/ADR-0038-giris-kapagi-baslik-olcegi.md) ile giriş kapağına eklenen akışkan ölçek Fatih onayıyla istisna kararı olarak kaydedildi; `point-row.tsx` içinde Sıra satırına eklenen dar sütun yerleşimi (`24px`/`gap-1`) ve `app-shell.tsx` kaydırma sıfırlaması (`E3.5-14`) belgelendi.
+
+### Tasarım uyumu
+
+- Değişen ekran dosyalarının (`points-screen.tsx`, `personnel-record-page.tsx`, `approvals-screen.tsx`, `point-row.tsx`) `DESIGN.md` kalıp eşlemesi doğrulandı; adlı kurallara (`Kopuk geçiş yok`, `Adlı istisna`, `Don't` listesi) aykırılık yok.
+- **Bulgu:** `DESIGN.md` "Görevlendirme sırası" dar satır açıklamasında Temsilci rolünün adın yanında birinci satırda durduğu ve satırın iki satırda kaldığı yazılı değildi → **`9829fec` ile `DESIGN.md`'ye eklendi**. `point-row.tsx`'teki `24px`/`gap-1` ve `approvals-screen.tsx` meta sırası düşük/bilgi notu olarak kaydedildi.
