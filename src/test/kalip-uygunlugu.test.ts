@@ -169,8 +169,10 @@ describe('kalıp uygunluğu (E3.6 K3)', () => {
     for (const [id, kalip] of Object.entries(KALIPLAR)) {
       for (const dosya of kalip.dosyalar) expect(read(dosya), `${id}: ${dosya}`).not.toBeNull()
     }
+    // The end is a real screen work (E4–E7, ADR-0033 madde 4), never a dash or a promise.
     for (const ekran of EKRANLAR.filter((e) => KALIPLAR[e.kalip].istisna)) {
-      expect(ekran.bitis && ekran.gerekce, ekran.adres).toBeTruthy()
+      expect(ekran.bitis, ekran.adres).toMatch(/^E[4-7]$/)
+      expect(ekran.gerekce, ekran.adres).toBeTruthy()
     }
     // A pattern has at most two named exceptions (spec K2).
     const istisnalar = new Set(Object.values(KALIPLAR).filter((k) => k.istisna).map((k) => k.istisna))
