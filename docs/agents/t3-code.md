@@ -19,7 +19,7 @@ Fatih 2026-12 boyunca uzun uygulama işlerini (ör. E5 gece koşusu) T3 Code iç
 
 ## Kurallarımız
 
-- Orkestratör Gemini 4 Neon High. Biletler `delegate_task` ile bilet başına temiz bağlamlı alt ajana, `isolation: "shared"` (aynı kopya, worktree yok), sırayla; aynı anda tek alt ajan. Alt ajana yalnız görev metni gittiği için brif kendi kendine yeter (AGENTS.md'yi okumasını brif söyler). Model bilet zorluğuna göre: yeniden yapılandırma/çekirdek hesap Carbon high, olağan bilet Neon high, küçük bilet Hydrogen medium. Örnek: `.scratch/e5-takvim/YONETIM.md`.
+- Orkestratör Gemini 4 Neon High. Biletler `delegate_task` ile bilet başına temiz bağlamlı alt ajana, `isolation: "shared"` (aynı kopya, worktree yok), sırayla; aynı anda tek alt ajan. Alt ajana yalnız görev metni gittiği için brif kendi kendine yeter (AGENTS.md'yi okumasını brif söyler). Model: olağan bilet Neon high, küçük bilet Hydrogen medium; Carbon yalnız başarısız bilete tek yedek deneme (Fatih'in benzetmesi: Carbon ≈ Fable, Neon ≈ Opus, Hydrogen ≈ Sonnet/Haiku; kota ve süre için ağır model varsayılan değil). Örnek: `.scratch/e5-takvim/YONETIM.md`.
 - Skill'ler `.agents/skills/` altında Claude skill'lerine bağlantıdır (yerel, `.git/info/exclude`); yeni skill gerekirse oraya bağlanır. Okunan SKILL.md'ler bilet yorumuna yazılır (skill kanıtı aracı T3 kaydını henüz okumaz).
 - Kullanıcıya görünen metin spec'te harfiyen verilir; Gemini metin seçmez.
 - Push, main'e birleştirme, şema ve production Fatih'te; gece koşusunda bunlar sert durma kuralıdır.
