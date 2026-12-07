@@ -102,6 +102,8 @@ Giriş bilgileri yalnız `lib.mjs` içinde koddan okunur. Çıktıda e-postalar 
 BASE=http://localhost:3007 scripts/olcum/envanter/kosu.sh --sorvey
 ```
 
+`kosu.sh --sorvey` özeti yalnız o koşunun dilimlerinden üretir. Aynı çıktı klasöründe bir dilim başarısız olursa eski ham dosya korunur ve o dilimin beklenen hücreleri “ölçülemedi” sayılır. Ayrı koşuların ölçümlerini saklamak için her koşuya kendi `OLCUM_CIKTI` klasörünü ver.
+
 Kapsam ölçümden önce `scripts/olcum/envanter/sorvey-kapsami.mjs` içinde tanımlanır. Her yüzey, durum, rol, genişlik ve tema bileşimi raporda yer alır. Yetki, cihaz veya yüzey türü nedeniyle ölçülmeyen hücrenin gerekçesi manifestodan gelir. Tetik, değer ya da ekran görüntüsü eksikse hücre “ölçülemedi” olur. Ölçülemeyen hücre ve bulgu, çıkış kodunu 1 yapar.
 
 Sırasıyla `sorvey.json`, `sorvey.md`, `ekran/` ve `log/` dosyalarına bak. Aynı kuralın aynı yüzeydeki kanıtları tek bulgu altında toplanır. Ekrandan veya bileşenden sorumlu iş, değişen davranışa göre kuralın yer sütununda yazılıdır.

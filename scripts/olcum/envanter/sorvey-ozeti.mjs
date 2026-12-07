@@ -11,13 +11,15 @@ const alet = process.env.OLCUM_ALET_COMMIT || git('rev-parse', 'HEAD')
 const kod = process.env.OLCUM_KOD_COMMIT || alet
 const secilen = process.env.SADECE?.split(',')
 const dilim = process.env.OLCUM_DILIMI
+const kosuKimligi = process.env.OLCUM_KOSU_KIMLIGI
 const yuzeyler = YUZEYLER.filter((y) => !secilen || secilen.includes(y.kimlik))
 if (!yuzeyler.length || secilen?.some((kimlik) => !yuzeyler.some((y) => y.kimlik === kimlik))) throw new Error('Bilinmeyen sörvey yüzeyi')
 if (dilim && !/^(admin|user):(1440|1280|390):(acik|koyu)$/.test(dilim)) throw new Error('Bilinmeyen ölçüm dilimi')
 const kapsam = kapsamHucreleri(yuzeyler).filter((h) => !dilim || `${h.rol}:${h.w}:${h.tema}` === dilim)
 const kosular = readdirSync(OUT).filter((f) => /^sorvey-(admin|user)-(1440|1280|390).*\.json$/.test(f))
   .map((f) => JSON.parse(readFileSync(path.join(OUT, f), 'utf8')))
-  .filter((r) => (!dilim || `${r.rol}:${r.genislik}:${r.tema}` === dilim) &&
+  .filter((r) => (!kosuKimligi || r.kosuKimligi === kosuKimligi) &&
+    (!dilim || `${r.rol}:${r.genislik}:${r.tema}` === dilim) &&
     (r.sadece ?? []).slice().sort().join(',') === (secilen ?? []).slice().sort().join(','))
 const olcumler = kosular.flatMap((r) => r.hucreler ?? []).map((m) => {
   if (m.sonuc !== 'ölçüldü') return m

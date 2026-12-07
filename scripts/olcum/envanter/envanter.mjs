@@ -218,7 +218,11 @@ const HELPERS = (ETIKET) => {
 }
 
 const browser = await launch()
-const out = { rol: ROL, genislik: GENISLIK, tema, sadece: process.env.SADECE?.split(','), tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [] }
+const out = {
+  rol: ROL, genislik: GENISLIK, tema, sadece: process.env.SADECE?.split(','),
+  kosuKimligi: process.env.OLCUM_KOSU_KIMLIGI,
+  tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [],
+}
 try {
   const page = await login(browser, ACCOUNT, GENISLIK === 390)
   const ctx = page.context()

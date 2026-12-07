@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -58,6 +58,36 @@ describe('sörvey kapsamı', () => {
       kirmizi: true, olculdu: 0, olculemeyen: [hucre],
     })
     expect(readFileSync(join(cikti, 'sorvey.md'), 'utf8')).toContain('Ekran görüntüsü dosyası bulunamadı veya boş.')
+  })
+
+  it('yeniden koşu başarısızsa önceki dilimi ölçülmüş saymaz', ({ onTestFinished }) => {
+    const cikti = mkdtempSync(join(tmpdir(), 'gmim-sorvey-tekrar-'))
+    onTestFinished(() => rmSync(cikti, { recursive: true, force: true }))
+    const hucre = { ...ilk, yuzey: 'giris' }
+    const onceki = JSON.stringify({
+      rol: 'admin', genislik: 1440, tema: 'acik', sadece: ['giris'], engellenen: 0,
+      hucreler: [{ ...hucre, sonuc: 'ölçüldü', degerler: { yatayTasma: false }, iz }],
+    })
+    const dilimDosyasi = join(cikti, 'sorvey-admin-1440-giris.json')
+    writeFileSync(dilimDosyasi, onceki)
+    mkdirSync(join(cikti, 'ekran'))
+    writeFileSync(join(cikti, 'ekran', iz.goruntu), Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZ0AAAAASUVORK5CYII=',
+      'base64',
+    ))
+
+    const kosu = spawnSync('scripts/olcum/envanter/kosu.sh', ['--sorvey'], {
+      env: {
+        ...process.env, OLCUM_CIKTI: cikti, SADECE: 'giris', OLCUM_DILIMI: 'admin:1440:acik',
+        BASE: 'http://127.0.0.1:1', OLCUM_ARACLARI: join(cikti, 'olmayan-araclar'),
+      },
+    })
+
+    expect(kosu.status).toBe(1)
+    expect(JSON.parse(readFileSync(join(cikti, 'sorvey.json'), 'utf8'))).toMatchObject({
+      kirmizi: true, olculdu: 0, olculemeyen: [hucre],
+    })
+    expect(readFileSync(dilimDosyasi, 'utf8')).toBe(onceki)
   })
 })
 

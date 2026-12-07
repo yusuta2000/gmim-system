@@ -8,6 +8,8 @@ cd "$(dirname "$0")"
 if [[ "$1" == "--sorvey" ]]; then
   export SORVEY=1
   export OLCUM_CIKTI="${OLCUM_CIKTI:-$(cd ../../.. && pwd)/local-artifacts/olcum/sorvey/$(date +%F-%H%M%S)}"
+  OLCUM_KOSU_KIMLIGI=$(bun -e 'console.log(crypto.randomUUID())') || exit 1
+  export OLCUM_KOSU_KIMLIGI
   mkdir -p "$OLCUM_CIKTI/log"
   for r in admin user; do
     for w in 1440 1280 390; do
