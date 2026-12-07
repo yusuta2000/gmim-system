@@ -342,6 +342,7 @@ Hareket yalnız **durum değişimini** anlatır: geri bildirim, mekânsal sürek
 | `--dur-modal` | 240 ms | Pencere (merkezden, `scale(0.96)` + opaklık) |
 | `--dur-modal-exit` | 180 ms | Pencere ve perdenin kapanışı |
 | `--dur-row` | 220 ms | Onaylanan satırın listeden çıkışı (opaklık + yükseklik) |
+| `--dur-spin-reduced` | 6 s | "Hareketi azalt" açıkken yükleme işaretinin bir turu (`animate-spin-reduced`) |
 | Toast | 400 ms `ease` | Sonner varsayılanı |
 
 Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar süreyi token'dan alır. **Masaüstü Peek, açılır menü, önizleme kartı ve takvim kartı animasyonsuz açılır ve kapanır** (Linear ölçümü; günde onlarca açılır, ADR-0012 madde 7, ADR-0013 madde 5); "hareketi azalt" ayarı bunlara hareket eklemez; telefondaki kayıt sayfası sağdan kayar. **Hover vurgusu anında gelir, `--dur-micro` ile söner** (satır ve gezinme öğesi). Çıkış girişten hızlıdır (≈ %75). Önizleme kartı ilk açılışta 400 ms bekler, 150 ms'de kapanır; bir kart açıkken komşu ada geçiş **gecikmesiz ve animasyonsuz**. Yalnız `transform` ve `opacity` (liste satırı çıkışındaki ölçülü yükseklik tek istisna). `transition: all` yok.

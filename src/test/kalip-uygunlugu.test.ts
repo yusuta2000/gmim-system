@@ -14,7 +14,8 @@ import { EKRANLAR, KALIPLAR, KIPLER, type KalipKimligi } from './kalip-manifesto
 
 type Izin = { yer: string; neden: string }
 
-// Measured at 46d0d56 with this file (E3.6 bilet 04): 16 raw values, all still here; nothing else.
+// Measured at 46d0d56 with this file (E3.6 bilet 04): 16 raw values, all still here; nothing else. The 17th is the
+// same baseline's, found when the scan took in src/app's root files (E3.6 review 18).
 const IZIN: Izin[] = [
   { yer: 'src/features/approvals/components/approvals-screen.tsx › bottom-[calc(var(--phone-tabs-space)+var(--keyboard-inset)+0.75rem)]', neden: 'toplu karar çubuğu telefonda sekmelerin üstünde' },
   { yer: 'src/features/approvals/components/approvals-screen.tsx › h-[calc(var(--control-h)-2px)]', neden: 'çubuktaki puan alanı denetim yüksekliğine oturur' },
@@ -32,8 +33,10 @@ const IZIN: Izin[] = [
   { yer: 'src/features/tasks/components/task-compose.tsx › lg:max-h-[calc(88dvh-3rem)]', neden: 'görev penceresi kendi kabını çiziyor' },
   { yer: 'src/features/tasks/components/task-compose.tsx › lg:w-[40rem]', neden: 'görev penceresi kendi kabını çiziyor' },
   { yer: 'src/features/tasks/components/task-compose.tsx › lg:max-w-[calc(100vw-3rem)]', neden: 'görev penceresi kendi kabını çiziyor' },
+  // In 46d0d56 too; seen once the scan reached src/app's root files (E3.6 review 18).
+  { yer: 'src/app/portal-client.tsx › font-semibold', neden: 'giriş ekranında bölüm kısaltması: yazı rolü yerine ağırlık (ADR-0007 kapağı)' },
 ]
-const TAVAN = 16
+const TAVAN = 17
 
 // 46d0d56 baseline fixed by E3.5: the Sıra's person opened in the Peek (person-record-page), bilet 13 → queue layout.
 const GIDERILDI: Izin[] = [
@@ -56,8 +59,10 @@ function files(dir: string): string[] {
   })
 }
 
-// Screen files: the features' screens and the portal routes. Design-system parts own their values.
-const screenFiles = () => [...files(join(ROOT, 'src/features')), ...files(join(ROOT, 'src/app/(portal)'))].map((path) => relative(ROOT, path)).sort()
+// Screen files: the features' screens, the portal routes and the app's root files (the login screen, error and not-found
+// pages; E3.6 review 18). Design-system parts own their values.
+const rootFiles = (dir: string) => readdirSync(dir).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)).map((name) => join(dir, name))
+const screenFiles = () => [...files(join(ROOT, 'src/features')), ...files(join(ROOT, 'src/app/(portal)')), ...rootFiles(join(ROOT, 'src/app'))].map((path) => relative(ROOT, path)).sort()
 
 // A record-opening screen renders its pattern's part; the opening table (ADR-0029 m2) gives each screen type the
 // manifesto's opening. Before the table existed (46d0d56) only the part is checked.
@@ -101,6 +106,7 @@ const RAW_TOKEN = [
   /(^|:)font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/, // a weight instead of a text role
   /(^|:)(text|bg|border|fill|stroke|ring|outline|divide|decoration)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(-\d+)?(\/\d+)?$/,
   /(^|\[)#[0-9a-fA-F]{3,8}\]?$/, // a hex colour
+  /(^|:)(animate|duration|delay)-\[[^\]]*\d(m?s)(?=[_\]])/, // a hand-written duration instead of a --dur-* token
 ]
 const RAW_STYLE = /\b(fontSize|fontWeight|color|backgroundColor)\s*:/
 
@@ -206,5 +212,8 @@ describe('kalıp uygunluğu (E3.6 K3)', () => {
     ])
     expect(hamDegerler('a.tsx', '<div style={{ color: \'#333\', width }} className="bg-[#fff] size-4 text-ink">')).toEqual(['a.tsx › #333', 'a.tsx › bg-[#fff]', 'a.tsx › style color'])
     expect(hamDegerler('a.tsx', '<Row title={t} className="w-(--peek-w) text-list-title min-h-[50dvh]" />')).toEqual([])
+    expect(hamDegerler('a.tsx', '<i className="animate-spin motion-reduce:animate-[spin_6s_linear_infinite] duration-[300ms] motion-reduce:animate-spin-reduced" />')).toEqual([
+      'a.tsx › motion-reduce:animate-[spin_6s_linear_infinite]', 'a.tsx › duration-[300ms]',
+    ])
   })
 })

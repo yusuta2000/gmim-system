@@ -96,6 +96,9 @@
   --dur-modal: 240ms;
   --dur-modal-exit: 180ms;
   --dur-panel: 260ms;
+  /* Reduced motion: a loading spinner keeps turning, slowly (DESIGN.md "Azaltılmış hareket"). */
+  --dur-spin-reduced: 6s;
+  --animate-spin-reduced: spin var(--dur-spin-reduced) linear infinite;
   /* A bare `transition` / `transition-colors` uses the same timing as our own hover changes. */
   --default-transition-duration: var(--dur-micro);
   --default-transition-timing-function: ease;
