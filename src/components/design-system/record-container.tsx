@@ -116,7 +116,7 @@ export function BackLink({ href, label, onClick, inBar = false }: { href: string
     <Link
       href={href}
       onClick={onClick}
-      className={cn('-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title text-dept-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8', inBar && cn(phoneBarSlot, 'max-lg:ml-0'))}
+      className={cn('-ml-1 inline-flex min-h-11 min-w-0 items-center gap-0.5 self-start pr-2 text-list-title text-ink underline-offset-3 hover:underline lg:not-any-pointer-coarse:min-h-8', inBar && cn(phoneBarSlot, 'max-lg:ml-0'))}
     >
       <ChevronLeft aria-hidden="true" className="size-5 shrink-0 lg:size-[18px]" strokeWidth={1.75} />
       <span className="truncate">{label}</span>

@@ -380,6 +380,19 @@ describe('RecordContainer', () => {
     expect(back.className).toContain('max-lg:fixed')
   })
 
+  // ADR-0006 madde 8, DESIGN.md "Entity link": the way back often carries a person's or a task's name ("‹ Can Öztürk"),
+  // and names are ink; cyan stays for the main button, the selected nav item, the focus card and links inside prose.
+  it('writes the way back in ink, not the department colour', async () => {
+    view = await render(
+      <RecordContainer mode="page" backHref="/people/u-can" backLabel="Can Öztürk">
+        <h1>{tasks[0].title}</h1>
+      </RecordContainer>,
+    )
+    const back = [...document.querySelectorAll('a')].find((a) => a.textContent === 'Can Öztürk')!
+    expect(back.className.split(' ')).toContain('text-ink')
+    expect(back.className).not.toMatch(/text-dept/)
+  })
+
   it('skips the open animation when the page loaded with the record open, and plays it after a press', async () => {
     vi.stubGlobal('navigator', { ...navigator, userActivation: { hasBeenActive: false, isActive: false } })
     view = await render(
