@@ -7,6 +7,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { launch, login, settle, BASE, OUT } from '../gezinme/lib.mjs'
 import { YERLESIM } from './sayim.mjs'
+import { tara } from './tara.mjs'
+import { saltOkunurOnizleme } from './sorvey.mjs'
 
 const ROL = process.argv[2]
 const GENISLIK = Number(process.argv[3])
@@ -15,6 +17,12 @@ if (!ACCOUNT || ![1440, 1280, 390].includes(GENISLIK)) throw new Error('kullanı
 const SHOTS = path.join(OUT, 'ekran')
 fs.mkdirSync(SHOTS, { recursive: true })
 const OP = 15000
+const sorvey = process.env.SORVEY === '1'
+if (sorvey && !['localhost', '127.0.0.1', '[::1]'].includes(new URL(BASE).hostname)) {
+  throw new Error('Sörvey yalnız yerel staging sunucusunda koşar')
+}
+const tema = process.env.TEMA === 'koyu' ? 'koyu' : 'acik'
+const kuyruklar = ['onaylar', 'sira', 'personel']
 
 const SCREENS = [
   ['gelen', '/dashboard'],
@@ -65,7 +73,13 @@ const HELPERS = (ETIKET) => {
       const b = t.getBoundingClientRect(); return { x: Math.round(b.left + Math.min(40, b.width / 2)), y: Math.round(b.top + b.height / 2) }
     },
     selectedIndex() { return rowEls().findIndex((r) => r.querySelector('[aria-current], [aria-selected="true"]') || r.matches('[aria-current]') || [...r.querySelectorAll('*')].some((e) => tokenOf(getComputedStyle(e).backgroundColor).split('|').includes('surface-selected'))) },
-    snapBg(i) { const r = rowEls()[i]; this._snap = [r, ...r.querySelectorAll('*')].map((e) => [e, getComputedStyle(e).backgroundColor]); this._row = r },
+    snapBg(i) {
+      const r = rowEls()[i]
+      if (!r) return false
+      this._snap = [r, ...r.querySelectorAll('*')].map((e) => [e, getComputedStyle(e).backgroundColor])
+      this._row = r
+      return true
+    },
     diffBg() {
       const li = this._row, lr = li.getBoundingClientRect()
       const pane = li.closest('[data-slot="queue-list"], [data-part="side-layout"] > div, ul, ol') || li.parentElement
@@ -204,15 +218,24 @@ const HELPERS = (ETIKET) => {
 }
 
 const browser = await launch()
-const out = { rol: ROL, genislik: GENISLIK, tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [] }
+const out = {
+  rol: ROL, genislik: GENISLIK, tema, sadece: process.env.SADECE?.split(','),
+  kosuKimligi: process.env.OLCUM_KOSU_KIMLIGI,
+  tarih: new Date().toISOString(), engellenen: 0, olcumler: [], hatalar: [],
+}
 try {
   const page = await login(browser, ACCOUNT, GENISLIK === 390)
   const ctx = page.context()
+  await page.emulateMedia({ colorScheme: tema === 'koyu' ? 'dark' : 'light' })
   ctx.setDefaultTimeout(OP); ctx.setDefaultNavigationTimeout(OP)
   if (GENISLIK === 1280) await page.setViewportSize({ width: 1280, height: 900 })
   await ctx.addInitScript(HELPERS, YERLESIM)
-  await ctx.route('**/*', (route) => {
-    if (['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())) return route.continue()
+  await ctx.route('**/*', async (route) => {
+    const req = route.request()
+    if (['GET', 'HEAD', 'OPTIONS'].includes(req.method())) return route.continue()
+    if (sorvey && await saltOkunurOnizleme(req.method(), req.url(), BASE, req.headers()['content-type'], req.postDataBuffer())) {
+      return route.continue()
+    }
     out.engellenen++
     return route.abort()
   })
@@ -224,15 +247,34 @@ try {
     const clip = { x, y, width: Math.min(vp.width - x, r.w + pad * 2), height: Math.min(vp.height - y, r.h + pad * 2) }
     if (clip.width < 4 || clip.height < 4) return null
     const f = `${name}.png`
-    await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP }).catch((e) => out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`))
-    return f
+    try {
+      await page.screenshot({ path: path.join(SHOTS, f), clip, timeout: OP, mask: [page.getByText(/[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/).filter({ visible: true })], maskColor: '#64748b' })
+      return f
+    } catch (e) {
+      out.hatalar.push(`${f}: ${e.message.slice(0, 80)}`)
+      return null
+    }
   }
 
   async function record(ekran, durum) {
     await page.mouse.move(1, 1)
     await page.waitForTimeout(150)
+    if (GENISLIK >= 1280 && kuyruklar.includes(ekran)) {
+      const bolme = page.locator('[data-slot="queue-record"]:visible')
+      if (await bolme.count()) {
+        const yigin = durum === 'ic-kayit' ? '[data-part="stack-step"] ' : ''
+        await bolme.locator(`${yigin}:is(h1, h2):not(.sr-only):visible`).first().waitFor()
+      }
+    }
     const m = await page.evaluate(() => window.__inv.measure())
-    const base = `${ekran}-${durum}-${ROL}-${GENISLIK}`
+    const base = `${ekran}-${durum}-${ROL}-${GENISLIK}${tema === 'koyu' ? '-koyu' : ''}`
+    if (kuyruklar.includes(ekran)) {
+      const scope = m.yerlesim.tur === YERLESIM.kuyruk ? '[data-slot="queue-list"]' : 'main'
+      m.seciliSatir = await page.locator(`${scope} a[data-record-focus]:visible`).evaluateAll((links) => links.findIndex((link) => link.getAttribute('aria-current') === 'true'))
+      m.tema = await page.locator('html').evaluate((html) => html.classList.contains('dark') ? 'koyu' : 'acik')
+      if (m.tema !== tema) out.hatalar.push(`${base}: ${tema} tema yüklenmedi`)
+      m.kapat = await page.getByRole('button', { name: 'Paneli kapat (Esc)', exact: true }).count() > 0
+    }
     const reg = await page.evaluate(() => window.__inv.regions())
     m.goruntu = {
       yerlesim: await shot(`yerlesim-${base}`, reg.yerlesim, 0),
@@ -251,25 +293,27 @@ try {
       const i = sel === 0 ? (m.satirSayisi > 1 ? 1 : -1) : 0
       if (i >= 0) {
         const merkez = await page.evaluate((sira) => window.__inv.titleCenter(sira), i)
-        await page.evaluate((sira) => window.__inv.snapBg(sira), i)
-        await page.mouse.move(merkez.x, merkez.y)
-        await page.waitForTimeout(350)
-        m.hover = await page.evaluate(() => window.__inv.diffBg())
-        m.goruntu.hover = await shot(`hover-${base}`, await page.evaluate((sira) => window.__inv.rowRect(sira), i), 16)
-        await page.mouse.move(1, 1)
+        if (merkez && await page.evaluate((sira) => window.__inv.snapBg(sira), i)) {
+          await page.mouse.move(merkez.x, merkez.y)
+          await page.waitForTimeout(350)
+          m.hover = await page.evaluate(() => window.__inv.diffBg())
+          m.goruntu.hover = await shot(`hover-${base}`, await page.evaluate((sira) => window.__inv.rowRect(sira), i), 16)
+          await page.mouse.move(1, 1)
+        }
       }
     }
     out.olcumler.push({ ekran, durum, ...m })
     console.log(ekran, durum, m.yerlesim.tur, m.satirSayisi, (m.geri[0]?.metin) ?? '-')
   }
 
-  async function openFirst(scopeSel, ekran) {
+  async function openFirst(scopeSel, ekran, envantereEkle = true) {
     // İlk satır bağlantısı; yoksa kayıt açan ilk öğe.
     if (ekran === 'takvim') {
       await page.locator('main [data-record-focus^="event:"]:visible').first().click({ timeout: OP })
       await settle(page, 700)
-      await record(ekran, 'kart')
-      const link = page.locator('[data-part="event-card"] a[href]:visible').first()
+      if (envantereEkle) await record(ekran, 'kart')
+      const secici = envantereEkle ? '[data-part="event-card"] a[href]:visible' : '[data-part="event-card"] a[href]:visible, [role="dialog"] a[href]:visible'
+      const link = page.locator(secici).first()
       if (!(await link.count())) return false
       await link.click({ timeout: OP })
       await page.waitForTimeout(400); await settle(page, 700)
@@ -277,7 +321,8 @@ try {
     }
     const loc = page.locator(`${scopeSel} li[data-part="row"] a[href], ${scopeSel} li[data-part="point-row"] a[href], ${scopeSel} [data-record-focus]:not([data-record-focus=""]):not(nav *)`)
     const n = await loc.count()
-    for (let i = 0; i < Math.min(n, 6); i++) {
+    const ilk = GENISLIK >= 1280 && kuyruklar.includes(ekran) ? 1 : 0
+    for (let i = ilk; i < Math.min(n, 6); i++) {
       const el = loc.nth(i)
       if (!(await el.isVisible())) continue
       const cur = await el.getAttribute('aria-current')
@@ -291,13 +336,17 @@ try {
     return false
   }
 
-  for (const [ekran, url] of SCREENS) {
+  if (sorvey) {
+    out.hucreler = await tara({ page, base: BASE, rol: ROL, w: GENISLIK, tema, openFirst, shot, sadece: out.sadece })
+  }
+  for (const [ekran, url] of sorvey ? [] : SCREENS) {
     try {
       await page.goto(BASE + url, { waitUntil: 'domcontentloaded' })
       await settle(page, 900)
       await record(ekran, 'liste')
       if (ekran === 'hesap') continue
-      if (await openFirst('main', ekran)) {
+      const liste = GENISLIK >= 1280 && kuyruklar.includes(ekran) && await page.locator('[data-slot="queue-list"]:visible').count()
+      if (await openFirst(liste ? '[data-slot="queue-list"]' : 'main', ekran)) {
         await settle(page, 900)
         await record(ekran, 'kayit')
         // Kaydın içinden bir kişi kaydına geçiş (geri bağlantısı "‹ kaynak").
@@ -318,7 +367,7 @@ try {
     }
   }
   // Doğrudan kayıt adresleri (kaynaksız açılış).
-  for (const [ekran, sel] of [['gorev-sayfasi', '/tasks'], ['duyuru-sayfasi', '/announcements']]) {
+  for (const [ekran, sel] of sorvey || process.env.SADECE ? [] : [['gorev-sayfasi', '/tasks'], ['duyuru-sayfasi', '/announcements']]) {
     try {
       await page.goto(BASE + sel, { waitUntil: 'domcontentloaded' }); await settle(page, 700)
       const href = await page.evaluate(() => window.__inv.rowCount() ? window.__inv.rowLink(0) : null)
@@ -330,6 +379,6 @@ try {
     } catch (e) { out.hatalar.push(`${ekran}: ${e.message.slice(0, 120)}`) }
   }
 } finally {
-  fs.writeFileSync(path.join(OUT, `sonuc-${ROL}-${GENISLIK}${process.env.SADECE ? "-" + process.env.SADECE : ""}.json`), JSON.stringify(out, null, 1))
+  fs.writeFileSync(path.join(OUT, `${sorvey ? 'sorvey' : 'sonuc'}-${ROL}-${GENISLIK}${tema === 'koyu' ? '-koyu' : ''}${process.env.SADECE ? "-" + process.env.SADECE : ""}.json`), JSON.stringify(out, null, 1))
   await browser.close()
 }

@@ -161,3 +161,14 @@ Dışarıda kalan (E4–E7 ekran işleri):
   - Yatay telefonda başlık üst çubuktan iniyor.
 - Önizleme kartı içeriği → ayrı iş. Kişi kartı rol, puan ve sıra gösteriyor. DESIGN.md "Önizlemede ne görünür" ayrıca paydan sapma, görev sayısı ve son görevi istiyor; bunları eklemek yeni iş.
 - Ölçüm boşlukları: 1280 görüntüsü ve Ar.Gör masaüstü görüntüsü eksik. Envanter bunları sayıyor ama madde görüntüsü yok.
+
+### 2026-12-07 · E3.7-01 açılış ölçümü
+
+Aynı açılış kuralı üç ağaçta denendi. Statik testin yeni üç satırında Onaylar ve Personel geçti. Sıra `e2ce3d4` ve `573fc57` üzerinde kaldı, E3.5-14 ile geçti. Tarayıcıda `e2ce3d4` Temsilci 1440 px ölçümünde Sıra tek liste ile açıldı ve tıklayınca yan kap çizildi. `573fc57` tek liste ile açıldı ve tıklayınca kapatılabilen kuyruk bölmesi çizildi. Onaylar ve Personel baştan bölünmüş açıldı.
+
+E3.5-14 sonrasında aynı tarayıcı kontrolü açık ve koyu temada geçti. Temsilci için üç ekranın her birinde liste 400 px, kayıt 1440 px görünümde 790 px ve 1280 px görünümde 630 px kaldı. Ar.Gör'ün Sıra ekranı aynı ölçüleri verdi. 390 px görüntüleri aynı raporda yer alır. 12 rol, genişlik ve tema koşusunda giriş sonrası engellenen yazma isteği 0.
+
+Yeniden koşma ve yan yana görüntü üretme komutu [arayüz envanteri runbook'unda](../../runbooks/arayuz-envanteri.md#kuyruk-açılışlarını-karşılaştırmak). Yerel görüntüler `local-artifacts/olcum/e3-7/{acilis-sonra,acilis-e2ce3d4}/acilis-yan-yana.html` altında.
+
+
+Tam E3.6 envanter sınavı da yeniden koştu. `e2ce3d4` kırmızı: masaüstü liste ve kayıt biçimi 2 → 4, Sıra açılış kuralı da kırmızı. Güncel uç yeşil: biçim 2 → 2, masaüstü liste satırı 4 → 3. Her iki koşuda telefon Takvimi kayıt açma ölçümü, önceki envanterdeki aynı sınırla eksik kaldı. Çıktılar `local-artifacts/olcum/e3-7/{envanter-e2ce3d4,envanter-sonra}/tablolar.md` altında.

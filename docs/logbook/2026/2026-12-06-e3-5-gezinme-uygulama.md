@@ -90,3 +90,15 @@ Yeni ADR yok. Gezinme modeli §3 kural 2'nin yerini ADR-0029 aldı.
 - Kısmi koşu rol dosyasını yalnız o satırlarla yazar. Kabul için kısmi koşuyu ayrı bir klasöre alın ve satırları birleştirin.
 
 ## Addenda
+
+
+### 2026-12-07 · E3.5-15 yeniden kabul
+
+Fatih iki kararı onayladı. `besideOwn` E4'e devredildi. İki bağımsız görsel okuma sonraya bırakıldı ve görsel okuma kanıtı açık kaldı. [E4 girdisi](../../design/urun-temeli/ekran-listesi.md#1-ekran-işleri).
+
+Başlangıç `573fc57` üzerinde mevcut Görevler testinin son seçimi tarayıcı geçmişini büyütmedi. Yalnız `besideOwn` koşulu kaldırılan geçici kopyada aynı test, geçmiş uzunluğu beklenen 1 yerine 2 olduğu için kırıldı. Bugünkü Görevler, geniş ekranda kayıt yan panelinin yanında listeyi çiziyor. Dal bu davranışa hizmet ediyor. E4'te panel giderken test tekrar koşulacak.
+
+Yerel açılış kanıtı `local-artifacts/olcum/e3-7/acilis-sonra/acilis-yan-yana.html` altında. İki rol, üç genişlik ve iki tema. Ar.Gör için Sıra, Temsilci için Sıra, Onaylar ve Personel. 1440 px Temsilci görüntüsü uygulayıcı tarafından incelendi. E3.5-14 yürüyüşünde ilk deneme Sıra satırının seçim sırasında 152 px yer değiştirdiğini yakaladı; sayfa kabuğunun kaydırma sıfırlaması aynı ekran seçiminde kaldırıldı. G32c iki rol için yeniden geçti. Bağımsız görsel okuma ve Fatih'in gözü bu kayıtta ayrı kanıtlardır.
+
+
+Fatih, yan yana tarayıcı karşılaştırmasını inceledi ve 2026-12-07'de “ok iyiler” diyerek görsel onayı verdi. 1280 px koyu karşılaştırmada her ekranın sol listesi 400 px, sağ kaydı 630 px olarak kaldı. İki bağımsız okumanın ertelenmesi yukarıdaki karar olarak duruyor.

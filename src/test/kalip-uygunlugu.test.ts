@@ -162,6 +162,12 @@ describe('kalıp uygunluğu (E3.6 K3)', () => {
     expect(without(found, known)).toEqual([])
   })
 
+  it.each(EKRANLAR.filter((ekran) => ekran.acilis))('$adres: ilk seçimden önce kuyruk bölmesi', ({ dosya }) => {
+    // Statik kapı: QueueLayout dalı seçimden değil, masaüstü eşiğinden açılmalı.
+    // İlk seçimin ve yerleşimin kendisini tarayıcı envanteri ölçer.
+    expect(read(dosya!)).toMatch(/\bsplit\s*\?\s*\(\s*<QueueLayout\b/)
+  })
+
   it('every allowed line still exists (a fixed deviation leaves IZIN)', () => {
     expect(without(known, found)).toEqual([])
   })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { temelleKarsilastir, say, YERLESIM } from '../../scripts/olcum/envanter/sayim.mjs'
+import { acilisSapmalari, temelleKarsilastir, say, YERLESIM } from '../../scripts/olcum/envanter/sayim.mjs'
 
 // Arayüz envanteri: kalıp başına farklı uygulama sayısı ve temel çizgiyle karşılaştırma.
 // Runbook: docs/runbooks/arayuz-envanteri.md. Tarayıcı ölçümü scripts/olcum/envanter/envanter.mjs'tedir; burada yalnız sayım.
@@ -93,5 +93,21 @@ describe('yerleşim etiketleri tek kaynaktan', () => {
   it('ölçüm betiği etiketleri ortak sabitten alır, kendisi yazmaz', () => {
     const betik = readFileSync(join(process.cwd(), 'scripts/olcum/envanter/envanter.mjs'), 'utf8')
     for (const etiket of Object.values(YERLESIM) as string[]) expect(betik, etiket).not.toContain(`'${etiket}'`)
+  })
+})
+
+describe('kuyruk açılışı', () => {
+  const bolme = { tur: YERLESIM.kuyruk, liste: 400, kayit: 600 }
+  const acilis = { ...olcum({ ekran: 'sira', yerlesim: bolme }), seciliSatir: 0, kayitBasligi: { metin: 'Birinci kişi' }, kapat: false }
+  const secim = { ...acilis, durum: 'kayit', seciliSatir: 1, kayitBasligi: { metin: 'İkinci kişi' } }
+
+  it('ilk kayıt seçili, kapat yok ve seçimle bölmeler yerinde kalır', () => {
+    expect(acilisSapmalari([acilis, secim])).toEqual([])
+  })
+
+  it('tam genişlik açılışını, yanlış ilk seçimi, kapat düğmesini ve yerleşim kaymasını yakalar', () => {
+    expect(acilisSapmalari([{ ...acilis, yerlesim: { tur: YERLESIM.liste } }, secim]).join()).toContain('bölme')
+    expect(acilisSapmalari([{ ...acilis, seciliSatir: 1, kapat: true }, secim]).join()).toMatch(/ilk kayıt.*kapat/)
+    expect(acilisSapmalari([acilis, { ...secim, yerlesim: { ...bolme, liste: 460 } }]).join()).toContain('yeniden dizildi')
   })
 })

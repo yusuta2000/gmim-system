@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
+import { useQueueSplit } from '@/components/design-system/use-desktop-pointer'
 import { DesktopSidebar } from '@/components/navigation/desktop-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
 import { departmentName } from '@/components/navigation/nav-config'
 import type { PortalSessionUser, SessionUser } from '@/lib/auth/session-repository'
 import { useKeyboardInset } from '@/lib/keyboard-inset'
+import { pointsRecordId, POINTS_PATH } from '@/lib/record-links'
 
 type AppShellProps = {
   user: PortalSessionUser
@@ -28,7 +30,10 @@ export function AppShell({ user, department, children, topBar, embedded = false 
   // The desktop panel scrolls itself, so a new page starts at its top (the browser only resets the window).
   const main = useRef<HTMLElement>(null)
   const pathname = usePathname()
-  useEffect(() => { main.current?.scrollTo?.({ top: 0 }) }, [pathname])
+  const split = useQueueSplit()
+  // A person selection on wide Sıra keeps the same list and panel (ADR-0040).
+  const scrollPage = split && pointsRecordId(pathname) ? POINTS_PATH : pathname
+  useEffect(() => { main.current?.scrollTo?.({ top: 0 }) }, [scrollPage])
 
   if (embedded) return <>{children}</>
 

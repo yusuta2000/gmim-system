@@ -130,3 +130,22 @@ export function temelleKarsilastir(temel, simdi) {
   const eksik = temel.kapsam.filter((x) => !simdi.kapsam.includes(x))
   return { kirmizi: satirlar.some((x) => x.durum === 'artış') || eksik.length > 0, satirlar, eksik }
 }
+
+// Dolu kuyruklar ilk kaydı açar, yerinde seçim aynı bölmeleri korur (DESIGN.md, Ekran tipleri ve gezinme).
+export function acilisSapmalari(olcumler) {
+  const sapmalar = []
+  for (const acilis of olcumler.filter((m) => m.durum === 'liste' && m.w >= 1280 && ['sira', 'onaylar', 'personel'].includes(m.ekran))) {
+    const ad = `${durumu(acilis)}${acilis.tema ? '|' + acilis.tema : ''}`
+    const kayit = olcumler.find((m) => m.ekran === acilis.ekran && m.rol === acilis.rol && m.w === acilis.w && m.tema === acilis.tema && m.durum === 'kayit')
+    if (acilis.yerlesim.tur !== YERLESIM.kuyruk) sapmalar.push(`${ad}: açılışta bölme yok (${acilis.yerlesim.tur})`)
+    if (acilis.seciliSatir !== 0 || !acilis.kayitBasligi) sapmalar.push(`${ad}: ilk kayıt açık ve seçili değil`)
+    if (acilis.kapat || kayit?.kapat) sapmalar.push(`${ad}: kapat düğmesi var`)
+    if (!kayit || !(kayit.seciliSatir > 0) || !kayit.kayitBasligi) sapmalar.push(`${ad}: ikinci seçim ölçülemedi`)
+    else if (
+      acilis.yerlesim.tur !== kayit.yerlesim.tur ||
+      acilis.yerlesim.liste !== kayit.yerlesim.liste ||
+      acilis.yerlesim.kayit !== kayit.yerlesim.kayit
+    ) sapmalar.push(`${ad}: seçimle yerleşim yeniden dizildi`)
+  }
+  return sapmalar
+}

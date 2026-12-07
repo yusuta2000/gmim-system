@@ -45,6 +45,22 @@ describe('one person address (ADR-0028)', () => {
     await vi.waitFor(() => expect(nav.pathname).toBe('/points'))
   })
 
+  it('Sıra opens on the first person and changes selection in place on a wide display', async () => {
+    pointer(true)
+    mockApi({ 'GET /api/points': pointsResponse('user'), 'GET /api/people/u-emre/summary': emre, 'GET /api/people/user-1/summary': { ...emre, id: 'user-1', name: 'Can Öztürk' }, 'GET /api/tasks': { items: [], page: 1, pageSize: 50, total: 0, totalPages: 1 } })
+    await renderScreen(<Portal />, { role: 'user', path: '/points' })
+    await vi.waitFor(() => expect(nav.pathname).toBe('/points/u-emre'))
+    const first = getByRole('link', { name: /Emre Aydın/ })
+    await vi.waitFor(() => expect(getByRole('heading', { name: 'Emre Aydın' })).toBeTruthy())
+    expect(first.getAttribute('aria-current')).toBe('true')
+    expect(document.querySelector('button[aria-label="Paneli kapat (Esc)"]')).toBeNull()
+
+    await click(getByRole('link', { name: /Can Öztürk/ }))
+    await vi.waitFor(() => expect(nav.pathname).toBe('/points/user-1'))
+    expect(getByRole('link', { name: /Emre Aydın/ })).toBe(first)
+    expect(nav.push).not.toHaveBeenCalled()
+  })
+
   // E3.5 bilet 04 (ADR-0029): the person opens under Görevler, in the task's address.
   it("a task's person opens in the task's screen and names the task on the way back", async () => {
     pointer(false)

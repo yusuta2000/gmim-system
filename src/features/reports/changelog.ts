@@ -47,6 +47,45 @@ export const CHANGELOG: ChangelogEntry[] = [
     howTo: ['Takvim’de bir göreve tıklayıp “Aç” deyin; sağ üstteki “⋯” menüsünden “Görevi sil”i seçin.'],
   },
   {
+    id: '2026-12-07-onaylar-tarih',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Onaylar listesinde tarih yılıyla görünüyor',
+    summary: 'Bekleyen bildirimlerde tarih artık yılıyla birlikte, açıklamanın başında görünüyor.',
+    added: [],
+    fixed: [
+      { before: 'Bildirim satırında “27 Kas” yazıyordu.', after: 'Bildirim satırında “27 Kas 2026” yazıyor.' },
+    ],
+    howTo: ['Onaylar’ı açıp bekleyen bildirimin altındaki tarihe bakın.'],
+  },
+  {
+    id: '2026-12-07-sira-satiri',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Görevlendirme sırasındaki satırlar kısaldı',
+    summary: 'Soldaki listede ve telefonda Temsilci bilgisi kişinin adının yanında görünüyor.',
+    added: [],
+    fixed: [
+      { before: 'Temsilci bilgisi ayrı satıra iniyordu.', after: 'Ad ve Temsilci bilgisi ilk satırda, görev bilgileri ikinci satırda görünüyor.' },
+    ],
+    howTo: ['Görevlendirme sırasını telefonda veya geniş ekranda soldaki listede açın. Kişinin tam adını görmek için adına tıklayın.'],
+  },
+  {
+    id: '2026-12-07-sira-acilisi',
+    date: '2026-12-07',
+    type: 'minor',
+    title: 'Görevlendirme sırası ilk kişinin kaydıyla açılıyor',
+    summary: 'Geniş ekranda liste solda, sıradaki kişinin kaydı sağda açılıyor.',
+    added: [
+      'Görevlendirme sırası geniş ekranda açılır açılmaz sıradaki kişinin kaydını sağda gösterir.',
+      'İndir menüsünden alınan Excel dosyasında bütün sıra sütunları yer alır.',
+    ],
+    fixed: [
+      { before: 'Bir kişiye tıklayınca liste daralıyor ve sağda kayıt açılıyordu.', after: 'Liste açılıştan itibaren aynı genişlikte duruyor. Başka bir kişiyi seçince sağdaki kayıt değişiyor.' },
+    ],
+    howTo: ['Bir kişinin kaydını görmek için adına tıklayın ya da listede ok tuşlarıyla ilerleyin.', 'Sıranın bütün sütunları için İndir menüsünden Görevlendirme sırasını indir’i seçin.'],
+  },
+  {
     id: '2026-12-07-tasarim-duzeni',
     date: '2026-12-07',
     type: 'minor',

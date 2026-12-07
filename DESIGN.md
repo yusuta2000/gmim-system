@@ -261,7 +261,7 @@ Etiket kutusu yalnız işlem bekleyen durumdadır; bitmiş durum meta satırınd
 
 ## Typography
 
-Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). Teknik etiket (ör. Excel sütun adı) bugün hiçbir ekranda yok; ilk kullanan iş sistemin eş aralıklı yüzünü (`ui-monospace`) `mono` rolüyle ve yardımcısıyla ekler, ayrı yazı tipi yüklemez. Ölçek sabit `rem`; akışkan başlık yok. Roller aşağıdaki tabloda ve iki cihazda aynıdır.
+Tek aile: **Inter** (Linear'ın belgelenmiş yedek yüzü; gövde, başlık, etiket, sayı). Teknik etiket (ör. Excel sütun adı) bugün hiçbir ekranda yok; ilk kullanan iş sistemin eş aralıklı yüzünü (`ui-monospace`) `mono` rolüyle ve yardımcısıyla ekler, ayrı yazı tipi yüklemez. Tablodaki roller sabit `rem` ölçeğini kullanır ve iki cihazda aynıdır. Giriş kapağındaki “Ar.Gör Portalı” başlığı kendi akışkan ölçeğini kullanır (ADR-0038).
 
 Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşırı kullanılan yazı tipi" uyarısı); Linear tek referans seçilince (ADR-0006 madde 6) Linear'ın yedek yüzü Inter alındı ve dedektörün bu tek uyarısı bilerek kabul edildi. Uygulamada `next/font/google` ile değişken `Inter` (ağırlık listesi yok; 450 gövde ağırlığı için, ADR-0012).
 
@@ -269,7 +269,7 @@ Yazı tipi geçmişi: Geist'ten IBM Plex Sans'a geçilmişti (impeccable "aşır
 
 | Token | Telefon | Masaüstü | Renk | Nerede |
 |---|---|---|---|---|
-| `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | yalnız giriş ekranı. Kayıt sayfasının büyük başlığı `focus-title`dır (ADR-0031 madde 2'deki "büyük başlık", ADR-0017). Liste sayfasında büyük başlık yok: masaüstünde başlık 44 px başlık satırında `list-title` 13 / 500, telefonda üst çubukta `bar-title` (ADR-0013 madde 3, ADR-0031 madde 2) |
+| `page-title` | 28 / 600, −0.02em | 24 / 600, −0.02em | ink | giriş ekranında “Bölümünüzü seçin” ve “Giriş yapın” (ADR-0041). Kayıt sayfasının büyük başlığı `focus-title`dır (ADR-0031 madde 2'deki "büyük başlık", ADR-0017). Liste sayfasında büyük başlık yok: masaüstünde başlık 44 px başlık satırında `list-title` 13 / 500, telefonda üst çubukta `bar-title` (ADR-0013 madde 3, ADR-0031 madde 2) |
 | `bar-title` (çubuk başlığı) | 17 / 600 | — | ink | yalnız telefon üst çubuğunda sayfa başlığı; `key-value` ödünç alınmaz (ADR-0031 madde 2) |
 | `focus-title` | 18 / 500 | 18 / 500 | ink | odak kartı, kayıt ve pencere başlığı, kişi kaydında ad (Linear önizleme başlığı, ADR-0017) |
 | `figure` (büyük değer) | 22 / 600 | 22 / 600 | ink | sıradaki kişinin puanı, takvimde ay adı |
@@ -426,6 +426,8 @@ Telefonda tam sayfa, masaüstünde kaynak ekranın kabı (ADR-0029 madde 2); ayn
 
 ### Takvim
 
+**Eksen role göre (ADR-0039, 2026-12-08):** yöneticide "Bölüm" kişi × gün (satır kişi, görevlendirme sırasıyla; amaç kimin ne zaman müsait olduğunu göstermek), "Benim" ve Ar.Gör'de olay odaklı. Aşağıdaki görünüş kuralları E5 uygulamasıyla bu eksene göre yenilenir ([E5 spec](docs/specs/2026-12-08-e5-takvim.md)).
+
 Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın olaylı gün seçili (boş ay değil).
 
 - **Masaüstü:** varsayılan Ay görünümü. Solda ay adı (`figure`, "Aralık 2026"), ‹ › düğmeleri ve "Bugün"; sağda "Ay / Hafta / Gün gün" seçici. Ay ızgarası her zaman vardır; "Gün gün" görünümü gün gün çizelgedir, ızgaranın yerine geçen düz liste değildir (ADR-0031 madde 6); bugünkü liste adlı istisnadır, bitiş işi E5 ("Kalıp kataloğu"). Varsayılan görünüm E5'te belirlenir. 7 sütun, hücre en az 112 px; gün numarası sol üstte 13/500 tabular; bugün accent-ink 600 sayı ve accent 1 px hücre kenarı. Olaylar hücre içinde küçük bloklar (12/500, "09:30 MAT 103"): yöneticide surface-hover zemin + ink yazı, gözetmeni eksik sınavda "1 eksik" kehribar; Ar.Gör'ün kendi sınavı accent-soft zemin + accent-ink yazı. Hücrede en fazla 3 blok, fazlası "2 tane daha". Bloğa tıklayınca olay kartı açılır; karttaki "Aç" kaydı Takvim'in kabında açar (ADR-0017 madde 4, ADR-0029 madde 9).
@@ -435,11 +437,11 @@ Ay ızgarası, iki cihazda da. Açılışta en yakın olaylı ay ve en yakın ol
 
 - Adres `/points`. Kenar çubuğunda "Görevlendirme sırası", telefon sekmesinde "Sıra".
 - **Baş:** yan yana üç sade blok (kutu yok), her biri aynı yapıda: bölüm etiketi, `list-title` satırı, `figure` değer, `meta` satırı. "Sıradaki kişi" (ad, puan, "Son görevi 3 Ara 2026" ya da "Bu dönem görevi yok"); "Sizin yeriniz" yalnız sırada yer alan okuyucuya (Ar.Gör, Temsilci): "Görev sırası 6 / 10", puan, "Eşit payın 25 puan üstünde" (`list-title`, H1'in cevabı); "Eşit pay": hesabı ("3750 puan ÷ 10 kişi") ve eşit pay. Altında kural, iki cümle: "Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur." 768 px altında sıradaki kişi tam genişlik, diğer ikisi yan yana.
-- **Liste** panelin tamamını kullanır. Liste 768 px ve genişse satır tek satır (kuyruk bölmesindeki dar liste aşağıdaki iki satırlı biçimi alır, ADR-0031 madde 3): sıra 32 px | ad | puan 64 px | paydan sapma 112 px | görev 56 px | son görev 96 px. Sayı sütunları tabular ve sağa yaslı.
+- **Liste** masaüstünde sol bölmeyi, eşik altında paneli doldurur (ADR-0040). Liste 768 px ve genişse satır tek satırdır (ADR-0031 madde 3). Excel indirmesi sıra, ad, puan, paydan sapma, görev sayısı ve son görev sütunlarını taşır.
 - **Sapma yalnız işaretli sayıdır** ("+25", "−175"; Fatih, 2026-12-05, ADR-0027'ye göre açık bırakılan biçim). Çubuk ya da dağılım görseli yok: sapmanın işi "payımın üstünde miyim, altında mı?" sorusuna cevap vermek, bunu sayı veriyor; liste puana göre dizili olduğu için dağılım sıradan okunur. Renk yok: payın üstü kötü, altı iyi değildir. Hücre ekran okuyucuya sözle okunur ("eşit payın 25 puan üstünde").
-- **Liste 768 px'ten darsa iki satır:** üstte sıra, ad, puan; altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
+- **Liste 768 px'ten darsa iki satır:** üstte sıra, ad, varsa Temsilci rolü adın yanında ve puan (satır iki satırda kalır); altta (adın hizasında) işaretli sayı ("+25 sapma"), "72 görev", "son 16 Ara 2026". "(siz)" adın kısalan kısmının dışında durur. Parçaları boşluk ayırır, orta nokta yok. Satır en az 56 px.
 - Her sayı hücresinde ekran okuyucu metni: "görev sayısı 72", "son görev 16 Aralık 2026". Sütun başlığı ekran okuyucudan gizli.
-- Bir kişiye tıklayınca kişinin kaydı Sıra'nın sağ bölmesinde açılır (kuyruk yerleşimi, `QueueLayout`; solda dar, iki satırlı liste; ADR-0029 madde 2). Adres yolu `/points/<kimlik>`, kişi değişince yerinde değişir; kapat ya da Esc tam genişlikteki listeye döner. Eşik altında ve telefonda tam sayfa, geri "‹ Görevlendirme sırası".
+- Geniş ekranda ve fareyle girişte sol bölmede dar liste, sağda ilk kişi seçili gelir (`QueueLayout`, ADR-0040). Kişi seçimi `/points/<kimlik>` adresinde yerinde değişir ve bölmeler aynı genişlikte kalır. İlk kaydın bulunduğu bölmenin kapat düğmesi yoktur. Eşik altında ve telefonda liste açılır. Kişiye dokununca kayıt tam sayfa açılır ve “‹ Görevlendirme sırası” listeye döner.
 - **Ar.Gör** başkasının kaydında ad, puan, sıra ve adalet şeridi (sapma, bu dönemki görev, son görev); kendi kaydında ayrıca barem dökümü ve bu dönemin görevleri.
 
 ### Hesap ve bildirimler
@@ -509,7 +511,7 @@ Kayıt (görev, sınav, kişi, duyuru) hangi ekrandan açılırsa o ekranın iç
 |---|---|---|---|---|
 | **Kuyruk** | Karar bekleyen işi tek tek bitirmek | Onaylar; Gelen kutusu (hedef; bugün Peek, aşağıda) | Sağ bölme: `QueueLayout`, solda ~400 px liste, liste hiç kaybolmaz | Liste → tam sayfa kayıt, "‹ Onaylar" |
 | **Rehber** | Bir kişiyi bulup kaydını incelemek | Personel (yalnız yönetici; Ar.Gör'de kişi sayfası Görevlendirme sırası kalemine bağlanır, ADR-0028 madde 4) | Sağ bölme, `QueueLayout` | Liste → tam sayfa kayıt, "‹ kaynak" |
-| **Sıra** | "Sıradaki kim, neden?" | Görevlendirme sırası | Sağ bölme, `QueueLayout`; seçim yokken liste tam genişlik (ayrıntı: "Görevlendirme sırası") | Tam sayfa, "‹ Görevlendirme sırası" |
+| **Sıra** | "Sıradaki kim, neden?" | Görevlendirme sırası | İlk kişi seçili, liste ve kayıt baştan yan yana (`QueueLayout`, ADR-0040) | Tam sayfa, "‹ Görevlendirme sırası" |
 | **Takvim** | Gün gün kim nerede, ne var | Takvim | Peek (aşağıda) | Tam sayfa, "‹ Takvim"; tarih, görünüm ve seçim korunur |
 | **Liste ve kayıt sayfası** | Çok satırı süzmek, aramak, sırayla gezmek | Görevler, Duyurular | Hedef (E4): tam sayfa, kaynak ekranın menüsü altında, "3 / 25" ile önceki ve sonraki, "‹ liste" ya da "‹ önceki kaydın adı". Bugün Peek (aşağıda) | Tam sayfa |
 | **Ayarlar** | Seyrek yönetim işi | Puan Baremleri, Dönem Yönetimi, Veri Aktarımı, Yurtdışı Telafisi, Raporlar; Hesap | Tam sayfa, "‹ kaynak" | Aynı |

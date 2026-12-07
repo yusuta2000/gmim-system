@@ -1,6 +1,6 @@
 # ADR-0029 — Kayıt, kaynak ekranda açılır
 
-**Status:** Accepted; Değişti: ADR-0033, madde 2 (madde 2: "Görünüşü `impeccable` seçer" yalnız katalogda karşılığı olmayan biçim için)
+**Status:** Accepted; Değişti: ADR-0033, madde 2 (madde 2: "Görünüşü `impeccable` seçer" yalnız katalogda karşılığı olmayan biçim için). Değişti: ADR-0040, madde 2 (Sıra ilk kişiyle bölünmüş açılır)
 
 **Date:** 2026-12-06
 
@@ -31,7 +31,7 @@ Fatih'in kararı (2026-12-06): "kayıt açıldığı ekranın içinde açılır,
    | Ayarlar, Hesap | Tam sayfa, "‹ kaynak" | Aynı |
    | Pencere (görev penceresi, gerekçe ve onay pencereleri) | Pencere kayıt açmaz. Açarsa pencere kapanır, kayıt pencerenin açıldığı ekranda açılır | Aynı |
 
-   Sıra'nın kişisi ekranın kendi seçimidir ve Personel'in kişisi gibi davranır (E3.5 bilet 13): adres yolu `/points/<kimlik>`, kişi değişince adres yerinde değişir, ↑/↓ her adımda seçer, kişinin içinden açılan görev ya da sınav `acik=` ile yığın basamağıdır ve listede kişi seçili kalır. Kapat düğmesi kişinin ad satırındadır (Personel'deki "•••"nin yanında). Personel'den tek farkı: seçim yokken liste tam genişliktedir ve kapat ya da Esc oraya döner. Sol bölmede Sıra satırı 768 px altındaki iki satırlı biçimindedir (E3.5 bilet 10).
+   Sıra'nın kişisi ekranın kendi seçimidir ve Personel'in kişisi gibi davranır (E3.5 bilet 13): adres yolu `/points/<kimlik>`, kişi değişince adres yerinde değişir, ↑/↓ her adımda seçer, kişinin içinden açılan görev ya da sınav `acik=` ile yığın basamağıdır ve listede kişi seçili kalır. Sıra açılışındaki tam genişlik ve kapatma istisnası [ADR-0040](ADR-0040-sira-ilk-kisiyle-acilir.md) ile kalktı.
 
    Yerleşim (bölme, tam sayfa) bir etkileşim kararıdır ve bu tabloda durur. Görünüşü (genişlik, ayraç, kapatma, seçili satır) `impeccable` seçer (ADR-0027). Eşik geçilince (pencere daralır, cihaz döner) açık kayıt korunur, yalnız kabı değişir.
 3. **Kayıttan kayda geçiş aynı kapta yığılır.** Bir kayıttaki ada, göreve ya da sınava basınca yeni kayıt aynı kapta açılır; başında "‹ önceki kaydın adı" durur. Yığında zaten bulunan bir kayda basılırsa yığın o basamağa kadar kısalır. Kapta "Kendi ekranında aç" komutu kaydı kendi ekranında tam açar (madde 5). Yığının dibinde kapatmak kaynak ekranı, bırakılan seçim ve kaydırmayla geri verir. Esc kabı bir basamak kapatır. Kabın kapat düğmesi de Esc gibi bir basamak geri gider (madde 4: kapat ve Esc aynı yeri bulur); yığının dibinde kaynak ekranı verir.

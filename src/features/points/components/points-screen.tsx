@@ -1,12 +1,12 @@
 'use client'
 
-import { useLayoutEffect } from 'react'
+import { useEffect } from 'react'
 import { Download } from 'lucide-react'
 import { EmptyLine, ErrorBlock, ListSkeleton, Menu, PageHeader, PointRow, QueueLayout, RecordSkeleton, Row, SectionLabel } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { openRecordOf } from '@/components/entity/open-record-address'
-import { useRecordLink } from '@/components/entity/record-navigation-context'
+import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { useScreenOpening } from '@/components/entity/record-navigation'
 import { recordNouns } from '@/components/entity/record-stack-step'
 import { walkList } from '@/components/entity/list-walk'
@@ -20,41 +20,35 @@ import { deviationLabel, formatDay, formatDecimal, formatPoints, roleLabel } fro
 const RULE = 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.'
 const TITLE = 'Görevlendirme sırası'
 
-// Görevlendirme sırası (E2, ADR-0023; Sıra screen type): the next person, the reader's own place and the equal share, then
-// the order as a list that fills the panel (one line per person on desktop, two on a phone): rank, name, points,
-// deviation from the equal share, this period's task count and last task.
-// Rank 1 is the lowest total and gets the next job; this is an order of turns, not a success ranking. A row selects the
-// person; what their record shows is the API's decision (ADR-0002). Passive people and the Excel download are in the
-// answer only for managers.
-// The selected person is the screen's own selection, the address path (/points/<id>), as Personel's (E3.5 bilet 13,
-// ADR-0029 madde 6): wide with a mouse the list and the record in the queue layout, the page under the Sıra otherwise.
-// A record opened from the person is a step over it (`acik`), and the person's row stays marked under it. With no one
-// selected the order fills the screen. `children` is the selected person's record (the points layout's page).
+// E3.5 bilet 14: the desktop order opens beside its first person, as in Personel. The chosen person is
+// the screen's own selection (/points/<id>); a record opened from them is a stack step in `acik`.
 export function PointsScreen({ children }: { children?: React.ReactNode }) {
   const { department, user } = usePortalContext()
   const points = usePoints(department)
   const recordLink = useRecordLink()
+  const navigation = useRecordNavigationSession()
   const pathname = usePathname()
   const opening = useScreenOpening()
   const split = opening === null ? null : opening === 'bolme'
   const selectedId = pointsRecordId(pathname) ?? null
-  const pane = !!split && !!selectedId
-  // A record opened over the person (a stack step) names the pane for what it holds.
-  const opened = openRecordOf(useSearchParams().toString())
-  // From the full list a row opens the record (a step in history, which close goes back over); beside the record a
-  // choice replaces the selection, as in Personel.
+  const search = useSearchParams().toString()
+  const opened = openRecordOf(search)
+  const active = (points.data?.people ?? []).filter((person) => person.isActive && person.rank).sort((a, b) => a.rank! - b.rank!)
+  const next = active[0]
+  const selectedInPane = split ? selectedId ?? next?.id : null
+
+  useEffect(() => {
+    if (!split || selectedId || !next) return
+    const href = pointsRecordHref(next.id)
+    const to = search ? `${href}?${search}` : href
+    navigation?.open(to, 'replace')
+  }, [split, selectedId, next, search, navigation])
+
   const recordOf = (id: string) => {
-    const { href, ...linkProps } = recordLink(pointsRecordHref(id, linkDepartment(user, department)), `points-person:${id}`, { mode: pane ? 'replace' : 'open' })
-    return { href, linkProps, scroll: false, current: pane && id === selectedId }
+    const { href, ...linkProps } = recordLink(pointsRecordHref(id, linkDepartment(user, department)), `points-person:${id}`, { mode: split ? 'replace' : 'open' })
+    return { href, linkProps, scroll: false, current: id === selectedInPane }
   }
-  // Up and down walk the list as in Personel and Onaylar (ADR-0024 madde 9); beside the record each step is a selection.
-  const walk = (event: React.KeyboardEvent<HTMLDivElement>) => walkList(event, 'points-person:', pane)
-  // The list moves into the queue's left pane when the record opens, so the row that opened it is drawn anew: focus
-  // goes back to it, where the arrow keys continue.
-  useLayoutEffect(() => {
-    if (!pane || (document.activeElement && document.activeElement !== document.body)) return
-    document.querySelector<HTMLElement>(`[data-record-focus="points-person:${selectedId}"]`)?.focus({ preventScroll: true })
-  }, [pane, selectedId])
+  const walk = (event: React.KeyboardEvent<HTMLDivElement>) => walkList(event, 'points-person:', !!split)
 
   const manager = points.data?.canViewDetails ?? false
   const actions = manager && (
@@ -85,9 +79,7 @@ export function PointsScreen({ children }: { children?: React.ReactNode }) {
     )
   }
 
-  const active = points.data.people.filter((person) => person.isActive && person.rank).sort((a, b) => a.rank! - b.rank!)
   const inactive = points.data.people.filter((person) => !person.isActive)
-  const next = active[0]
   // "Sizin yeriniz" only for a reader who is in the order (Ar.Gör or Temsilci, active); Başkan, Dekan and a passive
   // Ar.Gör are not (ADR-0023, spec E2).
   const own = active.find((person) => person.isCurrentUser)
@@ -101,9 +93,9 @@ export function PointsScreen({ children }: { children?: React.ReactNode }) {
       {(next || fairShare) && (
         <div className="mb-8 lg:mb-10">
           {/* In the queue's narrow list pane the head keeps the phone's two columns, as the rows keep their two lines. */}
-          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-6', !pane && 'md:grid-cols-3 lg:gap-x-8')}>
+          <div className={cn('grid grid-cols-2 gap-x-6 gap-y-6', !split && 'md:grid-cols-3 lg:gap-x-8')}>
             {next && (
-              <section aria-label="Sıradaki kişi" className={cn('col-span-2 flex min-w-0 flex-col gap-1', !pane && 'md:col-span-1')}>
+              <section aria-label="Sıradaki kişi" className={cn('col-span-2 flex min-w-0 flex-col gap-1', !split && 'md:col-span-1')}>
                 <SectionLabel>Sıradaki kişi</SectionLabel>
                 <p className="mt-1 truncate text-list-title">{next.name}</p>
                 <p className="text-figure">{formatPoints(next.totalPoints)}</p>
@@ -167,11 +159,12 @@ export function PointsScreen({ children }: { children?: React.ReactNode }) {
     </div>
   )
 
+  const record = selectedId ? children : next ? <RecordSkeleton /> : <EmptyLine text="Personel kaydı yok." />
   return (
     <div>
       <PageHeader title={TITLE} actions={actions} />
-      {pane ? (
-        <QueueLayout list={list} record={<PersonnelPane.Provider value>{children}</PersonnelPane.Provider>} recordLabel={opened ? recordNouns[opened.kind] : 'Seçili kişi'} listLabel="Kişiler" />
+      {split ? (
+        <QueueLayout list={list} record={<PersonnelPane.Provider value>{record}</PersonnelPane.Provider>} recordLabel={opened ? recordNouns[opened.kind] : 'Seçili kişi'} listLabel="Kişiler" />
       ) : list}
     </div>
   )

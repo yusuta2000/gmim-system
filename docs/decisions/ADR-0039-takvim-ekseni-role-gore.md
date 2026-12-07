@@ -15,6 +15,18 @@ Takvimin amacı (Fatih, 2026-12-07): işi dağıtırken kimin ne zaman müsait o
 3. **Ar.Gör:** takvim olay odaklı kalır (kendi işleri, gün ve saat). Başkalarının takvimi gösterilmez (ADR-0002 madde 1a).
 4. Bugünkü özellikler korunur ve bu görünümlere yerleşir: "Kimin takvimi" seçicisi "Bölüm"ün satırına basmakla aynı işi görür; sınav kaydı, gözetmen ekle/çıkar, sınavı sil, haftalık program, yokluk.
 
+## Etki
+
+Etki taraması ([ADR-0032](ADR-0032-etki-taramasi.md)).
+
+| Dokunduğu | Ne |
+|---|---|
+| Ekran tipleri | Takvim (yönetici ve Ar.Gör, masaüstü ve telefon) |
+| Kalıplar | yeni "kişi × gün çizelgesi" (E5 spec'iyle gelir); `olay-karti`, `peek` (Takvim için) |
+| Ortak parçalar | `MonthGrid` (Benim/Ar.Gör yüzünde kalır); yeni kişi × gün ızgarası E5'te |
+| Değişen kararlar | yok; Takvim'in açılış, Peek istisnası ve gün gün görünüm kararları E5'in karar kaydıyla değişir |
+| DESIGN.md | "Takvim" ve "Ekran tipleri ve gezinme" Takvim satırı E5 uygulamasıyla değişir; bu kayıt yalnız ekseni belirler |
+
 ## Alternatives considered
 
 - **Tek, olay odaklı takvim (bugünkü):** boş kişi görünmüyor; temsilcinin asıl sorusunu cevaplamıyor.

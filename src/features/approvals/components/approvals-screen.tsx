@@ -287,12 +287,13 @@ export function ApprovalsScreen() {
                     // The row itself opens the notification: beside the list in the queue (a selection, replaced),
                     // else as the record's own page (a step, pushed).
                     const { href, ...linkProps } = recordLink(selectHref(task.id), `approval:${task.id}`, { mode: split ? 'replace' : 'open' })
+                    const meta = `${formatDay(task.date, 'list')}, ${task.assistant.name}`
                     return (
                     <Row
                       key={task.id}
                       leaving={exit?.ids.includes(task.id)}
                       title={task.description}
-                      meta={reviewerSetsPoints(task) ? `${task.assistant.name}, ${formatDay(task.date, 'short')}, puanı siz belirleyin` : `${task.assistant.name}, ${formatDay(task.date, 'short')}`}
+                      meta={reviewerSetsPoints(task) ? `${meta}, puanı siz belirleyin` : meta}
                       selectable
                       selected={selected.includes(task.id)}
                       onSelectedChange={(on) => toggle(task.id, on)}

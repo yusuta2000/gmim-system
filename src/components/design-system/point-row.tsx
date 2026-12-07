@@ -41,11 +41,11 @@ export type PointRowProps =
 // becomes `contents` when wide so its cells join the row's grid.
 const columns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3'
 const embeddedColumns = 'grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3'
-const queueColumns = 'grid grid-cols-[32px_minmax(0,1fr)_64px] gap-x-3 @min-list-wide/point:grid-cols-[32px_minmax(0,1fr)_64px_112px_56px_96px]'
+const queueColumns = 'grid grid-cols-[24px_minmax(0,1fr)_64px] gap-x-1 @min-list-wide/point:grid-cols-[32px_minmax(0,1fr)_64px_112px_56px_96px] @min-list-wide/point:gap-x-3'
 const plainRole = roleLabel('user', 'GMIM')
 
-// Canvas part PuanSatiri (brief §9.7). Rank muted and points 600, both right-aligned tabular figures; name in ink with
-// the role under it when it is not Ar.Gör.
+// Canvas part PuanSatiri (brief §9.7). Rank muted and points 600, both right-aligned tabular figures; the role stays
+// beside the name in Görevlendirme sırası so the metadata can use the second line.
 // Rows are <li> siblings inside a <ul>, a hairline between them, none under the last.
 export function PointRow(props: PointRowProps) {
   if (props.header) {
@@ -72,14 +72,15 @@ export function PointRow(props: PointRowProps) {
   const body = (
     <span data-slot="body" className={cn(embedded ? embeddedColumns : queue ? queueColumns : columns, 'items-baseline border-b border-hairline py-3.5 group-last/point:border-transparent lg:not-any-pointer-coarse:py-2.5 @min-list-wide/point:min-h-11 @min-list-wide/point:content-center @min-list-wide/point:py-0')}>
       <span data-slot="rank" data-numeric="true" data-align="end" className="text-right text-meta tabular-nums">{rank}</span>
-      {/* From a 768 px list one line (DESIGN.md "Satır yüksekliği"): the role beside the name; narrower, under it. */}
-      <span className="flex min-w-0 flex-col gap-0.5 @min-list-wide/point:flex-row @min-list-wide/point:items-baseline @min-list-wide/point:gap-2">
+      <span className={cn('flex min-w-0', queue
+        ? 'flex-row items-baseline gap-2'
+        : 'flex-col gap-0.5 @min-list-wide/point:flex-row @min-list-wide/point:items-baseline @min-list-wide/point:gap-2')}>
         {/* Only the name is cut short; "(siz)" stays visible on the narrowest phone. */}
         <span data-slot="name" className="flex min-w-0 text-list-title">
           <span title={name} className="truncate">{name}</span>
           {self && <span data-slot="self" className="shrink-0 whitespace-pre text-meta"> (siz)</span>}
         </span>
-        {role && role !== plainRole && <span data-slot="role" className="truncate text-meta">{role}</span>}
+        {role && role !== plainRole && <span data-slot="role" className={cn('truncate text-meta', queue && 'shrink-0')}>{role}</span>}
       </span>
       {embedded ? (
         <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="value" className="whitespace-nowrap text-right text-meta tabular-nums">{formatPoints(points)}</span>
@@ -87,7 +88,7 @@ export function PointRow(props: PointRowProps) {
         <span data-slot="points" data-numeric="true" data-align="end" data-emphasis="strong" className="text-right text-list-title font-semibold tabular-nums">{points}</span>
       )}
       {queue && (
-        <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1 @min-list-wide/point:contents">
+        <span data-slot="queue" className="col-span-2 col-start-2 mt-1 flex flex-wrap items-baseline gap-1 @min-list-wide/point:contents">
           {/* The signed number is for the eye; a screen reader hears the direction in words (the header row is hidden). */}
           <span data-slot="deviation" data-numeric="true" data-align="end" className="whitespace-nowrap text-meta tabular-nums @min-list-wide/point:text-right">
             <span aria-hidden="true">{formatDeviation(deviation)}<span className="@min-list-wide/point:hidden"> sapma</span></span>

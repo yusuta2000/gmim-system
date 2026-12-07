@@ -5,7 +5,7 @@ import { PersonnelRecordPage } from '@/features/people/components/personnel-reco
 import { PointsScreen } from '@/features/points/components/points-screen'
 import type { PersonSummary } from '@/features/points/types'
 import { ALL_ROLES, pointsResponse } from '@/test/fixtures'
-import { click, findLink, flush, getByRole, mockApi, nav, press, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
+import { click, findLink, flush, getByRole, mockApi, nav, queryAllByRole, renderScreen, useScreenHistory } from '@/test/screen'
 
 // G32 (E3.5 bilet 03, 10 and 13; ADR-0029 madde 2 and 6): a person pressed in the Görevlendirme sırası opens in that
 // screen and behaves as Personel's person. Wide with a mouse (≥1280 px, fine pointer) the list and the record stand in
@@ -63,27 +63,21 @@ async function settle() {
 }
 
 describe.each(ALL_ROLES)('G32 Sıra → kişi kaydı (%s)', (role) => {
-  it('wide with a mouse: the person is the selection, in the queue layout beside the list; close returns to the row', async () => {
+  it('wide with a mouse: the first person opens beside the list and selection keeps it in place', async () => {
     screenOf(1440, true)
     await openSira(role)
     const emre = rowLink('Emre Aydın')
     expect(emre.getAttribute('href')).toBe(withDept(role, '/points/u-emre'))
-    await click(emre)
-    await settle()
-
-    expect(nav.pathname).toBe('/points/u-emre')
+    await vi.waitFor(() => expect(nav.pathname).toBe('/points/u-emre'))
     expect(nav.search).toBe(dept(role))
     // One queue layout, the part Onaylar and Personel use: the list in its left pane, the record in its right pane.
     const record = await vi.waitFor(() => getByRole('region', { name: 'Seçili kişi' }))
     expect(queues()).toHaveLength(1)
     expect(queues()[0].querySelector('[data-slot="queue-list"]')!.contains(list())).toBe(true)
     expect(document.querySelector('[data-part="record-panel"]')).toBeNull()
-    const heading = await vi.waitFor(() => getByRole('heading', { name: 'Emre Aydın', within: record }))
+    await vi.waitFor(() => getByRole('heading', { name: 'Emre Aydın', within: record }))
     expect(rowLink('Emre Aydın').getAttribute('aria-current')).toBe('true')
-    // As in Personel the person's name starts the pane: the close button stands in the name's row, no row of its own.
-    const close = getByRole('button', { name: 'Paneli kapat (Esc)', within: record })
-    expect(heading.parentElement!.contains(close)).toBe(true)
-    expect(record.querySelector('[data-slot="record-head"]')).toBeNull()
+    expect(queryAllByRole('button', { name: 'Paneli kapat (Esc)', within: record })).toEqual([])
 
     // Another person: the selection moves in place, replaced in history, not stacked.
     const depth = window.history.length
@@ -95,24 +89,19 @@ describe.each(ALL_ROLES)('G32 Sıra → kişi kaydı (%s)', (role) => {
     expect(rowLink('Mehmet Kaplan').getAttribute('aria-current')).toBe('true')
     expect(rowLink('Emre Aydın').hasAttribute('aria-current')).toBe(false)
 
-    await press('Paneli kapat (Esc)')
-    await vi.waitFor(() => expect(nav.pathname).toBe('/points'))
-    expect(nav.search).toBe(dept(role))
-    // Closed, the order fills the screen again and focus is back on the row that opened the record.
-    await vi.waitFor(() => expect(queues()).toHaveLength(0))
-    expect(queryAllByRole('region', { name: 'Seçili kişi' })).toEqual([])
-    await vi.waitFor(() => expect(document.activeElement).toBe(rowLink('Emre Aydın')))
+    expect(recordPane()).toBe(record)
+    expect(rowLink('Emre Aydın')).toBe(emre)
   })
 
-  it('wide with a mouse: Esc closes the record', async () => {
+  it('wide with a mouse: Esc keeps the queue open at the root', async () => {
     screenOf(1280, true)
     await openSira(role)
-    await click(rowLink('Emre Aydın'))
-    await settle()
     await vi.waitFor(() => getByRole('heading', { name: 'Emre Aydın', within: recordPane() }))
 
     document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-    await vi.waitFor(() => expect(nav.pathname).toBe('/points'))
+    await settle()
+    expect(nav.pathname).toBe('/points/u-emre')
+    expect(queues()).toHaveLength(1)
   })
 
   // ADR-0024 madde 9, as Personel: with a record beside the list each arrow step is a selection, focus stays in the list.
