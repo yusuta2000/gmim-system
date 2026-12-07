@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { screenTypeOf } from '@/components/entity/record-opening'
 import { EKRANLAR, KALIPLAR, KIPLER, type KalipKimligi } from './kalip-manifestosu'
 
 // E3.6 K3: a record opens in the part the manifesto names for its screen, the shared parts carry no layout mode the
@@ -74,7 +75,7 @@ function kalipSapmalari(read: (path: string) => string | null): string[] {
   if (table !== null) {
     const body = table.slice(table.indexOf('const table'), table.indexOf('}', table.indexOf('const table')))
     for (const [, tip, acilis] of body.matchAll(/'?([a-z-]+)'?:\s*'([a-z-]+)'/g)) {
-      const beklenen = EKRANLAR.find((ekran) => ekran.tip === tip)?.kalip
+      const beklenen = EKRANLAR.find((ekran) => screenTypeOf(ekran.adres) === tip)?.kalip
       const kip = KIPLER.acilis.kipler[acilis]
       if (!kip) continue // an opening the manifesto does not name: kipSapmalari reports it
       if (beklenen && kip !== beklenen) out.push(`${KIPLER.acilis.dosya} › ${tip}: '${acilis}' (${kip}; manifesto: ${beklenen})`)
@@ -110,6 +111,25 @@ function hamDegerler(path: string, source: string): string[] {
     const style = /style=\{/.test(line) ? [...line.matchAll(new RegExp(RAW_STYLE, 'g'))].map((m) => `style ${m[1]}`) : []
     return [...tokens, ...style].map((found) => `${path} › ${found}`)
   })
+}
+
+// DESIGN.md's pattern catalogue (E3.6 bilet 11, ADR-0033 madde 5) names the manifesto's patterns: each row of its
+// tables carries the pattern id in backticks and, in the next cell, the pattern's name in bold. Same ids, same names, each once.
+function katalogSapmalari(design: string | null): string[] {
+  const start = design?.indexOf('\n## Kalıp kataloğu') ?? -1
+  if (!design || start === -1) return ['DESIGN.md › "## Kalıp kataloğu" bölümü yok']
+  const end = design.indexOf('\n## ', start + 1)
+  const section = design.slice(start, end === -1 ? undefined : end)
+  const rows = [...section.matchAll(/^\|(?:[^|\n]*\|)*?\s*`([a-z-]+)`\s*\|\s*\*\*([^*]+)\*\*\s*\|/gm)].map(([, id, ad]) => ({ id, ad }))
+  const out: string[] = []
+  for (const [id, kalip] of Object.entries(KALIPLAR)) {
+    const found = rows.filter((row) => row.id === id)
+    if (found.length === 0) out.push(`katalog › ${id} yok`)
+    if (found.length > 1) out.push(`katalog › ${id} ${found.length} kez`)
+    for (const row of found) if (row.ad !== kalip.ad) out.push(`katalog › ${id}: "${row.ad}" (manifesto: "${kalip.ad}")`)
+  }
+  for (const row of rows) if (!(row.id in KALIPLAR)) out.push(`katalog › ${row.id} manifestoda yok`)
+  return out
 }
 
 function without(found: string[], known: string[]): string[] {
@@ -156,6 +176,22 @@ describe('kalıp uygunluğu (E3.6 K3)', () => {
     const istisnalar = new Set(Object.values(KALIPLAR).filter((k) => k.istisna).map((k) => k.istisna))
     for (const aile of istisnalar) expect(Object.values(KALIPLAR).filter((k) => k.istisna === aile).length).toBeLessThanOrEqual(2)
     for (const { kipler } of Object.values(KIPLER)) for (const kalip of Object.values(kipler)) expect(KALIPLAR[kalip as KalipKimligi]).toBeDefined()
+  })
+
+  it('DESIGN.md\'s pattern catalogue carries the manifesto\'s ids and names, each once (ADR-0033 madde 5)', () => {
+    // A pattern added, renamed or removed changes the catalogue row and the manifesto line in the same commit.
+    expect(katalogSapmalari(read('DESIGN.md'))).toEqual([])
+  })
+
+  it('sees a catalogue off the manifesto', () => {
+    const satir = (id: string, ad: string) => `| niyet | tip | \`${id}\` | **${ad}** | \`Row\` |`
+    const tam = Object.entries(KALIPLAR).map(([id, kalip]) => satir(id, kalip.ad))
+    const katalog = (rows: string[]) => `# D\n\n## Kalıp kataloğu\n\n${rows.join('\n')}\n\n## Sonra\n\n${satir('yan-kap', 'Yan kap')}\n`
+    expect(katalogSapmalari(katalog(tam))).toEqual([])
+    expect(katalogSapmalari('# D\n')).toEqual(['DESIGN.md › "## Kalıp kataloğu" bölümü yok'])
+    expect(katalogSapmalari(katalog([...tam.slice(1), satir('yan-kap', 'Yan kap'), tam[1], satir('peek', 'Önizleme')]))).toEqual([
+      'katalog › kuyruk-bolmesi yok', 'katalog › peek 3 kez', 'katalog › peek: "Önizleme" (manifesto: "Peek")', 'katalog › yan-kap manifestoda yok',
+    ])
   })
 
   it('sees a screen without its part, an unnamed mode, a table off the manifesto and raw values', () => {

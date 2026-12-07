@@ -1,5 +1,5 @@
 // Ekran manifestosu (E3.6 K3): adres → ekran tipi → kalıp → parça. The one place the pattern ids live; DESIGN.md's
-// pattern catalogue (E3.6 bilet 11) carries the same ids and kalip-uygunlugu.test.ts checks the code against this file.
+// pattern catalogue (E3.6 bilet 11) carries the same ids and kalip-uygunlugu.test.ts checks the code and the catalogue against this file.
 // Written from the rules, not from the code: kalıp kataloğu taslağı (docs/istisare/2026-12-06-tasarim-yonetisimi/
 // kalip-katalogu-taslak.md), ADR-0029 madde 2 and 9, ADR-0031 and E3.5's given decisions (the Sıra in the queue
 // layout: bilet 10; Görevler and Duyurular in the Peek until E4: bilet 11). A new pattern or mode is an ADR first.
@@ -52,8 +52,9 @@ export const KALIPLAR: Record<KalipKimligi, Kalip> = kaliplar
 
 type Ekran = {
   adres: string
-  // ADR-0029 madde 2's screen type, as record-opening.ts names it.
-  tip: 'kuyruk' | 'rehber' | 'sira' | 'takvim' | 'gelen-kutusu' | 'liste' | 'ayarlar'
+  // ADR-0029 madde 2's screen type: the screen's intent, not its container. Gelen kutusu is a Kuyruk in the Peek
+  // until E7; record-opening.ts keys that exception as 'gelen-kutusu', the test reaches it through the address.
+  tip: 'kuyruk' | 'rehber' | 'sira' | 'takvim' | 'liste' | 'ayarlar'
   // How a record opens on the desktop (≥ 1280 px, fine pointer). On the phone and below it every screen is the full page.
   kalip: KalipKimligi
   // The screen file that renders the part (queue layout screens). Peek and the full page come from the opening table.
@@ -68,7 +69,7 @@ export const EKRANLAR: Ekran[] = [
   { adres: '/people', tip: 'rehber', kalip: 'kuyruk-bolmesi', dosya: 'src/features/people/components/people-screen.tsx' },
   { adres: '/points', tip: 'sira', kalip: 'kuyruk-bolmesi', dosya: 'src/features/points/components/points-screen.tsx' },
   { adres: '/calendar', tip: 'takvim', kalip: 'peek', bitis: 'E5', gerekce: 'ay ızgarası daralmaz; E5 "tıkta kayıt" (ADR-0029 m9)' },
-  { adres: '/dashboard', tip: 'gelen-kutusu', kalip: 'peek', bitis: 'E7', gerekce: 'gelen kutusu kuyruğu kendi işinde (gezinme modeli §5)' },
+  { adres: '/dashboard', tip: 'kuyruk', kalip: 'peek', bitis: 'E7', gerekce: 'gelen kutusu kuyruğu kendi işinde (gezinme modeli §5)' },
   { adres: '/tasks', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },
   { adres: '/announcements', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },
   { adres: '/account', tip: 'ayarlar', kalip: 'tam-sayfa-kayit', bitis: '—', gerekce: 'ayarlar ve hesap listesiz; kayıt kendi sayfası (ADR-0029 m2)' },

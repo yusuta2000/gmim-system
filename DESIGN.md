@@ -553,6 +553,72 @@ Her nesnenin tek kayıt görünümü vardır: nereden açılırsa açılsın iç
 
 Dekan bölüm değiştirince açık kayıt ve yığın kapanır, `kayit` seçimi silinir; ekran yeni bölümde aynı kalır (ADR-0029 madde 7, ADR-0024 madde 6). Dekan diğer bölümün kaydına basınca kayıt yine kaynak ekranda açılır; kayıttaki işlemler (onay, ret, silme) kaydın kendi bölümünün listelerini tazeler.
 
+## Kalıp kataloğu
+
+Bu bölüm "hangi niyet → hangi kalıp → hangi parça" sorusunun tek cevabıdır (ADR-0033). Kalıbın açılış, yığın, geri, adres ve bölüm davranışı burada tekrar yazılmaz: ["Ekran tipleri ve gezinme"](#ekran-tipleri-ve-gezinme). Parçanın görünüşü yukarıda "Components" altındadır.
+
+**Okuma kuralı.**
+- Yeni ekran işi önce niyetini bu tablolarda bulur ve satırdaki parçayı kullanır; görünüş için `impeccable` yalnız katalogda karşılığı olmayan biçimde karar verir (ADR-0033 madde 2, ADR-0027).
+- Parça yoksa ya da yetmiyorsa iş durur. Yeni kalıp, parçaya yeni kip ya da ikinci bir biçim yalnız karar kaydıyla girer; kayıt "var olan neden yetmiyor" sorusunu kanıtla cevaplar (ADR-0033 madde 3).
+- Kimlik sütunu `src/test/kalip-manifestosu.ts` ile aynıdır. Kalıp eklenir, adı değişir ya da kalkarsa katalog satırı ve manifesto aynı commit'te değişir; kalıp uygunluk testi farkı yakalar (ADR-0033 madde 5).
+- "Kullanan ekranlar" hedefi yazar. Hedef dışı kullanım yalnız aşağıdaki adlı istisnadır.
+
+**Adlı istisna kuralı** (ADR-0033 madde 4). Bir kalıbın hedef dışı kullanımı yalnız adlı istisna olarak yaşar: bitiş işi ve gerekçesi yazılıdır, kalıp ailesi başına en çok iki istisna vardır, yeni istisna yeni kalıp gibi karar kaydı ister. İstisna hedefe giden yol olarak kullanılmaz. Bugün tek aile istisna taşır, liste ve kayıt; masaüstünde hedefi kuyruk bölmesidir:
+
+| İstisna | Ekranlar ve bitiş işi | Gerekçe |
+|---|---|---|
+| Peek | Görevler ve Duyurular → E4; Takvim → E5; Gelen kutusu → E7 | Kendi ekran işlerine kadar bugünkü kap (ADR-0029 madde 9) |
+| Tam sayfa kayıt | Liste ve kayıt sayfası (Görevler, Duyurular; E4'ten sonra), Ayarlar ve Hesap: kalıcı | Liste ve ayarlar tipinin kabı (ADR-0029 madde 2). Telefonda ve eşik altında her ekranın kabı da budur; bu istisna sayılmaz |
+
+### 1. Liste ve kayıt
+
+| Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
+|---|---|---|---|---|---|---|---|
+| Karar bekleyen işi tek tek bitirmek; bir kişiyi bulup kaydını incelemek; sıradaki kişiye bakmak | Kuyruk, Rehber, Sıra | `kuyruk-bolmesi` | **Kuyruk bölmesi** | `QueueLayout`; eşik `useQueueSplit` | Onaylar, Personel, Görevlendirme sırası; Gelen kutusu E7'de | Eşik altı ve dokunmatik; karar beklemeyen gezinme listesi; Ar.Gör'de kişi rehberi | ADR-0024 madde 1 ve 8, ADR-0028 madde 5, ADR-0029 madde 2 |
+| Takvimden ya da gelen kutusundan bir kaydı yerinde açmak | Takvim; Kuyruk (Gelen kutusu); Liste ve kayıt sayfası | `peek` | **Peek** | `RecordContainer mode="panel"` | Adlı istisna (yukarıda) | Kuyruk bölmesi olan ekran; telefon | ADR-0029 madde 9, ADR-0017 madde 2 |
+| Süzülmüş listede kayıtları sırayla gezmek; seyrek ayar işi | Liste ve kayıt sayfası, Ayarlar | `tam-sayfa-kayit` | **Tam sayfa kayıt** | `RecordContainer mode="page"` | Adlı istisna (yukarıda); telefonda ve eşik altında her ekran | Masaüstünde Kuyruk, Rehber, Sıra ve Takvim kaynaklı açılış | ADR-0029 madde 2 ve 4 |
+| Kayıttan başka bir kayda geçmek (kişi, görev, sınav) | Her kayıt kabı | `kayit-yigini` | **Kayıt yığını** | `RecordStackStep`, `entity/record-stack.ts` | Her kayıt kabı | Pencerenin içinden (pencere kayıt açmaz) | ADR-0029 madde 3 ve 4 |
+
+Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde kullanılır: `RecordGrid` (özellik ızgarası), `PersonRecord` (kişi kaydı), `RelatedTasks` (ilişkili görevler, "Tümü (N)"), `ActionBar` (karar çubuğu), `Field` (form alanı), `SegmentedSwitch` (görünüm seçici), `MonthGrid` (ay ızgarası).
+
+### 2. Satır ve seçim
+
+| Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
+|---|---|---|---|---|---|---|---|
+| Bir kaydı listede tanımak ve açmak | Hepsi | `liste-satiri` | **Liste satırı** | `Row` | Gelen kutusu, Görevler, Onaylar, Personel, Duyurular ve ayar listeleri | Karşılaştırılan sayı sütunları (→ sıra satırı); kaydın içindeki özellikler (→ `RecordGrid`) | ADR-0017 madde 1 |
+| Kişileri eşit paya göre karşılaştırmak | Sıra | `sira-satiri` | **Sıra satırı** | `PointRow` | Görevlendirme sırası; Gelen kutusu (yönetici, ilk 5) | Sayı karşılaştırması olmayan her liste | ADR-0023, ADR-0025 |
+| Hangi satırın üzerinde ya da seçili olduğumu görmek | Hepsi | `uzerine-gelme-ve-secili` | **Üzerine gelme ve seçili zemin** | `Row` | Bütün listeler | Telefonda üzerine gelme | ADR-0012 madde 8 |
+| Bir kaydın sahibine ya da ilgili kayda gitmek | Hepsi | `bagli-ad` | **Bağlantılı ad** | `EntityLink`; adres `lib/record-links.ts` | Her yer | Görme yetkisi olmayan kayıt: düz metin | ADR-0004 madde 5, ADR-0029 madde 8 |
+
+### 3. Baş satırları
+
+| Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
+|---|---|---|---|---|---|---|---|
+| Nerede olduğumu bilmek ve ekranın ana işini başlatmak | Hepsi | `sayfa-basi` | **Sayfa başı** | `PageHeader` | Her liste ekranı, bulunamadı ve hata sayfaları | Kayıt (→ kayıt başı) | ADR-0013 madde 3 ve 4 |
+| Açık kaydın ne olduğunu ve nereden geldiğimi bilmek, geri dönmek | Her kayıt kabı | `kayit-basi` | **Kayıt başı** | `BackLink`, `RecordActions`, `RecordMenu` (`record-container.tsx`) | Her kayıt kabı, Hesap | Liste ekranının başı (→ sayfa başı) | ADR-0017 madde 3, ADR-0028 madde 3, ADR-0029 madde 3 ve 4 |
+| Bir ekranı ya da kaydı anlamlı parçalara bölmek | Hepsi | `bolum-basi` | **Bölüm başı** | `SectionLabel` | Ekranlar ve kayıtlar | Sayfa başlığının yerine | ADR-0012 madde 4 |
+| Bekleyen en acil işi tek bakışta görüp yanıtlamak | Kuyruk (Gelen kutusu) | `odak-karti` | **Odak kartı** | `FocusCard` | Gelen kutusu | Başka ekran (ekranda tek odak; kart içinde kart yok) | ADR-0006 madde 4 ve 8 |
+
+### 4. Yüzen ve açılan katmanlar
+
+| Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
+|---|---|---|---|---|---|---|---|
+| Küçük bir kararı vermek (gerekçe, silme onayı, filtre, form) | Pencere | `pencere` | **Pencere** | `DecisionDialog` | Gerekçe, onay ve form pencereleri; şifre | Kayıt göstermek (pencere kayıt açmaz); sık açılan seçim (→ açılır menü) | ADR-0009 madde 4, ADR-0016 madde 1 |
+| Yeni görev oluşturmak ya da bildirmek | Pencere | `gorev-penceresi` | **Görev penceresi** | `TaskCompose` (`features/tasks`), seçiciler `PropertySelect` | Kalem, Görevler | Başka form (→ pencere) | ADR-0016 madde 5, ADR-0021 |
+| Telefonda seçmek ya da kısa bir iş yapmak | Pencere (telefon) | `alttan-sayfa` | **Alttan sayfa** | `RecordContainer mode="sheet"`, `DecisionDialog` (telefon) | Pencereler ve seçimler; Takvim olay kartı (telefon) | Kayıt göstermek (telefonda kayıt tam sayfa) | ADR-0009 madde 2 ve 4, ADR-0021 madde 4 |
+| Bir adın arkasında ne olduğuna yerinden bakmak | Hepsi (masaüstü, ince imleç) | `onizleme-karti` | **Önizleme kartı** | `HoverPreview` | `EntityLink` üzerinden her yer | Telefon; tam bilgi (→ kayıt) | ADR-0004 madde 5, ADR-0012 madde 7 |
+| Takvimdeki bir olayın özetini görüp kayda geçmek | Takvim | `olay-karti` | **Olay kartı** | `MonthGrid` kart yuvası, içerik `features/calendar` | Takvim | Takvim dışı | ADR-0017 madde 4, ADR-0029 madde 9 |
+| Satırdaki ikincil işlemleri bulmak | Hepsi | `acilir-menu` | **Açılır menü** | `Menu` | Personel, Görevlendirme sırası, gözetmen işlemleri, hesap menüsü | Ana eylem (→ sayfa başı); geri alınamaz onay (→ pencere) | ADR-0013 madde 5 |
+
+### 5. Durumlar
+
+| Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
+|---|---|---|---|---|---|---|---|
+| Burada henüz bir şey olmadığını öğrenmek | Hepsi | `bos-durum` | **Boş durum** | `EmptyLine` | Boş liste ve bölümler | Odak kartının boş hâli (kendi satırı); hata (→ hata bloğu) | ADR-0006 madde 4 |
+| Açılan kaydın bulunamadığını öğrenmek | Her kayıt kabı | `bulunamadi` | **Bulunamadı** | `RecordMissing` | Görev, sınav, kişi ve duyuru kaydı | Yetkisiz kayıt (bağlantı zaten çizilmez) | ADR-0029 madde 6, ADR-0024 madde 5 |
+| Yüklenirken ekranın şeklini görmek; hata olunca ne yapacağımı bilmek | Hepsi | `iskelet-ve-hata` | **İskelet ve hata bloğu** | `ListSkeleton`, `RecordSkeleton`, `ErrorBlock` | Her ekran ve kayıt | — | ADR-0006 madde 3 |
+| Bir işin hangi durumda olduğunu bilmek | Hepsi | `durum` | **Durum** | `Status` | Satırlar, kayıtlar, olay kartı | Rengin tek başına anlam taşıdığı yer | ADR-0006 madde 8 |
+
 ## Do's and Don'ts
 
 ### Do
