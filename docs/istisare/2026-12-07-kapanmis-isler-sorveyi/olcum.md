@@ -195,3 +195,13 @@ Yerel dosyalar ana checkout'taki `local-artifacts/olcum/e3-7/` altında. Bu kan�
 | Tam sörvey | 580 ölçüm, 0 ölçülemedi, otomatik kontrollerde 0 bulgu. Önceki dilimin başarısız tekrarda kullanılamadığı, 1 ölçüldü → 1 ölçülemedi denemesiyle doğrulandı. | `sorvey-03-tek-kosu-ab6eb9c/sorvey.md`, `sorvey-yeniden-WapCK9/` |
 
 Devir provası, E3.7 düzeltmeleri, son kod incelemesi ve Fatih'in kabulü açık.
+
+### 06 envanter ön kontrolü
+
+`1bbea83` uygulama koduyla açık temada altı rol ve genişlik koşusu yapıldı. 110 ölçüm, 0 engellenen yazma isteği. Temel çizgideki bütün durumlar ölçüldü. Telefonda Görevler bölüm başı önceki artışı tekrarlamadı. Telefon Takvimi'ndeki iki kayıt açma eksiği temel çizginin kapsamı dışında.
+
+Tam envanter kırmızı. Temsilci, 1440 px Personel iç kaydında ölçüm sayfa başlığına düştü. Geri bağlantısı “başlığın altında” sayıldı. Önceki kırmızı ölçüm 1280 px'teydi. Ar.Gör, 1440 px Sıra açılışında ilk satır seçiliydi ve bölme açıktı. Kayıt başlığı ölçümde eksikti.
+
+Aynı iki dilim tek başına tekrarlandığında Sıra'nın ilk kayıt başlığı ölçüldü ve Personel'de geri bağlantısı iç kayıt başlığının üstündeydi. İki dilimin açılış karşılaştırması yeşil. 06'nın tam envanter koşulu açık. Kabul öncesi ölçümün kayıt başlığını beklediği doğrulanacak.
+
+Yerel çıktılar `local-artifacts/olcum/e3-7/e3-7-06-on-kontrol-eo9F0t/` ve `local-artifacts/olcum/e3-7/e3-7-06-kayit-tekrar-JIQ21x/`.
