@@ -227,3 +227,13 @@ _Avoid_: bağlam, ön bilgi
 
 Bir ekran işinin "bitti" sayılmadan önce gösterdiği çıktılar: önce makine (kalıp testi, belge denetimi, envanter karşılaştırması, üç genişlikte ekran görüntüsü, skill listesi), sonra yalnız görünüşün kalitesi için insan gözü.
 _Avoid_: kontrol listesi, kabul kriteri, "testler yeşil"
+
+**Düzeltme defteri**
+
+Fatih'in her düzeltmesinin bir satır olduğu kayıt: ders, kaçtığı halka, bağlandığı kontrol ya da kabul edilen risk, sahip, vade, etkinlik ölçüsü. Kontrolsüz düzeltme satırı açık sayılır.
+_Avoid_: hata listesi, ders notu, bellek notu (bellek notu kontrolün yerine geçmez)
+
+**Tekrar oranı**
+
+Bir işteki Fatih düzeltmelerinden, defterde zaten satırı olan bir derse düşenlerin payı. İki okurla ölçülür; kontrollerin tutup tutmadığını gösterir.
+_Avoid_: hata oranı
