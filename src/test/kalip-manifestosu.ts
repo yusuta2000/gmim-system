@@ -61,15 +61,16 @@ type Ekran = {
   kalip: KalipKimligi
   // The screen file that renders the part (queue layout screens). Peek and the full page come from the opening table.
   dosya?: string
+  acilis?: 'kuyruk-bolmesi'
   // An exception's end (the screen work that removes it, E4–E7) and its reason.
   bitis?: string
   gerekce?: string
 }
 
 export const EKRANLAR: Ekran[] = [
-  { adres: '/management/approvals', tip: 'kuyruk', kalip: 'kuyruk-bolmesi', dosya: 'src/features/approvals/components/approvals-screen.tsx' },
-  { adres: '/people', tip: 'rehber', kalip: 'kuyruk-bolmesi', dosya: 'src/features/people/components/people-screen.tsx' },
-  { adres: '/points', tip: 'sira', kalip: 'kuyruk-bolmesi', dosya: 'src/features/points/components/points-screen.tsx' },
+  { adres: '/management/approvals', tip: 'kuyruk', kalip: 'kuyruk-bolmesi', acilis: 'kuyruk-bolmesi', dosya: 'src/features/approvals/components/approvals-screen.tsx' },
+  { adres: '/people', tip: 'rehber', kalip: 'kuyruk-bolmesi', acilis: 'kuyruk-bolmesi', dosya: 'src/features/people/components/people-screen.tsx' },
+  { adres: '/points', tip: 'sira', kalip: 'kuyruk-bolmesi', acilis: 'kuyruk-bolmesi', dosya: 'src/features/points/components/points-screen.tsx' },
   { adres: '/calendar', tip: 'takvim', kalip: 'peek', bitis: 'E5', gerekce: 'ay ızgarası daralmaz; E5 "tıkta kayıt" (ADR-0029 m9)' },
   { adres: '/dashboard', tip: 'kuyruk', kalip: 'peek', bitis: 'E7', gerekce: 'gelen kutusu kuyruğu kendi işinde (gezinme modeli §5)' },
   { adres: '/tasks', tip: 'liste', kalip: 'peek', bitis: 'E4', gerekce: 'liste ve kayıt sayfası E4\'te (E3.5 bilet 11, ADR-0029 m9)' },

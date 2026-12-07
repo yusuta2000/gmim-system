@@ -4,7 +4,7 @@
 
 Kalıp başına kaç farklı uygulama olduğunu tarayıcıda ölçer ve repodaki temel çizgiyle karşılaştırır: bir kalıbın uygulama sayısı artarsa çıktı **kırmızı**dır (spec E3.6 K3, `docs/specs/2026-12-06-e3-6-tasarim-duzeni.md`). Ekran işi kapısının "envanter karşılaştırması" kanıtı budur. Kalıplar: liste + açık kayıt yerleşimi, Takvim olay kartı, liste satırı, üzerine gelme zemini, seçili satır zemini, geri bağlantısı ve kayıt başı, bölüm başı, sayfa başı. Sayı cihaz başınadır: masaüstü (1440 ve 1280 birlikte) ve telefon (390).
 
-Envanter görünüşü sayar, uygunluğu yargılamaz: "bu ekran doğru kalıbı mı kullanıyor" sorusu kalıp uygunluk testinindir. Kalıp kural tablosu (`sayim.mjs`, `yerlesimKalibi`) yalnız bir ölçümün hangi kalıba ait olduğunu söyler; Takvim'de olaya tıklayınca açılan kart liste + kayıt kabı değil, kendi kalıbıdır (ADR-0017 madde 4).
+Envanter görünüşü sayar. Onaylar, Personel ve Sıra için masaüstünde açılış ayrıca sınanır (DESIGN.md, “Ekran tipleri ve gezinme”, ADR-0036). İlk kayıt seçili ve açık olmalı, kapat düğmesi olmamalı, sonraki seçim bölmelerin genişliğini değiştirmemeli. Bu koşul temel çizgiyle karşılaştırmadan önce değerlendirilir. Kalıp kural tablosu (`sayim.mjs`, `yerlesimKalibi`) yalnız bir ölçümün hangi kalıba ait olduğunu söyler; Takvim'de olaya tıklayınca açılan kart liste + kayıt kabı değil, kendi kalıbıdır (ADR-0017 madde 4).
 
 Betikler `scripts/olcum/envanter/`: `envanter.mjs` bir rolü bir genişlikte ölçer, `sayim.mjs` sayar ve karşılaştırır (test: `src/test/envanter-sayim.test.ts`), `ozet.mjs` birleştirir ve temel çizgiyle karşılaştırır, `kosu.sh` hepsini koşar, `temel-cizgi.json` temel çizgidir. Tarayıcı ve giriş parçası gezinme yürüyüşüyle ortaktır (`scripts/olcum/gezinme/lib.mjs`).
 
@@ -36,6 +36,18 @@ BASE=http://localhost:3007 scripts/olcum/envanter/kosu.sh            # iki rol �
 - Yalnız GMİM; Ar.Gör ve Temsilci (Fatih, 2026-12-06). Altı koşu sırayla, her biri en çok 15 dakika; toplam 20–30 dakika. Arka planda çalıştır.
 - Çıktı `local-artifacts/olcum/envanter/<tarih>/` (gitignored): `tablolar.md` (kalıp başına anahtarlar, örnekler, görüntü adı), `yan-yana.html` (her uygulamanın bir görüntüsü), `sonuc.json` (ham ölçüm ve sayım), `sonuc-<rol>-<w>.json`, `log/`, `ekran/`. `OLCUM_CIKTI` başka bir klasör verir; aynı gün ikinci koşu aynı klasörün üstüne yazar.
 - Yalnız karşılaştırmayı yeniden koşmak: `OLCUM_CIKTI=<klasör> node scripts/olcum/envanter/ozet.mjs`.
+
+### Kuyruk açılışlarını karşılaştırmak
+
+`SADECE=sira,onaylar,personel` ile Temsilciyi, `SADECE=sira` ile Ar.Gör'ü ölç. Her rol ve genişliği aynı çıktı klasörüne yaz. Koyu tema için `TEMA=koyu` ekle. Ayrı işletim için örnek:
+
+```sh
+export BASE=http://localhost:3007 OLCUM_CIKTI=/tmp/env-acilis
+SADECE=sira,onaylar,personel node scripts/olcum/envanter/envanter.mjs admin 1440
+node scripts/olcum/envanter/ozet.mjs --acilis
+```
+
+`acilis-yan-yana.html` açılış ve kayıt açık görüntülerini aynı satırda gösterir. `--acilis` yalnız seçilen koşuların açılış kuralını ve ölçüm hatalarını değerlendirir. Tam envanter koşusunda ayrıca temel çizgi karşılaştırılır.
 
 ### Sonucu okumak
 
