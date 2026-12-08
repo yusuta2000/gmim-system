@@ -751,4 +751,53 @@ describe('MonthGrid', () => {
       expect(document.activeElement).toBe(buttons[0])
     })
   })
+
+  describe('period controls and periodSlot (ADR-0043 madde 2)', () => {
+    it('renders desktop period group in order Bugün · prev · next · title with text-list-title tabular-nums and aria-live="polite"', async () => {
+      view = await render(<MonthGrid {...props({ view: 'week', selectedDay: '2026-12-10' })} />)
+      const group = desktop().querySelector('[data-part="calendar-period"]')!
+      expect(group).not.toBeNull()
+      const children = [...group.children]
+      expect(children.map((el) => el.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON', 'H2'])
+      expect(children[0].textContent).toBe('Bugün')
+      expect(children[1].getAttribute('aria-label')).toBe('Önceki hafta')
+      expect(children[2].getAttribute('aria-label')).toBe('Sonraki hafta')
+      expect(children[3].getAttribute('aria-live')).toBe('polite')
+      expect(children[3].className.split(/\s+/)).toEqual(expect.arrayContaining(['text-list-title', 'tabular-nums']))
+      expect(children[3].className).not.toContain('text-figure')
+
+      // Phone heading also drops text-figure in favour of text-list-title.
+      const phoneHeading = phone().querySelector('h2')!
+      expect(phoneHeading.className.split(/\s+/)).toContain('text-list-title')
+      expect(phoneHeading.className).not.toContain('text-figure')
+    })
+
+    it('portals period controls into periodSlot and drops the extra desktop row when both slots are provided', async () => {
+      const periodSlot = document.createElement('div')
+      const viewSlot = document.createElement('div')
+      document.body.append(periodSlot, viewSlot)
+      view = await render(<MonthGrid {...props({ view: 'week', periodSlot, viewSlot })} />)
+
+      expect(periodSlot.querySelector('[data-part="calendar-period"] h2')?.textContent).toBe('7\u201313 Aralık 2026')
+      expect(viewSlot.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+      expect(viewSlot.querySelector('[aria-label="Görünüm"]')!.className).toContain('inline-flex')
+      expect(desktop().querySelector('[data-part="calendar-period"]')).toBeNull()
+      expect(desktop().querySelector('[aria-label="Görünüm"]')).toBeNull()
+      // Only the week grid remains inside desktop layout (no empty header wrapper above it).
+      expect(desktop().children).toHaveLength(1)
+
+      periodSlot.remove()
+      viewSlot.remove()
+    })
+
+    it('keeps period controls above the grid when periodSlot is null (slot unavailable fallback)', async () => {
+      const viewSlot = document.createElement('div')
+      document.body.append(viewSlot)
+      view = await render(<MonthGrid {...props({ view: 'week', periodSlot: null, viewSlot })} />)
+
+      expect(desktop().querySelector('[data-part="calendar-period"] h2')?.textContent).toBe('7\u201313 Aralık 2026')
+      expect(viewSlot.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+      viewSlot.remove()
+    })
+  })
 })

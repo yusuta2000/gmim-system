@@ -60,8 +60,11 @@ export type MonthGridProps = {
   eventCard?: (event: MonthGridEvent) => MonthGridEventCard
   // The event whose record is open beside the grid (the Peek): its block is filled with the department colour.
   openEventId?: string
-  // Where the desktop view switch is drawn, when the screen keeps it on its own toolbar row (a portal target). Undefined:
-  // the switch sits at the end of the month row. Null: the slot is not in the page yet.
+  // Where the desktop period group (Bugün · ‹ › · dönem adı) is drawn when the screen hosts it on its toolbar row.
+  // Undefined or null: stays above the grid.
+  periodSlot?: HTMLElement | null
+  // Where the desktop view switch is drawn, when the screen keeps it on its own toolbar row (a portal target). Undefined
+  // or null: the switch sits at the end of the period row.
   viewSlot?: HTMLElement | null
   // Called when an empty hour slot is clicked in the week or day time grid (e.g. Ar.Gör "Görev bildir" with date prefilled).
   onEmptySlotClick?: (day: string, hour: number) => void
@@ -240,13 +243,34 @@ export function MonthGrid(props: MonthGridProps) {
   const title = isDay ? formatDay(activeDay, 'weekday') : isWeek ? formatWeekRange(week[0], week[6]) : formatMonth(month.year, month.month)
   const prevLabel = isDay ? 'Önceki gün' : isWeek ? 'Önceki hafta' : 'Önceki ay'
   const nextLabel = isDay ? 'Sonraki gün' : isWeek ? 'Sonraki hafta' : 'Sonraki ay'
-  const viewSwitch = <SegmentedSwitch label="Görünüm" options={VIEWS} value={view} onChange={props.onViewChange} compact className={props.viewSlot === undefined ? 'ml-auto' : undefined} />
+  const viewSwitch = (
+    <SegmentedSwitch
+      label="Görünüm"
+      options={VIEWS}
+      value={view}
+      onChange={props.onViewChange}
+      compact
+      className={cn('inline-flex shrink-0', !props.viewSlot && 'ml-auto')}
+    />
+  )
+  const periodControls = (
+    <div data-part="calendar-period" className="flex shrink-0 items-center gap-1">
+      <Button type="button" variant="secondary" onClick={props.onToday}>Bugün</Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={prevLabel} onClick={() => (isDay ? stepDay(-1) : isWeek ? stepWeek(-1) : props.onMonthChange(shiftMonth(month, -1)))}>
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+      <Button type="button" variant="ghost" size="icon" aria-label={nextLabel} onClick={() => (isDay ? stepDay(1) : isWeek ? stepWeek(1) : props.onMonthChange(shiftMonth(month, 1)))}>
+        <ChevronRight aria-hidden="true" />
+      </Button>
+      <h2 aria-live="polite" className="ml-1 whitespace-nowrap text-list-title tabular-nums">{title}</h2>
+    </div>
+  )
 
   return (
     <div ref={root} data-part="month-grid" className="min-w-0">
       <div data-layout="phone" className="flex flex-col gap-3 lg:hidden">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 aria-live="polite" className="mr-2 min-w-0 flex-1 text-figure">{phoneWeekTitle}</h2>
+          <h2 aria-live="polite" className="mr-2 min-w-0 flex-1 text-list-title tabular-nums">{phoneWeekTitle}</h2>
           <div className="flex items-center gap-1">
             <Button type="button" variant="ghost" size="icon" aria-label="Önceki hafta" onClick={() => stepWeek(-1)}><ChevronLeft className="size-5" aria-hidden="true" /></Button>
             <Button type="button" variant="ghost" size="icon" aria-label="Sonraki hafta" onClick={() => stepWeek(1)}><ChevronRight className="size-5" aria-hidden="true" /></Button>
@@ -315,13 +339,14 @@ export function MonthGrid(props: MonthGridProps) {
       </div>
 
       <div data-layout="desktop" className="hidden flex-col gap-3 lg:flex">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 aria-live="polite" className="mr-2 text-figure">{title}</h2>
-          <Button type="button" variant="ghost" size="icon" aria-label={prevLabel} onClick={() => (isDay ? stepDay(-1) : isWeek ? stepWeek(-1) : props.onMonthChange(shiftMonth(month, -1)))}><ChevronLeft /></Button>
-          <Button type="button" variant="ghost" size="icon" aria-label={nextLabel} onClick={() => (isDay ? stepDay(1) : isWeek ? stepWeek(1) : props.onMonthChange(shiftMonth(month, 1)))}><ChevronRight /></Button>
-          <Button type="button" variant="secondary" onClick={props.onToday}>Bugün</Button>
-          {props.viewSlot === undefined ? viewSwitch : props.viewSlot && createPortal(viewSwitch, props.viewSlot)}
-        </div>
+        {props.periodSlot && createPortal(periodControls, props.periodSlot)}
+        {props.viewSlot && createPortal(viewSwitch, props.viewSlot)}
+        {(!props.periodSlot || !props.viewSlot) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {!props.periodSlot && periodControls}
+            {!props.viewSlot && viewSwitch}
+          </div>
+        )}
 
         {view === 'month' && (
           <div role="grid" aria-label={title} onKeyDown={onGridKey} className="border-t border-l border-hairline">
