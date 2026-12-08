@@ -784,4 +784,98 @@ describe('RosterGrid', () => {
       await unmount()
     }
   })
+
+  it('renders an open grid without outer top/left borders and zero left padding on sticky corner and person cells (ADR-0043 madde 3)', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport range="week" label="Haftalık çizelge">
+          <RosterGrid.Header corner="Görevlendirme sırası">
+            <RosterGrid.ColumnHeader day="2026-12-08" weekday="Sal" dayNumber={8} isToday />
+          </RosterGrid.Header>
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell isToday />
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      const viewport = container.querySelector('[data-part="roster-viewport"]')!
+      const vpClasses = viewport.className.split(/\s+/)
+      expect(vpClasses).not.toContain('border-t')
+      expect(vpClasses).not.toContain('border-l')
+
+      const corner = container.querySelector('th[data-slot="roster-corner"]')!
+      const cornerClasses = corner.className.split(/\s+/)
+      expect(cornerClasses).toEqual(expect.arrayContaining(['sticky', 'top-0', 'left-0', 'bg-canvas', 'border-r', 'border-b', 'pl-0']))
+      expect(cornerClasses).not.toContain('px-3')
+
+      const person = container.querySelector('th[data-slot="roster-person"]')!
+      const personClasses = person.className.split(/\s+/)
+      expect(personClasses).toEqual(expect.arrayContaining(['sticky', 'left-0', 'bg-canvas', 'border-r', 'border-b', 'pl-0']))
+      expect(personClasses).not.toContain('px-3')
+
+      // 1280–1439 narrow media rule also keeps start padding at 0.
+      const narrowMedia = '(min-width: 1280px) and (max-width: 1439.98px)'
+      const narrowCorner = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"]', narrowMedia).join(' ')
+      const narrowPerson = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-slot="roster-person"]', narrowMedia).join(' ')
+      expect(narrowCorner).toMatch(/padding-inline:\s*0(?:px)?\s+0\.625rem|padding-inline-start:\s*0(?:px)?/)
+      expect(narrowPerson).toMatch(/padding-inline:\s*0(?:px)?\s+0\.625rem|padding-inline-start:\s*0(?:px)?/)
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('renders kind legend items with KIND_TONE work-box styling and shows letters in month range (ADR-0043 madde 6)', async () => {
+    const week = await render(<RosterGrid.Legend range="week" />)
+    try {
+      const items = [...week.container.querySelectorAll('[data-part="roster-legend"] [data-legend-item]')]
+      expect(items.map((el) => el.textContent?.trim())).toEqual([
+        'Sınav',
+        'Görev',
+        'Ders',
+        'Yokluk',
+        'kabul etti',
+        'yanıt bekliyor',
+        'reddetti',
+      ])
+      // Kind items are styled directly as work boxes from KIND_TONE (no separate 12px swatch span).
+      expect(items[0].className).toContain('bg-kind-exam-bg')
+      expect(items[0].className).toContain('text-kind-exam-ink')
+      expect(items[0].className).toContain('rounded-control')
+      expect(items[0].querySelector('span[aria-hidden="true"]')).toBeNull()
+      expect(items[1].className).toContain('bg-kind-task-bg')
+      expect(items[1].className).toContain('text-kind-task-ink')
+      expect(items[2].className).toContain('bg-kind-lesson-bg')
+      expect(items[2].className).toContain('text-kind-lesson-ink')
+      expect(items[3].className).toContain('bg-kind-absence-hatch')
+      expect(items[3].className).toContain('text-kind-absence-ink')
+      // Status items keep their icons.
+      expect(items[4].querySelector('[data-status-icon="accepted"] svg')).not.toBeNull()
+      expect(items[5].querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+      expect(items[6].querySelector('[data-status-icon="rejected"] svg')).not.toBeNull()
+    } finally {
+      await week.unmount()
+    }
+
+    const month = await render(<RosterGrid.Legend range="month" />)
+    try {
+      const items = [...month.container.querySelectorAll('[data-part="roster-legend"] [data-legend-item]')]
+      expect(items.map((el) => el.textContent?.trim())).toEqual([
+        'S Sınav',
+        'G Görev',
+        'D Ders',
+        'Y Yokluk',
+        'kabul etti',
+        'yanıt bekliyor',
+        'reddetti',
+      ])
+      expect(items[0].className).toContain('bg-kind-exam-bg')
+      expect(items[0].className).toContain('text-kind-exam-ink')
+    } finally {
+      await month.unmount()
+    }
+  })
 })

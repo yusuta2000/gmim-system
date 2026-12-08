@@ -586,7 +586,7 @@ export function DepartmentCalendarFace({
                       </>
                     )}
                   </RosterGrid.Viewport>
-                  <RosterGrid.Legend />
+                  <RosterGrid.Legend range={activeView} />
                 </div>
               </RosterGrid.Main>
             )}

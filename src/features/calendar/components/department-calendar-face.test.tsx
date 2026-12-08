@@ -646,6 +646,18 @@ describe('Bölüm · Ay (E5-08)', () => {
     expect(taskChip.getAttribute('aria-label')).toBe('Staj dosyası kontrolü, yanıt bekliyor')
     expect(taskChip.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
 
+    // Month view passes range="month" to RosterGrid.Legend so kind items show their letters (ADR-0043 madde 6).
+    const monthLegend = [...document.querySelectorAll('[data-part="roster-legend"] [data-legend-item]')]
+    expect(monthLegend.map((el) => el.textContent?.trim())).toEqual([
+      'S Sınav',
+      'G Görev',
+      'D Ders',
+      'Y Yokluk',
+      'kabul etti',
+      'yanıt bekliyor',
+      'reddetti',
+    ])
+
     // Önceki ay / Sonraki ay shift by 28 days (4 weeks).
     await press('Sonraki ay')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2027-01-06&view=month')

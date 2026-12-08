@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 
 export type RosterItemKind = 'exam' | 'task' | 'lesson' | 'absence'
 export type RosterItemStatus = 'accepted' | 'pending' | 'rejected'
+export type RosterRange = 'week' | 'month' | 'day'
 
 const KIND_TONE: Record<RosterItemKind, string> = {
   exam: 'bg-kind-exam-bg text-kind-exam-ink',
@@ -14,6 +15,8 @@ const KIND_TONE: Record<RosterItemKind, string> = {
   lesson: 'bg-kind-lesson-bg text-kind-lesson-ink',
   absence: 'bg-kind-absence-hatch text-kind-absence-ink',
 }
+
+const ITEM_CHIP_BASE = 'rounded-control px-1.5 py-0.5 text-label leading-tight'
 
 const STATUS_LABEL: Record<RosterItemStatus, string> = {
   accepted: 'kabul etti',
@@ -97,7 +100,7 @@ function RosterGridViewport({
   className,
 }: {
   label: string
-  range?: 'week' | 'month' | 'day'
+  range?: RosterRange
   children: ReactNode
   className?: string
 }) {
@@ -106,7 +109,7 @@ function RosterGridViewport({
       data-part="roster-viewport"
       data-range={range}
       className={cn(
-        'max-h-[calc(100dvh-14.5rem)] min-h-0 w-full overflow-auto overscroll-contain border-t border-l border-hairline bg-canvas',
+        'max-h-[calc(100dvh-14.5rem)] min-h-0 w-full overflow-auto overscroll-contain bg-canvas',
         className,
       )}
     >
@@ -130,7 +133,7 @@ function RosterGridHeader({ corner, children }: { corner: ReactNode; children: R
         <th
           scope="col"
           data-slot="roster-corner"
-          className="sticky top-0 left-0 z-30 min-w-44 w-48 border-r border-b border-hairline bg-canvas px-3 py-2 text-left align-middle text-section-label whitespace-nowrap"
+          className="sticky top-0 left-0 z-30 min-w-44 w-48 border-r border-b border-hairline bg-canvas py-2 pr-3 pl-0 text-left align-middle text-section-label whitespace-nowrap"
         >
           {corner}
         </th>
@@ -251,7 +254,7 @@ function RosterGridRow({ person, children }: { person: ReactNode; children: Reac
       <th
         scope="row"
         data-slot="roster-person"
-        className="sticky left-0 z-10 min-w-44 w-48 border-r border-b border-hairline bg-canvas px-3 py-2 text-left align-top font-normal"
+        className="sticky left-0 z-10 min-w-44 w-48 border-r border-b border-hairline bg-canvas py-2 pr-3 pl-0 text-left align-top font-normal"
       >
         {person}
       </th>
@@ -330,7 +333,8 @@ function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, f
   const interactive = Boolean(href || onClick)
   const accessibleName = ariaLabel ?? (status ? `${title ?? label}, ${STATUS_LABEL[status]}` : (title ?? label))
   const shared = cn(
-    'flex w-full min-w-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-label leading-tight',
+    'flex w-full min-w-0 items-center gap-1 text-left',
+    ITEM_CHIP_BASE,
     selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
     interactive && 'pointer-events-auto pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
     className,
@@ -440,11 +444,11 @@ function RosterGridEmptyCellButton({
   )
 }
 
-const KIND_LEGEND: readonly { kind: RosterItemKind; label: string; swatch: string }[] = [
-  { kind: 'exam', label: 'Sınav', swatch: 'bg-kind-exam-bg ring-1 ring-inset ring-hairline' },
-  { kind: 'task', label: 'Görev', swatch: 'bg-kind-task-bg ring-1 ring-inset ring-hairline' },
-  { kind: 'lesson', label: 'Ders', swatch: 'bg-kind-lesson-bg ring-1 ring-inset ring-hairline' },
-  { kind: 'absence', label: 'Yokluk', swatch: 'bg-kind-absence-hatch ring-1 ring-inset ring-hairline' },
+const KIND_LEGEND: readonly { kind: RosterItemKind; letter: string; label: string }[] = [
+  { kind: 'exam', letter: 'S', label: 'Sınav' },
+  { kind: 'task', letter: 'G', label: 'Görev' },
+  { kind: 'lesson', letter: 'D', label: 'Ders' },
+  { kind: 'absence', letter: 'Y', label: 'Yokluk' },
 ]
 
 const STATUS_LEGEND: readonly { status: RosterItemStatus; label: string }[] = [
@@ -453,17 +457,27 @@ const STATUS_LEGEND: readonly { status: RosterItemStatus; label: string }[] = [
   { status: 'rejected', label: 'reddetti' },
 ]
 
-function RosterGridLegend({ className }: { className?: string }) {
+function RosterGridLegend({ range, className }: { range?: RosterRange; className?: string }) {
   return (
     <div
       data-part="roster-legend"
       aria-label="Takvim açıklaması"
-      className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 text-meta', className)}
+      className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 text-meta', className)}
     >
       {KIND_LEGEND.map((item) => (
-        <span key={item.kind} data-legend-item={item.kind} className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className={cn('inline-block size-3 shrink-0 rounded-control', item.swatch)} />
-          <span>{item.label}</span>
+        <span
+          key={item.kind}
+          data-legend-item={item.kind}
+          className={cn('inline-flex items-center gap-1', ITEM_CHIP_BASE, KIND_TONE[item.kind])}
+        >
+          {range === 'month' ? (
+            <>
+              <span className="font-semibold">{item.letter}</span>{' '}
+              <span>{item.label}</span>
+            </>
+          ) : (
+            item.label
+          )}
         </span>
       ))}
       {STATUS_LEGEND.map((item) => (
@@ -480,9 +494,9 @@ const skeletonBar = 'block rounded-control bg-surface-hover'
 
 function RosterGridSkeleton({ rows = 6, columns = 7 }: { rows?: number; columns?: number }) {
   return (
-    <div role="status" aria-label="Takvim yükleniyor" aria-busy="true" className="w-full overflow-hidden border-t border-l border-hairline bg-canvas">
+    <div role="status" aria-label="Takvim yükleniyor" aria-busy="true" className="w-full overflow-hidden bg-canvas">
       <div className="grid border-b border-hairline" style={{ gridTemplateColumns: `12rem repeat(${columns}, minmax(0, 1fr))` }}>
-        <div className="border-r border-hairline px-3 py-3">
+        <div className="border-r border-hairline py-3 pr-3 pl-0">
           <span className={`${skeletonBar} h-3.5 w-28`} />
         </div>
         {Array.from({ length: columns }, (_, i) => (
@@ -497,7 +511,7 @@ function RosterGridSkeleton({ rows = 6, columns = 7 }: { rows?: number; columns?
           className="grid border-b border-hairline"
           style={{ gridTemplateColumns: `12rem repeat(${columns}, minmax(0, 1fr))` }}
         >
-          <div className="flex flex-col gap-1.5 border-r border-hairline px-3 py-3">
+          <div className="flex flex-col gap-1.5 border-r border-hairline py-3 pr-3 pl-0">
             <span className={`${skeletonBar} h-3.5 w-24`} />
             <span className={`${skeletonBar} h-3 w-20`} />
           </div>
