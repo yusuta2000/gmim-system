@@ -44,6 +44,7 @@ export function CalendarScreen() {
   const [taskDialog, setTaskDialog] = useState(false)
   const [taskDialogOpened, setTaskDialogOpened] = useState(false)
   const [taskInitial, setTaskInitial] = useState<TaskComposeInitial | undefined>(undefined)
+  const [periodSlot, setPeriodSlot] = useState<HTMLElement | null>(null)
   const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null)
   const desktop = useDesktopPointer() === true
 
@@ -92,17 +93,23 @@ export function CalendarScreen() {
     </>
   )
 
-  // A desktop mouse (as on Görevler): the face/domain switch, person picker (outside Bölüm) and view switch share the
-  // header's view row, so the Peek opens under them; elsewhere they stay at the top of the page.
+  // A desktop mouse (as on Görevler): face/domain switch, optional person picker, period group and view switch share the
+  // header's single view row (ADR-0043 madde 2); elsewhere they stay at the top of the page.
   const toolbar = (
-    <div data-part="calendar-toolbar" className={desktop ? 'flex min-w-0 flex-1 items-center gap-4' : 'mb-6 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-4'}>
+    <div
+      data-part="calendar-toolbar"
+      className={desktop
+        ? 'flex min-w-0 flex-1 items-center gap-2 xl:gap-3'
+        : 'mb-6 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:gap-2 xl:gap-3'}
+    >
       {canManage ? (
         <SegmentedSwitch
           label="Takvim yüzü"
           options={FACES}
           value={yuz}
           onChange={(key) => replaceParams({ domain: null, person: null, yuz: key === 'bolum' ? null : 'benim' })}
-          className="inline-flex"
+          compact
+          className="inline-flex shrink-0"
         />
       ) : (
         <SegmentedSwitch
@@ -110,17 +117,18 @@ export function CalendarScreen() {
           options={DOMAINS}
           value={domain}
           onChange={(key) => replaceParams({ domain: key === 'exams' ? null : 'schedule' })}
-          className="inline-flex"
+          compact
+          className="inline-flex shrink-0"
         />
       )}
       {domain === 'exams' && canManage && face === 'kisi' && (
-        <div className="flex max-w-90 flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-2">
-          <label htmlFor={personField} className="text-label whitespace-nowrap">Kimin takvimi</label>
+        <div data-part="person-picker" className="flex max-w-90 flex-col gap-1.5 lg:min-w-0 lg:max-w-64 lg:flex-initial lg:flex-row lg:items-center lg:gap-2">
+          <label htmlFor={personField} className="text-label shrink-0 whitespace-nowrap lg:max-xl:sr-only">Kimin takvimi</label>
           <select
             id={personField}
             value={person ?? ''}
             onChange={(event) => replaceParams({ person: event.target.value || null, date: date ?? istanbulDay() })}
-            className={cn(fieldControl, 'w-auto')}
+            className={cn(fieldControl, 'w-auto lg:w-full lg:min-w-0 lg:truncate')}
           >
             <option value="">Herkes</option>
             {(people.data ?? []).filter((option) => option.isActive && ['user', 'admin'].includes(option.role)).map((option) => (
@@ -129,8 +137,9 @@ export function CalendarScreen() {
           </select>
         </div>
       )}
-      {/* The active face draws its view switch here on a desktop, so the switches share one row. */}
-      {domain === 'exams' && <div ref={setViewSlot} className="hidden lg:ml-auto lg:block" />}
+      {/* The active face portals its period group and view switch here on desktop, matching visual and keyboard order. */}
+      {domain === 'exams' && <div ref={setPeriodSlot} data-slot="period-slot" className="hidden lg:flex lg:shrink-0 lg:items-center" />}
+      {domain === 'exams' && <div ref={setViewSlot} data-slot="view-slot" className="hidden lg:ml-auto lg:flex lg:shrink-0 lg:items-center" />}
     </div>
   )
 
@@ -142,6 +151,7 @@ export function CalendarScreen() {
     canManage,
     exams,
     schedule,
+    periodSlot,
     viewSlot,
     onReplace: replaceParams,
     onEmptySlotClick: !canManage ? (day: string) => openTaskCompose({ date: day }) : undefined,
@@ -162,6 +172,7 @@ export function CalendarScreen() {
           askedDay={date}
           view={view}
           canManage={canManage}
+          periodSlot={periodSlot}
           viewSlot={viewSlot}
           onReplace={replaceParams}
         />

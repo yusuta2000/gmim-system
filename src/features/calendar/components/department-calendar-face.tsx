@@ -57,6 +57,7 @@ export type DepartmentCalendarFaceProps = {
   askedDay: string | null
   view: CalendarView
   canManage: boolean
+  periodSlot?: HTMLElement | null
   viewSlot: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
 }
@@ -67,6 +68,7 @@ export function DepartmentCalendarFace({
   askedDay,
   view,
   canManage,
+  periodSlot,
   viewSlot,
   onReplace,
 }: DepartmentCalendarFaceProps) {
@@ -162,8 +164,41 @@ export function DepartmentCalendarFace({
       value={activeView}
       onChange={handleViewChange}
       compact
-      className={viewSlot === undefined ? 'ml-auto' : undefined}
+      className="inline-flex shrink-0"
     />
+  )
+
+  const desktopPeriodControls = (
+    <div data-part="calendar-period" className="flex shrink-0 items-center gap-1">
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => onReplace({ date: today })}
+      >
+        Bugün
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={prevLabel}
+        onClick={() => onReplace({ date: shiftDay(selectedDay, -stepDays) })}
+      >
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={nextLabel}
+        onClick={() => onReplace({ date: shiftDay(selectedDay, stepDays) })}
+      >
+        <ChevronRight aria-hidden="true" />
+      </Button>
+      <h2 aria-live="polite" className="ml-1 whitespace-nowrap text-list-title tabular-nums">
+        {rangeTitle}
+      </h2>
+    </div>
   )
 
   const dayStripItems = useMemo(() => {
@@ -186,37 +221,49 @@ export function DepartmentCalendarFace({
 
   return (
     <div data-face="bolum" className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 aria-live="polite" className="mr-2 min-w-0 text-figure">{rangeTitle}</h2>
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={prevLabel}
-            onClick={() => onReplace({ date: shiftDay(selectedDay, -stepDays) })}
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={nextLabel}
-            onClick={() => onReplace({ date: shiftDay(selectedDay, stepDays) })}
-          >
-            <ChevronRight aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => onReplace({ date: today })}
-          >
-            Bugün
-          </Button>
+      {isCompact ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 aria-live="polite" className="mr-2 min-w-0 text-list-title tabular-nums">{rangeTitle}</h2>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={prevLabel}
+              onClick={() => onReplace({ date: shiftDay(selectedDay, -stepDays) })}
+            >
+              <ChevronLeft aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={nextLabel}
+              onClick={() => onReplace({ date: shiftDay(selectedDay, stepDays) })}
+            >
+              <ChevronRight aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => onReplace({ date: today })}
+            >
+              Bugün
+            </Button>
+          </div>
         </div>
-        {!isCompact && (viewSlot ? createPortal(viewSwitch, viewSlot) : <div className="ml-auto">{viewSwitch}</div>)}
-      </div>
+      ) : (
+        <>
+          {periodSlot && createPortal(desktopPeriodControls, periodSlot)}
+          {viewSlot && createPortal(viewSwitch, viewSlot)}
+          {(!periodSlot || !viewSlot) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {!periodSlot && desktopPeriodControls}
+              {!viewSlot && <div className="ml-auto">{viewSwitch}</div>}
+            </div>
+          )}
+        </>
+      )}
 
       {isLoading ? (
         isCompact ? <div role="status" aria-label="Takvim yükleniyor"><ListSkeleton /></div> : <RosterGrid.Skeleton rows={6} columns={7} />

@@ -1,10 +1,30 @@
 'use client'
 
-import { EmptyLine, ErrorBlock, ListSkeleton } from '@/components/design-system'
+import { createPortal } from 'react-dom'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { EmptyLine, ErrorBlock, ListSkeleton, SegmentedSwitch } from '@/components/design-system'
+import { Button } from '@/components/ui/button'
 import type { CalendarView } from '@/features/calendar/calendar-address'
+import { calendarPeriod } from '@/features/calendar/calendar-period'
 import { CalendarMonth } from '@/features/calendar/components/calendar-month'
 import { useExamCalendar, type ExamCalendar } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/types'
+import { formatDay, formatMonth, formatWeekRange, istanbulDay } from '@/lib/format'
+
+const DAY_MS = 86_400_000
+const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
+const weekdayIndex = (day: string) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7
+const shiftMonth = (year: number, month: number, n: number) => {
+  const index = year * 12 + month - 1 + n
+  const nextYear = Math.floor(index / 12)
+  const nextMonth = (index % 12) + 1
+  return `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`
+}
+const VIEWS = [
+  { key: 'day', label: 'Gün' },
+  { key: 'week', label: 'Hafta' },
+  { key: 'month', label: 'Ay' },
+] as const
 
 export type CalendarExamsFaceProps = {
   department: string
@@ -23,6 +43,7 @@ export type CalendarExamsFaceProps = {
     data: WeeklyScheduleEntry[] | undefined
     isError: boolean
   }
+  periodSlot?: HTMLElement | null
   viewSlot: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
   onEmptySlotClick?: (day: string, hour: number) => void
@@ -41,6 +62,7 @@ export function PersonalCalendarFace(props: CalendarExamsFaceProps) {
 
 export function CalendarExamsBody({
   department,
+  askedDay,
   person,
   calendar,
   view,
@@ -48,13 +70,61 @@ export function CalendarExamsBody({
   canManage,
   exams,
   schedule,
+  periodSlot,
   viewSlot,
   onReplace,
   onEmptySlotClick,
 }: CalendarExamsFaceProps & { person: string | null; calendar: ExamCalendar | null }) {
 
   if (exams.isPending) {
-    return <div role="status" aria-label="Sınavlar yükleniyor"><ListSkeleton /></div>
+    const today = istanbulDay()
+    const pendingPeriod = calendarPeriod(askedDay, [], today)
+    const activeDay = pendingPeriod.selectedDay
+    const monday = addDays(activeDay, -weekdayIndex(activeDay))
+    const sunday = addDays(monday, 6)
+    const isDay = view === 'day'
+    const isWeek = view === 'week'
+    const title = isDay
+      ? formatDay(activeDay, 'weekday')
+      : isWeek
+        ? formatWeekRange(monday, sunday)
+        : formatMonth(pendingPeriod.month.year, pendingPeriod.month.month)
+    const prevLabel = isDay ? 'Önceki gün' : isWeek ? 'Önceki hafta' : 'Önceki ay'
+    const nextLabel = isDay ? 'Sonraki gün' : isWeek ? 'Sonraki hafta' : 'Sonraki ay'
+    const step = (dir: -1 | 1) => {
+      if (isDay) onReplace({ date: addDays(activeDay, dir) })
+      else if (isWeek) onReplace({ date: addDays(activeDay, 7 * dir) })
+      else onReplace({ date: shiftMonth(pendingPeriod.month.year, pendingPeriod.month.month, dir) })
+    }
+    const periodControls = (
+      <div data-part="calendar-period" className="flex shrink-0 items-center gap-1">
+        <Button type="button" variant="secondary" onClick={() => onReplace({ date: today })}>Bugün</Button>
+        <Button type="button" variant="ghost" size="icon" aria-label={prevLabel} onClick={() => step(-1)}>
+          <ChevronLeft aria-hidden="true" />
+        </Button>
+        <Button type="button" variant="ghost" size="icon" aria-label={nextLabel} onClick={() => step(1)}>
+          <ChevronRight aria-hidden="true" />
+        </Button>
+        <h2 aria-live="polite" className="ml-1 whitespace-nowrap text-list-title tabular-nums">{title}</h2>
+      </div>
+    )
+    const viewSwitch = (
+      <SegmentedSwitch
+        label="Görünüm"
+        options={VIEWS}
+        value={view}
+        onChange={(next) => onReplace({ view: next })}
+        compact
+        className="inline-flex shrink-0"
+      />
+    )
+    return (
+      <>
+        {periodSlot && createPortal(periodControls, periodSlot)}
+        {viewSlot && createPortal(viewSwitch, viewSlot)}
+        <div role="status" aria-label="Sınavlar yükleniyor"><ListSkeleton /></div>
+      </>
+    )
   }
   if (exams.isError) {
     return <ErrorBlock message={`Sınavlar alınamadı. ${exams.error?.message ?? ''}`} onRetry={() => exams.refetch()} />
@@ -77,6 +147,7 @@ export function CalendarExamsBody({
           view={view}
           viewerId={viewerId}
           manager={canManage}
+          periodSlot={periodSlot}
           viewSlot={viewSlot}
           onReplace={onReplace}
           onEmptySlotClick={onEmptySlotClick}

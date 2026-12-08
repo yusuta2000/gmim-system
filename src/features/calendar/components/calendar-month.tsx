@@ -68,7 +68,7 @@ function lessonEvents(entries: WeeklyScheduleEntry[], days: string[]): MonthGrid
 // The exams, tasks and (on a person calendar) lessons as a month, a week or a list (canvas T 09, M 04). Day, month and
 // view live in the address (`date`, `view`), so back, reload and a copied link land on the same place. Without a date
 // the calendar opens on the nearest exam. An event opens its card in place; the card's action opens the record.
-export function CalendarMonth({ department, calendar, schedule, person, view, viewerId, manager, viewSlot, onReplace, onEmptySlotClick }: {
+export function CalendarMonth({ department, calendar, schedule, person, view, viewerId, manager, periodSlot, viewSlot, onReplace, onEmptySlotClick }: {
   department: string
   calendar: ExamCalendar
   schedule: WeeklyScheduleEntry[]
@@ -77,6 +77,7 @@ export function CalendarMonth({ department, calendar, schedule, person, view, vi
   view: CalendarView
   viewerId: string
   manager: boolean
+  periodSlot?: HTMLElement | null
   viewSlot?: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
   onEmptySlotClick?: (day: string, hour: number) => void
@@ -149,6 +150,7 @@ export function CalendarMonth({ department, calendar, schedule, person, view, vi
         onViewChange={(next) => onReplace({ view: monthGridViewParam(next) })}
         eventCard={cardOf}
         openEventId={openEventId}
+        periodSlot={periodSlot}
         viewSlot={viewSlot}
         onEmptySlotClick={onEmptySlotClick}
       />

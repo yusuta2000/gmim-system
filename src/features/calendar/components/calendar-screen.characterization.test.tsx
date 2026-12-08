@@ -112,8 +112,8 @@ describe('calendar for a manager', () => {
     expect(benimToolbar.querySelector('[aria-label="Takvim yüzü"]')).not.toBeNull()
     expect(benimToolbar.querySelector('select')).toBeNull()
     expect(benimToolbar.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
-    expect(benimToolbar.querySelector('h2')).toBeNull()
-    expect(benim.container.querySelector('[data-layout="desktop"] h2')).not.toBeNull()
+    expect(benimToolbar.querySelector('h2')).not.toBeNull()
+    expect(benim.container.querySelector('[data-layout="desktop"] h2')).toBeNull()
 
     const kisi = await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre` })
     const kisiToolbar = kisi.container.querySelector('[data-part="calendar-toolbar"]')!
@@ -160,10 +160,10 @@ describe('calendar for a manager', () => {
     expect((await cardAction(blocks()[0])).getAttribute('href')).toBe(`/calendar?${DEC}&person=u-emre&department=DUIM&acik=exam:exam-211`)
   })
 
-  it('keeps calendar controls at touch size', async () => {
+  it('keeps calendar controls at touch size and compact on desktop pointer', async () => {
     mockApi(routes([]))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
-    expect([...findButton('Bölüm')!.classList]).toContain('lg:not-any-pointer-coarse:min-h-9')
+    expect([...findButton('Bölüm')!.classList]).toEqual(expect.arrayContaining(['h-6', 'any-pointer-coarse:h-11']))
   })
 
   // DESIGN.md "Layout": measures come from tokens; the programme's day reads at the reading width.
@@ -527,5 +527,105 @@ describe('calendar states', () => {
     await renderScreen(<CalendarScreen />, { path: '/calendar', search: agenda })
 
     expect(alerts().join()).toContain('sınav çakışmaları gösterilemiyor')
+  })
+})
+
+describe('single desktop toolbar row (ADR-0043 madde 2)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('1024px') || query.includes('1280px') || query.includes('pointer: fine'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const toolbarControls = (toolbar: Element) =>
+    [...toolbar.querySelectorAll<HTMLElement>('button, select')].map((el) => {
+      if (el.tagName === 'SELECT') {
+        const label = toolbar.querySelector<HTMLLabelElement>(`label[for="${el.id}"]`)
+        return label?.textContent?.trim() ?? ''
+      }
+      return labelOf(el as HTMLButtonElement)
+    })
+
+  const assertPeriodHeading = (toolbar: Element, expectedText: string) => {
+    const heading = toolbar.querySelector<HTMLHeadingElement>('h2')
+    expect(heading).not.toBeNull()
+    expect(heading!.getAttribute('aria-live')).toBe('polite')
+    expect(heading!.textContent).toBe(expectedText)
+    expect(heading!.className.split(/\s+/)).toEqual(expect.arrayContaining(['text-list-title', 'tabular-nums']))
+    expect(heading!.className).not.toContain('text-figure')
+    const nextBtn = toolbar.querySelector('button[aria-label^="Sonraki"]')!
+    const viewSwitch = toolbar.querySelector('[aria-label="Görünüm"]')!
+    expect(Boolean(nextBtn.compareDocumentPosition(heading!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+    expect(Boolean(heading!.compareDocumentPosition(viewSwitch) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
+  }
+
+  it('orders toolbar controls and keyboard focus identically across Bölüm, Benim, Kişi, and Ar.Gör', async () => {
+    mockApi(routes([EXAM_GMI_211], { 'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 } }))
+
+    const cases: Array<{ name: string; role: 'admin' | 'user'; search: string; expectedControls: string[] }> = [
+      {
+        name: 'Bölüm',
+        role: 'admin',
+        search: DEC,
+        expectedControls: ['Bölüm', 'Benim', 'Bugün', 'Önceki hafta', 'Sonraki hafta', 'Gün', 'Hafta', 'Ay'],
+      },
+      {
+        name: 'Benim',
+        role: 'admin',
+        search: `${DEC}&yuz=benim`,
+        expectedControls: ['Bölüm', 'Benim', 'Bugün', 'Önceki hafta', 'Sonraki hafta', 'Gün', 'Hafta', 'Ay'],
+      },
+      {
+        name: 'Kişi',
+        role: 'admin',
+        search: `${DEC}&person=u-emre`,
+        expectedControls: ['Bölüm', 'Benim', 'Kimin takvimi', 'Bugün', 'Önceki hafta', 'Sonraki hafta', 'Gün', 'Hafta', 'Ay'],
+      },
+      {
+        name: 'Ar.Gör',
+        role: 'user',
+        search: DEC,
+        expectedControls: ['Sınavlar', 'Haftalık program', 'Bugün', 'Önceki hafta', 'Sonraki hafta', 'Gün', 'Hafta', 'Ay'],
+      },
+    ]
+
+    for (const item of cases) {
+      const screen = await renderScreen(<CalendarScreen />, { role: item.role, path: '/calendar', search: item.search })
+      const toolbar = screen.container.querySelector('[data-part="calendar-toolbar"]')!
+      expect(toolbar.closest('header [data-part="view-row"]'), item.name).not.toBeNull()
+      expect(toolbarControls(toolbar), item.name).toEqual(item.expectedControls)
+      assertPeriodHeading(toolbar, '7\u201313 Aralık 2026')
+      // Visual order matches DOM/keyboard order: no flex order overrides inside toolbar.
+      for (const el of toolbar.querySelectorAll('*')) {
+        expect(el.getAttribute('class') ?? '', item.name).not.toMatch(/\border-/)
+      }
+      // Both SegmentedSwitches in the toolbar are compact.
+      for (const group of toolbar.querySelectorAll('[role="group"]')) {
+        const firstBtn = group.querySelector('button')!
+        expect([...firstBtn.classList], item.name).toEqual(expect.arrayContaining(['h-6', 'any-pointer-coarse:h-11']))
+      }
+      await screen.unmount()
+    }
+  })
+
+  it('keeps the period group visible in the toolbar without a skeleton while exams are loading', async () => {
+    mockApi(routes(() => new Promise(() => {})))
+    const screen = await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: DEC })
+
+    const toolbar = screen.container.querySelector('[data-part="calendar-toolbar"]')!
+    expect(status().map((el) => el.getAttribute('aria-label'))).toContain('Sınavlar yükleniyor')
+    expect(toolbar.querySelector('[role="status"]')).toBeNull()
+    expect(toolbarControls(toolbar)).toEqual(['Sınavlar', 'Haftalık program', 'Bugün', 'Önceki hafta', 'Sonraki hafta', 'Gün', 'Hafta', 'Ay'])
+    assertPeriodHeading(toolbar, '7\u201313 Aralık 2026')
   })
 })
