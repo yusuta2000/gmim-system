@@ -459,6 +459,13 @@
   background-image: repeating-linear-gradient(135deg, var(--kind-absence-bg) 0 5px, var(--surface) 5px 10px);
 }
 
+/* Calendar weekend surface (ADR-0043 madde 7): shared opaque ground for RosterGrid and MonthGrid
+   so sticky headers stay opaque and OKLCH lightness stays within 0.015 of canvas in both themes
+   (light: -0.0075, dark: -0.0125) without altering --surface-sunken (desktop shell frame). */
+@utility bg-calendar-weekend {
+  background-color: color-mix(in oklab, var(--surface-sunken) 50%, var(--canvas));
+}
+
 /* Selected calendar day number badge (ADR-0043 madde 1): shared by RosterGrid and MonthGrid. */
 @utility selected-day-badge {
   display: inline-flex;

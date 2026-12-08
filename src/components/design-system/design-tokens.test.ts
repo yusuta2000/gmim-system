@@ -318,6 +318,20 @@ describe('portal design tokens', () => {
     expect(css).toMatch(/@utility bg-kind-absence-hatch\s*\{[^}]*repeating-linear-gradient\(135deg,\s*var\(--kind-absence-bg\)\s+0\s+5px,\s*var\(--surface\)\s+5px\s+10px\)/)
   })
 
+  it('defines a shared opaque calendar weekend ground within 0.015 OKLCH lightness of canvas in both themes (ADR-0043 madde 7)', () => {
+    expect(css).toMatch(/@utility bg-calendar-weekend\s*\{[^}]*background-color:\s*color-mix\(in oklab,\s*var\(--surface-sunken\)\s+50%,\s*var\(--canvas\)\)/)
+    const lightness = (name: string) => Number(resolved(document.documentElement, name).match(/[\d.]+/)![0])
+    for (const dark of [false, true]) {
+      document.documentElement.classList.toggle('dark', dark)
+      const canvasL = lightness('--canvas')
+      const sunkenL = lightness('--surface-sunken')
+      const weekendL = (canvasL + sunkenL) / 2
+      const diff = weekendL - canvasL
+      expect(diff, `${dark ? 'dark' : 'light'} weekend L - canvas L`).toBeLessThan(0)
+      expect(diff, `${dark ? 'dark' : 'light'} weekend L - canvas L`).toBeGreaterThanOrEqual(-0.015)
+    }
+  })
+
   it('does not set tabular-nums on body', () => {
     expect(getComputedStyle(document.body).fontVariantNumeric).not.toContain('tabular-nums')
     expect(getComputedStyle(document.body).getPropertyValue('font-variant-numeric')).not.toContain('tabular-nums')

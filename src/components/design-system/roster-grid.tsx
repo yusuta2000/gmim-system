@@ -143,32 +143,22 @@ function RosterGridHeader({ corner, children }: { corner: ReactNode; children: R
   )
 }
 
-export type RosterColumnHeaderProps = {
-  day?: string
+export type CalendarDayHeaderLabelProps = {
   weekday?: string
   dayNumber?: number
-  label?: ReactNode
   isToday?: boolean
   isSelected?: boolean
-  isWeekend?: boolean
   compact?: boolean
-  onSelect?: () => void
-  ariaLabel?: string
 }
 
-function RosterGridColumnHeader({
-  day,
+export function CalendarDayHeaderLabel({
   weekday,
   dayNumber,
-  label,
   isToday,
   isSelected,
-  isWeekend,
   compact,
-  onSelect,
-  ariaLabel,
-}: RosterColumnHeaderProps) {
-  const content = label ?? (
+}: CalendarDayHeaderLabelProps) {
+  return (
     <span
       data-slot="column-header-label"
       className={cn(
@@ -199,6 +189,42 @@ function RosterGridColumnHeader({
       )}
     </span>
   )
+}
+
+export type RosterColumnHeaderProps = {
+  day?: string
+  weekday?: string
+  dayNumber?: number
+  label?: ReactNode
+  isToday?: boolean
+  isSelected?: boolean
+  isWeekend?: boolean
+  compact?: boolean
+  onSelect?: () => void
+  ariaLabel?: string
+}
+
+function RosterGridColumnHeader({
+  day,
+  weekday,
+  dayNumber,
+  label,
+  isToday,
+  isSelected,
+  isWeekend,
+  compact,
+  onSelect,
+  ariaLabel,
+}: RosterColumnHeaderProps) {
+  const content = label ?? (
+    <CalendarDayHeaderLabel
+      weekday={weekday}
+      dayNumber={dayNumber}
+      isToday={isToday}
+      isSelected={isSelected}
+      compact={compact}
+    />
+  )
 
   return (
     <th
@@ -211,7 +237,7 @@ function RosterGridColumnHeader({
       className={cn(
         'sticky top-0 z-20 border-r border-b border-hairline p-0 align-middle',
         compact ? 'min-w-10 w-10' : 'min-w-30',
-        isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
+        isWeekend ? 'bg-calendar-weekend' : 'bg-canvas',
         onSelect && 'hover-instant hover:bg-surface-hover',
       )}
     >
@@ -303,7 +329,7 @@ function RosterGridCell({ children, overlay, isToday, isSelected, isWeekend, isE
       onClick={onClick}
       className={cn(
         'relative h-14 min-h-14 border-r border-b border-hairline p-1.5 align-top',
-        isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
+        isWeekend ? 'bg-calendar-weekend' : 'bg-canvas',
         !isEmpty && 'hover-instant hover:bg-surface-hover',
         className,
       )}

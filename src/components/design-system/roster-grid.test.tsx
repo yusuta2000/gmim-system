@@ -395,20 +395,20 @@ describe('RosterGrid', () => {
         expect(cell.className).not.toContain('shadow-[inset_0_0_0_1px_var(--dept)]')
       }
 
-      // Selected column takes no surface-selected background: weekday stays on bg-canvas, weekend stays on bg-surface-sunken.
+      // Selected column takes no surface-selected background: weekday stays on bg-canvas, weekend stays on bg-calendar-weekend.
       expect(normalHead.className).toContain('bg-canvas')
       expect(todayHead.className).toContain('bg-canvas')
       expect(selectedHead.className).toContain('bg-canvas')
       expect(selectedHead.className).not.toContain('bg-surface-selected')
-      expect(selectedWeekendHead.className).toContain('bg-surface-sunken')
+      expect(selectedWeekendHead.className).toContain('bg-calendar-weekend')
       expect(selectedWeekendHead.className).not.toContain('bg-surface-selected')
-      expect(weekendHead.className).toContain('bg-surface-sunken')
+      expect(weekendHead.className).toContain('bg-calendar-weekend')
       for (const cell of selectedWeekdayCells) {
         expect(cell.className).toContain('bg-canvas')
         expect(cell.className).not.toContain('bg-surface-selected')
       }
       for (const cell of selectedWeekendCells) {
-        expect(cell.className).toContain('bg-surface-sunken')
+        expect(cell.className).toContain('bg-calendar-weekend')
         expect(cell.className).not.toContain('bg-surface-selected')
       }
 
