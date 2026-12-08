@@ -90,7 +90,7 @@ function ExamGap({ focus, moreCount }: { focus: Exam; moreCount: number }) {
       linkProps={linkProps}
       meta={`Sınav, ${focus.supervisorCount} / ${focus.requiredSupervisors} gözetmen`}
       figure={formatDay(focus.date, 'weekday')}
-      detail={[formatTimeSlot(focus.timeSlot), focus.place].filter(Boolean).join(', ')}
+      detail={[formatTimeSlot(focus.timeSlot, 'spoken'), focus.place].filter(Boolean).join(', ')}
       primary={{ label: 'Gözetmen ekle', focusKey: 'inbox:command', onClick: () => command(portalHref(`/calendar?domain=exams&view=agenda&date=${day}`, user, department), 'inbox:command') }}
       moreCount={moreCount}
       moreHref={moreHref}

@@ -11,18 +11,19 @@ const dayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'shor
 const dayWeekday = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
 const dayList = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const daySpoken = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dayMonth = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 // short "11 Ara", long "11 Aralık 2026 Cuma", weekday "11 Aralık Cuma" (the focus card's big value, brief §9.4),
-// list "11 Ara 2026" (DESIGN.md list date), spoken "11 Aralık 2026" (a screen reader's words for a list date).
-export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday' | 'list' | 'spoken'): string {
+// dayMonth "11 Aralık" (calendar menu heading, ADR-0043), list "11 Ara 2026" (DESIGN.md list date),
+// spoken "11 Aralık 2026" (a screen reader's words for a list date).
+export function formatDay(day: string | Date, length: 'short' | 'long' | 'weekday' | 'list' | 'spoken' | 'dayMonth'): string {
   const date = new Date(day)
-  const format = { short: dayShort, long: dayLong, weekday: dayWeekday, list: dayList, spoken: daySpoken }[length]
+  const format = { short: dayShort, long: dayLong, weekday: dayWeekday, list: dayList, spoken: daySpoken, dayMonth }[length]
   return format.format(date)
 }
 
 const monthYear = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const weekdayShort = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', timeZone: 'UTC' })
-const dayMonth = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 const dayOnly = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', timeZone: 'UTC' })
 
 // The calendar header (canvas AyIzgara): "Aralık 2026"; month is 1 to 12.
@@ -35,12 +36,29 @@ export function formatWeekdayShort(day: string | Date): string {
   return weekdayShort.format(new Date(day))
 }
 
-// A week as words: "7 ile 13 Aralık 2026", or "30 Kasım ile 6 Aralık 2026" across a month.
-export function formatWeekRange(start: string | Date, end: string | Date): string {
+// A date range (week or 28-day month, ADR-0043 madde 4):
+// same month "7–13 Aralık 2026", cross-month "30 Kasım – 6 Aralık 2026", cross-year "28 Aralık 2026 – 3 Ocak 2027".
+// With style='spoken': "7 ile 13 Aralık 2026", "30 Kasım ile 6 Aralık 2026", "28 Aralık 2026 ile 3 Ocak 2027".
+export function formatWeekRange(start: string | Date, end: string | Date, style: 'range' | 'spoken' = 'range'): string {
   const from = new Date(start)
   const to = new Date(end)
-  const sameMonth = from.getUTCMonth() === to.getUTCMonth()
-  return `${(sameMonth ? dayOnly : dayMonth).format(from)} ile ${dayMonth.format(to)} ${to.getUTCFullYear()}`
+  const fromYear = from.getUTCFullYear()
+  const toYear = to.getUTCFullYear()
+  const sameYear = fromYear === toYear
+  const sameMonth = sameYear && from.getUTCMonth() === to.getUTCMonth()
+  if (style === 'spoken') {
+    const left = sameMonth
+      ? dayOnly.format(from)
+      : sameYear
+        ? dayMonth.format(from)
+        : `${dayMonth.format(from)} ${fromYear}`
+    return `${left} ile ${dayMonth.format(to)} ${toYear}`
+  }
+  if (sameMonth) {
+    return `${dayOnly.format(from)}\u2013${dayMonth.format(to)} ${toYear}`
+  }
+  const left = sameYear ? dayMonth.format(from) : `${dayMonth.format(from)} ${fromYear}`
+  return `${left} \u2013 ${dayMonth.format(to)} ${toYear}`
 }
 
 const istanbulDate = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: ISTANBUL })
@@ -50,10 +68,25 @@ export function istanbulDay(now: Date = new Date()): string {
   return istanbulDate.format(now)
 }
 
-// An exam's time slot ("17:30-19:30") as words: "17:30 ile 19:30 arası". A slot in another shape is shown as written.
-export function formatTimeSlot(slot: string): string {
-  const match = slot.match(/^(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})$/)
-  return match ? `${match[1]} ile ${match[2]} arası` : slot
+const TIME_RANGE_RE = /^(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})$/
+const TIME_START_ONLY_RE = /^(\d{1,2}[:.]\d{2})(?:\s*[-–]\s*)?$/
+
+// A time slot ("17:30-19:30") as a range with U+2013 ("17:30–19:30", ADR-0043 madde 4), or spoken ("17:30 ile 19:30 arası").
+// A start-only slot ("09:30" or "09:30-") returns the start time; any other shape is shown as written.
+export function formatTimeSlot(slot: string, style: 'range' | 'spoken' = 'range'): string {
+  const trimmed = slot.trim()
+  const match = trimmed.match(TIME_RANGE_RE)
+  if (match) {
+    return style === 'spoken' ? `${match[1]} ile ${match[2]} arası` : `${match[1]}\u2013${match[2]}`
+  }
+  const startOnly = trimmed.match(TIME_START_ONLY_RE)
+  if (startOnly) return startOnly[1]
+  return slot
+}
+
+// Missing supervisor count across calendar views and records (ADR-0043 madde 4): "{n} eksik" or empty when none.
+export function formatMissing(count: number): string {
+  return count > 0 ? `${count} eksik` : ''
 }
 
 const momentDayShort = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: ISTANBUL })

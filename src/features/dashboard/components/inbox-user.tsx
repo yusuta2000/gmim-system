@@ -69,7 +69,7 @@ function WaitingJob({ focus, moreCount }: { focus: AssistantFocus; moreCount: nu
         linkProps={linkProps}
         meta={[focus.category, formatPoints(focus.points)].filter(Boolean).join(', ')}
         figure={formatDay(focus.date, 'weekday')}
-        detail={[focus.timeSlot && formatTimeSlot(focus.timeSlot), focus.place].filter(Boolean).join(', ') || undefined}
+        detail={[focus.timeSlot && formatTimeSlot(focus.timeSlot, 'spoken'), focus.place].filter(Boolean).join(', ') || undefined}
         secondary={{ label: 'Reddet', onClick: () => { answer.reset(); setRejecting(true) }, disabled: answer.isPending }}
         primary={{ label: 'Kabul et', onClick: () => send({ action: 'accept' }), pending: accepting }}
         moreCount={moreCount}

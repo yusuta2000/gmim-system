@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateTime, formatDay, nameWithGenitive, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
+import { formatDateTime, formatDay, formatMissing, nameWithGenitive, formatMomentDay, formatMonth, formatPoints, formatTimeSlot, formatWeekdayShort, formatWeekRange, istanbulDay, numberWithCase, roleLabel, statusLabel, taskOrigin } from '@/lib/format'
 
 describe('format', () => {
   it('formats a date-only exam day without shifting it', () => {
     // Brief §4 demo exam: 11 Ara 2026 Cum. Stored as midnight UTC; the day must not move in any zone.
     expect(formatDay('2026-12-11T00:00:00Z', 'long')).toBe('11 Aralık 2026 Cuma')
     expect(formatDay('2026-12-11T00:00:00Z', 'short')).toBe('11 Ara')
+    expect(formatDay('2026-12-11T00:00:00Z', 'list')).toBe('11 Ara 2026')
+    expect(formatDay('2026-12-11T00:00:00Z', 'spoken')).toBe('11 Aralık 2026')
+    expect(formatDay('2026-12-07T00:00:00Z', 'dayMonth')).toBe('7 Aralık')
+    expect(formatDay('2026-12-08T00:00:00Z', 'dayMonth')).toBe('8 Aralık')
   })
   it('formats a late-evening timestamp in Istanbul time', () => {
     // 21:30 UTC is 00:30 the next day in Istanbul (UTC+3); the server itself runs in UTC.
@@ -76,11 +80,28 @@ describe('format', () => {
     expect(formatDay('2026-12-08T00:00:00.000Z', 'weekday')).toBe('8 Aralık Salı')
   })
 
-  it('writes an exam time slot as a range in words', () => {
-    expect(formatTimeSlot('17:30-19:30')).toBe('17:30 ile 19:30 arası')
-    expect(formatTimeSlot('09.30 – 11.30')).toBe('09.30 ile 11.30 arası')
+  it('writes an exam time slot with U+2013 en dash by default and keeps spoken words separate', () => {
+    expect(formatTimeSlot('17:30-19:30')).toBe('17:30\u201319:30')
+    expect(formatTimeSlot('10:00 - 12:00')).toBe('10:00\u201312:00')
+    expect(formatTimeSlot('09.30 – 11.30')).toBe('09.30\u201311.30')
+    // Missing end time returns only the start time without trailing separator.
+    expect(formatTimeSlot('09:30')).toBe('09:30')
+    expect(formatTimeSlot('09:30-')).toBe('09:30')
+    expect(formatTimeSlot('09:30 - ')).toBe('09:30')
+    // Spoken form stays unchanged for prose / screen-reader contexts.
+    expect(formatTimeSlot('17:30-19:30', 'spoken')).toBe('17:30 ile 19:30 arası')
+    expect(formatTimeSlot('09.30 – 11.30', 'spoken')).toBe('09.30 ile 11.30 arası')
+    expect(formatTimeSlot('09:30', 'spoken')).toBe('09:30')
     // Anything else is shown as written.
     expect(formatTimeSlot('Öğleden sonra')).toBe('Öğleden sonra')
+    expect(formatTimeSlot('Öğleden sonra', 'spoken')).toBe('Öğleden sonra')
+  })
+
+  it('writes missing supervisor counts as "{n} eksik"', () => {
+    expect(formatMissing(1)).toBe('1 eksik')
+    expect(formatMissing(3)).toBe('3 eksik')
+    expect(formatMissing(0)).toBe('')
+    expect(formatMissing(-2)).toBe('')
   })
 
   it('adds the Turkish from/to ending a number takes when read aloud', () => {
@@ -96,14 +117,21 @@ describe('format', () => {
       .toEqual(["Burak'ın", "Ayşe Yıldırım'ın", "Elif Şahin'in", "Can ÖZTÜRK'ün", "Selin Korkmaz'ın", "Emre Aydın'ın", "Mehmet KAPLAN'ın", "Duygu'nun", "Ümmü Bülbül'ün", "Ece'nin"])
   })
 
-  it('names a month and a week for the calendar header', () => {
-    // Canvas AyIzgara: "Aralık 2026", weekday heads "Pzt" to "Paz", a week "7 ile 13 Aralık 2026".
+  it('names a month and a week for the calendar header (ADR-0043)', () => {
+    // ADR-0043 madde 4: same month "7–13 Aralık 2026", cross-month "30 Kasım – 6 Aralık 2026", cross-year "28 Aralık 2026 – 3 Ocak 2027".
     expect(formatMonth(2026, 12)).toBe('Aralık 2026')
     expect(formatMonth(2027, 1)).toBe('Ocak 2027')
     expect(formatWeekdayShort('2026-12-07')).toBe('Pzt')
     expect(formatWeekdayShort('2026-12-13')).toBe('Paz')
-    expect(formatWeekRange('2026-12-07', '2026-12-13')).toBe('7 ile 13 Aralık 2026')
-    expect(formatWeekRange('2026-11-30', '2026-12-06')).toBe('30 Kasım ile 6 Aralık 2026')
+    expect(formatWeekRange('2026-12-07', '2026-12-13')).toBe('7\u201313 Aralık 2026')
+    expect(formatWeekRange('2026-11-30', '2026-12-06')).toBe('30 Kasım \u2013 6 Aralık 2026')
+    expect(formatWeekRange('2026-12-28', '2027-01-03')).toBe('28 Aralık 2026 \u2013 3 Ocak 2027')
+    expect(formatWeekRange('2026-12-07', '2027-01-03')).toBe('7 Aralık 2026 \u2013 3 Ocak 2027')
+    expect(formatWeekRange('2026-12-07', '2027-12-13')).toBe('7 Aralık 2026 \u2013 13 Aralık 2027')
+    // Spoken outputs remain intact.
+    expect(formatWeekRange('2026-12-07', '2026-12-13', 'spoken')).toBe('7 ile 13 Aralık 2026')
+    expect(formatWeekRange('2026-11-30', '2026-12-06', 'spoken')).toBe('30 Kasım ile 6 Aralık 2026')
+    expect(formatWeekRange('2026-12-28', '2027-01-03', 'spoken')).toBe('28 Aralık 2026 ile 3 Ocak 2027')
   })
 
   it("gives today's day in Istanbul, not in UTC", () => {
