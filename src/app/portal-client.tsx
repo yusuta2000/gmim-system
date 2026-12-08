@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeftRight, Check, LoaderCircle } from 'lucide-react'
-import { Field, fieldControl, Row } from '@/components/design-system'
+import { ArrowLeftRight, Check, ChevronRight, Eye, EyeOff } from 'lucide-react'
+import { Field, fieldControl } from '@/components/design-system/field'
+import { Row } from '@/components/design-system/row'
 import { Button } from '@/components/ui/button'
 import { DEPARTMENT_COOKIE, departmentIn } from '@/app/portal-department'
 import { safeNextPath } from '@/lib/next-path'
@@ -33,26 +34,22 @@ function remember(department: Department | null) {
 const delay = (ms: number) => ({ '--d': `${ms}ms` }) as CSSProperties
 const GUIDE_DELAYS = [0, 30, 56, 79, 99, 116, 131, 144, 155, 164, 171, 176]
 
-// The cover's one drawing: depth contours in the department colour (ADR-0007). Decoration only.
-function Chart() {
-  const rings: Array<[number, number, number, number, number, boolean]> = [
-    [610, 280, 30, 20, 80, true], [616, 286, 76, 50, 150, false], [622, 292, 122, 80, 210, false],
-    [628, 298, 168, 110, 260, true], [634, 304, 214, 140, 300, false],
-  ]
-  return (
-    <svg data-part="chart" aria-hidden="true" viewBox="0 0 800 900" preserveAspectRatio="xMaxYMid meet" className="login-chart">
-      <g className="login-drift">
-        <g transform="rotate(-16 610 280)">
-          {rings.map(([cx, cy, rx, ry, d, deep]) => (
-            <ellipse key={rx} className="login-ring" data-deep={deep || undefined} pathLength={1} cx={cx} cy={cy} rx={rx} ry={ry} style={delay(d)} />
-          ))}
-          <text className="login-depth" x="610" y="270" textAnchor="middle">10</text>
-          <text className="login-depth" x="628" y="192" textAnchor="middle">40</text>
-        </g>
-      </g>
-    </svg>
-  )
-}
+// The cover's one drawing: depth contours in the department colour (ADR-0007). Draws once on entrance and settles. Decoration only.
+const CHART_RINGS: Array<[number, number, number, number, number, boolean]> = [
+  [610, 280, 30, 20, 80, true], [616, 286, 76, 50, 150, false], [622, 292, 122, 80, 210, false],
+  [628, 298, 168, 110, 260, true], [634, 304, 214, 140, 300, false],
+]
+const CHART = (
+  <svg data-part="chart" aria-hidden="true" viewBox="0 0 800 900" preserveAspectRatio="xMaxYMid meet" className="login-chart">
+    <g transform="rotate(-16 610 280)">
+      {CHART_RINGS.map(([cx, cy, rx, ry, d, deep]) => (
+        <ellipse key={rx} className="login-ring" data-deep={deep || undefined} pathLength={1} cx={cx} cy={cy} rx={rx} ry={ry} style={delay(d)} />
+      ))}
+      <text className="login-depth" x="610" y="270" textAnchor="middle">10</text>
+      <text className="login-depth" x="628" y="192" textAnchor="middle">40</text>
+    </g>
+  </svg>
+)
 
 // The first screen (D14), drawn as the AB2 editorial cover (ADR-0007). The server reads the department (address,
 // then cookie) and hands it in, so the first draw is the same on the server and in the browser (K09). `next` is the
@@ -66,6 +63,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
   const department = chosen ?? (choosing ? null : departmentIn(nextPath) ?? migrated)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,6 +72,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
   const locked = submitting || done
+  const passwordVisible = showPassword && !locked
 
   useEffect(() => {
     if (department) remember(department)
@@ -124,7 +123,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
   return (
     <main data-department={department ?? undefined} className="login">
       <section className="login-cover" aria-label="Portal">
-        <Chart />
+        {CHART}
         <div className="login-guides" aria-hidden="true">
           {GUIDE_DELAYS.map((ms) => <span key={ms} style={delay(ms)} />)}
         </div>
@@ -145,7 +144,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
                 </>
               )}
             </h1>
-            <p className="login-lede">Puanı en düşük olan, bir sonraki görevlendirmede ilk sıradadır.</p>
+            <p className="login-lede">Puanı en düşük olan, bir sonraki görevlendirmede ilk&nbsp;sıradadır.</p>
           </div>
           <hr className="login-rule login-wide" aria-hidden="true" style={delay(120)} />
           <div className="login-cover-foot login-wide">
@@ -156,10 +155,6 @@ export default function PortalClient({ next, department: chosen, choosing = fals
       </section>
 
       <section className="login-panel" aria-label="Giriş">
-        <div className="login-panel-head login-wide">
-          <dl className="login-meta"><div><dt>Erişim</dt><dd>Kurum e-postanız ve şifrenizle</dd></div></dl>
-          <hr className="login-rule" aria-hidden="true" style={delay(60)} />
-        </div>
         <div className="login-panel-main">
           {!department ? (
             <div className="login-form">
@@ -168,7 +163,13 @@ export default function PortalClient({ next, department: chosen, choosing = fals
               </div>
               <ul className="login-rise" style={delay(240)}>
                 {(Object.keys(departments) as Department[]).map((code) => (
-                  <Row key={code} title={departments[code].short} meta={departments[code].full} href={withNext(`department=${code}`)} />
+                  <Row
+                    key={code}
+                    title={departments[code].short}
+                    meta={departments[code].full}
+                    href={withNext(`department=${code}`)}
+                    trailing={<ChevronRight aria-hidden="true" className="size-4" />}
+                  />
                 ))}
               </ul>
             </div>
@@ -176,7 +177,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
             <form className="login-form" data-shake={shakes ? (shakes % 2 ? 'a' : 'b') : undefined} noValidate onSubmit={(event) => { event.preventDefault(); login() }}>
               <div className="login-rise flex flex-col gap-1.5" style={delay(200)}>
                 <h2 className="text-page-title">Giriş yapın</h2>
-                <p className="text-body text-ink-muted"><strong className="font-semibold text-ink">{departments[department].short}</strong> {departments[department].full}</p>
+                <p className="text-meta"><strong className="font-semibold text-ink">{departments[department].short}</strong> {departments[department].full}</p>
               </div>
               <div className="login-rise" style={delay(240)}>
                 <Field id="login-email" label="E-posta" error={emailMissing ? 'E-posta adresinizi yazın.' : undefined}>
@@ -186,6 +187,7 @@ export default function PortalClient({ next, department: chosen, choosing = fals
                       ref={emailRef}
                       name="email"
                       type="email"
+                      enterKeyHint="next"
                       spellCheck={false}
                       placeholder="ad@itu.edu.tr"
                       value={email}
@@ -201,35 +203,50 @@ export default function PortalClient({ next, department: chosen, choosing = fals
               <div className="login-rise" style={delay(275)}>
                 <Field id="login-password" label="Şifre" error={passwordMissing ? 'Şifrenizi yazın.' : error ?? undefined}>
                   {(control) => (
-                    <input
-                      {...control}
-                      ref={passwordRef}
-                      name="password"
-                      type="password"
-                      enterKeyHint="go"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      autoComplete="current-password"
-                      readOnly={locked}
-                      required
-                      className={loginControl}
-                    />
+                    <div className="relative">
+                      <input
+                        {...control}
+                        ref={passwordRef}
+                        name="password"
+                        type={passwordVisible ? 'text' : 'password'}
+                        enterKeyHint="go"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        autoComplete="current-password"
+                        readOnly={locked}
+                        required
+                        className={cn(loginControl, 'pr-12')}
+                      />
+                      <button
+                        type="button"
+                        data-part="toggle-password"
+                        disabled={locked}
+                        aria-pressed={passwordVisible}
+                        aria-label="Şifreyi göster"
+                        onClick={() => setShowPassword((visible) => !visible)}
+                        className="pressable absolute right-0 top-0 inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:text-ink disabled:pointer-events-none disabled:opacity-50"
+                      >
+                        {passwordVisible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+                      </button>
+                    </div>
                   )}
                 </Field>
               </div>
               <p role="status" className="sr-only">{status}</p>
               <div className="login-rise mt-2 flex flex-col gap-2" style={delay(305)}>
-                <Button type="submit" className="min-h-11 w-full" aria-busy={submitting || undefined}>
-                  {submitting ? <><LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-spin-reduced" />Giriş yapılıyor</> : done ? <><Check aria-hidden="true" />Ana Sayfa açılıyor</> : 'Giriş yap'}
+                <Button type="submit" disabled={locked} className="min-h-11 w-full" aria-busy={submitting || undefined}>
+                  {submitting ? 'Giriş yapılıyor' : done ? <><Check aria-hidden="true" />Ana Sayfa açılıyor</> : 'Giriş yap'}
                 </Button>
-                <Button asChild variant="ghost" className="min-h-11 w-full text-ink-muted">
+                <Button asChild variant="ghost" className="min-h-11 w-full text-ink-muted aria-disabled:pointer-events-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50">
                   <Link
                     href={withNext(`department=${other}`)}
                     replace
                     scroll={false}
                     data-part="switch-department"
                     aria-disabled={locked || undefined}
+                    tabIndex={locked ? -1 : undefined}
                     onClick={(event) => { if (locked) event.preventDefault() }}
+                    onKeyDown={(event) => { if (locked && (event.key === 'Enter' || event.key === ' ')) event.preventDefault() }}
                   >
                     <ArrowLeftRight aria-hidden="true" />{`${departments[other].short}’e geç`}
                   </Link>
@@ -238,10 +255,12 @@ export default function PortalClient({ next, department: chosen, choosing = fals
             </form>
           )}
         </div>
-        <div className="login-panel-foot">
-          <hr className="login-rule" aria-hidden="true" style={delay(180)} />
-          <p>Şifrenizi mi unuttunuz? Bölüm temsilcinize yazın.</p>
-        </div>
+        {department && (
+          <div className="login-panel-foot">
+            <hr className="login-rule" aria-hidden="true" style={delay(180)} />
+            <p>Şifrenizi mi unuttunuz? Bölüm temsilcinize yazın.</p>
+          </div>
+        )}
       </section>
     </main>
   )

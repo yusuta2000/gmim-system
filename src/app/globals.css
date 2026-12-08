@@ -23,6 +23,7 @@
 /* Tailwind reads the tokens below; every value lives in :root. */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
   --shadow-float: var(--float-shadow);
   --shadow-panel: var(--panel-shadow);
 
@@ -639,6 +640,9 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+  [aria-invalid="true"]:focus-visible {
+    outline-color: var(--danger);
+  }
 }
 
 /* Reduced motion (DESIGN.md "Azaltılmış hareket"): each part answers for itself below, near its own motion; there is no
@@ -892,9 +896,8 @@
 }
 
 /* Giriş ekranı (ADR-0007, tuval AB2): koyu editoryal kapak + açık form. Imza hareketi yalnız bu ekranda: ızgara ve
-   çizgiler uzar, derinlik eğrileri kendini çizer (1,3 s), başlık maskeden yükselir; form ilk karede kullanılabilir
-   (yalnız 6 px yerleşme). Gecikmeler öğede --d ile gelir. Azaltılmış harekette yukarıdaki genel kural süreleri keser,
-   aşağıdaki kural gecikmeleri sıfırlar. Telefon önce; 768 px'ten itibaren iki sütun. */
+   çizgiler uzar, derinlik eğrileri kendini çizer (1,3 s) ve sabitlenir, başlık maskeden yükselir; form ilk karede
+   kullanılabilir (yalnız 6 px yerleşme). Gecikmeler öğede --d ile gelir. Telefon önce; 768 px'ten itibaren iki sütun. */
 .login {
   min-height: 100dvh;
   display: flex;
@@ -906,8 +909,8 @@
   --line: var(--dark-accent-gmim);
   position: relative;
   flex: none;
-  height: clamp(240px, 42dvh, 440px);
-  overflow: hidden;
+  min-height: calc(clamp(240px, 38dvh, 400px) + env(safe-area-inset-top));
+  overflow: clip;
   container-type: inline-size;
   display: flex;
   flex-direction: column;
@@ -923,10 +926,14 @@
 }
 .login-chart {
   position: absolute;
-  inset: 0;
+  top: calc(4.75rem + env(safe-area-inset-top));
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 4.75rem - env(safe-area-inset-top));
   opacity: 0.55;
+  pointer-events: none;
 }
 .login-ring {
   fill: none;
@@ -941,19 +948,14 @@
   stroke-width: 1.5;
 }
 .login-depth {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   fill: var(--line);
   paint-order: stroke;
   stroke: var(--dark-surface-sunken);
   stroke-width: 5px;
-  animation: login-fade 400ms ease-out 1100ms both;
+  animation: login-fade 400ms var(--ease-out) 1100ms both;
   transition: fill 400ms var(--ease-out);
-}
-.login-drift {
-  transform-box: view-box;
-  transform-origin: 610px 280px;
-  animation: login-drift 44s ease-in-out 1.6s infinite alternate;
 }
 .login-guides {
   position: absolute;
@@ -981,14 +983,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px 24px 16px;
+  padding: calc(20px + env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 16px max(24px, env(safe-area-inset-left));
 }
 .login-meta {
   margin: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 16px;
-  animation: login-fade 400ms ease-out 500ms both;
+  animation: login-fade 400ms var(--ease-out) 500ms both;
 }
 .login-meta div {
   display: flex;
@@ -1010,15 +1012,15 @@
 }
 .login-rule {
   flex: none;
-  height: 1px;
+  height: 0;
   margin: 0;
   border: 0;
-  background: var(--dark-ink-muted);
+  border-top: 1px solid var(--dark-hairline-strong);
   transform-origin: left center;
   animation: login-rule 800ms var(--ease-out) var(--d, 0ms) both;
 }
 .login-panel .login-rule {
-  background: var(--hairline);
+  border-top-color: var(--hairline-strong);
 }
 .login-headline {
   flex: 1;
@@ -1029,6 +1031,9 @@
 }
 .login-title {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
   font-size: clamp(44px, 7dvh, 68px);
   line-height: 1;
   font-weight: 600;
@@ -1052,17 +1057,18 @@
 }
 .login-lede {
   margin: 0;
+  text-wrap: pretty;
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--dark-ink-muted);
-  animation: login-fade 400ms ease-out 600ms both;
+  animation: login-fade 400ms var(--ease-out) 600ms both;
 }
 .login-panel {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 24px 16px;
+  gap: 16px;
+  padding: 16px max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
 .login-panel-main {
   display: flex;
@@ -1075,10 +1081,10 @@
   gap: 12px;
 }
 .login-form[data-shake='a'] {
-  animation: login-shake-a 320ms ease-in-out;
+  animation: login-shake-a 320ms var(--ease-out);
 }
 .login-form[data-shake='b'] {
-  animation: login-shake-b 320ms ease-in-out;
+  animation: login-shake-b 320ms var(--ease-out);
 }
 .login-rise {
   animation: login-rise 180ms var(--ease-out) var(--d, 0ms) both;
@@ -1109,10 +1115,21 @@
   .login-cover {
     flex: 11 1 0;
     min-width: 0;
+    min-height: 0;
     height: auto;
   }
+  .login-chart {
+    inset: 0;
+    height: 100%;
+  }
   .login-guides {
-    inset: 0 48px;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 100%;
+    max-width: 792px;
+    padding-inline: 48px;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: 24px;
   }
@@ -1128,10 +1145,18 @@
   .login-wide {
     display: block;
   }
-  .login-body,
-  .login-panel {
+  .login-body {
+    width: 100%;
+    max-width: 792px;
+    margin-inline-start: auto;
     gap: 20px;
-    padding: 40px 48px 32px;
+    padding: calc(40px + env(safe-area-inset-top)) 48px max(32px, env(safe-area-inset-bottom)) max(48px, env(safe-area-inset-left));
+  }
+  .login-panel {
+    flex: 9 1 0;
+    min-width: 0;
+    gap: 20px;
+    padding: calc(40px + env(safe-area-inset-top)) max(48px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) 48px;
   }
   .login-meta {
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1143,14 +1168,6 @@
   .login-meta div:nth-child(2) {
     grid-column: 9 / span 4;
   }
-  .login-panel .login-meta div:first-child {
-    grid-column: 1 / -1;
-  }
-  .login-panel-head {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
   .login-headline {
     gap: 28px;
     padding: 32px 0 8px;
@@ -1159,8 +1176,8 @@
     font-size: clamp(64px, min(15cqi, 14dvh), 136px);
   }
   .login-lede {
-    max-width: 32rem;
-    font-size: 1.25rem;
+    max-width: 30rem;
+    font-size: var(--fs-focus-title);
   }
   .login-cover-foot {
     display: grid;
@@ -1169,7 +1186,7 @@
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--dark-ink-muted);
-    animation: login-fade 400ms ease-out 600ms both;
+    animation: login-fade 400ms var(--ease-out) 600ms both;
   }
   .login-cover-foot p {
     margin: 0;
@@ -1181,57 +1198,24 @@
   .login-cover-foot p:last-child {
     grid-column: 9 / span 4;
   }
-  .login-panel {
-    flex: 9 1 0;
-    min-width: 0;
-  }
   .login-form {
     gap: 16px;
   }
-  /* Form tabanı soldaki başlık bloğunun tabanıyla aynı hizada; iki sütunun alt çizgisi de aynı yükseklikte. */
   .login-panel-main {
     flex: 1;
-    align-items: flex-end;
-    padding: 32px 0 8px;
+    align-items: center;
+    width: 100%;
+    max-width: 552px;
+    padding: 32px 0;
   }
   .login-panel-foot {
     margin-top: 0;
+    width: 100%;
+    max-width: 552px;
     gap: 20px;
   }
   .login-panel-foot p {
     min-height: 2.9em;
-  }
-}
-/* Güvenli alan (ADR-0009, T14): viewport-fit=cover ile ekran çentiğin ve ana göstergenin altına uzanır. Yalnız dolgu
-   büyür; ekranın görünümü değişmez (insetler sıfırken değerler yukarıdakilerle aynı). */
-.login-cover {
-  height: calc(clamp(240px, 42dvh, 440px) + env(safe-area-inset-top));
-}
-.login-body {
-  padding-top: calc(20px + env(safe-area-inset-top));
-  padding-right: max(24px, env(safe-area-inset-right));
-  padding-left: max(24px, env(safe-area-inset-left));
-}
-.login-panel {
-  padding-right: max(24px, env(safe-area-inset-right));
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-  padding-left: max(24px, env(safe-area-inset-left));
-}
-@media (min-width: 768px) {
-  .login-cover {
-    height: auto;
-  }
-  .login-body {
-    padding-top: calc(40px + env(safe-area-inset-top));
-    padding-right: 48px;
-    padding-bottom: max(32px, env(safe-area-inset-bottom));
-    padding-left: max(48px, env(safe-area-inset-left));
-  }
-  .login-panel {
-    padding-top: calc(40px + env(safe-area-inset-top));
-    padding-right: max(48px, env(safe-area-inset-right));
-    padding-bottom: max(32px, env(safe-area-inset-bottom));
-    padding-left: 48px;
   }
 }
 /* ADR-0007: under reduced motion the motif stands still and only a 150 ms fade is left; the rings are already drawn and
@@ -1252,7 +1236,6 @@
   .login-cover-foot {
     animation: login-fade var(--dur-micro) var(--ease-out) both;
   }
-  .login-drift,
   .login-form[data-shake='a'],
   .login-form[data-shake='b'] {
     animation: none;
@@ -1278,9 +1261,6 @@
 }
 @keyframes login-rise {
   from { transform: translateY(6px); }
-}
-@keyframes login-drift {
-  to { transform: translate(-14px, 10px) rotate(1.5deg); }
 }
 @keyframes login-shake-a {
   25% { transform: translateX(-4px); }

@@ -186,6 +186,18 @@ describe('Row', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
     await unmount()
   })
+
+  it('renders trailing inside the target only when value and aside are absent (DESIGN.md 3-part row)', () => {
+    const withTrailing = draw(<Row title="GMİM" meta="Gemi Makineleri" href="/?department=GMIM" trailing={<span>ok</span>} />)
+    expect(withTrailing.querySelector('[data-slot="target"] [data-slot="trailing"]')?.textContent).toBe('ok')
+
+    const withValue = draw(<Row title="GMİM" meta="Gemi Makineleri" value="5 puan" trailing={<span>ok</span>} />)
+    expect(withValue.querySelector('[data-slot="value"]')?.textContent).toBe('5 puan')
+    expect(withValue.querySelector('[data-slot="trailing"]')).toBeNull()
+
+    const withAside = draw(<Row title="GMİM" meta="Gemi Makineleri" aside={<button type="button">Aç</button>} trailing={<span>ok</span>} />)
+    expect(withAside.querySelector('[data-slot="trailing"]')).toBeNull()
+  })
 })
 
 function getValue(host: HTMLElement) {

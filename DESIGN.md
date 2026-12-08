@@ -379,7 +379,7 @@ Süreler `globals.css` `@theme static` içinde CSS token'ıdır; kurallar sürey
 
 **Azaltılmış hareket:** konum/ölçek kalkar, 150 ms opaklık geçişi kalır; karşılık bileşen bazındadır. Genel bir "0.01 ms" kesintisi yoktur; renk geçişleri süresini korur, sürekli dönen yükleme işareti yavaşlar.
 
-**Tek istisna, giriş ekranı** ([ADR-0007](docs/decisions/ADR-0007-giris-ekrani-imza-hareketi.md)): koyu editoryal kapakta bir kez oynayan imza hareketi (ızgara ve çizgiler uzar, derinlik eğrileri 1,3 s'de kendini çizer, başlık maskeden yükselir) ve çok yavaş kayan eğriler serbesttir. Form ilk karede kullanılabilir; bölüm rengi 400 ms'de geçer. Bu hareket başka ekrana taşınmaz.
+**Tek istisna, giriş ekranı** ([ADR-0007](docs/decisions/ADR-0007-giris-ekrani-imza-hareketi.md)): koyu editoryal kapakta bir kez oynayan imza hareketi (ızgara ve çizgiler uzar, derinlik eğrileri 1,3 s'de kendini çizer ve sabitlenir, başlık maskeden yükselir) serbesttir. Form ilk karede kullanılabilir; bölüm rengi 400 ms'de geçer. Bu hareket başka ekrana taşınmaz.
 
 ### Tema
 

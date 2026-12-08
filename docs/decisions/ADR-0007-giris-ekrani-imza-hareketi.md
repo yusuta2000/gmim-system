@@ -12,11 +12,12 @@ Fatih giriş ekranının "Awwwards gibi", animasyonlu olmasını istedi. `DESIGN
 
 Giriş ekranı (`/`) tek "imza" ekranıdır. Orada:
 
-- bölüm rengiyle boyanan deniz haritası derinlik eğrisi motifi (SVG), bir kez çizilerek gelir (≤ 1,6 s) ve çok yavaş kayar;
+- bölüm rengiyle boyanan deniz haritası derinlik eğrisi motifi (SVG), bir kez çizilerek gelir (≤ 1,6 s) ve sabitlenir (2026-12-08: 44 s sonsuz kayma WCAG 2.2.2 ve Hallmark kapı 18 gereği kaldırıldı; tek seferlik çizim ve bölüm rengi geçişi korundu);
 - form öğeleri ≤ 500 ms içinde sırayla belirir; alanlar ilk karede kullanılabilir, hiçbir hareket girişi bekletmez;
 - bölüm değişiminde renk 400 ms'de geçer; gönderim yükleniyor, hata (hafif sarsıntı) ve başarı durumlarını gösterir;
 - azaltılmış harekette motif durur, yalnız 150 ms opaklık kalır;
 - yeni bağımlılık yok (SVG + CSS).
+- 2026-12-08 (`improve-ui` + Hallmark, Fatih onayı 1-A, 2-A, 3-A): masaüstünde sağ paneldeki üst "Erişim" bandı kaldırıldı ve form dikey ortalandı; "Şifrenizi mi unuttunuz?" yalnız giriş formunda görünür; bölüm satırlarında sağ yön oku ve şifre alanında erişilebilir göster/gizle düğmesi eklendi; dar telefonda (320 px / %130 yazı) kapak yüksekliği `min-height` ile esner.
 
 Uygulamanın içindeki ekranlarda `DESIGN.md` hareket kuralı aynen geçerlidir.
 

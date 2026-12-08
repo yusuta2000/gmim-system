@@ -189,3 +189,21 @@ it('sets panel and dialog titles at 18 / 500 (ADR-0017 3-B)', () => {
 it('opens the Peek under the view row on pages that have one', () => {
   expect(stylesFor('body:has([data-part="view-row"]) .ds-peek', 'top')).toEqual([{ media: '(min-width: 1024px)', value: 'calc(var(--shell-gap) * 2 + var(--panel-head) * 2)' }])
 })
+
+// Giriş ekranı (improve-ui + Hallmark, 2026-12-08): esnek kapak yüksekliği, tek çizgi tokenı, font tokenı,
+// 4 px boşluk ölçeği ve tek seferlik çizim (sonsuz drift yok).
+it('keeps the login cover flexible on small phones and Hallmark/DESIGN token-clean', () => {
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  expect(stylesFor('.login-cover', 'height').filter((r) => r.media === null)).toEqual([])
+  expect(stylesFor('.login-cover', 'min-height').some((r) => r.media === null)).toBe(true)
+  expect(stylesFor('.login-depth', 'font-family')).toEqual([{ media: null, value: 'var(--font-mono)' }])
+  expect(stylesFor('.login-rule', 'border-top')).toEqual([{ media: null, value: '1px solid var(--dark-hairline-strong)' }])
+  expect(stylesFor('.login-panel', 'gap')).toEqual([
+    { media: null, value: '16px' },
+    { media: '(min-width: 768px)', value: '20px' },
+  ])
+  expect(stylesFor('.login-title', 'overflow-wrap')).toEqual([{ media: null, value: 'break-word' }])
+  expect(stylesFor('.login-title', 'text-wrap')).toEqual([{ media: null, value: 'balance' }])
+  expect(stylesFor('.login-lede', 'text-wrap')).toEqual([{ media: null, value: 'pretty' }])
+  expect(css).not.toMatch(/@keyframes login-drift\b/)
+})

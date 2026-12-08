@@ -43,6 +43,8 @@ export type RowProps = {
   onSelectedChange?: (selected: boolean) => void
   // A control beside the row, outside its one target (Onaylar's editable points). It replaces `value`.
   aside?: React.ReactNode
+  // A non-interactive cue at the trailing edge inside the row's target (e.g. a navigation chevron).
+  trailing?: React.ReactNode
   // Wrap the meta line instead of cutting it: an e-mail is told apart by its end (Personel, spec D9).
   wrapMeta?: boolean
   // The row was decided and is on its way out: it fades and folds its height (220 ms) so the rows below close the gap
@@ -56,7 +58,7 @@ export type RowProps = {
 // has none. The row is one target: a link when it has an href, a checkbox label in selection mode, otherwise plain.
 // Long titles: one line at every width, then an ellipsis (DESIGN.md "Satır"; E3.6 görsel inceleme 3); on a narrow list
 // the meta is the second line. The full title is the element's title attribute and stays whole for a screen reader.
-export function Row({ title, href, scroll, replace, current, linkProps, meta, mark, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, wrapMeta = false, leaving = false }: RowProps) {
+export function Row({ title, href, scroll, replace, current, linkProps, meta, mark, detail, value, numericValue = true, status, perspective = 'self', origin, onClick, unread, selectable, selected = false, onSelectedChange, aside, trailing, wrapMeta = false, leaving = false }: RowProps) {
   const waiting = status ? isWaiting(status) : false
   const finished = status && !waiting
   // The drawn box. In selection mode the real checkbox lies over the whole row (below), so the target is the row, never
@@ -103,6 +105,11 @@ export function Row({ title, href, scroll, replace, current, linkProps, meta, ma
       {value && !aside && (
         <span data-slot="value" data-numeric={numericValue} className={cn('shrink-0 whitespace-nowrap text-meta', numericValue && 'tabular-nums')}>
           {value}
+        </span>
+      )}
+      {trailing && !value && !aside && (
+        <span data-slot="trailing" className="inline-flex shrink-0 items-center text-ink-muted">
+          {trailing}
         </span>
       )}
     </span>

@@ -76,7 +76,44 @@ describe('login form', () => {
     expect(view.container.querySelector('[role="status"]')?.textContent).toBe('Giriş yapılıyor.')
     expect((view.container.querySelector('#login-email') as HTMLInputElement).readOnly).toBe(true)
     expect((view.container.querySelector('#login-password') as HTMLInputElement).readOnly).toBe(true)
-    expect(view.container.querySelector('[data-part="switch-department"]')?.getAttribute('aria-disabled')).toBe('true')
+    const submitButton = view.container.querySelector('button[type="submit"]') as HTMLButtonElement
+    expect(submitButton.disabled).toBe(true)
+    expect(submitButton.textContent).toBe('Giriş yapılıyor')
+    expect(submitButton.querySelector('svg')).toBeNull()
+    const switcher = view.container.querySelector('[data-part="switch-department"]') as HTMLAnchorElement
+    expect(switcher?.getAttribute('aria-disabled')).toBe('true')
+    expect(switcher?.className).toContain('aria-disabled:opacity-50')
+    expect((view.container.querySelector('[data-part="toggle-password"]') as HTMLButtonElement)?.disabled).toBe(true)
+  })
+
+  it('toggles password visibility with an accessible button (3-A)', async () => {
+    view = await render(<PortalClient department="GMIM" />)
+    const password = view.container.querySelector('#login-password') as HTMLInputElement
+    const toggle = view.container.querySelector('[data-part="toggle-password"]') as HTMLButtonElement
+    expect(toggle).not.toBeNull()
+    expect(password.type).toBe('password')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(toggle.getAttribute('aria-label')).toBe('Şifreyi göster')
+
+    await act(async () => { toggle.click() })
+    expect(password.type).toBe('text')
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle.getAttribute('aria-label')).toBe('Şifreyi göster')
+
+    await act(async () => { toggle.click() })
+    expect(password.type).toBe('password')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('omits the dead Erişim header and shows forgot-password only on the sign-in form (1-A)', async () => {
+    view = await render(<PortalClient />)
+    expect(view.container.textContent).not.toContain('Kurum e-postanız ve şifrenizle')
+    expect(view.container.textContent).not.toContain('Şifrenizi mi unuttunuz?')
+    await view.unmount()
+
+    view = await render(<PortalClient department="GMIM" />)
+    expect(view.container.textContent).not.toContain('Kurum e-postanız ve şifrenizle')
+    expect(view.container.textContent).toContain('Şifrenizi mi unuttunuz?')
   })
 
   it('shows no error before a failed attempt', async () => {
@@ -165,24 +202,26 @@ describe('department choice (D14)', () => {
     errors.mockRestore()
   })
 
-  it('department rows show short and full names', async () => {
+  it('department rows show short and full names with a trailing chevron (3-A)', async () => {
     view = await render(<PortalClient />)
     expect(view.container.querySelector('h1')?.textContent).toBe('Ar.Gör Portalı')
     expect(rows().map((row) => [row.querySelector('[data-slot="title"]')?.textContent, row.querySelector('[data-slot="meta"]')?.textContent])).toEqual([
       ['GMİM', 'Gemi Makineleri İşletme Mühendisliği'],
       ['DUİM', 'Deniz Ulaştırma İşletme Mühendisliği'],
     ])
-    // No icon tile over the title (detector icon-tile-stack).
-    expect(rows().some((row) => row.querySelector('svg'))).toBe(false)
+    // Trailing chevron signals interactivity; no icon tile above the title.
+    expect(rows().every((row) => row.querySelector('[data-slot="trailing"] svg') !== null)).toBe(true)
+    expect(rows().some((row) => row.querySelector('[data-slot="title"] svg'))).toBe(false)
   })
 
-  it('the cover names the portal, the chosen department and the term (AB2)', async () => {
+  it('the cover names the portal, the chosen department and the term without infinite drift (AB2, 2-A)', async () => {
     view = await render(<PortalClient department="DUIM" term="2026–2027 Güz" />)
     expect(view.container.querySelector('h1')?.textContent).toBe('Ar.Gör Portalı DUİM')
     expect(view.container.textContent).toContain('İTÜ Denizcilik Fakültesi')
     expect(view.container.textContent).toContain('2026–2027 Güz')
-    // The drawing is decoration only.
+    // The drawing is decoration only and settles after entrance (no infinite drift wrapper).
     expect(view.container.querySelector('svg[data-part="chart"]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(view.container.querySelector('.login-drift')).toBeNull()
   })
 
   it('switching names the other department and keeps next', async () => {

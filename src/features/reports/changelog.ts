@@ -15,6 +15,27 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-giris-ekrani-iyilestirme',
+    date: '2026-12-08',
+    type: 'minor',
+    title: 'Giriş ekranı telefonda ve koyu temada düzeltildi, şifreyi göster eklendi',
+    summary: 'Portal giriş ekranı küçük telefonlarda metin kesilmeyecek biçimde yenilendi, bölüm seçimi tıklanabilir okla netleştirildi ve şifre alanına görünürlük düğmesi eklendi.',
+    added: [
+      'Şifre alanının sağında yazılan şifreyi kontrol etmek için “Şifreyi göster / gizle” düğmesi.',
+      'İlk girişteki GMİM ve DUİM satırlarının sağında tıklanabilirliği gösteren yön oku.',
+    ],
+    fixed: [
+      { before: 'Küçük telefonlarda ve büyük yazı ayarında giriş kapağının alt cümlesi kesiliyordu; derinlik çizgileri dönem bilgisinin üstüne biniyordu.', after: 'Kapak içeriğe göre esner, tek harf kesilmez ve çizgiler dönem bilgisinin altında kalır.' },
+      { before: 'Geniş ekranda giriş formu sayfanın en altında kalıyor, üstte boşluk ve bölüm seçiminde bile “Şifrenizi mi unuttunuz?” notu görünüyordu.', after: 'Form sağ alanda dikey ortalanır; “Şifrenizi mi unuttunuz?” yalnızca giriş formunda görünür.' },
+      { before: 'Koyu temada kapağın yatay çizgisi sağ panelin çizgisinden çok daha parlaktı; hatalı alanda kırmızı kenarlıkla odak halkası çatışıyordu.', after: 'İki tarafın çizgisi aynı ağırlıkta birleşir; hatalı alanda odak halkası da kırmızıdır.' },
+      { before: 'Kapaktaki derinlik halkaları sayfa açık kaldıkça sürekli hareket ediyordu.', after: 'Halkalar açılışta bir kez çizilir ve sakin biçimde durur.' },
+    ],
+    howTo: [
+      'Giriş ekranında şifrenizi yazarken sağdaki göz simgesine dokunarak yazdığınızı kontrol edebilirsiniz.',
+      'Bölüm seçimi ekranında GMİM veya DUİM satırına dokunarak ilgili bölümün giriş formuna geçin.',
+    ],
+  },
+  {
     id: '2026-12-07-temsilci-kabul-kaydi',
     date: '2026-12-07',
     type: 'minor',
