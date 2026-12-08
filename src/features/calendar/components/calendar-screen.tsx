@@ -7,6 +7,7 @@ import { fieldControl, Menu, PageHeader, recordHeadButton, SegmentedSwitch, useD
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
+import { PrototypePaneProvider, PrototypeVariantBar, usePrototypeVariant } from '@/components/entity/prototype-record-opening'
 import { Button } from '@/components/ui/button'
 import { buildCalendarAddress, parseCalendarAddress, type CalendarDomain, type CalendarFace } from '@/features/calendar/calendar-address'
 import { calendarPeriod } from '@/features/calendar/calendar-period'
@@ -57,12 +58,21 @@ function resolveSelectedDay({
 // Takvim kabuğu (E5-04): adresi (`date`, `view`, `person`, `domain`, `yuz`) çözer ve üç yüzü
 // (Bölüm, Benim, Kişi) ya da Haftalık programı çizer. Yönetici varsayılan Bölüm · Hafta ile açılır.
 export function CalendarScreen() {
+  return (
+    <PrototypePaneProvider>
+      <CalendarScreenContent />
+    </PrototypePaneProvider>
+  )
+}
+
+function CalendarScreenContent() {
   const { department, user } = usePortalContext()
   const router = useRouter()
   const pathname = usePathname()
   const navigation = useRecordNavigationSession()
   const searchParams = useSearchParams()
   const search = searchParams.toString()
+  const { variant, isPrototype } = usePrototypeVariant()
   const canManage = user.role !== 'user'
   const address = parseCalendarAddress(searchParams, canManage)
   const { domain, face, yuz, person, date, view, needsListRedirect } = address
@@ -198,7 +208,7 @@ export function CalendarScreen() {
   }
 
   return (
-    <div>
+    <div data-screen="takvim" data-variant={isPrototype ? variant : undefined}>
       {/* Under an exam's own page (/calendar/exams/<id>) the record names the way back, not the calendar. */}
       <PageHeader title="Takvim" back={pathname === '/calendar' && <ScreenReturn />} actions={actions} view={desktop ? toolbar : undefined} />
 
@@ -215,12 +225,14 @@ export function CalendarScreen() {
           periodSlot={periodSlot}
           viewSlot={viewSlot}
           onReplace={replaceParams}
+          variant={variant}
         />
       ) : face === 'kisi' && person ? (
         <PersonCalendarFace {...faceProps} person={person} desktop={desktop} />
       ) : (
         <PersonalCalendarFace {...faceProps} />
       )}
+      <PrototypeVariantBar />
     </div>
   )
 }

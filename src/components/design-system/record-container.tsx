@@ -55,6 +55,9 @@ const noSubscribe = () => () => {}
 // undefined: no container around the record, so the actions stay where they are drawn.
 const ActionsSlot = createContext<HTMLElement | null | undefined>(undefined)
 
+// A container of its own (a screen's side pane) hands the record its head row's slot the same way.
+export const RecordActionsSlot = ActionsSlot.Provider
+
 export function RecordActions({ children }: { children: React.ReactNode }) {
   const slot = useContext(ActionsSlot)
   if (slot === undefined) return <>{children}</>
