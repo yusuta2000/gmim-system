@@ -8,7 +8,8 @@ import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
-import { buildCalendarAddress, parseCalendarAddress } from '@/features/calendar/calendar-address'
+import { buildCalendarAddress, parseCalendarAddress, type CalendarDomain, type CalendarFace } from '@/features/calendar/calendar-address'
+import { calendarPeriod } from '@/features/calendar/calendar-period'
 import { DepartmentCalendarFace } from '@/features/calendar/components/department-calendar-face'
 import { ExamForm } from '@/features/calendar/components/exam-form'
 import { PersonCalendarFace } from '@/features/calendar/components/person-calendar-face'
@@ -16,12 +17,42 @@ import { PersonalCalendarFace } from '@/features/calendar/components/personal-ca
 import { ScheduleForm, WeeklySchedule } from '@/features/calendar/components/weekly-schedule'
 import { usePersonOptions } from '@/features/calendar/components/supervisor-actions'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
+import type { CalendarExam } from '@/features/calendar/types'
 import { TaskCompose, type TaskComposeInitial } from '@/features/tasks/components/task-compose'
 import { istanbulDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const DOMAINS = [{ key: 'exams', label: 'Sınavlar' }, { key: 'schedule', label: 'Haftalık program' }] as const
 const FACES = [{ key: 'bolum', label: 'Bölüm' }, { key: 'benim', label: 'Benim' }] as const
+
+function resolveSelectedDay({
+  domain,
+  face,
+  person,
+  date,
+  canManage,
+  viewerId,
+  exams,
+}: {
+  domain: CalendarDomain
+  face: CalendarFace
+  person: string | null
+  date: string | null
+  canManage: boolean
+  viewerId: string
+  exams: CalendarExam[] | undefined
+}): string {
+  const today = istanbulDay()
+  if (domain !== 'exams' || face === 'bolum') {
+    return calendarPeriod(date, [], today).selectedDay
+  }
+  const targetPerson = face === 'kisi' && person ? person : (canManage ? viewerId : null)
+  const visibleExams = targetPerson
+    ? exams?.filter((exam) => exam.supervisors.some((row) => row.assistantId === targetPerson))
+    : exams
+  const examDays = visibleExams ? visibleExams.map((exam) => exam.date.slice(0, 10)) : []
+  return calendarPeriod(date, examDays, today).selectedDay
+}
 
 // Takvim kabuğu (E5-04): adresi (`date`, `view`, `person`, `domain`, `yuz`) çözer ve üç yüzü
 // (Bölüm, Benim, Kişi) ya da Haftalık programı çizer. Yönetici varsayılan Bölüm · Hafta ile açılır.
@@ -39,6 +70,15 @@ export function CalendarScreen() {
   const personField = useId()
   const exams = useCalendarExams(department)
   const schedule = useWeeklySchedule(department)
+  const selectedDay = resolveSelectedDay({
+    domain,
+    face,
+    person,
+    date,
+    canManage,
+    viewerId: user.id,
+    exams: !exams.isError ? exams.data : undefined,
+  })
   const [examDialog, setExamDialog] = useState(false)
   const [scheduleDialog, setScheduleDialog] = useState(false)
   const [taskDialog, setTaskDialog] = useState(false)
@@ -82,7 +122,7 @@ export function CalendarScreen() {
           { label: 'Haftalık program', onSelect: () => replaceParams({ domain: 'schedule' }) },
         ]}
       />
-      <ExamForm department={department} open={examDialog} onOpenChange={setExamDialog} />
+      <ExamForm department={department} open={examDialog} onOpenChange={setExamDialog} initial={{ date: selectedDay }} />
       <ScheduleForm department={department} open={scheduleDialog} onOpenChange={setScheduleDialog} />
       {taskDialogOpened && <TaskCompose open={taskDialog} onOpenChange={setTaskDialog} initial={taskInitial} />}
     </>
