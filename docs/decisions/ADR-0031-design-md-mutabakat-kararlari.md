@@ -1,6 +1,6 @@
 # ADR-0031 — DESIGN.md mutabakat kararları (E3.6 bilet 01)
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0042, madde 8 (madde 6: "Gün gün" düz listesi ve adlı istisnası kalkar; görünüm seçici Gün / Hafta / Ay olur, Gün tek günlük saat ızgarası + Bu hafta önümde ile çalışır ve Benim, Kişi, Ar.Gör yüzleri varsayılan Hafta ile açılır)
 
 **Date:** 2026-12-06
 
