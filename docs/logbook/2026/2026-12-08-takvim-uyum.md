@@ -1,0 +1,55 @@
+# 2026-12-08 — Takvim uyumu koşusu (orkestratör)
+
+## Context
+
+E5 Takvim sonrası görsel ve yapısal uyum için [ADR-0043](../../decisions/ADR-0043-takvim-gorsel-uyum.md), [takvim uyum spec'i](../../specs/2026-12-08-takvim-uyum.md) ve 10 bilet (`.scratch/takvim-uyum/issues/01..10`) hazırlandı. Yönetim brifi (`.scratch/takvim-uyum/YONETIM.md`) uyarınca `e5-takvim` dalında sırayla, insansız uygulanır.
+
+## Objectives
+
+`.scratch/takvim-uyum/issues/` altındaki 01–10 biletlerini sırayla tek alt ajanlarla uygulamak, her bilette tam test paketi (`test`, `typecheck`, `lint`, `docs:check`), 4 rotada 1440/1280/390 açık/koyu tarayıcı görsel kontrolü ve ölçüm eşiklerini doğrulamak, sonunda `bun run build` geçmek.
+
+## Starting state
+
+- Dal: `e5-takvim`, başlangıç commit'i: `4944984` (`07b96e6` ADR-0043 ve spec dalda mevcut).
+- `git status`: temiz.
+- Port 3000: boş.
+- Ölçüm araçları: `local-artifacts/olcum-araclari/node_modules/playwright-core` ve `local-artifacts/olcum-araclari/takvim/takvim-genislik.mjs` hazır.
+
+## Work completed
+
+- **Bilet 01 (`01-bos-hucre-ve-kisi-satiri.md`):** `RosterGrid.PersonCell` alt satırı `flex-nowrap` (puan kesilmez, son görev `truncate`) yapıldı; `RosterGrid.EmptyCellButton` `absolute inset-0` ile köşesiz tam hücre düğmesine çevrildi; `globals.css` 1280–1439 kişi sütunu `10rem` oldu; `DESIGN.md` güncellendi (`ADR-0043 madde 5`). Commit'ler: `918a030`, `16f4747`. Doğrulama: `bun run test` (183/184 dosya, 3077 geçti, 7 ortam atlaması), `typecheck`, `lint`, `docs:check` 0 hata; `kanit-cek.mjs` 48/48 PNG (`.impeccable/kanit/takvim-uyum/01/`, 4 rota × 2 rol × 3 genişlik × 2 tema) `issueCount: 0`, görsel inceleme temiz. Ölçüm (`takvim-genislik.mjs` `/calendar?date=2026-12-10`): tek/sıfır işli satırlar 1280/1366/1440/1680 px'te tek değer **57 px** (önce 57 ve 75), ölü şerit **0 px, 0/62** (önce 19 px, 26/62); 2 iş + `+1` satır **76 px** (1280/1366) ve **80 px** (1440). Karar notu: 3 (ölçüm portu `3007`, E5 öncesi envanter temel çizgisi, paralel giriş ekranı değişikliklerini koruyan seçici commit).
+
+## Why these choices were made
+
+Spec, `DESIGN.md`, ADR-0043 ve `YONETIM.md` kuralları izlenir. Belirsizliklerde en küçük ve en kolay geri alınabilir seçenek seçilip biletin `## Comments` bölümüne "Karar notu" olarak yazılır.
+
+## How it was implemented
+
+Her bilet temiz bağlamlı tek `delegate_task` (`providerInstanceId: "antigravity"`, `isolation: "shared"`) ile sırayla uygulanır; orkestratör bitti kontrolünü yapıp logbook'u ayrı commit olarak kaydeder.
+
+## Verification and evidence
+
+- Bilet 01 sonrası `bun run test`: 183 passed | 1 skipped (184 dosya), **3077 passed | 7 skipped**; `typecheck`, `lint`, `docs:check` 0 hata; 48/48 ekran görüntüsü `issueCount: 0`.
+
+## Data, security, and environment impact
+
+Production'a bağlanılmaz; yalnızca yerel geliştirme (staging veritabanı) kullanılır. Veritabanına yazan betik, şema değişikliği ve yeni bağımlılık yasaktır.
+
+## Commits and deployments
+
+Push yok, `main`'e birleştirme yok; tüm commit'ler `e5-takvim` dalında.
+
+## Decisions created or superseded
+
+- Mevcut karar: [ADR-0043](../../decisions/ADR-0043-takvim-gorsel-uyum.md) (yeni ADR oluşturulmadı).
+
+## Remaining work and explicit blockers
+
+- Kalan biletler: 02–10.
+- Koşu sonrası Claude ana oturumu kapısı (`code-review`, bağımsız görsel inceleme, `hallmark`, `better-writing`, `changelog.ts`, Fatih'e kapanış raporu).
+
+## Instructions for the next session
+
+Koşu sonunda bu logbook'u, "Koşu özeti"ni ve biletlerdeki "Karar notu"larını oku; ardından Claude kapısını çalıştır.
+
+## Addenda
