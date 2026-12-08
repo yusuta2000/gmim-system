@@ -57,13 +57,20 @@ function changedFields(data: FormData, exam: CalendarExam) {
   return Object.fromEntries(pairs.filter(([, next, was]) => next !== was).map(([name, next]) => [name, next]))
 }
 
+export type ExamFormInitial = {
+  date?: string
+  startTime?: string
+  endTime?: string
+}
+
 // "Sınav ekle" and "Sınavı düzenle" (canvas: a dialog on desktop, a bottom sheet on the phone). Date and times are native
 // pickers; the weekday is read from the date, so it can never disagree with it. With `exam` the same form edits it.
-export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
+export function ExamForm({ department, open, onOpenChange, exam, initial, onSaved }: {
   department: string
   open: boolean
   onOpenChange: (open: boolean) => void
   exam?: CalendarExam
+  initial?: ExamFormInitial
   onSaved?: (result: ExamUpdateResult) => void
 }) {
   const queryClient = useQueryClient()
@@ -73,7 +80,19 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
   const [errors, setErrors] = useState<ExamErrors>({})
   const [notifyNote, setNotifyNote] = useState('')
   const supervisorCount = exam?.supervisors.length ?? 0
-  const [start, end] = exam ? slotParts(exam.timeSlot) : ['', '']
+  const [examStart, examEnd] = exam ? slotParts(exam.timeSlot) : ['', '']
+  const defaultDate = exam ? exam.date.slice(0, 10) : (initial?.date ?? '')
+  const start = exam ? examStart : (initial?.startTime ?? '')
+  const end = exam ? examEnd : (initial?.endTime ?? '')
+  const sessionKey = `${exam?.id ?? 'new'}:${defaultDate}:${start}:${end}`
+  const [prevSession, setPrevSession] = useState({ open, sessionKey })
+  if (prevSession.open !== open || prevSession.sessionKey !== sessionKey) {
+    setPrevSession({ open, sessionKey })
+    if (open) {
+      setErrors({})
+      setNotifyNote('')
+    }
+  }
   const create = useMutation({
     mutationFn: (payload: Record<string, unknown>) => post('/api/exams', { ...payload, department }),
     onSuccess: async () => { await invalidateFor(queryClient, 'examChanged', department); onOpenChange(false); toast.success('Sınav eklendi') },
@@ -138,12 +157,12 @@ export function ExamForm({ department, open, onOpenChange, exam, onSaved }: {
       description={exam ? `${exam.courseCode} ${exam.courseName}` : `${department === 'DUIM' ? 'DUİM' : 'GMİM'} takvimine eklenir.`}
       actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: isPending } }}
     >
-      <form ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
+      <form key={sessionKey} ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
         <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" defaultValue={exam?.courseCode} className={fieldControl} />}</Field>
         <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" defaultValue={exam?.courseName} className={fieldControl} />}</Field>
         <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={fieldControl} />}</Field>
         <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" defaultValue={exam?.classroom ?? ''} className={fieldControl} />}</Field>
-        <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" defaultValue={exam?.date.slice(0, 10)} className={fieldControl} />}</Field>
+        <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" defaultValue={defaultDate} className={fieldControl} />}</Field>
         <Field label="Gerekli gözetmen" hint={supervisorCount ? `Şu an ${supervisorCount} gözetmen var; bunun altına inilemez.` : undefined} error={errors.requiredSupervisors}>
           {(p) => <input {...p} name="requiredSupervisors" type="number" inputMode="numeric" min={Math.max(1, supervisorCount)} max={20} defaultValue={exam?.requiredSupervisors ?? 1} className={fieldControl} />}
         </Field>
