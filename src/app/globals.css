@@ -554,6 +554,27 @@
   }
 }
 
+/* RosterGrid (ADR-0042, E5-08): month range (28 days) keeps >= 32 px columns (40 px) with centered
+   letter + status icon chips; horizontal scrolling stays inside RosterGrid.Viewport only. */
+[data-part="roster-viewport"][data-range="month"] th[data-day],
+[data-part="roster-viewport"][data-range="month"] td[data-part="roster-cell"] {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  max-width: 2.5rem;
+}
+[data-part="roster-viewport"][data-range="month"] td[data-part="roster-cell"] {
+  padding: 0.25rem;
+}
+[data-part="roster-viewport"][data-range="month"] [data-part="roster-item"] {
+  justify-content: center;
+  gap: 0.125rem;
+  padding-inline: 0.25rem;
+}
+[data-part="roster-viewport"][data-range="month"] [data-part="roster-overflow"] {
+  align-self: center;
+  padding-inline: 0.25rem;
+}
+
 /* The one floating surface (ADR-0016): Peek, notifications, menus, preview and calendar cards, the desktop dialog. */
 @utility surface-float {
   border-radius: var(--radius-panel);

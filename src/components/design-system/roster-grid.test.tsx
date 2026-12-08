@@ -429,4 +429,81 @@ describe('RosterGrid', () => {
       await unmount()
     }
   })
+
+  it('renders month chips with letter, status icon, accessible full name + status, and >= 32 px month column CSS', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport range="month" label="Aylık çizelge">
+          <RosterGrid.Header corner="Görevlendirme sırası">
+            <RosterGrid.ColumnHeader day="2026-12-08" weekday="Sal" dayNumber={8} compact onSelect={() => {}} />
+          </RosterGrid.Header>
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell>
+                <RosterGrid.Item
+                  kind="exam"
+                  status="accepted"
+                  letter="S"
+                  label="GMI 211"
+                  title="GMI 211 Termodinamik I"
+                  href="/calendar?date=2026-12-08&view=month&acik=exam:exam-211"
+                />
+                <RosterGrid.Item
+                  kind="task"
+                  status="pending"
+                  letter="G"
+                  label="MÜDEK raporu"
+                  title="MÜDEK raporu"
+                  href="/calendar?date=2026-12-08&view=month&acik=task:t-1"
+                />
+                <RosterGrid.Item
+                  kind="lesson"
+                  letter="D"
+                  label="GMI 105 laboratuvar"
+                  title="GMI 105 laboratuvar"
+                  onClick={() => {}}
+                />
+                <RosterGrid.Item
+                  kind="absence"
+                  status="rejected"
+                  letter="Y"
+                  label="Görevli izin"
+                  title="Görevli izin"
+                />
+              </RosterGrid.Cell>
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      const items = [...container.querySelectorAll('[data-part="roster-item"]')]
+      expect(items).toHaveLength(4)
+
+      expect(items[0].textContent).toBe('S')
+      expect(items[0].getAttribute('aria-label')).toBe('GMI 211 Termodinamik I, kabul etti')
+      expect(items[0].querySelector('[data-status-icon="accepted"] svg')).not.toBeNull()
+
+      expect(items[1].textContent).toBe('G')
+      expect(items[1].getAttribute('aria-label')).toBe('MÜDEK raporu, yanıt bekliyor')
+      expect(items[1].querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+
+      expect(items[2].textContent).toBe('D')
+      expect(items[2].getAttribute('aria-label')).toBe('GMI 105 laboratuvar')
+      expect(items[2].querySelector('[data-status-icon]')).toBeNull()
+
+      expect(items[3].textContent).toBe('Y')
+      expect(items[3].getAttribute('aria-label')).toBe('Görevli izin, reddetti')
+      expect(items[3].querySelector('[data-status-icon="rejected"] svg')).not.toBeNull()
+
+      const monthDayRule = cssRuleDeclarations('[data-part="roster-viewport"][data-range="month"] th[data-day]').join(' ')
+      expect(monthDayRule).toMatch(/min-width:\s*2\.5rem/)
+      const monthCellRule = cssRuleDeclarations('[data-part="roster-viewport"][data-range="month"] td[data-part="roster-cell"]').join(' ')
+      expect(monthCellRule).toMatch(/min-width:\s*2\.5rem/)
+      expect(monthCellRule).toMatch(/padding:\s*0\.25rem/)
+    } finally {
+      await unmount()
+    }
+  })
 })

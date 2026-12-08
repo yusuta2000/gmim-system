@@ -15,6 +15,12 @@ const KIND_TONE: Record<RosterItemKind, string> = {
   absence: 'bg-kind-absence-hatch text-kind-absence-ink',
 }
 
+const STATUS_LABEL: Record<RosterItemStatus, string> = {
+  accepted: 'kabul etti',
+  pending: 'yanıt bekliyor',
+  rejected: 'reddetti',
+}
+
 function RosterStatusIcon({ status }: { status?: RosterItemStatus }) {
   if (!status) return null
   if (status === 'accepted') {
@@ -308,6 +314,7 @@ export type RosterItemProps = {
   label: string
   title?: string
   letter?: string
+  ariaLabel?: string
   href?: string
   focusKey?: string
   onLinkClick?: (event: MouseEvent<HTMLAnchorElement>) => void
@@ -316,8 +323,11 @@ export type RosterItemProps = {
   className?: string
 }
 
-function RosterGridItem({ kind, status, label, title, letter, href, focusKey, onLinkClick, onClick, selected, className }: RosterItemProps) {
+function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, focusKey, onLinkClick, onClick, selected, className }: RosterItemProps) {
   const interactive = Boolean(href || onClick)
+  const accessibleName = ariaLabel ?? (letter
+    ? (status ? `${title ?? label}, ${STATUS_LABEL[status]}` : (title ?? label))
+    : undefined)
   const shared = cn(
     'flex w-full min-w-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-label leading-tight',
     selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
@@ -329,7 +339,7 @@ function RosterGridItem({ kind, status, label, title, letter, href, focusKey, on
     <>
       <RosterStatusIcon status={status} />
       {letter ? (
-        <span className="shrink-0 font-semibold">{letter}</span>
+        <span aria-hidden="true" data-slot="item-letter" className="shrink-0 font-semibold">{letter}</span>
       ) : (
         <span data-slot="item-label" className="min-w-0 truncate">{label}</span>
       )}
@@ -345,6 +355,7 @@ function RosterGridItem({ kind, status, label, title, letter, href, focusKey, on
         data-kind={kind}
         data-status={status}
         data-record-focus={focusKey}
+        aria-label={accessibleName}
         title={title ?? label}
         onClick={onLinkClick}
         className={shared}
@@ -361,6 +372,7 @@ function RosterGridItem({ kind, status, label, title, letter, href, focusKey, on
         data-part="roster-item"
         data-kind={kind}
         data-status={status}
+        aria-label={accessibleName}
         title={title ?? label}
         onClick={onClick}
         className={shared}
@@ -375,6 +387,7 @@ function RosterGridItem({ kind, status, label, title, letter, href, focusKey, on
       data-part="roster-item"
       data-kind={kind}
       data-status={status}
+      aria-label={accessibleName}
       title={title ?? label}
       className={shared}
     >
