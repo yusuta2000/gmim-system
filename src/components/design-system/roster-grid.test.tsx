@@ -506,4 +506,60 @@ describe('RosterGrid', () => {
       await unmount()
     }
   })
+
+  it('keeps high-contrast inverse day number colour on selected today in DayStrip', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid.DayStrip
+        label="7 ile 13 Aralık 2026"
+        onSelect={() => {}}
+        days={[
+          { day: '2026-12-07', weekday: 'Pzt', dayNumber: 7, ariaLabel: '7 Aralık Pazartesi' },
+          { day: '2026-12-08', weekday: 'Sal', dayNumber: 8, isToday: true, isSelected: true, hasWork: true, ariaLabel: '8 Aralık Salı' },
+          { day: '2026-12-09', weekday: 'Çar', dayNumber: 9, ariaLabel: '9 Aralık Çarşamba' },
+        ]}
+      />,
+    )
+
+    try {
+      const selectedTodayBtn = container.querySelector<HTMLButtonElement>('button[data-day="2026-12-08"]')!
+      const selectedTodayNum = selectedTodayBtn.querySelector('[data-numeric="true"]')!
+      expect(selectedTodayBtn.className).toContain('bg-ink')
+      expect(selectedTodayNum.className).toContain('text-on-accent')
+      expect(selectedTodayNum.className).toContain('font-semibold')
+      expect(selectedTodayNum.className).not.toContain('text-dept-ink')
+
+      const normalNum = container.querySelector('button[data-day="2026-12-07"] [data-numeric="true"]')!
+      expect(normalNum.className).toContain('text-ink')
+      expect(normalNum.className).not.toContain('text-dept-ink')
+      expect(normalNum.className).not.toContain('text-on-accent')
+    } finally {
+      await unmount()
+    }
+
+    const second = await render(
+      <RosterGrid.DayStrip
+        label="7 ile 13 Aralık 2026"
+        onSelect={() => {}}
+        days={[
+          { day: '2026-12-08', weekday: 'Sal', dayNumber: 8, isToday: true, isSelected: false, ariaLabel: '8 Aralık Salı' },
+          { day: '2026-12-09', weekday: 'Çar', dayNumber: 9, isToday: false, isSelected: true, ariaLabel: '9 Aralık Çarşamba' },
+        ]}
+      />,
+    )
+
+    try {
+      const unselectedTodayBtn = second.container.querySelector<HTMLButtonElement>('button[data-day="2026-12-08"]')!
+      const unselectedTodayNum = unselectedTodayBtn.querySelector('[data-numeric="true"]')!
+      expect(unselectedTodayBtn.className).toContain('ring-dept')
+      expect(unselectedTodayNum.className).toContain('text-dept-ink')
+      expect(unselectedTodayNum.className).toContain('font-semibold')
+      expect(unselectedTodayNum.className).not.toContain('text-on-accent')
+
+      const selectedOtherNum = second.container.querySelector('button[data-day="2026-12-09"] [data-numeric="true"]')!
+      expect(selectedOtherNum.className).toContain('text-on-accent')
+      expect(selectedOtherNum.className).not.toContain('text-dept-ink')
+    } finally {
+      await second.unmount()
+    }
+  })
 })

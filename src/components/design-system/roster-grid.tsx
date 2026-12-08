@@ -582,7 +582,11 @@ function RosterGridDayStrip({ label, days, onSelect, className }: RosterDayStrip
           </span>
           <span
             data-numeric="true"
-            className={cn('text-body leading-tight tabular-nums', item.isToday && !item.isSelected && 'font-semibold')}
+            className={cn(
+              'text-body leading-tight tabular-nums',
+              item.isSelected ? 'text-on-accent' : item.isToday ? 'text-dept-ink' : 'text-ink',
+              item.isToday && 'font-semibold',
+            )}
           >
             {item.dayNumber}
           </span>

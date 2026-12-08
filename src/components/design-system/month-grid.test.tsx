@@ -630,5 +630,28 @@ describe('MonthGrid', () => {
       await click([...phone().querySelectorAll('button')].find((b) => b.textContent === 'Bugün')!)
       expect(onToday).toHaveBeenCalledTimes(1)
     })
+
+    it('keeps high-contrast inverse day number colour when the selected phone strip day is today', async () => {
+      view = await render(<MonthGrid {...props({ selectedDay: '2026-12-08', today: '2026-12-08' })} />)
+      const selectedTodayBtn = phone().querySelector<HTMLButtonElement>('[data-part="day-strip"] button[data-day="2026-12-08"]')!
+      const selectedTodayNum = selectedTodayBtn.querySelector('[data-numeric="true"]')!
+      expect(selectedTodayBtn.className).toContain('bg-ink')
+      expect(selectedTodayNum.className).toContain('text-on-accent')
+      expect(selectedTodayNum.className).toContain('font-semibold')
+      expect(selectedTodayNum.className).not.toContain('text-dept-ink')
+
+      await view.unmount()
+      view = await render(<MonthGrid {...props({ selectedDay: '2026-12-09', today: '2026-12-08' })} />)
+      const unselectedTodayBtn = phone().querySelector<HTMLButtonElement>('[data-part="day-strip"] button[data-day="2026-12-08"]')!
+      const unselectedTodayNum = unselectedTodayBtn.querySelector('[data-numeric="true"]')!
+      expect(unselectedTodayBtn.className).toContain('ring-dept')
+      expect(unselectedTodayNum.className).toContain('text-dept-ink')
+      expect(unselectedTodayNum.className).toContain('font-semibold')
+      expect(unselectedTodayNum.className).not.toContain('text-on-accent')
+
+      const selectedOtherNum = phone().querySelector('[data-part="day-strip"] button[data-day="2026-12-09"] [data-numeric="true"]')!
+      expect(selectedOtherNum.className).toContain('text-on-accent')
+      expect(selectedOtherNum.className).not.toContain('text-dept-ink')
+    })
   })
 })

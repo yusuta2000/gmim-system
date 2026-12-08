@@ -282,7 +282,14 @@ export function MonthGrid(props: MonthGridProps) {
                 <span className={cn('text-label leading-tight', selected ? 'text-on-accent/80' : isToday ? 'text-dept-ink' : 'text-ink-muted')}>
                   {formatWeekdayShort(day)}
                 </span>
-                <span data-numeric="true" className={cn('text-body leading-tight tabular-nums', isToday && !selected && 'font-semibold')}>
+                <span
+                  data-numeric="true"
+                  className={cn(
+                    'text-body leading-tight tabular-nums',
+                    selected ? 'text-on-accent' : isToday ? 'text-dept-ink' : 'text-ink',
+                    isToday && 'font-semibold',
+                  )}
+                >
                   {number}
                 </span>
                 {count > 0 && (
