@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Check, type LucideIcon } from 'lucide-react'
-import { createSelectController, Select, SelectContent, SelectEmpty, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue, type SelectOpenChangeReason } from '@ui-sdk/react/select'
+import { createSelectController, Select, SelectContent, SelectEmpty, SelectInput, SelectItem, SelectItemIndicator, SelectList, SelectTrigger, SelectValue, type ListFilter, type SelectOpenChangeReason } from '@ui-sdk/react/select'
 import { cn } from '@/lib/utils'
 
 export const propertyBox = 'h-(--control-h) max-w-full min-w-0 rounded-control border border-hairline bg-surface text-meta text-ink hover:bg-surface-hover any-pointer-coarse:text-base disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger'
@@ -47,7 +47,7 @@ export function PropertyItem({ value, name, label = name, hint, lead, figure, de
   )
 }
 
-export function PropertySelect({ id, label, describedBy, icon: Icon, placeholder, value, onValueChange, onOpenChange, onOpenChangeComplete, name, error, disabled, searchLabel, empty, suffix, className, triggerClassName, children }: {
+export function PropertySelect({ id, label, describedBy, icon: Icon, placeholder, value, onValueChange, onOpenChange, onOpenChangeComplete, name, error, disabled, searchLabel, empty, filter, suffix, className, triggerClassName, children }: {
   id: string
   label: string
   describedBy?: string
@@ -62,6 +62,7 @@ export function PropertySelect({ id, label, describedBy, icon: Icon, placeholder
   disabled?: boolean
   searchLabel: string
   empty: string
+  filter?: ListFilter<string>
   suffix?: ReactNode
   className?: string
   triggerClassName?: string
@@ -83,6 +84,7 @@ export function PropertySelect({ id, label, describedBy, icon: Icon, placeholder
       value={value}
       onValueChange={(next: string | null) => onValueChange(next)}
       onOpenChange={onOpenChange && ((open, details) => onOpenChange(open, details.reason))}
+      filter={filter}
       onOpenChangeComplete={(open) => {
         // The sheet's scroll snap can finish at its closed position when reopening on touch.
         const popup = content.current

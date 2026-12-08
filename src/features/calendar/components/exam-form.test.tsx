@@ -1,7 +1,17 @@
 import { act, useState } from 'react'
 import { expect, it } from 'vitest'
 import { ExamForm, type ExamFormInitial } from '@/features/calendar/components/exam-form'
-import { byLabel, fill, flush, mockApi, press, renderScreen, sent } from '@/test/screen'
+import { flush, press as pointerPress, type as typeInto } from '@/test/render'
+import { byLabel, fill, mockApi, press, queryAllByRole, renderScreen, sent } from '@/test/screen'
+
+const visible = (el: Element) => !el.closest('[hidden], [inert], [aria-hidden="true"]')
+const picker = (name: string) => queryAllByRole('combobox', { name }).filter(visible)[0]
+const openList = () => {
+  const [list] = queryAllByRole('listbox').filter(visible)
+  if (!list) throw new Error('No open list')
+  return list
+}
+const visibleOptions = () => queryAllByRole('option', { within: openList() }).filter(visible)
 
 it.each([
   { timing: 'while pending', immediate: false },
@@ -116,4 +126,76 @@ it('updates prefilled date and time on reopen and clears them when reopened with
   expect((byLabel('Tarih') as HTMLInputElement).value).toBe('')
   expect((byLabel('Başlangıç') as HTMLInputElement).value).toBe('')
   expect((byLabel('Bitiş') as HTMLInputElement).value).toBe('')
+})
+
+it('searches courses by code or name, fills courseCode and courseName on selection, and submits both', async () => {
+  mockApi({ 'POST /api/exams': { ok: true } })
+  await renderScreen(
+    <ExamForm department="GMIM" open onOpenChange={() => undefined} initial={{ date: '2026-12-19', startTime: '10:00', endTime: '11:00' }} />,
+    { role: 'admin' },
+  )
+
+  await pointerPress(picker('Ders'))
+  await flush()
+
+  const search = picker('Ders ara') as HTMLInputElement
+  await typeInto(search, 'fiz')
+  await flush()
+
+  expect(visibleOptions().some((o) => o.textContent?.includes('FIZ 101') && o.textContent?.includes('Fizik I'))).toBe(true)
+
+  await typeInto(search, 'ısı geç')
+  await flush()
+  expect(visibleOptions().map((o) => o.textContent)).toEqual([expect.stringContaining('Isı Geçişi')])
+
+  await typeInto(search, 'fiz')
+  await flush()
+  const fiz101 = visibleOptions().find((o) => o.textContent?.includes('Fizik I'))!
+  await pointerPress(fiz101)
+  await flush()
+
+  expect((byLabel('Ders kodu') as HTMLInputElement).value).toBe('FIZ 101')
+  expect((byLabel('Ders adı') as HTMLInputElement).value).toBe('Fizik I')
+
+  await press('Sınavı kaydet')
+  expect(sent('POST', '/api/exams')[0].body).toMatchObject({
+    courseCode: 'FIZ 101',
+    courseName: 'Fizik I',
+  })
+})
+
+it('shows empty state when course is not listed and allows free-text entry', async () => {
+  mockApi({ 'POST /api/exams': { ok: true } })
+  await renderScreen(
+    <ExamForm department="GMIM" open onOpenChange={() => undefined} initial={{ date: '2026-12-19', startTime: '10:00', endTime: '11:00' }} />,
+    { role: 'admin' },
+  )
+
+  await pointerPress(picker('Ders'))
+  await flush()
+
+  const search = picker('Ders ara') as HTMLInputElement
+  await typeInto(search, 'olmayan seçmeli')
+  await flush()
+
+  expect(visibleOptions()).toHaveLength(0)
+  expect(document.body.textContent).toContain('Listede yok, elle yazın')
+
+  await act(async () => {
+    search.focus()
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  })
+  await flush()
+
+  expect(queryAllByRole('listbox').filter(visible)).toHaveLength(0)
+  expect(queryAllByRole('dialog').filter(visible)).toHaveLength(1)
+
+  await fill(byLabel('Ders kodu'), 'GMI 405E')
+  await fill(byLabel('Ders adı'), 'Seçmeli Ders')
+  await press('Sınavı kaydet')
+
+  expect(sent('POST', '/api/exams')[0].body).toMatchObject({
+    courseCode: 'GMI 405E',
+    courseName: 'Seçmeli Ders',
+  })
 })

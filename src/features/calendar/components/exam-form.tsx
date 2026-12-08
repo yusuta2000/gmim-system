@@ -1,14 +1,18 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ChevronDown } from 'lucide-react'
 import { toast } from 'sonner'
 import { DecisionDialog, Field, fieldControl, fieldTextarea } from '@/components/design-system'
+import { keepPropertySelectEscape, PropertyItem, PropertySelect } from '@/components/design-system/property-select'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { isConflict, refreshExam } from '@/features/calendar/components/exam-refresh'
+import { findCourseByCode, GMIM_COURSES, matchesCourseText } from '@/features/calendar/courses'
 import type { CalendarExam, ExamUpdateResult } from '@/features/calendar/types'
 import { apiFetch } from '@/lib/api-client'
 import { invalidateFor } from '@/lib/query-invalidation'
+import { cn } from '@/lib/utils'
 
 const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 // The weekday an exam is stored with, from its date ('YYYY-MM-DD' is a calendar day, read in UTC so it never shifts).
@@ -75,10 +79,13 @@ export function ExamForm({ department, open, onOpenChange, exam, initial, onSave
 }) {
   const queryClient = useQueryClient()
   const portal = usePortalContext()
+  const courseSelectId = useId()
   const form = useRef<HTMLFormElement>(null)
   const submitting = useRef(false)
   const [errors, setErrors] = useState<ExamErrors>({})
   const [notifyNote, setNotifyNote] = useState('')
+  const [courseCode, setCourseCode] = useState(exam?.courseCode ?? '')
+  const [courseName, setCourseName] = useState(exam?.courseName ?? '')
   const supervisorCount = exam?.supervisors.length ?? 0
   const [examStart, examEnd] = exam ? slotParts(exam.timeSlot) : ['', '']
   const defaultDate = exam ? exam.date.slice(0, 10) : (initial?.date ?? '')
@@ -91,7 +98,18 @@ export function ExamForm({ department, open, onOpenChange, exam, initial, onSave
     if (open) {
       setErrors({})
       setNotifyNote('')
+      setCourseCode(exam?.courseCode ?? '')
+      setCourseName(exam?.courseName ?? '')
     }
+  }
+  const selectedCourse = GMIM_COURSES.find((course) => course.code === courseCode && course.name === courseName)?.code ?? null
+
+  function selectCourse(code: string | null) {
+    const course = code ? findCourseByCode(code) : undefined
+    if (!course) return
+    setCourseCode(course.code)
+    setCourseName(course.name)
+    setErrors((prev) => ({ ...prev, courseCode: undefined, courseName: undefined }))
   }
   const create = useMutation({
     mutationFn: (payload: Record<string, unknown>) => post('/api/exams', { ...payload, department }),
@@ -153,13 +171,40 @@ export function ExamForm({ department, open, onOpenChange, exam, initial, onSave
     <DecisionDialog
       open={open}
       onOpenChange={(next) => { if (!next) { setErrors({}); setNotifyNote('') } onOpenChange(next) }}
+      onEscapeKeyDown={keepPropertySelectEscape}
       title={exam ? 'Sınavı düzenle' : 'Yeni sınav'}
       description={exam ? `${exam.courseCode} ${exam.courseName}` : `${department === 'DUIM' ? 'DUİM' : 'GMİM'} takvimine eklenir.`}
       actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: isPending } }}
     >
       <form key={sessionKey} ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
-        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" defaultValue={exam?.courseCode} className={fieldControl} />}</Field>
-        <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" defaultValue={exam?.courseName} className={fieldControl} />}</Field>
+        <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
+          <label htmlFor={courseSelectId} className="text-label">Ders</label>
+          <PropertySelect
+            id={courseSelectId}
+            label="Ders"
+            placeholder="Ders seçin"
+            value={selectedCourse}
+            onValueChange={selectCourse}
+            searchLabel="Ders ara"
+            empty="Listede yok, elle yazın"
+            filter={(item, query) => matchesCourseText(item.label, query)}
+            className="w-(--anchor-width)"
+            triggerClassName={cn(fieldControl, 'flex items-center justify-between gap-2 text-left')}
+            suffix={<ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />}
+          >
+            {GMIM_COURSES.map((course) => (
+              <PropertyItem
+                key={course.code}
+                value={course.code}
+                lead={course.code}
+                name={course.name}
+                label={`${course.code} — ${course.name}`}
+              />
+            ))}
+          </PropertySelect>
+        </div>
+        <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} className={fieldControl} />}</Field>
+        <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" value={courseName} onChange={(e) => setCourseName(e.target.value)} className={fieldControl} />}</Field>
         <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={fieldControl} />}</Field>
         <Field label="Sınıf (isteğe bağlı)">{(p) => <input {...p} name="classroom" defaultValue={exam?.classroom ?? ''} className={fieldControl} />}</Field>
         <Field label="Tarih" error={errors.date}>{(p) => <input {...p} name="date" type="date" defaultValue={defaultDate} className={fieldControl} />}</Field>
