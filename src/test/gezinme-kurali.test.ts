@@ -47,6 +47,7 @@ const SERBEST: Entry[] = [
   { yer: "src/app/page.tsx › redirect(next ?? '/dashboard')", neden: 'giriş sonrası istenen sayfa (G41)' },
   { yer: "src/app/portal-client.tsx › router.push(nextPath ?? '/dashboard')", neden: 'giriş sonrası istenen sayfa (G41)' },
   { yer: "src/features/account/use-logout.ts › router.replace('/')", neden: 'çıkış' },
+  { yer: 'src/components/entity/prototype-record-opening.tsx › router.replace(href)', neden: 'prototip seçeneği (?variant=), ekran aynı' },
   { yer: 'src/lib/api-client.ts › location.assign(loginHref(`${location.pathname}${location.search}${location.hash}`))', neden: 'oturum düştü: girişe' },
   { yer: 'src/proxy.ts › redirect(new URL(loginHref(path), request.url))', neden: 'oturum yok: girişe' },
   // Legacy addresses (G40, ADR-0029 Migration impact): the pure address functions redirect them.
