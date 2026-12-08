@@ -31,6 +31,14 @@ T3 Code ve Gemini'nin araçlarıyla ilgili olgular (araç adları, skill keşfi,
 - `gemini-4-carbon` Fatih'in o koşu için açık izni olmadan kullanılmaz.
 - Yönetim dosyası bu tabloyu tekrar yazmaz; yalnız "küçük bilet" sayılan biletleri listeler.
 
+**Küçük bilet** (Hydrogen). Claude yönetim dosyasını yazarken spec'in dosya sahipliği tablosuna bakarak karar verir. Üçü birden tutmalı:
+
+1. En çok iki kod dosyası değişir (test ve belge sayılmaz).
+2. Ortak tasarım parçasının (`src/components/design-system/`) API'si ya da yeni kipi yok; varsa yalnız sınıf ya da değer düzeltmesi.
+3. Spec ne yapılacağını tam söyler: metin tabloda, davranış yazılı; ölçüm, görsel yargı ya da ortam belirsizliği (port, paralel değişiklik, temel çizgi) beklenmez.
+
+Biri tutmazsa Neon. Örnek (takvim uyumu, 2026-12-08): 06 (+3 satır, 2 dosya) ve 09 (+42 satır, 1 dosya, karar notu 0) küçük; 01 kodu küçük (+6) olduğu hâlde 4 karar notu çıktı, Neon doğruydu; 02–05, 07, 08 ortak parça ve çok dosya, Neon.
+
 ## Prerequisites
 
 Claude, koşuyu başlatmadan önce (hepsi geçmeli):
