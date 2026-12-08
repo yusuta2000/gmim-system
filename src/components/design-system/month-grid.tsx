@@ -349,13 +349,21 @@ export function MonthGrid(props: MonthGridProps) {
         )}
 
         {view === 'month' && (
-          <div role="grid" aria-label={title} onKeyDown={onGridKey} className="border-t border-l border-hairline">
+          <div role="grid" aria-label={title} onKeyDown={onGridKey}>
             <div role="row" className="grid grid-cols-7">
-              {heads.map((head) => <span key={head} role="columnheader" className="border-r border-b border-hairline p-2 text-meta">{head}</span>)}
+              {heads.map((head, index) => (
+                <span
+                  key={head}
+                  role="columnheader"
+                  className={cn('border-r border-b border-hairline py-2 pr-2 text-meta', index === 0 ? 'pl-0' : 'pl-2')}
+                >
+                  {head}
+                </span>
+              ))}
             </div>
             {chunk(cells, 7).map((row) => (
               <div key={row[0]} role="row" className="grid grid-cols-7">
-                {row.map((day) => {
+                {row.map((day, colIndex) => {
                   const list = days.get(day) ?? []
                   const own = inMonth(day, month)
                   const isToday = day === today
@@ -366,7 +374,8 @@ export function MonthGrid(props: MonthGridProps) {
                       role="gridcell"
                       data-cell={day}
                       className={cn(
-                        'flex min-h-28 min-w-0 flex-col items-stretch gap-0.5 border-r border-b border-hairline p-2',
+                        'flex min-h-28 min-w-0 flex-col items-stretch gap-0.5 border-r border-b border-hairline py-2 pr-2',
+                        colIndex === 0 ? 'pl-0' : 'pl-2',
                         isToday && 'outline outline-1 -outline-offset-2 outline-dept',
                       )}
                     >
@@ -640,7 +649,7 @@ function HourAxis() {
         <span
           key={hour}
           data-numeric="true"
-          className="absolute right-2 text-section-label font-normal tabular-nums"
+          className="absolute left-0 text-section-label font-normal tabular-nums"
           style={{ top: i === 0 ? 2 : `calc(${i} * var(--week-hour) - ${i === HOURS.length - 1 ? 17 : 8}px)` }}
         >
           {String(hour).padStart(2, '0')}:00
@@ -689,7 +698,7 @@ function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...open
   return (
     <div
       style={{ gridTemplateColumns }}
-      className="grid border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]"
+      className="grid [--week-hour:44px] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]"
     >
       <span aria-hidden="true" className="border-r border-b border-hairline" />
       {week.map((day, index) => {
@@ -724,7 +733,7 @@ function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...open
           </span>
         )
       })}
-      <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal">Tüm gün</span>
+      <span className="border-r border-b border-hairline py-2 pr-2 pl-0 text-left text-section-label font-normal">Tüm gün</span>
       {week.map((day, index) => {
         const weekend = index >= 5
         return (
@@ -809,8 +818,8 @@ function DayColumns({ day, week, days, onEmptySlotClick, ...opens }: Opens & {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-3">
         {list.length === 0 && <EmptyLine text="Bu gün iş yok" />}
-        <div className="grid grid-cols-[56px_minmax(0,1fr)] border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:[--week-hour:88px]">
-          <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal">Tüm gün</span>
+        <div className="grid grid-cols-[56px_minmax(0,1fr)] [--week-hour:44px] any-pointer-coarse:[--week-hour:88px]">
+          <span className="border-r border-b border-hairline py-2 pr-2 pl-0 text-left text-section-label font-normal">Tüm gün</span>
           <div data-all-day={day} className="flex min-h-8 min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
             {allDayEvents.map((event) => (
               <EventBlock key={event.id} event={event} layout="desktop" {...opens}>

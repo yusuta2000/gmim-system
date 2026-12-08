@@ -800,4 +800,47 @@ describe('MonthGrid', () => {
       viewSlot.remove()
     })
   })
+
+  describe('open grid without outer top/left borders (ADR-0043 madde 3)', () => {
+    it('omits outer top/left borders in month view and aligns first column to left edge', async () => {
+      view = await render(<MonthGrid {...props({ view: 'month', selectedDay: '2026-12-10' })} />)
+      const grid = desktop().querySelector<HTMLElement>('[role="grid"]')!
+      const gridClasses = grid.className.split(/\s+/)
+      expect(gridClasses).not.toContain('border-t')
+      expect(gridClasses).not.toContain('border-l')
+
+      const colHeaders = [...grid.querySelectorAll<HTMLElement>('[role="columnheader"]')]
+      expect(colHeaders[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['pl-0', 'border-r', 'border-b']))
+      expect(colHeaders[1].className.split(/\s+/)).toContain('pl-2')
+
+      const firstRowCells = [...grid.querySelectorAll<HTMLElement>('[role="row"]:nth-of-type(2) [role="gridcell"]')]
+      expect(firstRowCells[0].className.split(/\s+/)).toEqual(expect.arrayContaining(['pl-0', 'border-r', 'border-b']))
+      expect(firstRowCells[1].className.split(/\s+/)).toContain('pl-2')
+    })
+
+    it('omits outer top/left borders in week and day views and aligns hour axis and Tüm gün to left edge', async () => {
+      view = await render(<MonthGrid {...props({ view: 'week', selectedDay: '2026-12-10' })} />)
+      const weekGrid = desktop().querySelector<HTMLElement>('[data-week-header]')!.parentElement!
+      expect(weekGrid.className.split(/\s+/)).not.toContain('border-t')
+      expect(weekGrid.className.split(/\s+/)).not.toContain('border-l')
+
+      const weekAllDayLabel = [...weekGrid.querySelectorAll<HTMLElement>('span')].find((el) => el.textContent === 'Tüm gün')!
+      expect(weekAllDayLabel.className.split(/\s+/)).toEqual(expect.arrayContaining(['pl-0', 'text-left', 'border-r', 'border-b']))
+      const weekHour08 = [...weekGrid.querySelectorAll<HTMLElement>('[data-numeric="true"]')].find((el) => el.textContent === '08:00')!
+      expect(weekHour08.className.split(/\s+/)).toContain('left-0')
+      expect(weekHour08.className.split(/\s+/)).not.toContain('right-2')
+      await view.unmount()
+
+      view = await render(<MonthGrid {...props({ view: 'day', selectedDay: '2026-12-10' })} />)
+      const dayGrid = desktop().querySelector<HTMLElement>('[data-day-column]')!.parentElement!
+      expect(dayGrid.className.split(/\s+/)).not.toContain('border-t')
+      expect(dayGrid.className.split(/\s+/)).not.toContain('border-l')
+
+      const dayAllDayLabel = [...dayGrid.querySelectorAll<HTMLElement>('span')].find((el) => el.textContent === 'Tüm gün')!
+      expect(dayAllDayLabel.className.split(/\s+/)).toEqual(expect.arrayContaining(['pl-0', 'text-left', 'border-r', 'border-b']))
+      const dayHour08 = [...dayGrid.querySelectorAll<HTMLElement>('[data-numeric="true"]')].find((el) => el.textContent === '08:00')!
+      expect(dayHour08.className.split(/\s+/)).toContain('left-0')
+      expect(dayHour08.className.split(/\s+/)).not.toContain('right-2')
+    })
+  })
 })
