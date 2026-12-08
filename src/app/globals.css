@@ -575,6 +575,21 @@
   padding-inline: 0.25rem;
 }
 
+/* RosterGrid (ADR-0042, E5-09): day range (people × 08:00–19:00 hours + Tüm gün) keeps hour headers
+   unclipped at 1440 and 1280 px while confining horizontal scroll to RosterGrid.Viewport only. */
+[data-part="roster-viewport"][data-range="day"] thead th:not([data-slot="roster-corner"]) {
+  min-width: 5.5rem;
+  width: 5.5rem;
+}
+[data-part="roster-viewport"][data-range="day"] thead th:nth-child(2),
+[data-part="roster-viewport"][data-range="day"] tbody td:nth-child(2) {
+  min-width: 8rem;
+  width: 8rem;
+}
+[data-part="roster-viewport"][data-range="day"] td[data-part="roster-cell"] {
+  padding: 0.25rem;
+}
+
 /* The one floating surface (ADR-0016): Peek, notifications, menus, preview and calendar cards, the desktop dialog. */
 @utility surface-float {
   border-radius: var(--radius-panel);

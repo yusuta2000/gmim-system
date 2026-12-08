@@ -10,6 +10,8 @@ export type CellAddMenuProps = {
   personId: string
   personName: string
   day: string
+  startTime?: string
+  endTime?: string
   exams: readonly CalendarExam[]
   trigger: ReactElement<{ onClick?: () => void }>
   align?: 'start' | 'end'
@@ -29,6 +31,8 @@ export function CellAddMenu({
   personId,
   personName,
   day,
+  startTime,
+  endTime,
   exams,
   trigger,
   align = 'start',
@@ -39,6 +43,9 @@ export function CellAddMenu({
   const [sheetOpen, setSheetOpen] = useState(false)
   const desktop = useDesktopPointer() === true
   const heading = `${personName}, ${formatDay(day, 'short')}`
+  const examInitial: ExamFormInitial = startTime && endTime
+    ? { date: day, startTime, endTime }
+    : { date: day }
 
   const actions: CellAction[] = [
     { key: 'task', label: 'Görev oluştur', onSelect: () => onCreateTask(personId, day) },
@@ -47,7 +54,7 @@ export function CellAddMenu({
       label: `Gözetmen ata: ${exam.courseCode}`,
       onSelect: () => onAssignSupervisor(exam, personId),
     })),
-    { key: 'exam', label: 'Sınav ekle', onSelect: () => onCreateExam({ date: day }) },
+    { key: 'exam', label: 'Sınav ekle', onSelect: () => onCreateExam(examInitial) },
   ]
 
   if (desktop) {

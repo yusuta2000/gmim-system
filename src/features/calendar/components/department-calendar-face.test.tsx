@@ -116,10 +116,13 @@ describe('Bölüm · Hafta (E5-04)', () => {
     expect(findButton('Bölüm')?.getAttribute('aria-pressed')).toBe('true')
     expect(findButton('Benim')?.getAttribute('aria-pressed')).toBe('false')
 
-    // Hafta and Ay are shown in Bölüm view switch; Gün stays hidden until ticket 09.
+    // Gün, Hafta, Ay are shown in Bölüm view switch in spec order.
+    const viewGroup = document.querySelector('[aria-label="Görünüm"]')!
+    const viewButtons = [...viewGroup.querySelectorAll('button')]
+    expect(viewButtons.map((btn) => btn.textContent?.trim())).toEqual(['Gün', 'Hafta', 'Ay'])
+    expect(findButton('Gün')?.getAttribute('aria-pressed')).toBe('false')
     expect(findButton('Hafta')?.getAttribute('aria-pressed')).toBe('true')
     expect(findButton('Ay')?.getAttribute('aria-pressed')).toBe('false')
-    expect(findButton('Gün')).toBeUndefined()
 
     // Single primary button "Sınav ekle" and "⋯" menu with Görev oluştur, Program ekle, Haftalık program.
     expect(findButton('Sınav ekle')).toBeDefined()
@@ -591,7 +594,7 @@ describe('Bölüm · Ay (E5-08)', () => {
 
     expect(findButton('Ay')?.getAttribute('aria-pressed')).toBe('true')
     expect(findButton('Hafta')?.getAttribute('aria-pressed')).toBe('false')
-    expect(findButton('Gün')).toBeUndefined()
+    expect(findButton('Gün')?.getAttribute('aria-pressed')).toBe('false')
 
     const viewport = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
     expect(viewport.getAttribute('data-range')).toBe('month')
@@ -730,5 +733,141 @@ describe('Bölüm · Ay (E5-08)', () => {
 
     const menu = getByRole('menu')
     expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+  })
+})
+
+describe('Bölüm · Gün (E5-09)', () => {
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('renders people × hours (08:00–19:00) with Tüm gün column for tasks, timed items in hour slots, and ±1 day navigation', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=bolum&view=day&date=2026-12-08' })
+
+    expect(findButton('Gün')?.getAttribute('aria-pressed')).toBe('true')
+    expect(headings()).toContain('8 Aralık Salı')
+
+    const viewport = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    expect(viewport.getAttribute('data-range')).toBe('day')
+
+    // Column headers: corner "Görevlendirme sırası", then "Tüm gün", then 12 hourly columns 08:00..19:00.
+    const colHeaders = [...viewport.querySelectorAll('thead th')]
+    expect(colHeaders.map((th) => th.textContent?.trim())).toEqual([
+      'Görevlendirme sırası',
+      'Tüm gün',
+      '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',
+      '14:00', '15:00', '16:00', '17:00', '18:00', '19:00',
+    ])
+
+    // Emre (row 0): tasks are in "Tüm gün" column (cell index 0), NOT in hour columns.
+    const emreRow = viewport.querySelectorAll('[data-part="roster-row"]')[0]
+    const emreCells = [...emreRow.querySelectorAll('[data-part="roster-cell"]')]
+    expect(emreCells).toHaveLength(13) // 1 Tüm gün + 12 hours
+    expect(emreCells[0].textContent).toContain('MÜDEK raporu')
+    expect(emreCells[0].textContent).toContain('Laboratuvar sayımı')
+
+    // 08:00 (cell index 1) is empty.
+    expect(emreCells[1].getAttribute('data-empty')).toBe('true')
+    // 09:00 (cell index 2) has GMI 211 (09:30-11:30).
+    expect(emreCells[2].textContent).toContain('GMI 211')
+    expect(emreCells[2].textContent).not.toContain('MÜDEK raporu')
+    // 10:00 (cell index 3) and 11:00 (cell index 4) have both GMI 211 and GMI 105 laboratuvar (10:00-12:00).
+    expect(emreCells[3].textContent).toContain('GMI 211')
+    expect(emreCells[3].textContent).toContain('GMI 105 laboratuvar')
+    expect(emreCells[4].textContent).toContain('GMI 211')
+    expect(emreCells[4].textContent).toContain('GMI 105 laboratuvar')
+    // 12:00 (cell index 5) is empty.
+    expect(emreCells[5].getAttribute('data-empty')).toBe('true')
+
+    // Önceki gün / Sonraki gün shift date by ±1 day.
+    await press('Sonraki gün')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?yuz=bolum&view=day&date=2026-12-09')
+    await press('Önceki gün')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?yuz=bolum&view=day&date=2026-12-07')
+  })
+
+  it('opens CellAddMenu on empty hour slot and prefills ExamForm with clicked day and hour (+1h)', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=bolum&view=day&date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    const trigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara 10:00 saatine ekle', within: grid })
+    trigger.focus()
+    await act(async () => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+
+    const menu = getByRole('menu')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(getByRole('menuitem', { name: 'Görev oluştur', within: menu })).toBeDefined()
+    expect(getByRole('menuitem', { name: 'Gözetmen ata: GMI 211', within: menu })).toBeDefined()
+
+    const examItem = getByRole('menuitem', { name: 'Sınav ekle', within: menu })
+    await click(examItem)
+    await flush()
+
+    const dialog = getByRole('dialog')
+    expect((byLabel('Tarih', dialog) as HTMLInputElement).value).toBe('2026-12-08')
+    expect((byLabel('Başlangıç', dialog) as HTMLInputElement).value).toBe('10:00')
+    expect((byLabel('Bitiş', dialog) as HTMLInputElement).value).toBe('11:00')
+  })
+
+  it('opens TaskCompose with person and day prefilled when "Görev oluştur" is chosen from an hour slot', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=bolum&view=day&date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    const trigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara 14:00 saatine ekle', within: grid })
+    trigger.focus()
+    await act(async () => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+
+    await click(getByRole('menuitem', { name: 'Görev oluştur' }))
+    await flush()
+
+    const dialog = document.querySelector<HTMLElement>('[data-part="task-compose"]')!
+    expect(dialog).not.toBeNull()
+    expect(dialog.querySelector<HTMLInputElement>('input[name="date"]')?.value).toBe('2026-12-08')
+    expect(dialog.querySelector('#task-assistant')?.textContent).toContain('Ayşe Yıldırım')
+  })
+
+  it('preserves selected day when switching between Gün, Hafta and Ay', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    function Host() {
+      useScreenHistory()
+      return <CalendarScreen />
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-10&view=day' })
+
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('day')
+    expect(headings()).toContain('10 Aralık Perşembe')
+
+    await press('Hafta')
+    expect(nav.search).toContain('date=2026-12-10')
+    expect(nav.search).toContain('view=week')
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('week')
+
+    await press('Ay')
+    expect(nav.search).toContain('date=2026-12-10')
+    expect(nav.search).toContain('view=month')
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('month')
+
+    await press('Gün')
+    expect(nav.search).toContain('date=2026-12-10')
+    expect(nav.search).toContain('view=day')
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('day')
+    expect(headings()).toContain('10 Aralık Perşembe')
   })
 })

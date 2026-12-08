@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -10,6 +10,7 @@ import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { CalendarView } from '@/features/calendar/calendar-address'
+import { buildBoardDayHours } from '@/features/calendar/calendar-board'
 import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import { DepartmentDayPanel } from '@/features/calendar/components/department-day-panel'
 import { ExamForm, type ExamFormInitial } from '@/features/calendar/components/exam-form'
@@ -21,8 +22,8 @@ import { formatDay, formatWeekdayShort, formatWeekRange, istanbulDay } from '@/l
 
 const DAY_MS = 86_400_000
 const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
-// Gün stays hidden in the Bölüm view switcher until ticket 09 implements it.
 const DEPARTMENT_VIEWS = [
+  { key: 'day', label: 'Gün' },
   { key: 'week', label: 'Hafta' },
   { key: 'month', label: 'Ay' },
 ] as const
@@ -59,7 +60,7 @@ export type DepartmentCalendarFaceProps = {
   onReplace: (changes: Record<string, string | null>) => void
 }
 
-// Bölüm yüzü (E5-04, E5-05, E5-07, E5-08): kişi × gün çizelgesi (hafta 7 gün, ay 28 gün) ve seçili gün paneli.
+// Bölüm yüzü (E5-04, E5-05, E5-07, E5-08, E5-09): kişi × gün çizelgesi (gün saatler, hafta 7 gün, ay 28 gün) ve seçili gün paneli.
 export function DepartmentCalendarFace({
   department,
   askedDay,
@@ -70,8 +71,8 @@ export function DepartmentCalendarFace({
 }: DepartmentCalendarFaceProps) {
   const today = istanbulDay()
   const selectedDay = validDay(askedDay) ?? today
-  // Day view opens in ticket 09; month and week are active here.
-  const activeView: 'week' | 'month' = view === 'month' ? 'month' : 'week'
+  const activeView: CalendarView = view
+  const isDay = activeView === 'day'
   const isMonth = activeView === 'month'
   const split = useQueueSplit()
   const [panelOpen, setPanelOpen] = useState(false)
@@ -85,6 +86,11 @@ export function DepartmentCalendarFace({
     enabled: canManage,
     today,
   })
+
+  const daySchedule = useMemo(
+    () => (isDay && board ? buildBoardDayHours(board, selectedDay) : null),
+    [isDay, board, selectedDay],
+  )
 
   const [taskOpen, setTaskOpen] = useState(false)
   const [taskMounted, setTaskMounted] = useState(false)
@@ -119,12 +125,12 @@ export function DepartmentCalendarFace({
 
   const closePanel = useCallback(() => setPanelOpen(false), [])
 
-  const handleViewChange = useCallback((next: 'week' | 'month') => {
+  const handleViewChange = useCallback((next: CalendarView) => {
     setPanelOpen(false)
     onReplace({ view: next })
   }, [onReplace])
 
-  const canClosePanel = isMonth || split === false
+  const canClosePanel = !isDay && (isMonth || split === false)
 
   // Escape closes the day panel in month view or at 1024–1279 px when no record or dialog handles it first.
   useEffect(() => {
@@ -140,10 +146,10 @@ export function DepartmentCalendarFace({
     return () => document.removeEventListener('keydown', onKey)
   }, [canClosePanel, panelOpen, opened, taskOpen, supervisorOpen, examOpen])
 
-  const rangeTitle = formatWeekRange(range.from, range.to)
-  const stepDays = isMonth ? 28 : 7
-  const prevLabel = isMonth ? 'Önceki ay' : 'Önceki hafta'
-  const nextLabel = isMonth ? 'Sonraki ay' : 'Sonraki hafta'
+  const rangeTitle = isDay ? formatDay(selectedDay, 'weekday') : formatWeekRange(range.from, range.to)
+  const stepDays = isDay ? 1 : isMonth ? 28 : 7
+  const prevLabel = isDay ? 'Önceki gün' : isMonth ? 'Önceki ay' : 'Önceki hafta'
+  const nextLabel = isDay ? 'Sonraki gün' : isMonth ? 'Sonraki ay' : 'Sonraki hafta'
 
   const viewSwitch = (
     <SegmentedSwitch
@@ -156,8 +162,10 @@ export function DepartmentCalendarFace({
     />
   )
 
-  const showPanel = isMonth ? panelOpen : (split === true || (split === false && panelOpen))
-  const showGrid = split !== false || !showPanel
+  const showPanel = isDay ? false : isMonth ? panelOpen : (split === true || (split === false && panelOpen))
+  const showGrid = isDay || split !== false || !showPanel
+  const selectedDayShort = formatDay(selectedDay, 'short')
+  const selectedDayExams = examsByDay.get(selectedDay) ?? EMPTY_EXAMS
 
   return (
     <div data-face="bolum" className="flex min-w-0 flex-col gap-3">
@@ -202,126 +210,298 @@ export function DepartmentCalendarFace({
               <RosterGrid.Main>
                 <div className="flex min-w-0 flex-col gap-3">
                   <RosterGrid.Viewport range={activeView} label={rangeTitle}>
-                    <RosterGrid.Header corner="Görevlendirme sırası">
-                      {board.days.map((col) => (
-                        <RosterGrid.ColumnHeader
-                          key={col.day}
-                          day={col.day}
-                          weekday={formatWeekdayShort(col.day)}
-                          dayNumber={Number(col.day.slice(8))}
-                          isToday={col.isToday}
-                          isSelected={col.isSelected}
-                          isWeekend={col.isWeekend}
-                          compact={isMonth}
-                          ariaLabel={formatDay(col.day, 'weekday')}
-                          onSelect={() => selectDay(col.day)}
-                        />
-                      ))}
-                    </RosterGrid.Header>
-                    <RosterGrid.Body>
-                      {board.rows.map((row) => (
-                        <RosterGrid.Row
-                          key={row.person.id}
-                          person={
-                            <RosterGrid.PersonCell
-                              name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
-                              pointsLabel={row.person.pointsLabel}
-                              lastTaskLabel={row.person.lastTaskLabel}
+                    {isDay && daySchedule ? (
+                      <>
+                        <RosterGrid.Header corner="Görevlendirme sırası">
+                          <RosterGrid.ColumnHeader
+                            label={<span data-slot="day-all-day-header" className="text-meta whitespace-nowrap">Tüm gün</span>}
+                          />
+                          {daySchedule.hours.map((col) => (
+                            <RosterGrid.ColumnHeader
+                              key={col.hour}
+                              label={
+                                <span data-numeric="true" className="text-meta tabular-nums whitespace-nowrap">
+                                  {col.label}
+                                </span>
+                              }
                             />
-                          }
-                        >
-                          {row.cells.map((cell, index) => {
-                            const col = board.days[index]
-                            const dayShort = formatDay(cell.day, 'short')
-                            const dayExams = examsByDay.get(cell.day) ?? EMPTY_EXAMS
-                            const addLabel = `${row.person.name} için ${dayShort} tarihine ekle`
+                          ))}
+                        </RosterGrid.Header>
+                        <RosterGrid.Body>
+                          {daySchedule.rows.map((row) => {
+                            const allDayEmpty = row.allDayItems.length === 0
+                            const allDayAddLabel = `${row.person.name} için ${selectedDayShort} tarihine ekle`
                             return (
-                              <RosterGrid.Cell
-                                key={cell.day}
-                                isToday={col.isToday}
-                                isSelected={col.isSelected}
-                                isWeekend={col.isWeekend}
-                                isEmpty={cell.isEmpty}
-                                overlay={cell.isEmpty ? undefined : (
-                                  <CellAddMenu
-                                    personId={row.person.id}
-                                    personName={row.person.name}
-                                    day={cell.day}
-                                    exams={dayExams}
-                                    onCreateTask={openTaskCompose}
-                                    onAssignSupervisor={openSupervisorDialog}
-                                    onCreateExam={openExamForm}
-                                    trigger={(
-                                      <button
-                                        type="button"
-                                        aria-label={addLabel}
-                                        className="absolute inset-0 z-0 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover"
-                                      />
-                                    )}
+                              <RosterGrid.Row
+                                key={row.person.id}
+                                person={
+                                  <RosterGrid.PersonCell
+                                    name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
+                                    pointsLabel={row.person.pointsLabel}
+                                    lastTaskLabel={row.person.lastTaskLabel}
                                   />
-                                )}
+                                }
                               >
-                                {cell.isEmpty ? (
-                                  <CellAddMenu
-                                    personId={row.person.id}
-                                    personName={row.person.name}
-                                    day={cell.day}
-                                    exams={dayExams}
-                                    onCreateTask={openTaskCompose}
-                                    onAssignSupervisor={openSupervisorDialog}
-                                    onCreateExam={openExamForm}
-                                    trigger={<RosterGrid.EmptyCellButton label={addLabel} />}
-                                  />
-                                ) : (
-                                  <>
-                                    {cell.visibleItems.map((item) => {
-                                      if (item.kind === 'exam' || item.kind === 'task') {
-                                        const link = recordLink(
-                                          { kind: item.kind, id: item.recordId },
-                                          `roster:${item.kind}:${item.recordId}:${row.person.id}`,
-                                        )
-                                        const isOpen = opened?.kind === item.kind && opened.id === item.recordId
-                                        return (
-                                          <RosterGrid.Item
-                                            key={item.id}
-                                            kind={item.kind}
-                                            status={item.status}
-                                            letter={isMonth ? item.letter : undefined}
-                                            label={item.label}
-                                            title={item.title}
-                                            href={link.href}
-                                            focusKey={link['data-record-focus']}
-                                            onLinkClick={link.onClick}
-                                            selected={isOpen}
-                                          />
-                                        )
-                                      }
+                                <RosterGrid.Cell
+                                  isEmpty={allDayEmpty}
+                                  overlay={allDayEmpty ? undefined : (
+                                    <CellAddMenu
+                                      personId={row.person.id}
+                                      personName={row.person.name}
+                                      day={selectedDay}
+                                      exams={selectedDayExams}
+                                      onCreateTask={openTaskCompose}
+                                      onAssignSupervisor={openSupervisorDialog}
+                                      onCreateExam={openExamForm}
+                                      trigger={(
+                                        <button
+                                          type="button"
+                                          aria-label={allDayAddLabel}
+                                          className="absolute inset-0 z-0 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover"
+                                        />
+                                      )}
+                                    />
+                                  )}
+                                >
+                                  {allDayEmpty ? (
+                                    <CellAddMenu
+                                      personId={row.person.id}
+                                      personName={row.person.name}
+                                      day={selectedDay}
+                                      exams={selectedDayExams}
+                                      onCreateTask={openTaskCompose}
+                                      onAssignSupervisor={openSupervisorDialog}
+                                      onCreateExam={openExamForm}
+                                      trigger={<RosterGrid.EmptyCellButton label={allDayAddLabel} />}
+                                    />
+                                  ) : (
+                                    row.allDayItems.map((item) => {
+                                      const link = recordLink(
+                                        { kind: item.kind === 'exam' ? 'exam' : 'task', id: item.recordId },
+                                        `roster:${item.kind}:${item.recordId}:${row.person.id}:allday`,
+                                      )
+                                      const isOpen = opened?.kind === item.kind && opened.id === item.recordId
                                       return (
                                         <RosterGrid.Item
                                           key={item.id}
                                           kind={item.kind}
                                           status={item.status}
-                                          letter={isMonth ? item.letter : undefined}
                                           label={item.label}
                                           title={item.title}
-                                          onClick={() => selectDay(cell.day)}
+                                          href={link.href}
+                                          focusKey={link['data-record-focus']}
+                                          onLinkClick={link.onClick}
+                                          selected={isOpen}
                                         />
                                       )
-                                    })}
-                                    {cell.overflowLabel && (
-                                      <RosterGrid.Overflow
-                                        label={cell.overflowLabel}
-                                        onClick={() => selectDay(cell.day)}
-                                      />
-                                    )}
-                                  </>
-                                )}
-                              </RosterGrid.Cell>
+                                    })
+                                  )}
+                                </RosterGrid.Cell>
+                                {row.slots.map((slot) => {
+                                  const hourAddLabel = `${row.person.name} için ${selectedDayShort} ${slot.startTime} saatine ekle`
+                                  return (
+                                    <RosterGrid.Cell
+                                      key={slot.hour}
+                                      isEmpty={slot.isEmpty}
+                                      overlay={slot.isEmpty ? undefined : (
+                                        <CellAddMenu
+                                          personId={row.person.id}
+                                          personName={row.person.name}
+                                          day={selectedDay}
+                                          startTime={slot.startTime}
+                                          endTime={slot.endTime}
+                                          exams={selectedDayExams}
+                                          onCreateTask={openTaskCompose}
+                                          onAssignSupervisor={openSupervisorDialog}
+                                          onCreateExam={openExamForm}
+                                          trigger={(
+                                            <button
+                                              type="button"
+                                              aria-label={hourAddLabel}
+                                              className="absolute inset-0 z-0 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover"
+                                            />
+                                          )}
+                                        />
+                                      )}
+                                    >
+                                      {slot.isEmpty ? (
+                                        <CellAddMenu
+                                          personId={row.person.id}
+                                          personName={row.person.name}
+                                          day={selectedDay}
+                                          startTime={slot.startTime}
+                                          endTime={slot.endTime}
+                                          exams={selectedDayExams}
+                                          onCreateTask={openTaskCompose}
+                                          onAssignSupervisor={openSupervisorDialog}
+                                          onCreateExam={openExamForm}
+                                          trigger={<RosterGrid.EmptyCellButton label={hourAddLabel} />}
+                                        />
+                                      ) : (
+                                        slot.items.map((item) => {
+                                          if (item.kind === 'exam' || item.kind === 'task') {
+                                            const link = recordLink(
+                                              { kind: item.kind, id: item.recordId },
+                                              `roster:${item.kind}:${item.recordId}:${row.person.id}:${slot.hour}`,
+                                            )
+                                            const isOpen = opened?.kind === item.kind && opened.id === item.recordId
+                                            return (
+                                              <RosterGrid.Item
+                                                key={item.id}
+                                                kind={item.kind}
+                                                status={item.status}
+                                                label={item.label}
+                                                title={item.title}
+                                                href={link.href}
+                                                focusKey={link['data-record-focus']}
+                                                onLinkClick={link.onClick}
+                                                selected={isOpen}
+                                              />
+                                            )
+                                          }
+                                          return (
+                                            <RosterGrid.Item
+                                              key={item.id}
+                                              kind={item.kind}
+                                              status={item.status}
+                                              label={item.label}
+                                              title={item.title}
+                                            />
+                                          )
+                                        })
+                                      )}
+                                    </RosterGrid.Cell>
+                                  )
+                                })}
+                              </RosterGrid.Row>
                             )
                           })}
-                        </RosterGrid.Row>
-                      ))}
-                    </RosterGrid.Body>
+                        </RosterGrid.Body>
+                      </>
+                    ) : (
+                      <>
+                        <RosterGrid.Header corner="Görevlendirme sırası">
+                          {board.days.map((col) => (
+                            <RosterGrid.ColumnHeader
+                              key={col.day}
+                              day={col.day}
+                              weekday={formatWeekdayShort(col.day)}
+                              dayNumber={Number(col.day.slice(8))}
+                              isToday={col.isToday}
+                              isSelected={col.isSelected}
+                              isWeekend={col.isWeekend}
+                              compact={isMonth}
+                              ariaLabel={formatDay(col.day, 'weekday')}
+                              onSelect={() => selectDay(col.day)}
+                            />
+                          ))}
+                        </RosterGrid.Header>
+                        <RosterGrid.Body>
+                          {board.rows.map((row) => (
+                            <RosterGrid.Row
+                              key={row.person.id}
+                              person={
+                                <RosterGrid.PersonCell
+                                  name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
+                                  pointsLabel={row.person.pointsLabel}
+                                  lastTaskLabel={row.person.lastTaskLabel}
+                                />
+                              }
+                            >
+                              {row.cells.map((cell, index) => {
+                                const col = board.days[index]
+                                const dayShort = formatDay(cell.day, 'short')
+                                const dayExams = examsByDay.get(cell.day) ?? EMPTY_EXAMS
+                                const addLabel = `${row.person.name} için ${dayShort} tarihine ekle`
+                                return (
+                                  <RosterGrid.Cell
+                                    key={cell.day}
+                                    isToday={col.isToday}
+                                    isSelected={col.isSelected}
+                                    isWeekend={col.isWeekend}
+                                    isEmpty={cell.isEmpty}
+                                    overlay={cell.isEmpty ? undefined : (
+                                      <CellAddMenu
+                                        personId={row.person.id}
+                                        personName={row.person.name}
+                                        day={cell.day}
+                                        exams={dayExams}
+                                        onCreateTask={openTaskCompose}
+                                        onAssignSupervisor={openSupervisorDialog}
+                                        onCreateExam={openExamForm}
+                                        trigger={(
+                                          <button
+                                            type="button"
+                                            aria-label={addLabel}
+                                            className="absolute inset-0 z-0 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover"
+                                          />
+                                        )}
+                                      />
+                                    )}
+                                  >
+                                    {cell.isEmpty ? (
+                                      <CellAddMenu
+                                        personId={row.person.id}
+                                        personName={row.person.name}
+                                        day={cell.day}
+                                        exams={dayExams}
+                                        onCreateTask={openTaskCompose}
+                                        onAssignSupervisor={openSupervisorDialog}
+                                        onCreateExam={openExamForm}
+                                        trigger={<RosterGrid.EmptyCellButton label={addLabel} />}
+                                      />
+                                    ) : (
+                                      <>
+                                        {cell.visibleItems.map((item) => {
+                                          if (item.kind === 'exam' || item.kind === 'task') {
+                                            const link = recordLink(
+                                              { kind: item.kind, id: item.recordId },
+                                              `roster:${item.kind}:${item.recordId}:${row.person.id}`,
+                                            )
+                                            const isOpen = opened?.kind === item.kind && opened.id === item.recordId
+                                            return (
+                                              <RosterGrid.Item
+                                                key={item.id}
+                                                kind={item.kind}
+                                                status={item.status}
+                                                letter={isMonth ? item.letter : undefined}
+                                                label={item.label}
+                                                title={item.title}
+                                                href={link.href}
+                                                focusKey={link['data-record-focus']}
+                                                onLinkClick={link.onClick}
+                                                selected={isOpen}
+                                              />
+                                            )
+                                          }
+                                          return (
+                                            <RosterGrid.Item
+                                              key={item.id}
+                                              kind={item.kind}
+                                              status={item.status}
+                                              letter={isMonth ? item.letter : undefined}
+                                              label={item.label}
+                                              title={item.title}
+                                              onClick={() => selectDay(cell.day)}
+                                            />
+                                          )
+                                        })}
+                                        {cell.overflowLabel && (
+                                          <RosterGrid.Overflow
+                                            label={cell.overflowLabel}
+                                            onClick={() => selectDay(cell.day)}
+                                          />
+                                        )}
+                                      </>
+                                    )}
+                                  </RosterGrid.Cell>
+                                )
+                              })}
+                            </RosterGrid.Row>
+                          ))}
+                        </RosterGrid.Body>
+                      </>
+                    )}
                   </RosterGrid.Viewport>
                   <RosterGrid.Legend />
                 </div>
