@@ -15,6 +15,34 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-08-takvim-kim-musait',
+    date: '2026-12-08',
+    type: 'major',
+    title: 'Takvim yenilendi: kimin ne zaman müsait olduğu tek bakışta',
+    summary: 'Takvim artık iş dağıtırken kimin boş olduğunu gösteriyor. Yöneticide kişiler görevlendirme sırasıyla satır satır, günler sütun sütun dizilir; bir güne basınca o günün işleri ve kimin boş olduğu sağda görünür. Ar.Gör kendi takvimini saat saat görür.',
+    added: [
+      'Yöneticide “Bölüm” görünümü: her kişinin satırında puanı, son görevinden bu yana geçen gün ve o hafta ne iş aldığı. Gün, Hafta ve Ay olarak bakılabilir.',
+      'Sağdaki gün panelinde o günün sınavları (kaç gözetmen atandı, kaç eksik, kim kabul etti) ve görevlendirme sırasıyla kişiler; o gün işi olmayanın yanında “Boş” yazar.',
+      'Bir kişinin bir güne denk gelen hücresine basınca menü açılır: “Görev oluştur”, o günün sınavına “Gözetmen ata” ya da “Sınav ekle”; kişi ve gün hazır gelir.',
+      'İş türleri renkle ayrılır (sınav, görev, ders); durum adın önündeki işaretle görünür: kabul etti, yanıt bekliyor, onay bekliyor, reddetti.',
+      '“Benim” ile kendi takviminize geçebilirsiniz; Ar.Gör takvimi haftayı saat saat, gün görünümünde de “Bu hafta önümde” listesiyle gösterir.',
+      'Sınav eklerken ders kodu ya da adı yazılınca GMİM ders planından seçilebilir; listede olmayan ders elle yazılır.',
+      'Haftalık programdaki bir ders gün panelinden “Dersi sil” ile kaldırılabilir.',
+      'Yöneticinin telefonunda alt sekmelere Takvim eklendi.',
+    ],
+    fixed: [
+      { before: 'Takvim ay görünümüyle açılıyor, bir günde kimin boş olduğunu görmek için güne basıp listeyi açmak ve kafadan saymak gerekiyordu.', after: 'Yönetici takvimi bu haftayla açılır; boş kişi hem satırda hem gün panelinde doğrudan görünür.' },
+      { before: 'Sınav ile ders kutularının rengi neredeyse aynıydı.', after: 'Sınav, görev ve ders ayrı renklerle gösterilir; anlam yalnız renge bırakılmaz.' },
+      { before: 'Kendi bildirdiğiniz ve temsilci onayı bekleyen görev takvimde “yanıt bekliyor” yazıyordu.', after: 'Bu görevler “onay bekliyor” yazar; “yanıt bekliyor” yalnız size atanmış ve sizin cevabınızı bekleyen işlerde görünür.' },
+      { before: 'DUİM’de sınav eklerken GMİM ders listesi çıkıyordu.', after: 'DUİM’de ders kodu ve adı elle yazılır.' },
+    ],
+    howTo: [
+      'Takvim’i açın; üstte “Bölüm” seçiliyken kişileri sırayla görürsünüz. Bir günün başlığına basınca sağda o günün işleri ve boş kişiler açılır.',
+      'Bir kişiye iş vermek için onun satırında ilgili güne basın ve menüden “Görev oluştur” ya da “Gözetmen ata”yı seçin.',
+      'Kendi işlerinizi görmek için üstteki “Benim”e geçin.',
+    ],
+  },
+  {
     id: '2026-12-08-giris-ekrani-iyilestirme',
     date: '2026-12-08',
     type: 'minor',
