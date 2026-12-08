@@ -267,9 +267,9 @@ function RosterGridPersonCell({ name, pointsLabel, lastTaskLabel }: RosterPerson
   return (
     <div className="flex min-h-10 min-w-0 flex-col justify-center gap-0.5">
       <div className="truncate text-list-title text-ink">{name}</div>
-      <div data-slot="person-meta" className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-meta">
-        <span data-numeric="true" className="tabular-nums">{pointsLabel}</span>
-        <span>{lastTaskLabel}</span>
+      <div data-slot="person-meta" className="flex min-w-0 flex-nowrap items-baseline gap-x-2 overflow-hidden whitespace-nowrap text-meta">
+        <span data-numeric="true" className="shrink-0 whitespace-nowrap tabular-nums">{pointsLabel}</span>
+        <span className="min-w-0 truncate">{lastTaskLabel}</span>
       </div>
     </div>
   )
@@ -425,7 +425,7 @@ function RosterGridEmptyCellButton({
       aria-label={label}
       {...props}
       className={cn(
-        'group/empty flex h-full min-h-11 w-full items-center justify-center rounded-control text-ink-muted focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover hover-instant hover:bg-surface-hover',
+        'group/empty absolute inset-0 flex items-center justify-center text-ink-muted focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover hover-instant hover:bg-surface-hover',
         className,
       )}
     >

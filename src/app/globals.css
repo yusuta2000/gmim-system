@@ -511,8 +511,8 @@
 @media (min-width: 1280px) and (max-width: 1439.98px) {
   [data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"],
   [data-part="roster-viewport"][data-range="week"] th[data-slot="roster-person"] {
-    width: 9.5rem;
-    min-width: 9.5rem;
+    width: 10rem;
+    min-width: 10rem;
     padding-inline: 0.625rem;
   }
   [data-part="roster-viewport"][data-range="week"] th[data-day]:not([data-weekend="true"]):not([data-compact="true"]) [data-slot="column-header-control"] {
