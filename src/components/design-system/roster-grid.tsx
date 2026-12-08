@@ -64,7 +64,7 @@ function RosterGridRoot({ children, className }: RosterGridProps) {
 
 function RosterGridLayout({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div data-part="roster-layout" className={cn('flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start', className)}>
+    <div data-part="roster-layout" className={cn('flex min-w-0 flex-col gap-4 xl:flex-row xl:items-stretch', className)}>
       {children}
     </div>
   )
@@ -84,7 +84,7 @@ function RosterGridPanel({ label, children, className }: { label: string; childr
       data-part="roster-panel"
       aria-label={label}
       className={cn(
-        'w-full shrink-0 border-t border-hairline pt-4 xl:max-h-[calc(100dvh-12.5rem)] xl:w-80 xl:overflow-y-auto xl:overscroll-contain xl:border-t-0 xl:border-l xl:pt-0 xl:pb-4 xl:pl-4',
+        'w-full shrink-0 border-t border-hairline pt-4 xl:max-h-[calc(100dvh-12.5rem)] xl:w-80 xl:overflow-y-auto xl:overscroll-contain xl:border-t-0 xl:border-l xl:pt-0 xl:pr-2 xl:pb-4 xl:pl-4',
         className,
       )}
     >

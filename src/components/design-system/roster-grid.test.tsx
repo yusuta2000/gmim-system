@@ -161,14 +161,20 @@ describe('RosterGrid', () => {
 
     const layout = document.querySelector('[data-part="roster-layout"]')!
     expect(layout.className).toContain('xl:flex-row')
+    expect(layout.className).toContain('xl:items-stretch')
+    expect(layout.className).not.toContain('xl:items-start')
     expect(layout.className).not.toContain('2xl:flex-row')
     const panel = document.querySelector('aside[aria-label="Seçili gün"]')!
     expect(panel).not.toBeNull()
     expect(panel.className).toContain('xl:w-80')
     expect(panel.className).not.toContain('2xl:w-80')
+    expect(panel.className).toContain('xl:border-l')
+    expect(panel.className).toContain('border-hairline')
     expect(panel.className).toContain('xl:overflow-y-auto')
     expect(panel.className).toContain('xl:overscroll-contain')
     expect(panel.className).toContain('xl:pb-4')
+    expect(panel.className).toContain('xl:pl-4')
+    expect(panel.className).toContain('xl:pr-2')
     expect(panel.textContent).toContain('Panel içeriği')
   })
 
