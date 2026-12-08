@@ -1,10 +1,10 @@
-import { act } from 'react'
+import { act, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { RecordContainer } from '@/components/design-system'
 import { ExamRecordPage } from '@/features/calendar/components/exam-record'
 import type { CalendarExam } from '@/features/calendar/types'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, exam } from '@/test/fixtures'
-import { SupervisorForm } from '@/features/calendar/components/supervisor-form'
+import { SupervisorAssignDialog, SupervisorForm } from '@/features/calendar/components/supervisor-form'
 import { byLabel, fill, findButton, findLink, getByRole, headings, json, mockApi, nameOf, nav, pageText, press, queryAllByRole, renderScreen, sent, toast } from '@/test/screen'
 import { click, flush, press as pointerPress, type as typeInto } from '@/test/render'
 
@@ -468,5 +468,88 @@ describe('exam record for a dekan', () => {
     await open(EXAM_GMI_211, 'admin')
 
     expect(sent('GET', '/api/people').map((call) => call.query.get('department'))).toEqual(['GMIM'])
+  })
+})
+
+describe('supervisor assignment prefill', () => {
+  it('prefills the candidate and announces availability in SupervisorForm', async () => {
+    mockApi(routes(EXAM_GMI_211, { 'POST /api/exam-supervisors': { message: 'Gözetmen eklendi' } }))
+    await renderScreen(
+      <SupervisorForm exam={EXAM_GMI_211} onDeleted={() => undefined} initialAssigneeId="u-mehmet" />,
+      { role: 'admin' },
+    )
+
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toContain('Mehmet Kaplan')
+    expect(pageText()).toContain('Mehmet Kaplan: boş, bu ay gözetmenlik yok.')
+
+    await press('Gözetmen ekle')
+    expect(sent('POST', '/api/exam-supervisors')[0].body).toEqual({
+      examId: 'exam-211',
+      assistantId: 'u-mehmet',
+      categoryId: 'tuzla-weekday',
+    })
+  })
+
+  it('prefills SupervisorAssignDialog with conflict warning and same-day confirmation', async () => {
+    const lessonAtTen = [{ id: 'w-a', assistantId: 'u-ayse', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'Ders', assistant: { id: 'u-ayse', name: 'Ayşe Yıldız' } }]
+    const crowd = [...people, { id: 'u-ayse', name: 'Ayşe Yıldız', role: 'user', isActive: true }]
+    let attempts = 0
+    mockApi(routes(EXAM_GMI_211, {
+      'GET /api/people': crowd,
+      'GET /api/weekly-schedule': lessonAtTen,
+      'POST /api/exam-supervisors': () => (++attempts === 1
+        ? json({ error: 'CONFIRM_REQUIRED', message: 'Ayşe Yıldız aynı gün MAT 103 sınavında da görevli.' }, 409)
+        : { message: 'Gözetmen eklendi' }),
+    }))
+
+    await renderScreen(
+      <SupervisorAssignDialog exam={EXAM_GMI_211} open onOpenChange={() => undefined} initialAssigneeId="u-ayse" />,
+      { role: 'admin' },
+    )
+
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toContain('Ayşe Yıldız')
+    expect(pageText()).toContain('Ayşe Yıldız: o saatte dersi var, bu ay gözetmenlik yok.')
+
+    await press('Gözetmen ekle')
+    expect(headings()).toContain('Aynı gün başka sınav')
+    expect(pageText()).toContain('Ayşe Yıldız aynı gün MAT 103 sınavında da görevli.')
+
+    await press('Yine de ata')
+    expect(sent('POST', '/api/exam-supervisors').map((call) => call.body)).toEqual([
+      { examId: 'exam-211', assistantId: 'u-ayse', categoryId: 'tuzla-weekday' },
+      { examId: 'exam-211', assistantId: 'u-ayse', categoryId: 'tuzla-weekday', confirm: true },
+    ])
+  })
+
+  it('resets prefilled candidate when SupervisorAssignDialog reopens with a different person or none', async () => {
+    const crowd = [...people, { id: 'u-ayse', name: 'Ayşe Yıldız', role: 'user', isActive: true }]
+    mockApi(routes(EXAM_GMI_211, { 'GET /api/people': crowd }))
+
+    function Harness() {
+      const [open, setOpen] = useState(false)
+      const [initialAssigneeId, setInitialAssigneeId] = useState<string | undefined>(undefined)
+      return (
+        <>
+          <button type="button" onClick={() => { setInitialAssigneeId('u-ayse'); setOpen(true) }}>Ayşe aç</button>
+          <button type="button" onClick={() => { setInitialAssigneeId('u-mehmet'); setOpen(true) }}>Mehmet aç</button>
+          <button type="button" onClick={() => { setInitialAssigneeId(undefined); setOpen(true) }}>Boş aç</button>
+          <button type="button" onClick={() => setOpen(false)}>Dışarıdan kapat</button>
+          <SupervisorAssignDialog exam={EXAM_GMI_211} open={open} onOpenChange={setOpen} initialAssigneeId={initialAssigneeId} />
+        </>
+      )
+    }
+
+    await renderScreen(<Harness />, { role: 'admin' })
+
+    await press('Ayşe aç')
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toContain('Ayşe Yıldız')
+
+    await press('Dışarıdan kapat')
+    await press('Mehmet aç')
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toContain('Mehmet Kaplan')
+
+    await press('Vazgeç')
+    await press('Boş aç')
+    expect(pickerNamed('GMI 211 için gözetmen seç').textContent).toContain('Kişi seçin')
   })
 })

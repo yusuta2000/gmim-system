@@ -10,6 +10,7 @@ import { categoryKeys } from '@/features/management/categories/category-keys'
 import { availabilityLabel } from '@/features/calendar/availability'
 import { examBaremOptions, type BaremCategory } from '@/features/calendar/barem'
 import { ExamEditAction } from '@/features/calendar/components/exam-edit'
+import { keepPropertySelectEscape } from '@/components/design-system/property-select'
 import { Field, fieldControl } from '@/components/design-system/field'
 import { post } from '@/features/calendar/components/exam-form'
 import { refreshExam } from '@/features/calendar/components/exam-refresh'
@@ -23,44 +24,89 @@ type SupervisorPayload = { examId: string; assistantId: string; categoryId: stri
 
 const examTitle = (exam: Pick<CalendarExam, 'courseCode' | 'courseName'>) => `${exam.courseCode} ${exam.courseName}`
 
-// A manager's work on one exam (audit §3, kept as it was): the barem is suggested from the exam and can be changed;
-// suitable supervisors are assigned automatically or one is chosen; a same-day duty asks "Yine de ata"; deleting says
-// what happens to the supervision tasks. Nothing here is shown to an Ar.Gör: the record draws it only for a manager.
-export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDeleted: () => void }) {
+function useSupervisorAssignment({ exam, enabled, initialAssigneeId, onAssigned, onConfirmRequired }: {
+  exam: CalendarExam
+  enabled: boolean
+  initialAssigneeId?: string
+  onAssigned?: () => void
+  onConfirmRequired?: () => void
+}) {
   const portal = usePortalContext()
   // A dekan can open the other department's exam: its people are the ones to assign.
   const department = exam.department ?? portal.department
   const queryClient = useQueryClient()
-  const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
-  const candidates = useRankedCandidates(exam, department, gap > 0)
+  const candidates = useRankedCandidates(exam, department, enabled)
   const categories = useQuery({
     queryKey: categoryKeys.all,
     queryFn: () => apiFetch<(BaremCategory & { isActive: boolean })[]>('/api/categories'),
     select: (items) => items.filter((item) => item.isActive),
     staleTime: FRESH.long,
+    enabled,
   })
-  const [candidate, setCandidate] = useState<string | null>(null)
-  const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
+  const initialId = initialAssigneeId ?? null
+  const [candidate, setCandidate] = useState<string | null>(initialId)
   const [chosenCategory, setChosenCategory] = useState('')
+  const [prevKey, setPrevKey] = useState({ enabled, examId: exam.id, initialId })
+  if (prevKey.enabled !== enabled || prevKey.examId !== exam.id || prevKey.initialId !== initialId) {
+    setPrevKey({ enabled, examId: exam.id, initialId })
+    if (enabled) {
+      setCandidate(initialId)
+      setChosenCategory('')
+    }
+  }
+  const barem = useMemo(() => examBaremOptions(categories.data ?? [], exam), [categories.data, exam])
   const categoryId = chosenCategory || (exam.categoryId && barem.options.some((option) => option.id === exam.categoryId) ? exam.categoryId : barem.suggestedId) || ''
   const chosen = candidates.ranked.find((row) => row.person.id === candidate)
   const [confirmSupervisor, setConfirmSupervisor] = useState<{ payload: SupervisorPayload; message: string } | null>(null)
+  const refreshSupervisors = () => refreshExam(queryClient, 'supervisorAssigned', department, portal.department, exam.id)
+
+  const addSupervisor = useMutation({
+    mutationFn: (payload: SupervisorPayload) => post<{ message: string }>('/api/exam-supervisors', payload),
+    onSuccess: async (data) => {
+      setConfirmSupervisor(null)
+      setCandidate(null)
+      await refreshSupervisors()
+      toast.success(data.message)
+      onAssigned?.()
+    },
+    onError: (error, payload) => {
+      if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') {
+        onConfirmRequired?.()
+        setConfirmSupervisor({ payload, message: error.message })
+        return
+      }
+      toast.error(error.message)
+    },
+  })
+
+  return {
+    department, queryClient, candidates, barem, categoryId, setChosenCategory,
+    candidate, setCandidate, chosen, confirmSupervisor, setConfirmSupervisor,
+    addSupervisor, refreshSupervisors,
+  }
+}
+
+// A manager's work on one exam (audit §3, kept as it was): the barem is suggested from the exam and can be changed;
+// suitable supervisors are assigned automatically or one is chosen; a same-day duty asks "Yine de ata"; deleting says
+// what happens to the supervision tasks. Nothing here is shown to an Ar.Gör: the record draws it only for a manager.
+export function SupervisorForm({ exam, onDeleted, initialAssigneeId }: {
+  exam: CalendarExam
+  onDeleted: () => void
+  initialAssigneeId?: string
+}) {
+  const gap = Math.max(0, exam.requiredSupervisors - exam.supervisors.length)
+  const {
+    department, queryClient, candidates, barem, categoryId, setChosenCategory,
+    candidate, setCandidate, chosen, confirmSupervisor, setConfirmSupervisor,
+    addSupervisor, refreshSupervisors,
+  } = useSupervisorAssignment({ exam, enabled: gap > 0, initialAssigneeId })
   const [deleting, setDeleting] = useState(false)
   const more = useRef<HTMLButtonElement>(null)
-  const refreshSupervisors = () => refreshExam(queryClient, 'supervisorAssigned', department, portal.department, exam.id)
 
   const assign = useMutation({
     mutationFn: (payload: { examId: string; categoryId: string }) => post<{ message: string }>('/api/supervisor-assign', payload),
     onSuccess: async (data) => { await refreshSupervisors(); toast.success(data.message) },
     onError: (error) => toast.error(error.message),
-  })
-  const addSupervisor = useMutation({
-    mutationFn: (payload: SupervisorPayload) => post<{ message: string }>('/api/exam-supervisors', payload),
-    onSuccess: async (data) => { setConfirmSupervisor(null); setCandidate(null); await refreshSupervisors(); toast.success(data.message) },
-    onError: (error, payload) => {
-      if (error instanceof ApiError && error.code === 'CONFIRM_REQUIRED') { setConfirmSupervisor({ payload, message: error.message }); return }
-      toast.error(error.message)
-    },
   })
   const deleteExam = useMutation({
     mutationFn: (id: string) => apiFetch<{ message: string }>(`/api/exams?id=${id}`, { method: 'DELETE' }),
@@ -130,5 +176,68 @@ export function SupervisorForm({ exam, onDeleted }: { exam: CalendarExam; onDele
         actions={{ danger: true, primary: { label: 'Sınavı sil', onClick: () => deleteExam.mutateAsync(exam.id).catch(() => undefined), pending: deleteExam.isPending } }}
       />
     </div>
+  )
+}
+
+// Standalone supervisor-assignment dialog (pencere / DecisionDialog) for opening from a calendar cell menu with a
+// prefilled person while keeping the same barem suggestion, availability warnings and same-day confirmation.
+export function SupervisorAssignDialog({ exam, open, onOpenChange, initialAssigneeId }: {
+  exam: CalendarExam
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initialAssigneeId?: string
+}) {
+  const {
+    candidates, barem, categoryId, setChosenCategory,
+    candidate, setCandidate, chosen, confirmSupervisor, setConfirmSupervisor,
+    addSupervisor,
+  } = useSupervisorAssignment({
+    exam,
+    enabled: open,
+    initialAssigneeId,
+    onAssigned: () => onOpenChange(false),
+    onConfirmRequired: () => onOpenChange(false),
+  })
+
+  return (
+    <>
+      <DecisionDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        onEscapeKeyDown={keepPropertySelectEscape}
+        title="Gözetmen ata"
+        description={examTitle(exam)}
+        actions={{
+          primary: {
+            label: 'Gözetmen ekle',
+            onClick: () => (chosen && categoryId
+              ? addSupervisor.mutateAsync({ examId: exam.id, assistantId: chosen.person.id, categoryId }).catch(() => undefined)
+              : undefined),
+            pending: addSupervisor.isPending && !confirmSupervisor,
+            disabled: !chosen || !categoryId,
+          },
+        }}
+      >
+        <div className="flex flex-col gap-4">
+          <Field label="Puan baremi" hint="Atanacak gözetmenlere bu barem yazılır.">
+            {(p) => (
+              <select {...p} value={categoryId} onChange={(event) => setChosenCategory(event.target.value)} className={fieldControl}>
+                {!barem.options.length && <option value="">Barem bulunamadı</option>}
+                {barem.options.map((option) => <option key={option.id} value={option.id}>{option.name}, {option.points} puan{option.suggested ? ' (önerilen)' : ''}</option>)}
+              </select>
+            )}
+          </Field>
+          <CandidatePicker label="Gözetmen" ariaLabel={`${exam.courseCode} için gözetmen seç`} {...candidates} value={candidate} onValueChange={setCandidate} />
+          <p aria-live="polite" className="-mt-2 text-meta empty:hidden">{chosen && `${chosen.person.name}: ${availabilityLabel(chosen.availability)}.`}</p>
+        </div>
+      </DecisionDialog>
+      <DecisionDialog
+        open={!!confirmSupervisor}
+        onOpenChange={(next) => { if (!next) setConfirmSupervisor(null) }}
+        title="Aynı gün başka sınav"
+        description={confirmSupervisor?.message}
+        actions={{ primary: { label: 'Yine de ata', onClick: () => (confirmSupervisor ? addSupervisor.mutateAsync({ ...confirmSupervisor.payload, confirm: true }).catch(() => undefined) : undefined), pending: addSupervisor.isPending } }}
+      />
+    </>
   )
 }
