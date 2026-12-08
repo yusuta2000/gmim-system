@@ -109,7 +109,7 @@ Tek bağlam: `GLOSSARY.md` kökte, ADR'ler `docs/decisions/` altında. Ayrıca `
 | uygulama ayrıntısı, test, varsayılan, biçim | her commit ve push |
 | onaylı planın sıradaki adımı | production'a veri yazma (dry-run sayıları gösterildikten sonra) |
 | geri alınabilir teknik karar | silme, toplu değişiklik, puan sıfırlama |
-| | veritabanı yapısı (migration'ı canlıya repo sahibi uygular) |
+| | veritabanı yapısı (migration'ı canlıya, Fatih'in onayı ve Neon geri dönüş noktasıyla ana oturum uygular; erişim verilene kadar repo sahibi; ADR-0044) |
 | | yeni bağımlılık, servis ya da araç; görünürlük kuralları; bu dosya |
 
 Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tekrar sorulmaz.
