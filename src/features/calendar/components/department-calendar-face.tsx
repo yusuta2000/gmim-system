@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -8,6 +8,14 @@ import { EmptyLine, ErrorBlock, ListSkeleton, RosterGrid, SegmentedSwitch, useQu
 import { EntityLink } from '@/components/entity/entity-link'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
+import {
+  PROTOTYPE_HEADER_ANCHOR,
+  PrototypeLinkCapture,
+  PrototypeRecordContent,
+  useOptionalPrototypePane,
+  type PrototypeItem,
+  type PrototypeVariant,
+} from '@/components/entity/prototype-record-opening'
 import { Button } from '@/components/ui/button'
 import type { CalendarView } from '@/features/calendar/calendar-address'
 import { buildBoardDayHours } from '@/features/calendar/calendar-board'
@@ -15,6 +23,8 @@ import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import { DepartmentDayPanel } from '@/features/calendar/components/department-day-panel'
 import { ExamForm, type ExamFormInitial } from '@/features/calendar/components/exam-form'
 import { LessonDeleteDialog, type LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
+import { ExamPane } from '@/features/calendar/components/prototype-exam-pane'
+import { LessonPaneBody } from '@/features/calendar/components/prototype-lesson-pane'
 import { SupervisorAssignDialog } from '@/features/calendar/components/supervisor-form'
 import { useCalendarBoard } from '@/features/calendar/queries/use-calendar-board'
 import type { CalendarExam } from '@/features/calendar/types'
@@ -60,6 +70,7 @@ export type DepartmentCalendarFaceProps = {
   periodSlot?: HTMLElement | null
   viewSlot: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
+  variant?: PrototypeVariant
 }
 
 // Bölüm yüzü (E5-04, E5-05, E5-07, E5-08, E5-09): kişi × gün çizelgesi (gün saatler, hafta 7 gün, ay 28 gün) ve seçili gün paneli.
@@ -71,6 +82,7 @@ export function DepartmentCalendarFace({
   periodSlot,
   viewSlot,
   onReplace,
+  variant = 'b',
 }: DepartmentCalendarFaceProps) {
   const today = istanbulDay()
   const selectedDay = validDay(askedDay) ?? today
@@ -83,6 +95,10 @@ export function DepartmentCalendarFace({
   const [panelOpen, setPanelOpen] = useState(false)
   const recordLink = useRecordLink()
   const opened = openRecordOf(useSearchParams().toString())
+  const pane = useOptionalPrototypePane()
+  const prototypeMode = !isCompact && (variant === 'a' || variant === 'c') && pane !== null
+  const showSidePane = prototypeMode && variant === 'a' && pane.item !== null
+  const showInlineStrip = prototypeMode && variant === 'c' && pane.item !== null
 
   const { board, examsByDay, range, isLoading, isError, refetch } = useCalendarBoard({
     department,
@@ -126,8 +142,12 @@ export function DepartmentCalendarFace({
 
   const selectDay = useCallback((day: string) => {
     onReplace({ date: day })
+    if (prototypeMode && pane) {
+      pane.openItem({ kind: 'day', id: day }, PROTOTYPE_HEADER_ANCHOR)
+      return
+    }
     if (isMonth || split === false) setPanelOpen(true)
-  }, [isMonth, onReplace, split])
+  }, [isMonth, onReplace, pane, prototypeMode, split])
 
   const closePanel = useCallback(() => setPanelOpen(false), [])
 
@@ -214,10 +234,45 @@ export function DepartmentCalendarFace({
     }))
   }, [isCompact, board])
 
-  const showPanel = isCompact ? true : isDay ? false : isMonth ? panelOpen : (split === true || (split === false && panelOpen))
-  const showGrid = !isCompact && (isDay || split !== false || !showPanel)
+  const showPanel = prototypeMode
+    ? false
+    : (isCompact ? true : isDay ? false : isMonth ? panelOpen : (split === true || (split === false && panelOpen)))
+  const showGrid = prototypeMode ? true : (!isCompact && (isDay || split !== false || !showPanel))
   const selectedDayShort = formatDay(selectedDay, 'short')
   const selectedDayExams = examsByDay.get(selectedDay) ?? EMPTY_EXAMS
+
+  const renderPaneItem = (item: PrototypeItem) => {
+    if (item.kind === 'lesson') {
+      return <LessonPaneBody id={item.id} department={department} onDelete={canManage ? setDeletingLesson : undefined} />
+    }
+    if (item.kind === 'exam' && canManage && pane) {
+      return <ExamPane key={item.id} id={item.id} onDeleted={pane.closeItem} />
+    }
+    if (item.kind === 'day' && board) {
+      return (
+        <DepartmentDayPanel
+          detail={board.selectedDay}
+          exams={examsByDay.get(board.selectedDay.day) ?? EMPTY_EXAMS}
+          backLabel={isMonth ? 'Ay' : 'Hafta'}
+          onCreateTask={openTaskCompose}
+          onAssignSupervisor={openSupervisorDialog}
+          onCreateExam={openExamForm}
+          onDeleteLesson={canManage ? setDeletingLesson : undefined}
+        />
+      )
+    }
+    return undefined
+  }
+
+  const renderInlineStripRow = (colSpan: number) => (
+    <tr data-part="prototype-inline-row">
+      <td colSpan={colSpan}>
+        <div data-part="prototype-inline-strip" className="sticky left-0 max-w-full bg-canvas px-4 py-4">
+          <PrototypeRecordContent render={renderPaneItem} />
+        </div>
+      </td>
+    </tr>
+  )
 
   return (
     <div data-face="bolum" className="flex min-w-0 flex-col gap-3">
@@ -291,6 +346,7 @@ export function DepartmentCalendarFace({
           <RosterGrid.Layout>
             {showGrid && (
               <RosterGrid.Main>
+                <PrototypeLinkCapture enabled={prototypeMode} className="min-w-0 flex-1">
                 <div className="flex min-w-0 flex-col gap-3">
                   <RosterGrid.Viewport range={activeView} label={rangeTitle}>
                     {isDay && daySchedule ? (
@@ -311,18 +367,25 @@ export function DepartmentCalendarFace({
                           ))}
                         </RosterGrid.Header>
                         <RosterGrid.Body>
+                          {showInlineStrip
+                            && (!pane.anchorRowId
+                              || pane.anchorRowId === PROTOTYPE_HEADER_ANCHOR
+                              || !daySchedule.rows.some((r) => r.person.id === pane.anchorRowId))
+                            && renderInlineStripRow(daySchedule.hours.length + 2)}
                           {daySchedule.rows.map((row) => {
                             const allDayEmpty = row.allDayItems.length === 0
                             const allDayAddLabel = `${row.person.name} için ${selectedDayShort} tarihine ekle`
                             return (
+                              <Fragment key={row.person.id}>
                               <RosterGrid.Row
-                                key={row.person.id}
                                 person={
-                                  <RosterGrid.PersonCell
-                                    name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
-                                    pointsLabel={row.person.pointsLabel}
-                                    lastTaskLabel={row.person.lastTaskLabel}
-                                  />
+                                  <span data-prototype-row-id={row.person.id} className="contents">
+                                    <RosterGrid.PersonCell
+                                      name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
+                                      pointsLabel={row.person.pointsLabel}
+                                      lastTaskLabel={row.person.lastTaskLabel}
+                                    />
+                                  </span>
                                 }
                               >
                                 <RosterGrid.Cell
@@ -358,12 +421,15 @@ export function DepartmentCalendarFace({
                                       trigger={<RosterGrid.EmptyCellButton label={allDayAddLabel} />}
                                     />
                                   ) : (
-                                    row.allDayItems.map((item) => {
+                                    <span data-prototype-row-id={row.person.id} className="contents">
+                                    {row.allDayItems.map((item) => {
                                       const link = recordLink(
                                         { kind: item.kind === 'exam' ? 'exam' : 'task', id: item.recordId },
                                         `roster:${item.kind}:${item.recordId}:${row.person.id}:allday`,
                                       )
-                                      const isOpen = opened?.kind === item.kind && opened.id === item.recordId
+                                      const isOpen = prototypeMode
+                                        ? (pane.item?.kind === item.kind && pane.item.id === item.recordId)
+                                        : (opened?.kind === item.kind && opened.id === item.recordId)
                                       return (
                                         <RosterGrid.Item
                                           key={item.id}
@@ -377,7 +443,8 @@ export function DepartmentCalendarFace({
                                           selected={isOpen}
                                         />
                                       )
-                                    })
+                                    })}
+                                    </span>
                                   )}
                                 </RosterGrid.Cell>
                                 {row.slots.map((slot) => {
@@ -421,13 +488,16 @@ export function DepartmentCalendarFace({
                                           trigger={<RosterGrid.EmptyCellButton label={hourAddLabel} />}
                                         />
                                       ) : (
-                                        slot.items.map((item) => {
+                                        <span data-prototype-row-id={row.person.id} className="contents">
+                                        {slot.items.map((item) => {
                                           if (item.kind === 'exam' || item.kind === 'task') {
                                             const link = recordLink(
                                               { kind: item.kind, id: item.recordId },
                                               `roster:${item.kind}:${item.recordId}:${row.person.id}:${slot.hour}`,
                                             )
-                                            const isOpen = opened?.kind === item.kind && opened.id === item.recordId
+                                            const isOpen = prototypeMode
+                                              ? (pane.item?.kind === item.kind && pane.item.id === item.recordId)
+                                              : (opened?.kind === item.kind && opened.id === item.recordId)
                                             return (
                                               <RosterGrid.Item
                                                 key={item.id}
@@ -443,6 +513,7 @@ export function DepartmentCalendarFace({
                                               />
                                             )
                                           }
+                                          const lessonOpen = prototypeMode && item.kind === 'lesson' && pane.item?.kind === 'lesson' && pane.item.id === item.recordId
                                           return (
                                             <RosterGrid.Item
                                               key={item.id}
@@ -451,14 +522,21 @@ export function DepartmentCalendarFace({
                                               span={item.span}
                                               label={item.label}
                                               title={item.title}
+                                              selected={lessonOpen}
+                                              onClick={prototypeMode && item.kind === 'lesson'
+                                                ? () => pane.openItem({ kind: 'lesson', id: item.recordId }, row.person.id)
+                                                : undefined}
                                             />
                                           )
-                                        })
+                                        })}
+                                        </span>
                                       )}
                                     </RosterGrid.Cell>
                                   )
                                 })}
                               </RosterGrid.Row>
+                              {showInlineStrip && pane.anchorRowId === row.person.id && renderInlineStripRow(daySchedule.hours.length + 2)}
+                              </Fragment>
                             )
                           })}
                         </RosterGrid.Body>
@@ -482,15 +560,22 @@ export function DepartmentCalendarFace({
                           ))}
                         </RosterGrid.Header>
                         <RosterGrid.Body>
+                          {showInlineStrip
+                            && (!pane.anchorRowId
+                              || pane.anchorRowId === PROTOTYPE_HEADER_ANCHOR
+                              || !board.rows.some((r) => r.person.id === pane.anchorRowId))
+                            && renderInlineStripRow(board.days.length + 1)}
                           {board.rows.map((row) => (
+                            <Fragment key={row.person.id}>
                             <RosterGrid.Row
-                              key={row.person.id}
                               person={
-                                <RosterGrid.PersonCell
-                                  name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
-                                  pointsLabel={row.person.pointsLabel}
-                                  lastTaskLabel={row.person.lastTaskLabel}
-                                />
+                                <span data-prototype-row-id={row.person.id} className="contents">
+                                  <RosterGrid.PersonCell
+                                    name={<EntityLink kind="person" id={row.person.id}>{row.person.name}</EntityLink>}
+                                    pointsLabel={row.person.pointsLabel}
+                                    lastTaskLabel={row.person.lastTaskLabel}
+                                  />
+                                </span>
                               }
                             >
                               {row.cells.map((cell, index) => {
@@ -536,14 +621,16 @@ export function DepartmentCalendarFace({
                                         trigger={<RosterGrid.EmptyCellButton label={addLabel} />}
                                       />
                                     ) : (
-                                      <>
+                                      <span data-prototype-row-id={row.person.id} className="contents">
                                         {cell.visibleItems.map((item) => {
                                           if (item.kind === 'exam' || item.kind === 'task') {
                                             const link = recordLink(
                                               { kind: item.kind, id: item.recordId },
                                               `roster:${item.kind}:${item.recordId}:${row.person.id}`,
                                             )
-                                            const isOpen = opened?.kind === item.kind && opened.id === item.recordId
+                                            const isOpen = prototypeMode
+                                              ? (pane.item?.kind === item.kind && pane.item.id === item.recordId)
+                                              : (opened?.kind === item.kind && opened.id === item.recordId)
                                             return (
                                               <RosterGrid.Item
                                                 key={item.id}
@@ -559,6 +646,7 @@ export function DepartmentCalendarFace({
                                               />
                                             )
                                           }
+                                          const lessonOpen = prototypeMode && item.kind === 'lesson' && pane.item?.kind === 'lesson' && pane.item.id === item.recordId
                                           return (
                                             <RosterGrid.Item
                                               key={item.id}
@@ -567,7 +655,10 @@ export function DepartmentCalendarFace({
                                               letter={isMonth ? item.letter : undefined}
                                               label={item.label}
                                               title={item.title}
-                                              onClick={() => selectDay(cell.day)}
+                                              selected={lessonOpen}
+                                              onClick={() => (prototypeMode && item.kind === 'lesson'
+                                                ? pane.openItem({ kind: 'lesson', id: item.recordId }, row.person.id)
+                                                : selectDay(cell.day))}
                                             />
                                           )
                                         })}
@@ -577,12 +668,14 @@ export function DepartmentCalendarFace({
                                             onClick={() => selectDay(cell.day)}
                                           />
                                         )}
-                                      </>
+                                      </span>
                                     )}
                                   </RosterGrid.Cell>
                                 )
                               })}
                             </RosterGrid.Row>
+                            {showInlineStrip && pane.anchorRowId === row.person.id && renderInlineStripRow(board.days.length + 1)}
+                            </Fragment>
                           ))}
                         </RosterGrid.Body>
                       </>
@@ -590,7 +683,13 @@ export function DepartmentCalendarFace({
                   </RosterGrid.Viewport>
                   <RosterGrid.Legend range={activeView} />
                 </div>
+                </PrototypeLinkCapture>
               </RosterGrid.Main>
+            )}
+            {showSidePane && (
+              <RosterGrid.Panel label="Kayıt bölmesi" className="prototype-side-pane">
+                <PrototypeRecordContent render={renderPaneItem} />
+              </RosterGrid.Panel>
             )}
             {showPanel && (
               <DepartmentDayPanel
