@@ -43,7 +43,7 @@ describe('the "Diğer" page', () => {
     const links = [...doc.querySelectorAll('a')].filter((a) => a !== account).map((a) => [a.textContent, a.getAttribute('href')!.replace('?department=GMIM', '')])
     if (role === 'dekan') expect([...doc.querySelectorAll('a')].every((a) => a.getAttribute('href')!.endsWith('?department=GMIM'))).toBe(true)
     expect(links).toEqual([
-      ['Takvim', '/calendar'], ['Duyurular', '/announcements'], ['Personel', '/people'],
+      ['Görevlendirme sırası', '/points'], ['Duyurular', '/announcements'], ['Personel', '/people'],
       ['Veri Aktarımı', '/management/import'], ['Puan Baremleri', '/management/categories'],
       ['Dönem Yönetimi', '/management/periods'], ['Yurtdışı Telafisi', '/management/absence'], ['Raporlar', '/management/reports'],
     ])

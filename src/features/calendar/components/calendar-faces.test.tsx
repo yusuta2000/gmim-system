@@ -334,7 +334,7 @@ describe('Ar.Gör ve Benim telefon takvimi (E5-13)', () => {
     const lessonBlock = tomorrowSection.querySelector<HTMLElement>('[data-part="event-block"][data-kind="lesson"]')!
     expect(lessonBlock.tagName).toBe('DIV')
 
-    const menuTrigger = byLabel<HTMLButtonElement>('Ders işlemleri', tomorrowSection)
+    const menuTrigger = getByRole('button', { name: 'Ders işlemleri', within: tomorrowSection })
     expect(menuTrigger).toBeDefined()
     await click(menuTrigger)
     await flush()

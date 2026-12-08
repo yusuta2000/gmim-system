@@ -137,22 +137,19 @@ describe('G21: görev kaydından sınav (telefon) göreve döner', () => {
   })
 })
 
-describe('G26: takvim kartından sınav (telefon) aynı tarihe, görünüme ve olaya döner', () => {
+describe('G26: takvimden sınav (telefon) doğrudan tam sayfa açılır ve aynı tarihe, görünüme, olaya döner (ADR-0042)', () => {
   function Calendar() {
     useScreenHistory()
     return <OpenRecordHost><main><CalendarScreen /></main></OpenRecordHost>
   }
 
-  it('opens the exam under the Takvim and "‹ Takvim" keeps the date and view', async () => {
+  it('opens the exam directly under the Takvim and "‹ Takvim" keeps the date and view', async () => {
     pointer(false)
     mockApi(examRoutes(EXAM_GMI_211_FOR_CAN))
     await renderScreen(<Calendar />, { path: '/calendar', search: 'date=2026-12-08&view=month' })
-    const chip = document.querySelector<HTMLButtonElement>('[data-layout="phone"] [data-part="event-block"]')!
+    const chip = document.querySelector<HTMLAnchorElement>('[data-layout="phone"] [data-part="event-block"]')!
+    expect(chip.getAttribute('href')).toBe('/calendar?date=2026-12-08&view=month&acik=exam:exam-211')
     await click(chip)
-    await flush()
-    const open = findLink('Aç')!
-    expect(open.getAttribute('href')).toBe('/calendar?date=2026-12-08&view=month&acik=exam:exam-211')
-    await click(open)
     await flush()
     await flush()
 

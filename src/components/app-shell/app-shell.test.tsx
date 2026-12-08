@@ -43,7 +43,7 @@ describe('AppShell', () => {
     expect(html).toContain('href="/management/approvals"')
     expect(html).toContain('href="/management/import"')
     const tabs = [...doc.querySelectorAll('nav[aria-label="Mobil navigasyon"] a')].map((a) => a.textContent)
-    expect(tabs).toEqual(['Gelen', 'Görevler', 'Onaylar', 'Sıra', 'Diğer'])
+    expect(tabs).toEqual(['Gelen', 'Onaylar', 'Takvim', 'Görevler', 'Diğer'])
   })
 })
 
