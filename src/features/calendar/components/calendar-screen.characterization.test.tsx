@@ -2,9 +2,10 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
-import { alerts, buttons, byLabel, fill, findButton, flush, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, type ApiCall } from '@/test/screen'
+import { alerts, buttons, byLabel, fill, findButton, flush, getByRole, headings, json, labelOf, mockApi, nav, pageText, press, renderScreen, sent, status, useScreenHistory, type ApiCall } from '@/test/screen'
 import { click, submit } from '@/test/render'
 import { recordHeadButton } from '@/components/design-system'
+import { istanbulDay } from '@/lib/format'
 
 // The calendar screen (D5b): exams as MonthGrid, the weekly programme, and the two add forms. What a manager does on
 // one exam (supervisors, barem, delete) moved with the old exam card to the exam's record (exam-record.test.tsx).
@@ -220,6 +221,7 @@ describe('calendar for a manager', () => {
     mockApi(routes([], { 'POST /api/exams': { message: 'ok' } }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
     await press('Sınav ekle')
+    await fill(byLabel('Tarih'), '')
     await fill(byLabel('Başlangıç'), '11:30')
     await fill(byLabel('Bitiş'), '09:30')
     await press('Sınavı kaydet')
@@ -627,5 +629,77 @@ describe('single desktop toolbar row (ADR-0043 madde 2)', () => {
     expect(toolbar.querySelector('[role="status"]')).toBeNull()
     expect(toolbarControls(toolbar)).toEqual(['Sınavlar', 'Haftalık program', 'Bugün', 'Önceki hafta', 'Sonraki hafta', 'Gün', 'Hafta', 'Ay'])
     assertPeriodHeading(toolbar, '7\u201313 Aralık 2026')
+  })
+})
+
+describe('page-head Sınav ekle prefill (takvim-uyum-09)', () => {
+  it('prefills Tarih with ?date=2026-12-10 and leaves times empty', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-10' })
+    await press('Sınav ekle')
+
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe('2026-12-10')
+    expect(byLabel<HTMLInputElement>('Başlangıç').value).toBe('')
+    expect(byLabel<HTMLInputElement>('Bitiş').value).toBe('')
+  })
+
+  it('prefills Tarih with today when address has no date and leaves times empty', async () => {
+    mockApi(routes([]))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar' })
+    await press('Sınav ekle')
+
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe(istanbulDay())
+    expect(byLabel<HTMLInputElement>('Başlangıç').value).toBe('')
+    expect(byLabel<HTMLInputElement>('Bitiş').value).toBe('')
+  })
+
+  it('updates prefilled Tarih when the selected day changes and Sınav ekle is reopened', async () => {
+    mockApi(routes([]))
+    function Host() {
+      useScreenHistory()
+      return <CalendarScreen />
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-10' })
+    await press('Sınav ekle')
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe('2026-12-10')
+
+    await press('Vazgeç')
+    await press('Sonraki hafta')
+    await press('Sınav ekle')
+
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe('2026-12-17')
+    expect(byLabel<HTMLInputElement>('Başlangıç').value).toBe('')
+    expect(byLabel<HTMLInputElement>('Bitiş').value).toBe('')
+  })
+
+  it('uses the grid selectedDay (calendarPeriod) on Benim and Kişi faces', async () => {
+    const adminExam = {
+      ...EXAM_GMI_211,
+      id: 'exam-admin',
+      date: '2026-12-19',
+      supervisors: [{ id: 'sup-admin', assistantId: 'admin-1', assistant: { id: 'admin-1', name: 'Admin' }, status: 'accepted' }],
+    }
+    const emreExam = {
+      ...EXAM_MAT_103,
+      id: 'exam-emre',
+      date: '2026-12-22',
+      supervisors: [{ id: 'sup-emre', assistantId: 'u-emre', assistant: { id: 'u-emre', name: 'Emre Aydın' }, status: 'accepted' }],
+    }
+    mockApi(routes([adminExam, emreExam], {
+      'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 },
+    }))
+
+    const benim = await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=benim' })
+    await press('Sınav ekle')
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe('2026-12-19')
+    expect(byLabel<HTMLInputElement>('Başlangıç').value).toBe('')
+    expect(byLabel<HTMLInputElement>('Bitiş').value).toBe('')
+    await benim.unmount()
+
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
+    await press('Sınav ekle')
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe('2026-12-22')
+    expect(byLabel<HTMLInputElement>('Başlangıç').value).toBe('')
+    expect(byLabel<HTMLInputElement>('Bitiş').value).toBe('')
   })
 })
