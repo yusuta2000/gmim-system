@@ -815,9 +815,9 @@ describe('Bölüm · Gün (E5-09)', () => {
     await flush()
 
     const dialog = getByRole('dialog')
-    expect((byLabel('Tarih', dialog) as HTMLInputElement).value).toBe('2026-12-08')
-    expect((byLabel('Başlangıç', dialog) as HTMLInputElement).value).toBe('10:00')
-    expect((byLabel('Bitiş', dialog) as HTMLInputElement).value).toBe('11:00')
+    expect(dialog.querySelector<HTMLInputElement>('input[name="date"]')?.value).toBe('2026-12-08')
+    expect(dialog.querySelector<HTMLInputElement>('input[name="start"]')?.value).toBe('10:00')
+    expect(dialog.querySelector<HTMLInputElement>('input[name="end"]')?.value).toBe('11:00')
   })
 
   it('opens TaskCompose with person and day prefilled when "Görev oluştur" is chosen from an hour slot', async () => {
