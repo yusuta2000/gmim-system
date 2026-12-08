@@ -18,6 +18,7 @@ E5 Takvim sonrası görsel ve yapısal uyum için [ADR-0043](../../decisions/ADR
 ## Work completed
 
 - **Bilet 01 (`01-bos-hucre-ve-kisi-satiri.md`):** `RosterGrid.PersonCell` alt satırı `flex-nowrap` (puan kesilmez, son görev `truncate`) yapıldı; `RosterGrid.EmptyCellButton` `absolute inset-0` ile köşesiz tam hücre düğmesine çevrildi; `globals.css` 1280–1439 kişi sütunu `10rem` oldu; `DESIGN.md` güncellendi (`ADR-0043 madde 5`). Commit'ler: `918a030`, `16f4747`. Doğrulama: `bun run test` (183/184 dosya, 3077 geçti, 7 ortam atlaması), `typecheck`, `lint`, `docs:check` 0 hata; `kanit-cek.mjs` 48/48 PNG (`.impeccable/kanit/takvim-uyum/01/`, 4 rota × 2 rol × 3 genişlik × 2 tema) `issueCount: 0`, görsel inceleme temiz. Ölçüm (`takvim-genislik.mjs` `/calendar?date=2026-12-10`): tek/sıfır işli satırlar 1280/1366/1440/1680 px'te tek değer **57 px** (önce 57 ve 75), ölü şerit **0 px, 0/62** (önce 19 px, 26/62); 2 iş + `+1` satır **76 px** (1280/1366) ve **80 px** (1440). Karar notu: 3 (ölçüm portu `3007`, E5 öncesi envanter temel çizgisi, paralel giriş ekranı değişikliklerini koruyan seçici commit).
+- **Bilet 02 (`02-takvim-bicimleri.md`):** `src/lib/format.ts` (`formatWeekRange`, `formatTimeSlot` U+2013, `formatDay('dayMonth')`, `formatMissing`) tek biçim kaynağı oldu (`spoken` korundu); `calendar-board.ts`, `department-day-panel.tsx` (mor saat kutusu kalktı, kişi adları 13/500, kişi satırlarında `RosterGrid.Item`, gözetmenlerde ikon + sözcük), `cell-add-menu.tsx` (tam ay adı), `exam-record.tsx`, `event-card.tsx`, `month-grid.tsx` (`{n} eksik`) ve `DESIGN.md` (`ADR-0043 madde 4`) güncellendi. Commit'ler: `f0e0604`, `fa4a097`, `4834e2c`, `6190a0e`. Doğrulama: `bun run test` (184/185 dosya, 3080 geçti, 7 ortam atlaması; görünürlük matrisi değişmeden yeşil), `typecheck`, `lint`, `docs:check` 0 hata; `rg` takvim üretim UI'larında 0 elle saat/eksik; `kanit-cek.mjs` 48/48 PNG (`.impeccable/kanit/takvim-uyum/02/`) `issueCount: 0`, görsel inceleme temiz. Ölçüm (`probe-varlik.js`, 1280/1366/1440/1680): kişi adı **1** (önce 2), ders **2** (önce 3), saat **1** (önce 3). Karar notu: 2 (`inbox-user`/`inbox-manager` kapsam dışı `'spoken'` korundu, E5 öncesi envanter temel çizgisi).
 
 ## Why these choices were made
 
@@ -30,6 +31,7 @@ Her bilet temiz bağlamlı tek `delegate_task` (`providerInstanceId: "antigravit
 ## Verification and evidence
 
 - Bilet 01 sonrası `bun run test`: 183 passed | 1 skipped (184 dosya), **3077 passed | 7 skipped**; `typecheck`, `lint`, `docs:check` 0 hata; 48/48 ekran görüntüsü `issueCount: 0`.
+- Bilet 02 sonrası `bun run test`: 184 passed | 1 skipped (185 dosya), **3080 passed | 7 skipped**; `typecheck`, `lint`, `docs:check` 0 hata; 48/48 ekran görüntüsü `issueCount: 0`.
 
 ## Data, security, and environment impact
 
@@ -45,7 +47,7 @@ Push yok, `main`'e birleştirme yok; tüm commit'ler `e5-takvim` dalında.
 
 ## Remaining work and explicit blockers
 
-- Kalan biletler: 02–10.
+- Kalan biletler: 03–10.
 - Koşu sonrası Claude ana oturumu kapısı (`code-review`, bağımsız görsel inceleme, `hallmark`, `better-writing`, `changelog.ts`, Fatih'e kapanış raporu).
 
 ## Instructions for the next session
