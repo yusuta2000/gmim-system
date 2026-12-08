@@ -906,4 +906,104 @@ describe('RosterGrid', () => {
       await month.unmount()
     }
   })
+
+  it('renders multi-hour continuation pieces without visible text, preserving accessible name, kind tone, per-hour cells (no colSpan), and add buttons (ADR-0043 madde 8)', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport range="day" label="8 Aralık Salı">
+          <RosterGrid.Header corner="Görevlendirme sırası">
+            <RosterGrid.ColumnHeader label={<span>09:00</span>} />
+            <RosterGrid.ColumnHeader label={<span>10:00</span>} />
+            <RosterGrid.ColumnHeader label={<span>11:00</span>} />
+          </RosterGrid.Header>
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell overlay={<button type="button" aria-label="Emre Aydın için 8 Ara 09:00 saatine ekle" />}>
+                <RosterGrid.Item
+                  kind="exam"
+                  status="accepted"
+                  label="GMI 211"
+                  title="GMI 211 Termodinamik I"
+                  href="/calendar?view=day&date=2026-12-08&acik=exam:ex-1"
+                  span="start"
+                />
+              </RosterGrid.Cell>
+              <RosterGrid.Cell overlay={<button type="button" aria-label="Emre Aydın için 8 Ara 10:00 saatine ekle" />}>
+                <RosterGrid.Item
+                  kind="exam"
+                  status="accepted"
+                  label="GMI 211"
+                  title="GMI 211 Termodinamik I"
+                  href="/calendar?view=day&date=2026-12-08&acik=exam:ex-1"
+                  span="middle"
+                />
+                <RosterGrid.Item
+                  kind="lesson"
+                  label="GMI 105 lab"
+                  title="GMI 105 laboratuvar"
+                  span="single"
+                />
+              </RosterGrid.Cell>
+              <RosterGrid.Cell overlay={<button type="button" aria-label="Emre Aydın için 8 Ara 11:00 saatine ekle" />}>
+                <RosterGrid.Item
+                  kind="exam"
+                  status="accepted"
+                  label="GMI 211"
+                  title="GMI 211 Termodinamik I"
+                  href="/calendar?view=day&date=2026-12-08&acik=exam:ex-1"
+                  span="end"
+                />
+              </RosterGrid.Cell>
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      // Hour cells are preserved; no colSpan is used anywhere.
+      const cells = [...container.querySelectorAll('td[data-part="roster-cell"]')]
+      expect(cells).toHaveLength(3)
+      for (const cell of cells) {
+        expect(cell.getAttribute('colspan')).toBeNull()
+      }
+
+      // Every hour cell keeps its add button, including covered continuation hours.
+      expect(getByRole('button', { name: 'Emre Aydın için 8 Ara 09:00 saatine ekle', within: container })).toBeDefined()
+      expect(getByRole('button', { name: 'Emre Aydın için 8 Ara 10:00 saatine ekle', within: container })).toBeDefined()
+      expect(getByRole('button', { name: 'Emre Aydın için 8 Ara 11:00 saatine ekle', within: container })).toBeDefined()
+
+      const startItem = cells[0].querySelector('[data-part="roster-item"]')!
+      const middleItem = cells[1].querySelectorAll('[data-part="roster-item"]')[0]!
+      const concurrentItem = cells[1].querySelectorAll('[data-part="roster-item"]')[1]!
+      const endItem = cells[2].querySelector('[data-part="roster-item"]')!
+
+      // Start piece keeps label + icon and drops inner right corner/padding.
+      expect(startItem.getAttribute('data-span')).toBe('start')
+      expect(startItem.querySelector('[data-slot="item-label"]')?.textContent).toBe('GMI 211')
+      expect(startItem.querySelector('[data-status-icon="accepted"] svg')).not.toBeNull()
+      expect(startItem.className).toContain('bg-kind-exam-bg')
+      expect(startItem.className).toContain('rounded-r-none')
+
+      // Middle and end continuation pieces are visually textless/iconless, keep kind color and full accessible name.
+      for (const [piece, expectedSpan, expectedRadius] of [
+        [middleItem, 'middle', 'rounded-none'],
+        [endItem, 'end', 'rounded-l-none'],
+      ] as const) {
+        expect(piece.getAttribute('data-span')).toBe(expectedSpan)
+        expect(piece.textContent?.trim()).toBe('')
+        expect(piece.querySelector('[data-slot="item-label"]')).toBeNull()
+        expect(piece.querySelector('[data-status-icon]')).toBeNull()
+        expect(piece.getAttribute('aria-label')).toBe('GMI 211 Termodinamik I, kabul etti')
+        expect(piece.className).toContain('bg-kind-exam-bg')
+        expect(piece.className).toContain(expectedRadius)
+      }
+
+      // Concurrent single-hour item sits beneath the continuation piece with normal label and no data-span.
+      expect(concurrentItem.getAttribute('data-span')).toBeNull()
+      expect(concurrentItem.querySelector('[data-slot="item-label"]')?.textContent).toBe('GMI 105 lab')
+    } finally {
+      await unmount()
+    }
+  })
 })

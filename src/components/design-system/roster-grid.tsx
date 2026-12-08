@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 
 export type RosterItemKind = 'exam' | 'task' | 'lesson' | 'absence'
 export type RosterItemStatus = 'accepted' | 'pending' | 'rejected'
+export type RosterItemSpan = 'single' | 'start' | 'middle' | 'end'
 export type RosterRange = 'week' | 'month' | 'day'
 
 const KIND_TONE: Record<RosterItemKind, string> = {
@@ -17,6 +18,12 @@ const KIND_TONE: Record<RosterItemKind, string> = {
 }
 
 const ITEM_CHIP_BASE = 'rounded-control px-1.5 py-0.5 text-label leading-tight'
+
+const ITEM_SPAN_CLASS: Record<Exclude<RosterItemSpan, 'single'>, string> = {
+  start: 'rounded-l-control rounded-r-none pl-1.5 pr-0 -mr-[calc(0.375rem+1px)] w-[calc(100%+0.375rem+1px)]',
+  middle: 'rounded-none px-0 -ml-1.5 -mr-[calc(0.375rem+1px)] w-[calc(100%+0.75rem+1px)]',
+  end: 'rounded-l-none rounded-r-control pl-0 pr-1.5 -ml-1.5 w-[calc(100%+0.375rem)]',
+}
 
 const STATUS_LABEL: Record<RosterItemStatus, string> = {
   accepted: 'kabul etti',
@@ -343,6 +350,7 @@ function RosterGridCell({ children, overlay, isToday, isSelected, isWeekend, isE
 export type RosterItemProps = {
   kind: RosterItemKind
   status?: RosterItemStatus
+  span?: RosterItemSpan
   label: string
   title?: string
   letter?: string
@@ -355,18 +363,22 @@ export type RosterItemProps = {
   className?: string
 }
 
-function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, focusKey, onLinkClick, onClick, selected, className }: RosterItemProps) {
+function RosterGridItem({ kind, status, span, label, title, letter, ariaLabel, href, focusKey, onLinkClick, onClick, selected, className }: RosterItemProps) {
   const interactive = Boolean(href || onClick)
+  const spanKey = span && span !== 'single' ? span : undefined
+  const isContinuation = spanKey === 'middle' || spanKey === 'end'
   const accessibleName = ariaLabel ?? (status ? `${title ?? label}, ${STATUS_LABEL[status]}` : (title ?? label))
   const shared = cn(
-    'flex w-full min-w-0 items-center gap-1 text-left',
-    ITEM_CHIP_BASE,
+    'flex min-w-0 items-center gap-1 text-left py-0.5 text-label leading-tight',
+    spanKey ? ITEM_SPAN_CLASS[spanKey] : 'w-full rounded-control px-1.5',
     selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
     interactive && 'pointer-events-auto pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
     className,
   )
 
-  const inner = (
+  const inner = isContinuation ? (
+    <span aria-hidden="true" data-slot="item-continuation" className="select-none">{'\u00A0'}</span>
+  ) : (
     <>
       <RosterStatusIcon status={status} />
       {letter ? (
@@ -385,6 +397,7 @@ function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, f
         data-part="roster-item"
         data-kind={kind}
         data-status={status}
+        data-span={spanKey}
         data-record-focus={focusKey}
         aria-label={accessibleName}
         title={title ?? label}
@@ -403,6 +416,7 @@ function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, f
         data-part="roster-item"
         data-kind={kind}
         data-status={status}
+        data-span={spanKey}
         aria-label={accessibleName}
         title={title ?? label}
         onClick={onClick}
@@ -418,6 +432,7 @@ function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, f
       data-part="roster-item"
       data-kind={kind}
       data-status={status}
+      data-span={spanKey}
       aria-label={accessibleName}
       title={title ?? label}
       className={shared}
