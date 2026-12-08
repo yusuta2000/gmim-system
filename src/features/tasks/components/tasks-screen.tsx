@@ -1,15 +1,14 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useQueries } from '@tanstack/react-query'
 import { ListFilter, Search } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@ui-sdk/react/popover'
-import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleton, PageHeader, RosterGrid, Row, SectionLabel, useDesktopPointer, useWideLayout } from '@/components/design-system'
+import { DecisionDialog, EmptyLine, ErrorBlock, Field, fieldControl, ListSkeleton, PageHeader, Row, SectionLabel, useDesktopPointer } from '@/components/design-system'
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Button } from '@/components/ui/button'
 import { usePortalContext } from '@/components/app-shell/portal-context'
-import { PrototypeLinkCapture, PrototypePaneProvider, PrototypeRecordContent, PrototypeVariantBar, usePrototypePane, usePrototypeVariant } from '@/components/entity/prototype-record-opening'
 import { ScreenReturn } from '@/components/entity/record-navigation'
 import { useRecordLink, useRecordNavigationSession } from '@/components/entity/record-navigation-context'
 import { TaskCompose } from '@/features/tasks/components/task-compose'
@@ -29,35 +28,18 @@ const SURFACE_KEYS = ['assistantId', 'categoryId', 'dateFrom', 'dateTo'] as cons
 const statusTabs = statusOptions.map((option) => ({ key: option.value, label: option.value ? option.label : 'Tümü' }))
 
 export function TasksScreen() {
-  return (
-    <PrototypePaneProvider>
-      <TasksScreenContent />
-    </PrototypePaneProvider>
-  )
-}
-
-function TasksScreenContent() {
   const { user, department } = usePortalContext()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const desktop = useDesktopPointer()
-  const wideLayout = useWideLayout() === true
   const navigation = useRecordNavigationSession()
-  const { variant, isPrototype } = usePrototypeVariant()
-  const pane = usePrototypePane()
   const [formOpen, setFormOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const prototypeMode = wideLayout && isPrototype
-  const showSidePane = prototypeMode && variant === 'a' && pane.item !== null
-  const showInlineStrip = prototypeMode && variant === 'c' && pane.item !== null
-
   const { manager, current, picked, sections } = taskListPlan(department, user.role, searchParams)
   // Beside an open task (its own address, the list in the Peek's place) the list marks its row (DESIGN.md "Layout").
-  const openId = prototypeMode
-    ? (pane.item?.kind === 'task' ? pane.item.id : (pane.anchorRowId ?? undefined))
-    : (pathname.startsWith('/tasks/') ? pathname.split('/')[2] : undefined)
+  const openId = pathname.startsWith('/tasks/') ? pathname.split('/')[2] : undefined
   const results = useQueries({ queries: sections.map((section) => section.query) })
   const references = useTaskReferenceData(department, manager, current)
 
@@ -84,61 +66,8 @@ function TasksScreenContent() {
   const failed = results.find((result) => result.isError)
   const empty = !pending && !failed && results.every((result) => result.data?.items.length === 0)
 
-  const listSection = (
-    <section aria-label="Görev kayıtları" className="flex min-w-0 flex-col gap-8 lg:gap-10">
-      {pending ? (
-        <ListSkeleton rows={5} />
-      ) : failed ? (
-        <ErrorBlock message="Görevler alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => results.forEach((result) => { if (result.isError) result.refetch() })} />
-      ) : empty ? (
-        hasFilters ? (
-          <p className="py-3.5 text-body text-ink-muted lg:py-2.5">
-            Filtrelere uyan görev yok.{' '}
-            <button type="button" onClick={clearFilters} className="text-dept-ink underline-offset-4 hover:underline">Tümünü göster</button>
-          </p>
-        ) : (
-          <EmptyLine text="Henüz görev kaydı yok." />
-        )
-      ) : (
-        sections.map((section, index) => {
-          const data = results[index].data!
-          if (data.items.length === 0) return null
-          return (
-            <div key={section.key} className="min-w-0">
-              {section.label && <SectionLabel>{section.label}</SectionLabel>}
-              <ul>
-                {data.items.map((task) => (
-                  <Fragment key={task.id}>
-                    <TaskRow task={task} viewerId={user.id} manager={manager} tagged={section.tagged} current={task.id === openId} />
-                    {showInlineStrip && pane.anchorRowId === task.id && (
-                      <li data-part="prototype-inline-strip" className="border-t border-b border-hairline bg-canvas py-4">
-                        <PrototypeRecordContent />
-                      </li>
-                    )}
-                  </Fragment>
-                ))}
-              </ul>
-              {!section.paged && data.total > data.items.length && (
-                <p className="pt-2 text-meta">{data.total - data.items.length} görev daha var; durum filtresiyle hepsini görün.</p>
-              )}
-              {section.paged && data.totalPages > 1 && (
-                <nav aria-label="Görev sayfaları" className="flex items-center justify-between gap-3 pt-3">
-                  <p className="text-meta">Sayfa {data.page} / {data.totalPages}</p>
-                  <div className="flex gap-2">
-                    <Button variant="secondary" disabled={data.page <= 1} onClick={() => applyFilters({ page: String(data.page - 1) })}>Önceki</Button>
-                    <Button variant="secondary" disabled={data.page >= data.totalPages} onClick={() => applyFilters({ page: String(data.page + 1) })}>Sonraki</Button>
-                  </div>
-                </nav>
-              )}
-            </div>
-          )
-        })
-      )}
-    </section>
-  )
-
   return (
-    <div data-screen="gorevler" data-variant={isPrototype ? variant : undefined} className="w-full min-w-0">
+    <div className="w-full min-w-0">
       <PageHeader
         title="Görevler"
         // Reached by a command (Gelen kutusu "1 iş daha yanıt bekliyor"): "‹ Gelen kutusu", as every screen names its way back.
@@ -186,20 +115,49 @@ function TasksScreenContent() {
         )}
       />
 
-      {prototypeMode ? (
-        <div data-part="list-pane-layout" className={variant === 'a' ? 'flex min-w-0 flex-col gap-4 lg:flex-row lg:items-stretch' : 'min-w-0'}>
-          <PrototypeLinkCapture enabled className="min-w-0 flex-1">
-            {listSection}
-          </PrototypeLinkCapture>
-          {showSidePane && (
-            <RosterGrid.Panel label="Kayıt bölmesi" className="prototype-side-pane">
-              <PrototypeRecordContent />
-            </RosterGrid.Panel>
-          )}
-        </div>
-      ) : (
-        listSection
-      )}
+      <section aria-label="Görev kayıtları" className="flex min-w-0 flex-col gap-8 lg:gap-10">
+        {pending ? (
+          <ListSkeleton rows={5} />
+        ) : failed ? (
+          <ErrorBlock message="Görevler alınamadı. Bağlantınızı kontrol edip yeniden deneyin." onRetry={() => results.forEach((result) => { if (result.isError) result.refetch() })} />
+        ) : empty ? (
+          hasFilters ? (
+            <p className="py-3.5 text-body text-ink-muted lg:py-2.5">
+              Filtrelere uyan görev yok.{' '}
+              <button type="button" onClick={clearFilters} className="text-dept-ink underline-offset-4 hover:underline">Tümünü göster</button>
+            </p>
+          ) : (
+            <EmptyLine text="Henüz görev kaydı yok." />
+          )
+        ) : (
+          sections.map((section, index) => {
+            const data = results[index].data!
+            if (data.items.length === 0) return null
+            return (
+              <div key={section.key} className="min-w-0">
+                {section.label && <SectionLabel>{section.label}</SectionLabel>}
+                <ul>
+                  {data.items.map((task) => (
+                    <TaskRow key={task.id} task={task} viewerId={user.id} manager={manager} tagged={section.tagged} current={task.id === openId} />
+                  ))}
+                </ul>
+                {!section.paged && data.total > data.items.length && (
+                  <p className="pt-2 text-meta">{data.total - data.items.length} görev daha var; durum filtresiyle hepsini görün.</p>
+                )}
+                {section.paged && data.totalPages > 1 && (
+                  <nav aria-label="Görev sayfaları" className="flex items-center justify-between gap-3 pt-3">
+                    <p className="text-meta">Sayfa {data.page} / {data.totalPages}</p>
+                    <div className="flex gap-2">
+                      <Button variant="secondary" disabled={data.page <= 1} onClick={() => applyFilters({ page: String(data.page - 1) })}>Önceki</Button>
+                      <Button variant="secondary" disabled={data.page >= data.totalPages} onClick={() => applyFilters({ page: String(data.page + 1) })}>Sonraki</Button>
+                    </div>
+                  </nav>
+                )}
+              </div>
+            )
+          })
+        )}
+      </section>
 
       {desktop === false && (
         <PhoneFilters
@@ -213,7 +171,6 @@ function TasksScreenContent() {
         />
       )}
       <TaskCompose open={formOpen} onOpenChange={setFormOpen} />
-      <PrototypeVariantBar />
     </div>
   )
 }
