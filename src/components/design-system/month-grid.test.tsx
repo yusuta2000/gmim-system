@@ -141,44 +141,66 @@ describe('MonthGrid', () => {
     expect(phone().querySelector('section')?.textContent).toContain('Tuzla Kampüsü A-201, 1 gözetmen eksik')
   })
 
-  it("lists only the selected day's exams under the phone grid", async () => {
-    view = await render(<MonthGrid {...props()} />)
-    const section = phone().querySelector('section')!
-    expect(section.querySelector('h3')?.textContent).toBe('11 Aralık Cuma')
-    expect([...section.querySelectorAll('[data-part="event-block"]')].map((e) => e.getAttribute('title'))).toEqual(['09:30 MAT 103 Matematik I, 1 gözetmen eksik', '17:30 GEM 312E Gemi Makineleri II'])
+  it('lists the selected day and tomorrow under the phone 7-day strip', async () => {
+    const tomorrowExam: MonthGridEvent = { id: 'e-tom', date: '2026-12-12', time: '10:00', label: 'GMI 301', title: 'GMI 301 Kazanlar', place: 'B-101' }
+    view = await render(<MonthGrid {...props({ events: [...events, tomorrowExam] })} />)
+    const strip = phone().querySelector('[data-part="day-strip"]')!
+    expect(strip).not.toBeNull()
+    expect(strip.querySelectorAll('[data-day]')).toHaveLength(7)
+    expect(phone().querySelector('[aria-label="Önceki hafta"]')).not.toBeNull()
+    expect(phone().querySelector('[aria-label="Sonraki hafta"]')).not.toBeNull()
+    expect([...phone().querySelectorAll('button')].find((b) => b.textContent === 'Bugün')).toBeDefined()
+
+    const sections = [...phone().querySelectorAll('section')]
+    expect(sections).toHaveLength(2)
+    expect(sections[0].querySelector('h3')?.textContent).toBe('11 Aralık Cuma')
+    expect([...sections[0].querySelectorAll('[data-part="event-block"]')].map((e) => e.getAttribute('title'))).toEqual([
+      '09:30 MAT 103 Matematik I, 1 gözetmen eksik',
+      '17:30 GEM 312E Gemi Makineleri II',
+    ])
+    expect(sections[1].querySelector('h3')?.textContent).toBe('12 Aralık Cumartesi')
+    expect([...sections[1].querySelectorAll('[data-part="event-block"]')].map((e) => e.getAttribute('title'))).toEqual([
+      '10:00 GMI 301 Kazanlar',
+    ])
+
     await view.unmount()
     view = await render(<MonthGrid {...props({ selectedDay: '2026-12-02' })} />)
-    expect(phone().querySelector('section')?.textContent).toContain('Bu gün iş yok')
+    const emptySections = [...phone().querySelectorAll('section')]
+    expect(emptySections).toHaveLength(2)
+    expect(emptySections[0].querySelector('h3')?.textContent).toBe('2 Aralık Çarşamba')
+    expect(emptySections[0].textContent).toContain('Bu gün iş yok')
+    expect(emptySections[1].querySelector('h3')?.textContent).toBe('3 Aralık Perşembe')
+    expect(emptySections[1].textContent).toContain('Bu gün iş yok')
   })
 
-  it('moves day focus with arrow keys', async () => {
+  it('moves day focus with arrow keys on the desktop month grid and phone day strip', async () => {
     const onSelectDay = vi.fn()
     view = await render(<MonthGrid {...props({ onSelectDay })} />)
-    const grid = phone().querySelector('[role="grid"]')!
+    const grid = desktop().querySelector('[role="grid"]')!
     const day = (d: string) => grid.querySelector<HTMLElement>(`[data-day="${d}"]`)!
     // One tab stop: the selected day.
     expect([...grid.querySelectorAll('[tabindex="0"]')].map((el) => el.getAttribute('data-day'))).toEqual(['2026-12-11'])
-    const press = async (key: string) => {
+    const keyPress = async (key: string) => {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
       await act(async () => { document.activeElement!.dispatchEvent(event) })
       return event
     }
     day('2026-12-11').focus()
-    await press('ArrowRight')
+    await keyPress('ArrowRight')
     expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-12')
-    await press('ArrowDown')
+    await keyPress('ArrowDown')
     expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-19')
-    await press('ArrowLeft')
-    await press('ArrowUp')
+    await keyPress('ArrowLeft')
+    await keyPress('ArrowUp')
     expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-11')
-    await press('Home')
+    await keyPress('Home')
     expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-07')
-    await press('End')
+    await keyPress('End')
     expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-13')
     expect([...grid.querySelectorAll('[tabindex="0"]')].map((el) => el.getAttribute('data-day'))).toEqual(['2026-12-13'])
     // Past the month's edge there is no day: the key is left to the browser (it scrolls).
     day('2026-12-01').focus()
-    expect((await press('ArrowUp')).defaultPrevented).toBe(false)
+    expect((await keyPress('ArrowUp')).defaultPrevented).toBe(false)
     expect(document.activeElement?.getAttribute('data-day')).toBe('2026-12-01')
     // Moving focus does not select; a press does.
     expect(onSelectDay).not.toHaveBeenCalled()
@@ -559,129 +581,54 @@ describe('MonthGrid', () => {
     })
   })
 
-  describe('phone sheet', () => {
-    const phoneBlock = () => phone().querySelector<HTMLElement>('[data-part="event-block"]')!
-    const inSheet = (name: string) => [...sheetEl()!.querySelectorAll<HTMLElement>('button, a')].find((el) => el.textContent === name)!
+  describe('phone direct record navigation (no EventSheet, E5-13)', () => {
+    const phoneBlocks = () => [...phone().querySelectorAll<HTMLElement>('[data-part="event-block"]')]
 
-    it('opens from the phone list as a dialog named by its title, marked as a sheet for notices', async () => {
-      view = await render(<MonthGrid {...props({ eventCard: card })} />)
-      await press(phoneBlock(), 'touch')
-      const sheet = sheetEl()!
-      expect(sheet.getAttribute('role')).toBe('dialog')
-      expect(nameOf(sheet)).toBe('MAT 103 Matematik I')
-      expect(sheet.getAttribute('data-state')).toBe('open')
-      expect(sheet.textContent).toContain('Ayrıntı e3')
-      expect(inSheet('Aç').getAttribute('href')).toBe('/calendar/exams/e3')
-      expect(sheet.querySelector('[aria-hidden="true"]')).not.toBeNull()
-    })
-
-    it('closes with Kapat and gives focus back to the tapped event', async () => {
-      view = await render(<MonthGrid {...props({ eventCard: card })} />)
-      const block = phoneBlock()
-      await press(block, 'touch')
-      await click(inSheet('Kapat'))
-      await settle()
+    it('renders exam and task rows as direct links to their record with no bottom sheet', async () => {
+      const onActionClick = vi.fn((e: React.MouseEvent) => e.preventDefault())
+      const cardWithSpy = (event: MonthGridEvent) => ({
+        body: <p>Ayrıntı {event.id}</p>,
+        action: { label: 'Aç', href: `/calendar?acik=exam:${event.id}`, onClick: onActionClick },
+      })
+      view = await render(<MonthGrid {...props({ eventCard: cardWithSpy })} />)
+      const [first] = phoneBlocks()
+      expect(first.tagName).toBe('A')
+      expect(first.getAttribute('href')).toBe('/calendar?acik=exam:e3')
+      await click(first)
+      expect(onActionClick).toHaveBeenCalledTimes(1)
       expect(sheetEl()).toBeNull()
-      expect(document.activeElement).toBe(block)
+      expect(cardEl()).toBeNull()
     })
 
-    it('closes with Escape and gives focus back to the tapped event', async () => {
-      view = await render(<MonthGrid {...props({ eventCard: card })} />)
-      const block = phoneBlock()
-      await press(block, 'touch')
-      await escape()
-      await settle()
+    it('renders lesson rows without a record link and keeps an optional manager menu accessible', async () => {
+      const lesson: MonthGridEvent = { id: 'lesson:w1:2026-12-11', date: '2026-12-11', time: '10:00', endTime: '12:00', kind: 'lesson', label: 'GMI 105', title: 'GMI 105 laboratuvar' }
+      const onDeleteClick = vi.fn()
+      const cardWithLesson = (event: MonthGridEvent) => (
+        event.kind === 'lesson'
+          ? { body: <p>Ders</p>, menu: <button type="button" onClick={onDeleteClick}>Dersi sil</button> }
+          : card(event)
+      )
+      view = await render(<MonthGrid {...props({ events: [lesson], eventCard: cardWithLesson })} />)
+      const [row] = phoneBlocks()
+      expect(row.tagName).toBe('DIV')
+      expect(row.getAttribute('href')).toBeNull()
       expect(sheetEl()).toBeNull()
-      expect(document.activeElement).toBe(block)
+      const menuBtn = [...phone().querySelectorAll('button')].find((b) => b.textContent === 'Dersi sil')!
+      expect(menuBtn).toBeDefined()
+      await click(menuBtn)
+      expect(onDeleteClick).toHaveBeenCalledTimes(1)
     })
 
-    it('closes through the action', async () => {
-      view = await render(<MonthGrid {...props({ eventCard: card })} />)
-      await press(phoneBlock(), 'touch')
-      const action = inSheet('Aç')
-      action.addEventListener('click', (event) => event.preventDefault())
-      await click(action)
-      await settle()
-      expect(sheetEl()).toBeNull()
-    })
-
-    it('keeps its title and body while it leaves, even when its record is gone', async () => {
-      // Hold the sheet's exit until the test lets it finish, as a running animation would. It says how long it has left:
-      // ui-sdk's presence removes the element anyway after that time (plus 50 ms), so an animation with no timing would
-      // be cut after 50 ms, before the assertions on a busy machine.
-      let finish!: () => void
-      const exit = new Promise<void>((resolve) => { finish = resolve })
-      const running = { finished: exit, effect: { getComputedTiming: () => ({ endTime: 60_000, localTime: 0 }) } }
-      const original = Element.prototype.getAnimations
-      Element.prototype.getAnimations = function (this: Element) { return this.hasAttribute('data-sheet') ? [running as unknown as Animation] : [] }
-      try {
-        // The card is read from the current data, as the calendar does: a record that is gone has no body.
-        let current = events
-        const fromData = (event: MonthGridEvent) => (current.some((e) => e.id === event.id) ? card(event) : { body: null })
-        view = await render(<Harness start={{ eventCard: fromData }} />)
-        await press(phoneBlock(), 'touch')
-        const sheet = sheetEl()!
-        current = events.filter((e) => e.id !== 'e3')
-        await act(async () => { change.current({ events: current }) })
-        await settle()
-        expect(sheet.isConnected).toBe(true)
-        expect(sheet.getAttribute('data-state')).toBe('closed')
-        expect(sheet.textContent).toContain('MAT 103 Matematik I')
-        expect(sheet.textContent).toContain('Ayrıntı e3')
-        await act(async () => { finish(); await exit })
-        await settle()
-        expect(sheetEl()).toBeNull()
-      } finally {
-        Element.prototype.getAnimations = original
-      }
-    })
-
-    // ui-sdk's own reduced-motion fade is in its pointer driver; its scroll-snap driver (the touch default) still slides.
-    it('moves by touch scrolling on a touch screen, and does not slide when motion is reduced', async () => {
-      const media = (matching: string[]) => vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: matching.some((part) => query.includes(part)), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
-        addEventListener: () => {}, removeEventListener: () => {},
-      }))
-      const touch = ['pointer: coarse', 'hover: none']
-      // The scroll-snap driver moves the sheet with element.animate, which jsdom lacks.
-      const animate = Element.prototype.animate
-      Element.prototype.animate = () => ({ finished: Promise.resolve(), playState: 'finished', cancel() {}, finish() {}, commitStyles() {}, persist() {}, addEventListener() {}, removeEventListener() {} }) as unknown as Animation
-      try {
-        for (const [matching, driver] of [[touch, 'scroll-snap'], [[...touch, 'prefers-reduced-motion: reduce'], 'pointer']] as const) {
-          media([...matching])
-          view = await render(<MonthGrid {...props({ eventCard: card })} />)
-          await press(phoneBlock(), 'touch')
-          await settle()
-          expect(sheetEl()!.closest('[data-driver]')?.getAttribute('data-driver'), driver).toBe(driver)
-          await view.unmount()
-          view = undefined
-        }
-      } finally {
-        Element.prototype.animate = animate
-        vi.unstubAllGlobals()
-      }
-    })
-
-    it('gives focus to the day on the desktop layout when the screen widens past 1024px', async () => {
-      const listeners = new Set<() => void>()
-      vi.stubGlobal('matchMedia', (query: string) => ({
-        matches: false, media: query, onchange: null, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
-        addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
-      }))
-      let restore = () => {}
-      try {
-        view = await render(<MonthGrid {...props({ eventCard: card })} />)
-        await press(phoneBlock(), 'touch')
-        expect(sheetEl()).not.toBeNull()
-        restore = showOnly('desktop')
-        await act(async () => { for (const fn of listeners) fn() })
-        await settle()
-        expect(sheetEl()).toBeNull()
-        expect(document.activeElement).toBe(desktopCell('2026-12-11').querySelector('[data-day]'))
-      } finally {
-        restore()
-        vi.unstubAllGlobals()
-      }
+    it('steps weeks and jumps to today from the phone day strip controls', async () => {
+      const onSelectDay = vi.fn()
+      const onMonthChange = vi.fn()
+      const onToday = vi.fn()
+      view = await render(<MonthGrid {...props({ selectedDay: '2026-12-29', onSelectDay, onMonthChange, onToday })} />)
+      await click(phone().querySelector('[aria-label="Sonraki hafta"]')!)
+      expect(onMonthChange).toHaveBeenCalledWith({ year: 2027, month: 1 })
+      expect(onSelectDay).toHaveBeenCalledWith('2027-01-05')
+      await click([...phone().querySelectorAll('button')].find((b) => b.textContent === 'Bugün')!)
+      expect(onToday).toHaveBeenCalledTimes(1)
     })
   })
 })

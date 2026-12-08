@@ -329,7 +329,7 @@ describe('person calendar', () => {
     mockApi(routes([januaryExam], { 'GET /api/people/u-emre/summary': summary }))
     await renderScreen(<CalendarScreen />, { role: 'baskan', path: '/calendar', search: 'date=2026-12-20&person=u-emre' })
 
-    expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '20 Aralık Pazar']))
+    expect(headings()).toEqual(expect.arrayContaining(['14 ile 20 Aralık 2026', '20 Aralık Pazar']))
     expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
     await press('Gün')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-20&person=u-emre&view=day')
@@ -340,7 +340,7 @@ describe('person calendar', () => {
     mockApi(routes([EXAM_GMI_211, novemberExam], { 'GET /api/people/u-emre/summary': summary }))
     await renderScreen(<CalendarScreen />, { role: 'dekan', path: '/calendar', search: 'person=u-emre' })
 
-    expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '8 Aralık Salı']))
+    expect(headings()).toEqual(expect.arrayContaining(['7 ile 13 Aralık 2026', '8 Aralık Salı']))
     expect(pageText()).toContain('Emre Aydın: bu ay 1 gözetmenlik, görev yok, toplam 24 puan.')
   })
 
@@ -350,7 +350,7 @@ describe('person calendar', () => {
     mockApi(routes([EXAM_MAT_103], { 'GET /api/people/u-emre/summary': summary }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
 
-    expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '1 Aralık Salı']))
+    expect(headings()).toEqual(expect.arrayContaining(['30 Kasım ile 6 Aralık 2026', '1 Aralık Salı']))
     expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
     expect(sent('GET', '/api/calendar/tasks').map((call) => Object.fromEntries(call.query))).toEqual([
       { department: 'GMIM', from: '2026-11-24', to: '2027-01-07', assistantId: 'u-emre' },
@@ -414,9 +414,10 @@ describe('calendar address', () => {
     await press('Ay')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=month')
     // Next month has no exam: the 1st is selected.
+    await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'date=2026-12-08&view=month' })
     const next = buttons().filter((b) => labelOf(b) === 'Sonraki ay')[0]
     next.click()
-    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2027-01-01&view=week')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2027-01-01&view=month')
   })
 
   it('reads domain, view and date from the URL', async () => {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
 import { click } from '@/test/render'
-import { byLabel, findButton, flush, getByRole, headings, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
+import { byLabel, findButton, flush, getByRole, headings, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, useScreenHistory } from '@/test/screen'
 
 const people = [
   { id: 'u-emre', name: 'Emre Aydın', role: 'user', isActive: true },
@@ -256,5 +257,94 @@ describe('Program dersini takvimden silme (E5-12, olay kartı)', () => {
     expect(card.textContent).toContain('GMI 204 ders')
     expect(document.querySelector('[aria-label="Ders işlemleri"]')).toBeNull()
     expect(pageText()).not.toContain('Dersi sil')
+  })
+})
+
+describe('Ar.Gör ve Benim telefon takvimi (E5-13)', () => {
+  it('shows a 7-day strip with today and tomorrow work, and opens exam directly as full-page record with no EventSheet', async () => {
+    const tomorrowTask = {
+      id: 'task-tom',
+      date: '2026-12-09T00:00:00.000Z',
+      description: 'Laboratuvar kontrolü',
+      status: 'pending',
+      points: 2,
+      source: 'external',
+      assistant: { id: 'user-1', name: 'Can Yılmaz' },
+      category: null,
+    }
+    mockApi(routes([EXAM_GMI_211_FOR_CAN], {
+      'GET /api/calendar/tasks': [tomorrowTask],
+      'GET /api/exams/exam-211': EXAM_GMI_211_FOR_CAN,
+    }))
+    function Host() {
+      useScreenHistory()
+      return <OpenRecordHost><main><CalendarScreen /></main></OpenRecordHost>
+    }
+    await renderScreen(<Host />, {
+      role: 'user',
+      path: '/calendar',
+      search: 'date=2026-12-08',
+    })
+
+    const phone = document.querySelector<HTMLElement>('[data-layout="phone"]')!
+    expect(phone.querySelector('[data-part="day-strip"]')?.querySelectorAll('[data-day]')).toHaveLength(7)
+    const sections = [...phone.querySelectorAll('section')]
+    expect(sections).toHaveLength(2)
+    expect(sections[0].querySelector('h3')?.textContent).toBe('8 Aralık Salı')
+    expect(sections[0].textContent).toContain('GMI 211 Termodinamik I')
+    expect(sections[1].querySelector('h3')?.textContent).toBe('9 Aralık Çarşamba')
+    expect(sections[1].textContent).toContain('Laboratuvar kontrolü')
+
+    // Tapping an exam opens it directly as a full-page record inside Takvim (no EventSheet).
+    const examLink = sections[0].querySelector<HTMLAnchorElement>('a[data-part="event-block"]')!
+    expect(examLink).not.toBeNull()
+    await click(examLink)
+    await flush()
+    await flush()
+
+    expect(document.querySelector('[data-sheet]')).toBeNull()
+    expect(document.querySelector('[data-part="event-card"]')).toBeNull()
+    expect(document.querySelector('[data-part="record-page"]')).not.toBeNull()
+    expect(queryAllByRole('complementary')).toEqual([])
+    expect(nav.pathname).toBe('/calendar')
+    expect(nav.search).toContain('acik=exam:exam-211')
+  })
+
+  it('keeps Dersi sil menu on manager Benim phone lesson rows without opening a record or sheet', async () => {
+    let currentSchedule = [...schedule]
+    mockApi({
+      ...routes([]),
+      'GET /api/weekly-schedule': () => currentSchedule,
+      'DELETE /api/weekly-schedule': ({ query }: { query: URLSearchParams }) => {
+        const id = query.get('id')
+        currentSchedule = currentSchedule.filter((entry) => entry.id !== id)
+        return { message: 'Program silindi' }
+      },
+    })
+    await renderScreen(<CalendarScreen />, {
+      role: 'admin',
+      path: '/calendar',
+      search: 'date=2026-12-08&yuz=benim',
+    })
+
+    const phone = document.querySelector<HTMLElement>('[data-layout="phone"]')!
+    // 2026-12-09 (tomorrow) is Wednesday (dayOfWeek 3) -> admin lesson w-admin.
+    const tomorrowSection = phone.querySelector<HTMLElement>('[data-phone-day="2026-12-09"]')!
+    expect(tomorrowSection.textContent).toContain('GMI 301 ders')
+    const lessonBlock = tomorrowSection.querySelector<HTMLElement>('[data-part="event-block"][data-kind="lesson"]')!
+    expect(lessonBlock.tagName).toBe('DIV')
+
+    const menuTrigger = byLabel<HTMLButtonElement>('Ders işlemleri', tomorrowSection)
+    expect(menuTrigger).toBeDefined()
+    await click(menuTrigger)
+    await flush()
+
+    await click(getByRole('menuitem', { name: 'Dersi sil' }))
+    await flush()
+    expect(headings()).toContain('Bu ders programdan silinsin mi?')
+
+    await press('Sil')
+    expect(sent('DELETE', '/api/weekly-schedule').map((call) => call.query.get('id'))).toEqual(['w-admin'])
+    expect(phone.textContent).not.toContain('GMI 301 ders')
   })
 })
