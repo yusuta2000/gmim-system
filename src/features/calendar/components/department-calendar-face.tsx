@@ -138,7 +138,7 @@ export function DepartmentCalendarFace({
 
   // Escape closes the day panel in month view or at 1024–1279 px when no record or dialog handles it first.
   useEffect(() => {
-    if (!canClosePanel || !panelOpen || opened || taskOpen || supervisorOpen || examOpen) return
+    if (!canClosePanel || !panelOpen || opened || taskOpen || supervisorOpen || examOpen || deletingLesson) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       const target = event.target as HTMLElement | null
@@ -148,7 +148,7 @@ export function DepartmentCalendarFace({
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [canClosePanel, panelOpen, opened, taskOpen, supervisorOpen, examOpen])
+  }, [canClosePanel, panelOpen, opened, taskOpen, supervisorOpen, examOpen, deletingLesson])
 
   const rangeTitle = isDay ? formatDay(selectedDay, 'weekday') : formatWeekRange(range.from, range.to)
   const stepDays = isDay ? 1 : isMonth ? 28 : 7
