@@ -20,9 +20,9 @@ const KIND_TONE: Record<RosterItemKind, string> = {
 const ITEM_CHIP_BASE = 'rounded-control px-1.5 py-0.5 text-label leading-tight'
 
 const ITEM_SPAN_CLASS: Record<Exclude<RosterItemSpan, 'single'>, string> = {
-  start: 'rounded-l-control rounded-r-none pl-1.5 pr-0 -mr-[calc(0.375rem+1px)] w-[calc(100%+0.375rem+1px)]',
-  middle: 'rounded-none px-0 -ml-1.5 -mr-[calc(0.375rem+1px)] w-[calc(100%+0.75rem+1px)]',
-  end: 'rounded-l-none rounded-r-control pl-0 pr-1.5 -ml-1.5 w-[calc(100%+0.375rem)]',
+  start: 'rounded-l-control rounded-r-none pl-1.5 pr-0 -mr-[calc(0.25rem+1px)] w-[calc(100%+0.25rem+1px)]',
+  middle: 'rounded-none px-0 -ml-1 -mr-[calc(0.25rem+1px)] w-[calc(100%+0.5rem+1px)]',
+  end: 'rounded-l-none rounded-r-control pl-0 pr-1.5 -ml-1 w-[calc(100%+0.25rem)]',
 }
 
 const STATUS_LABEL: Record<RosterItemStatus, string> = {
