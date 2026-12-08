@@ -116,10 +116,10 @@ describe('Bölüm · Hafta (E5-04)', () => {
     expect(findButton('Bölüm')?.getAttribute('aria-pressed')).toBe('true')
     expect(findButton('Benim')?.getAttribute('aria-pressed')).toBe('false')
 
-    // Only Hafta is shown in Bölüm view switch until tickets 08 and 09.
+    // Hafta and Ay are shown in Bölüm view switch; Gün stays hidden until ticket 09.
     expect(findButton('Hafta')?.getAttribute('aria-pressed')).toBe('true')
+    expect(findButton('Ay')?.getAttribute('aria-pressed')).toBe('false')
     expect(findButton('Gün')).toBeUndefined()
-    expect(findButton('Ay')).toBeUndefined()
 
     // Single primary button "Sınav ekle" and "⋯" menu with Görev oluştur, Program ekle, Haftalık program.
     expect(findButton('Sınav ekle')).toBeDefined()
@@ -558,5 +558,177 @@ describe('Hücreden ekleme (E5-07)', () => {
     expect(compose).not.toBeNull()
     expect(compose.querySelector<HTMLInputElement>('input[name="date"]')?.value).toBe('2026-12-08')
     expect(compose.querySelector('#task-assistant')?.textContent).toContain('Ayşe Yıldırım')
+  })
+})
+
+describe('Bölüm · Ay (E5-08)', () => {
+  const monthTasks = [
+    ...tasks,
+    {
+      id: 't-ayse-1',
+      date: '2026-12-10T00:00:00.000Z',
+      description: 'Staj dosyası kontrolü',
+      status: 'pending',
+      points: 2,
+      source: 'external',
+      assistant: { id: 'u-ayse', name: 'Ayşe Yıldırım' },
+      category: null,
+    },
+  ]
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('renders 28 compact day columns, S/G/D letter + status icon chips (max 2 + +n), and Önceki/Sonraki ay buttons', async () => {
+    screenOf(1440, true)
+    mockApi(routes({ 'GET /api/calendar/tasks': monthTasks }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-09&view=month' })
+
+    expect(findButton('Ay')?.getAttribute('aria-pressed')).toBe('true')
+    expect(findButton('Hafta')?.getAttribute('aria-pressed')).toBe('false')
+    expect(findButton('Gün')).toBeUndefined()
+
+    const viewport = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    expect(viewport.getAttribute('data-range')).toBe('month')
+
+    const dayHeaders = [...viewport.querySelectorAll('th[data-day]')]
+    expect(dayHeaders).toHaveLength(28)
+    expect(dayHeaders[0].getAttribute('data-day')).toBe('2026-12-07')
+    expect(dayHeaders[27].getAttribute('data-day')).toBe('2027-01-03')
+    expect(dayHeaders.every((th) => th.getAttribute('data-compact') === 'true')).toBe(true)
+
+    // Emre on 2026-12-08 has 4 items (exam, lesson, 2 tasks): max 2 letter chips + "+2".
+    const emreRow = viewport.querySelectorAll('[data-part="roster-row"]')[0]
+    const emreTueCell = emreRow.querySelectorAll('[data-part="roster-cell"]')[1]
+    const emreItems = [...emreTueCell.querySelectorAll('[data-part="roster-item"]')]
+    expect(emreItems).toHaveLength(2)
+    expect(emreItems[0].textContent).toBe('S')
+    expect(emreItems[0].getAttribute('aria-label')).toBe('GMI 211 Termodinamik I, kabul etti')
+    expect(emreItems[0].querySelector('[data-status-icon="accepted"] svg')).not.toBeNull()
+    expect(emreItems[1].textContent).toBe('D')
+    expect(emreItems[1].getAttribute('aria-label')).toBe('GMI 105 laboratuvar')
+    expect(emreTueCell.querySelector('[data-part="roster-overflow"]')?.textContent).toBe('+2')
+
+    // Ayşe on 2026-12-10 has a pending task -> "G" + pending status icon.
+    const ayseRow = viewport.querySelectorAll('[data-part="roster-row"]')[1]
+    const ayseThuCell = ayseRow.querySelectorAll('[data-part="roster-cell"]')[3]
+    const taskChip = ayseThuCell.querySelector('[data-part="roster-item"]')!
+    expect(taskChip.textContent).toBe('G')
+    expect(taskChip.getAttribute('aria-label')).toBe('Staj dosyası kontrolü, yanıt bekliyor')
+    expect(taskChip.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+
+    // Önceki ay / Sonraki ay shift by 28 days (4 weeks).
+    await press('Sonraki ay')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2027-01-06&view=month')
+    await press('Önceki ay')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-11-11&view=month')
+  })
+
+  it('preserves selected day when switching between Hafta and Ay', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    function Host() {
+      useScreenHistory()
+      return <CalendarScreen />
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-10' })
+
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('week')
+    expect(document.querySelector('th[data-day="2026-12-10"]')?.getAttribute('data-selected')).toBe('true')
+
+    await press('Ay')
+    expect(nav.search).toContain('date=2026-12-10')
+    expect(nav.search).toContain('view=month')
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('month')
+    expect(document.querySelector('th[data-day="2026-12-10"]')?.getAttribute('data-selected')).toBe('true')
+
+    await press('Hafta')
+    expect(nav.search).toContain('date=2026-12-10')
+    expect(nav.search).toContain('view=week')
+    expect(document.querySelector('[data-part="roster-viewport"]')?.getAttribute('data-range')).toBe('week')
+    expect(document.querySelector('th[data-day="2026-12-10"]')?.getAttribute('data-selected')).toBe('true')
+  })
+
+  it('starts with day panel closed in month view at >= 1280 px, opens side-by-side on day click, and closes via button or Escape', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    function Host() {
+      useScreenHistory()
+      return <CalendarScreen />
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-09&view=month' })
+
+    // Closed at start in month view.
+    expect(document.querySelector('[data-part="roster-viewport"]')).not.toBeNull()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+
+    // Clicking a day header opens the 320 px panel alongside the grid.
+    const tueHeaderBtn = document.querySelector<HTMLButtonElement>('th[data-day="2026-12-08"] button')!
+    await click(tueHeaderBtn)
+    await flush()
+
+    expect(document.querySelector('[data-part="roster-viewport"]')).not.toBeNull()
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')
+    expect(panel).not.toBeNull()
+    expect(panel?.className).toContain('xl:w-80')
+    expect(panel?.textContent).toContain('8 Aralık Salı')
+
+    // Pressing Escape closes the panel.
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    await flush()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+
+    // Re-open and close via panel's Kapat button.
+    await click(document.querySelector<HTMLButtonElement>('th[data-day="2026-12-08"] button')!)
+    await flush()
+    const reopened = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    await click(getByRole('button', { name: 'Kapat', within: reopened }))
+    await flush()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+  })
+
+  it('at 1024–1279 px replaces the month grid with the day panel on day click and returns with "‹ Ay"', async () => {
+    screenOf(1024, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08&view=month' })
+
+    expect(document.querySelector('[data-part="roster-viewport"]')).not.toBeNull()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+
+    await click(document.querySelector<HTMLButtonElement>('th[data-day="2026-12-08"] button')!)
+    await flush()
+
+    expect(document.querySelector('[data-part="roster-viewport"]')).toBeNull()
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    expect(panel.textContent).toContain('8 Aralık Salı')
+    await click(getByRole('button', { name: 'Ay', within: panel }))
+    await flush()
+
+    expect(document.querySelector('[data-part="roster-viewport"]')).not.toBeNull()
+    expect(document.querySelector('aside[data-part="roster-panel"]')).toBeNull()
+  })
+
+  it('keeps the cell add menu working in month view', async () => {
+    screenOf(1440, true)
+    mockApi(routes())
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08&view=month' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    const trigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: grid })
+    trigger.focus()
+    await act(async () => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+
+    const menu = getByRole('menu')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
   })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, X } from 'lucide-react'
 import { EmptyLine, RosterGrid, SectionLabel } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
 import type { BoardDayDetail, BoardItemStatus } from '@/features/calendar/calendar-board'
@@ -19,17 +19,21 @@ const STATUS_TEXT: Record<BoardItemStatus, string> = {
 export type DepartmentDayPanelProps = {
   detail: BoardDayDetail
   exams: readonly CalendarExam[]
+  backLabel?: string
   onBack?: () => void
+  onClose?: () => void
   onCreateTask: (assigneeId: string, day: string) => void
   onAssignSupervisor: (exam: CalendarExam, assigneeId: string) => void
   onCreateExam: (initial: ExamFormInitial) => void
 }
 
-// Bölüm · Hafta seçili gün paneli (E5-05, E5-07): o günün işleri ve görevlendirme sırası.
+// Bölüm seçili gün paneli (E5-05, E5-07, E5-08): o günün işleri ve görevlendirme sırası.
 export function DepartmentDayPanel({
   detail,
   exams,
+  backLabel = 'Hafta',
   onBack,
+  onClose,
   onCreateTask,
   onAssignSupervisor,
   onCreateExam,
@@ -48,10 +52,22 @@ export function DepartmentDayPanel({
               className="-ml-1 inline-flex min-h-11 items-center gap-0.5 self-start pr-2 text-list-title text-ink underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring lg:not-any-pointer-coarse:min-h-8"
             >
               <ChevronLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-              <span>Hafta</span>
+              <span>{backLabel}</span>
             </button>
           )}
-          <h3 className="text-focus-title text-ink">{heading}</h3>
+          <div className="flex min-w-0 items-start justify-between gap-2">
+            <h3 className="text-focus-title text-ink">{heading}</h3>
+            {onClose && (
+              <button
+                type="button"
+                aria-label="Kapat"
+                onClick={onClose}
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-ink-muted hover-instant hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring any-pointer-coarse:size-11"
+              >
+                <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              </button>
+            )}
+          </div>
           {detail.summary.label && <p className="text-meta">{detail.summary.label}</p>}
         </div>
 

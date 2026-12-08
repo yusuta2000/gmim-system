@@ -21,8 +21,11 @@ import { formatDay, formatWeekdayShort, formatWeekRange, istanbulDay } from '@/l
 
 const DAY_MS = 86_400_000
 const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
-// Gün and Ay are hidden in the Bölüm view switcher until tickets 08 and 09 implement them.
-const DEPARTMENT_VIEWS = [{ key: 'week', label: 'Hafta' }] as const
+// Gün stays hidden in the Bölüm view switcher until ticket 09 implements it.
+const DEPARTMENT_VIEWS = [
+  { key: 'week', label: 'Hafta' },
+  { key: 'month', label: 'Ay' },
+] as const
 const EMPTY_EXAMS: readonly CalendarExam[] = []
 
 function validDay(value: string | null): string | null {
@@ -56,7 +59,7 @@ export type DepartmentCalendarFaceProps = {
   onReplace: (changes: Record<string, string | null>) => void
 }
 
-// Bölüm · Hafta yüzü (E5-04, E5-05): kişi × gün çizelgesi ve sağda 320 px gün paneli.
+// Bölüm yüzü (E5-04, E5-05, E5-07, E5-08): kişi × gün çizelgesi (hafta 7 gün, ay 28 gün) ve seçili gün paneli.
 export function DepartmentCalendarFace({
   department,
   askedDay,
@@ -67,10 +70,11 @@ export function DepartmentCalendarFace({
 }: DepartmentCalendarFaceProps) {
   const today = istanbulDay()
   const selectedDay = validDay(askedDay) ?? today
-  // Only week is active until tickets 08 and 09 open month and day views.
-  const activeView: CalendarView = view === 'week' ? 'week' : 'week'
+  // Day view opens in ticket 09; month and week are active here.
+  const activeView: 'week' | 'month' = view === 'month' ? 'month' : 'week'
+  const isMonth = activeView === 'month'
   const split = useQueueSplit()
-  const [panelOpenNarrow, setPanelOpenNarrow] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
   const recordLink = useRecordLink()
   const opened = openRecordOf(useSearchParams().toString())
 
@@ -110,40 +114,50 @@ export function DepartmentCalendarFace({
 
   const selectDay = useCallback((day: string) => {
     onReplace({ date: day })
-    if (split === false) setPanelOpenNarrow(true)
-  }, [onReplace, split])
+    if (isMonth || split === false) setPanelOpen(true)
+  }, [isMonth, onReplace, split])
 
-  const closeNarrowPanel = useCallback(() => setPanelOpenNarrow(false), [])
+  const closePanel = useCallback(() => setPanelOpen(false), [])
 
-  // At 1024–1279 px Escape returns from the day panel to the week grid when no record or popup handles it first.
+  const handleViewChange = useCallback((next: 'week' | 'month') => {
+    setPanelOpen(false)
+    onReplace({ view: next })
+  }, [onReplace])
+
+  const canClosePanel = isMonth || split === false
+
+  // Escape closes the day panel in month view or at 1024–1279 px when no record or dialog handles it first.
   useEffect(() => {
-    if (split !== false || !panelOpenNarrow || opened) return
+    if (!canClosePanel || !panelOpen || opened || taskOpen || supervisorOpen || examOpen) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       const target = event.target as HTMLElement | null
       if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return
       event.preventDefault()
-      setPanelOpenNarrow(false)
+      setPanelOpen(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [split, panelOpenNarrow, opened])
+  }, [canClosePanel, panelOpen, opened, taskOpen, supervisorOpen, examOpen])
 
   const rangeTitle = formatWeekRange(range.from, range.to)
+  const stepDays = isMonth ? 28 : 7
+  const prevLabel = isMonth ? 'Önceki ay' : 'Önceki hafta'
+  const nextLabel = isMonth ? 'Sonraki ay' : 'Sonraki hafta'
 
   const viewSwitch = (
     <SegmentedSwitch
       label="Görünüm"
       options={DEPARTMENT_VIEWS}
-      value="week"
-      onChange={() => onReplace({ view: 'week' })}
+      value={activeView}
+      onChange={handleViewChange}
       compact
       className={viewSlot === undefined ? 'ml-auto' : undefined}
     />
   )
 
-  const showGrid = split !== false || !panelOpenNarrow
-  const showPanel = split === true || (split === false && panelOpenNarrow)
+  const showPanel = isMonth ? panelOpen : (split === true || (split === false && panelOpen))
+  const showGrid = split !== false || !showPanel
 
   return (
     <div data-face="bolum" className="flex min-w-0 flex-col gap-3">
@@ -153,8 +167,8 @@ export function DepartmentCalendarFace({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Önceki hafta"
-          onClick={() => onReplace({ date: shiftDay(selectedDay, -7) })}
+          aria-label={prevLabel}
+          onClick={() => onReplace({ date: shiftDay(selectedDay, -stepDays) })}
         >
           <ChevronLeft aria-hidden="true" />
         </Button>
@@ -162,8 +176,8 @@ export function DepartmentCalendarFace({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Sonraki hafta"
-          onClick={() => onReplace({ date: shiftDay(selectedDay, 7) })}
+          aria-label={nextLabel}
+          onClick={() => onReplace({ date: shiftDay(selectedDay, stepDays) })}
         >
           <ChevronRight aria-hidden="true" />
         </Button>
@@ -198,6 +212,7 @@ export function DepartmentCalendarFace({
                           isToday={col.isToday}
                           isSelected={col.isSelected}
                           isWeekend={col.isWeekend}
+                          compact={isMonth}
                           ariaLabel={formatDay(col.day, 'weekday')}
                           onSelect={() => selectDay(col.day)}
                         />
@@ -271,6 +286,7 @@ export function DepartmentCalendarFace({
                                             key={item.id}
                                             kind={item.kind}
                                             status={item.status}
+                                            letter={isMonth ? item.letter : undefined}
                                             label={item.label}
                                             title={item.title}
                                             href={link.href}
@@ -285,6 +301,7 @@ export function DepartmentCalendarFace({
                                           key={item.id}
                                           kind={item.kind}
                                           status={item.status}
+                                          letter={isMonth ? item.letter : undefined}
                                           label={item.label}
                                           title={item.title}
                                           onClick={() => selectDay(cell.day)}
@@ -314,7 +331,9 @@ export function DepartmentCalendarFace({
               <DepartmentDayPanel
                 detail={board.selectedDay}
                 exams={examsByDay.get(board.selectedDay.day) ?? EMPTY_EXAMS}
-                onBack={split === false ? closeNarrowPanel : undefined}
+                backLabel={isMonth ? 'Ay' : 'Hafta'}
+                onBack={split === false ? closePanel : undefined}
+                onClose={isMonth && split === true ? closePanel : undefined}
                 onCreateTask={openTaskCompose}
                 onAssignSupervisor={openSupervisorDialog}
                 onCreateExam={openExamForm}
