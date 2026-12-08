@@ -170,11 +170,11 @@ function RosterGridColumnHeader({
       data-slot="column-header-label"
       className={cn(
         'inline-flex whitespace-nowrap',
-        compact ? 'flex-col items-center gap-0.5' : 'items-baseline gap-1.5',
+        compact ? 'flex-col items-center gap-0.5' : 'items-center gap-1.5',
       )}
     >
       {weekday && (
-        <span data-slot="column-weekday" className={cn('text-meta', compact && 'leading-tight')}>
+        <span data-slot="column-weekday" className={cn('text-meta', compact && 'leading-tight', isSelected && 'text-ink')}>
           {weekday}
         </span>
       )}
@@ -182,10 +182,13 @@ function RosterGridColumnHeader({
         <span
           data-slot="column-day-number"
           data-numeric="true"
+          data-selected-badge={isSelected ? 'true' : undefined}
           className={cn(
-            'text-list-title tabular-nums',
+            'tabular-nums',
             compact && 'leading-tight',
-            isToday && 'font-semibold text-dept-ink',
+            isSelected
+              ? 'selected-day-badge'
+              : cn('text-list-title', isToday && 'font-semibold text-dept-ink'),
           )}
         >
           {dayNumber}
@@ -205,7 +208,7 @@ function RosterGridColumnHeader({
       className={cn(
         'sticky top-0 z-20 border-r border-b border-hairline p-0 align-middle',
         compact ? 'min-w-10 w-10' : 'min-w-30',
-        isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
+        isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
         onSelect && 'hover-instant hover:bg-surface-hover',
       )}
     >
@@ -214,7 +217,7 @@ function RosterGridColumnHeader({
           type="button"
           data-slot="column-header-control"
           aria-label={ariaLabel}
-          aria-pressed={isSelected}
+          aria-pressed={Boolean(isSelected)}
           onClick={onSelect}
           className={cn(
             'flex h-full min-h-10 w-full items-center gap-1 bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring any-pointer-coarse:min-h-11',
@@ -297,7 +300,7 @@ function RosterGridCell({ children, overlay, isToday, isSelected, isWeekend, isE
       onClick={onClick}
       className={cn(
         'relative h-14 min-h-14 border-r border-b border-hairline p-1.5 align-top',
-        isSelected ? 'bg-surface-selected' : isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
+        isWeekend ? 'bg-surface-sunken' : 'bg-canvas',
         !isEmpty && 'hover-instant hover:bg-surface-hover',
         className,
       )}

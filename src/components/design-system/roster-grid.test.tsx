@@ -329,22 +329,37 @@ describe('RosterGrid', () => {
     }
   })
 
-  it('frames the today column with non-doubling 1 px accent edges and keeps selected distinct', async () => {
+  it('frames the today column with non-doubling 1 px accent edges, keeps selected column uncolored, and marks selected day with a header badge (ADR-0043 madde 1)', async () => {
     const { container, unmount } = await render(
       <RosterGrid>
         <RosterGrid.Viewport label="Haftalık çizelge">
           <RosterGrid.Header corner="Görevlendirme sırası">
-            <RosterGrid.ColumnHeader day="2026-12-08" weekday="Sal" dayNumber={8} isToday onSelect={() => {}} />
-            <RosterGrid.ColumnHeader day="2026-12-09" weekday="Çar" dayNumber={9} isSelected onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-07" weekday="Pzt" dayNumber={7} ariaLabel="7 Aralık Pazartesi" onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-08" weekday="Sal" dayNumber={8} isToday ariaLabel="8 Aralık Salı" onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-09" weekday="Çar" dayNumber={9} isSelected ariaLabel="9 Aralık Çarşamba" onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-12" weekday="Cmt" dayNumber={12} isWeekend isSelected ariaLabel="12 Aralık Cumartesi" onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-13" weekday="Paz" dayNumber={13} isWeekend ariaLabel="13 Aralık Pazar" onSelect={() => {}} />
+            <RosterGrid.ColumnHeader day="2026-12-10" weekday="Per" dayNumber={10} isToday isSelected ariaLabel="10 Aralık Perşembe" onSelect={() => {}} />
+            <RosterGrid.ColumnHeader label={<span>09:00</span>} />
           </RosterGrid.Header>
           <RosterGrid.Body>
             <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell />
               <RosterGrid.Cell isToday />
               <RosterGrid.Cell isSelected />
+              <RosterGrid.Cell isWeekend isSelected />
+              <RosterGrid.Cell isWeekend />
+              <RosterGrid.Cell isToday isSelected />
+              <RosterGrid.Cell />
             </RosterGrid.Row>
             <RosterGrid.Row person={<RosterGrid.PersonCell name="Ayşe Yıldırım" pointsLabel="12 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell />
               <RosterGrid.Cell isToday />
               <RosterGrid.Cell isSelected />
+              <RosterGrid.Cell isWeekend isSelected />
+              <RosterGrid.Cell isWeekend />
+              <RosterGrid.Cell isToday isSelected />
+              <RosterGrid.Cell />
             </RosterGrid.Row>
           </RosterGrid.Body>
         </RosterGrid.Viewport>
@@ -352,27 +367,76 @@ describe('RosterGrid', () => {
     )
 
     try {
+      const normalHead = container.querySelector('th[data-day="2026-12-07"]')!
       const todayHead = container.querySelector('th[data-day="2026-12-08"]')!
       const selectedHead = container.querySelector('th[data-day="2026-12-09"]')!
-      const todayCells = [...container.querySelectorAll('td[data-today="true"]')]
-      const selectedCells = [...container.querySelectorAll('td[data-selected="true"]')]
+      const selectedWeekendHead = container.querySelector('th[data-day="2026-12-12"]')!
+      const weekendHead = container.querySelector('th[data-day="2026-12-13"]')!
+      const selectedTodayHead = container.querySelector('th[data-day="2026-12-10"]')!
+      const hourHead = container.querySelector('thead th:last-child')!
 
-      // Today header number uses accent-ink semibold; no 4-sided per-cell inset box-shadow utility.
+      const todayCells = [...container.querySelectorAll('td[data-today="true"]')]
+      const selectedWeekdayCells = [...container.querySelectorAll('td[data-selected="true"]:not([data-weekend="true"])')]
+      const selectedWeekendCells = [...container.querySelectorAll('td[data-selected="true"][data-weekend="true"]')]
+
+      // Today header number (unselected) uses accent-ink semibold; no 4-sided per-cell inset box-shadow utility.
       const todayNumber = todayHead.querySelector('[data-slot="column-day-number"]')!
       expect(todayNumber.className).toContain('font-semibold')
       expect(todayNumber.className).toContain('text-dept-ink')
+      expect(todayNumber.getAttribute('data-selected-badge')).toBeNull()
       expect(todayHead.className).not.toContain('shadow-[inset_0_0_0_1px_var(--dept)]')
       for (const cell of todayCells) {
         expect(cell.className).not.toContain('shadow-[inset_0_0_0_1px_var(--dept)]')
       }
 
-      // Selected column uses bg-surface-selected while non-selected today stays on bg-canvas.
+      // Selected column takes no surface-selected background: weekday stays on bg-canvas, weekend stays on bg-surface-sunken.
+      expect(normalHead.className).toContain('bg-canvas')
       expect(todayHead.className).toContain('bg-canvas')
-      expect(todayHead.className).not.toContain('bg-surface-selected')
-      expect(selectedHead.className).toContain('bg-surface-selected')
-      for (const cell of selectedCells) {
-        expect(cell.className).toContain('bg-surface-selected')
+      expect(selectedHead.className).toContain('bg-canvas')
+      expect(selectedHead.className).not.toContain('bg-surface-selected')
+      expect(selectedWeekendHead.className).toContain('bg-surface-sunken')
+      expect(selectedWeekendHead.className).not.toContain('bg-surface-selected')
+      expect(weekendHead.className).toContain('bg-surface-sunken')
+      for (const cell of selectedWeekdayCells) {
+        expect(cell.className).toContain('bg-canvas')
+        expect(cell.className).not.toContain('bg-surface-selected')
       }
+      for (const cell of selectedWeekendCells) {
+        expect(cell.className).toContain('bg-surface-sunken')
+        expect(cell.className).not.toContain('bg-surface-selected')
+      }
+
+      // Selected day number carries the shared badge without conflicting text-list-title cascade; selected + today combines badge with today column frame.
+      const selectedNumber = selectedHead.querySelector('[data-slot="column-day-number"]')!
+      expect(selectedNumber.getAttribute('data-selected-badge')).toBe('true')
+      expect(selectedNumber.className).toContain('selected-day-badge')
+      expect(selectedNumber.className).not.toContain('text-list-title')
+      expect(selectedHead.querySelector('button')?.getAttribute('aria-pressed')).toBe('true')
+      expect(selectedHead.querySelector('button')?.getAttribute('aria-label')).toBe('9 Aralık Çarşamba')
+      expect(normalHead.querySelector('button')?.getAttribute('aria-pressed')).toBe('false')
+      expect(normalHead.querySelector('[data-slot="column-day-number"]')?.getAttribute('data-selected-badge')).toBeNull()
+
+      const selectedTodayNumber = selectedTodayHead.querySelector('[data-slot="column-day-number"]')!
+      expect(selectedTodayHead.getAttribute('data-today')).toBe('true')
+      expect(selectedTodayHead.getAttribute('data-selected')).toBe('true')
+      expect(selectedTodayNumber.getAttribute('data-selected-badge')).toBe('true')
+      expect(selectedTodayNumber.className).toContain('selected-day-badge')
+      expect(selectedTodayNumber.className).not.toContain('text-dept-ink')
+
+      // Hour header in day view has no day button, no aria-pressed, and no selected badge.
+      expect(hourHead.querySelector('button')).toBeNull()
+      expect(hourHead.querySelector('[aria-pressed]')).toBeNull()
+      expect(hourHead.querySelector('[data-selected-badge]')).toBeNull()
+
+      // Shared badge CSS utility in globals.css uses ink background, on-accent text, full radius, and 600 weight.
+      const globalsCss = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8')
+      const badgeMatch = globalsCss.match(/@utility\s+selected-day-badge\s*\{([\s\S]*?)\}/)
+      expect(badgeMatch).not.toBeNull()
+      const badgeBody = badgeMatch![1]
+      expect(badgeBody).toMatch(/background-color:\s*var\(--ink\)/)
+      expect(badgeBody).toMatch(/color:\s*var\(--on-accent\)/)
+      expect(badgeBody).toMatch(/border-radius:\s*9999px/)
+      expect(badgeBody).toMatch(/font-weight:\s*600/)
 
       // Continuous 1 px accent frame in globals.css: top+left+right on th, left+right on td, bottom only on last row.
       const thToday = cssRuleDeclarations('[data-part="roster-grid"] th[data-today="true"]').join(' ')
@@ -679,6 +743,45 @@ describe('RosterGrid', () => {
       expect(selectedOtherNum.className).not.toContain('text-dept-ink')
     } finally {
       await second.unmount()
+    }
+  })
+
+  it('preserves 7 touch targets (>= 44 px) and arrow/Home/End navigation in DayStrip (regression)', async () => {
+    const days = [
+      { day: '2026-12-07', weekday: 'Pzt', dayNumber: 7, ariaLabel: '7 Aralık Pazartesi' },
+      { day: '2026-12-08', weekday: 'Sal', dayNumber: 8, isToday: true, isSelected: true, ariaLabel: '8 Aralık Salı' },
+      { day: '2026-12-09', weekday: 'Çar', dayNumber: 9, ariaLabel: '9 Aralık Çarşamba' },
+      { day: '2026-12-10', weekday: 'Per', dayNumber: 10, ariaLabel: '10 Aralık Perşembe' },
+      { day: '2026-12-11', weekday: 'Cum', dayNumber: 11, ariaLabel: '11 Aralık Cuma' },
+      { day: '2026-12-12', weekday: 'Cmt', dayNumber: 12, ariaLabel: '12 Aralık Cumartesi' },
+      { day: '2026-12-13', weekday: 'Paz', dayNumber: 13, ariaLabel: '13 Aralık Pazar' },
+    ]
+    const { container, unmount } = await render(<RosterGrid.DayStrip label="7–13 Aralık 2026" days={days} onSelect={() => {}} />)
+
+    try {
+      const buttons = [...container.querySelectorAll<HTMLButtonElement>('[data-part="day-strip"] button[data-day]')]
+      expect(buttons).toHaveLength(7)
+      for (const btn of buttons) {
+        expect(btn.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'min-w-11']))
+      }
+
+      const pressKey = async (key: string) => {
+        await act(async () => {
+          document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        })
+      }
+
+      buttons[1].focus()
+      await pressKey('ArrowRight')
+      expect(document.activeElement).toBe(buttons[2])
+      await pressKey('ArrowLeft')
+      expect(document.activeElement).toBe(buttons[1])
+      await pressKey('End')
+      expect(document.activeElement).toBe(buttons[6])
+      await pressKey('Home')
+      expect(document.activeElement).toBe(buttons[0])
+    } finally {
+      await unmount()
     }
   })
 })
