@@ -871,3 +871,44 @@ describe('Bölüm · Gün (E5-09)', () => {
     expect(headings()).toContain('10 Aralık Perşembe')
   })
 })
+
+describe('Program dersini gün panelinden silme (E5-12)', () => {
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('allows a manager to delete a lesson from the department day panel via Menu and DecisionDialog', async () => {
+    screenOf(1440, true)
+    let currentSchedule = [...schedule]
+    mockApi({
+      ...routes(),
+      'GET /api/weekly-schedule': () => currentSchedule,
+      'DELETE /api/weekly-schedule': ({ query }) => {
+        const id = query.get('id')
+        currentSchedule = currentSchedule.filter((entry) => entry.id !== id)
+        return { message: 'Program silindi' }
+      },
+    })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    expect(panel.textContent).toContain('GMI 105 laboratuvar')
+
+    const menuTrigger = getByRole('button', { name: 'GMI 105 laboratuvar ders işlemleri', within: panel })
+    menuTrigger.focus()
+    await act(async () => {
+      menuTrigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+
+    await click(getByRole('menuitem', { name: 'Dersi sil' }))
+    await flush()
+    expect(headings()).toContain('Bu ders programdan silinsin mi?')
+
+    await press('Sil')
+    expect(sent('DELETE', '/api/weekly-schedule').map((call) => call.query.get('id'))).toEqual(['w-1'])
+    expect(panel.textContent).not.toContain('GMI 105 laboratuvar')
+    expect(document.querySelector('[data-part="roster-viewport"]')?.textContent).not.toContain('GMI 105 laboratuvar')
+  })
+})

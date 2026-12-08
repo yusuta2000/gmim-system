@@ -1,11 +1,12 @@
 'use client'
 
-import { ChevronLeft, X } from 'lucide-react'
-import { EmptyLine, RosterGrid, SectionLabel } from '@/components/design-system'
+import { ChevronLeft, MoreHorizontal, X } from 'lucide-react'
+import { EmptyLine, Menu, RosterGrid, SectionLabel } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
 import type { BoardDayDetail, BoardItemStatus } from '@/features/calendar/calendar-board'
 import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import type { ExamFormInitial } from '@/features/calendar/components/exam-form'
+import type { LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
 import type { CalendarExam } from '@/features/calendar/types'
 import { formatDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -25,6 +26,7 @@ export type DepartmentDayPanelProps = {
   onCreateTask: (assigneeId: string, day: string) => void
   onAssignSupervisor: (exam: CalendarExam, assigneeId: string) => void
   onCreateExam: (initial: ExamFormInitial) => void
+  onDeleteLesson?: (lesson: LessonDeleteTarget) => void
 }
 
 // Bölüm seçili gün paneli (E5-05, E5-07, E5-08): o günün işleri ve görevlendirme sırası.
@@ -37,6 +39,7 @@ export function DepartmentDayPanel({
   onCreateTask,
   onAssignSupervisor,
   onCreateExam,
+  onDeleteLesson,
 }: DepartmentDayPanelProps) {
   const heading = formatDay(detail.day, 'weekday')
   const dayShort = formatDay(detail.day, 'short')
@@ -180,6 +183,33 @@ export function DepartmentDayPanel({
                               text
                             )}
                           </span>
+                          {item.kind === 'lesson' && onDeleteLesson && (
+                            <span className="pointer-events-auto ml-auto shrink-0">
+                              <Menu
+                                align="end"
+                                trigger={(
+                                  <button
+                                    type="button"
+                                    aria-label={`${item.title} ders işlemleri`}
+                                    title={`${item.title} ders işlemleri`}
+                                    className="inline-flex size-6 items-center justify-center rounded-control text-ink-muted hover-instant hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring any-pointer-coarse:size-9"
+                                  >
+                                    <MoreHorizontal aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+                                  </button>
+                                )}
+                                items={[
+                                  {
+                                    label: 'Dersi sil',
+                                    onSelect: () => onDeleteLesson({
+                                      id: item.recordId,
+                                      title: item.title,
+                                      detail: `${entry.person.name}, ${text}`,
+                                    }),
+                                  },
+                                ]}
+                              />
+                            </span>
+                          )}
                         </li>
                       )
                     })}

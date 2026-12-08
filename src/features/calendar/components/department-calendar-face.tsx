@@ -14,6 +14,7 @@ import { buildBoardDayHours } from '@/features/calendar/calendar-board'
 import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import { DepartmentDayPanel } from '@/features/calendar/components/department-day-panel'
 import { ExamForm, type ExamFormInitial } from '@/features/calendar/components/exam-form'
+import { LessonDeleteDialog, type LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
 import { SupervisorAssignDialog } from '@/features/calendar/components/supervisor-form'
 import { useCalendarBoard } from '@/features/calendar/queries/use-calendar-board'
 import type { CalendarExam } from '@/features/calendar/types'
@@ -101,6 +102,7 @@ export function DepartmentCalendarFace({
 
   const [examOpen, setExamOpen] = useState(false)
   const [examInitial, setExamInitial] = useState<ExamFormInitial | undefined>(undefined)
+  const [deletingLesson, setDeletingLesson] = useState<LessonDeleteTarget | null>(null)
 
   const openTaskCompose = useCallback((assigneeId: string, day: string) => {
     setTaskInitial({ assigneeId, date: day })
@@ -517,6 +519,7 @@ export function DepartmentCalendarFace({
                 onCreateTask={openTaskCompose}
                 onAssignSupervisor={openSupervisorDialog}
                 onCreateExam={openExamForm}
+                onDeleteLesson={canManage ? setDeletingLesson : undefined}
               />
             )}
           </RosterGrid.Layout>
@@ -535,6 +538,13 @@ export function DepartmentCalendarFace({
         />
       )}
       <ExamForm department={department} open={examOpen} onOpenChange={setExamOpen} initial={examInitial} />
+      {canManage && (
+        <LessonDeleteDialog
+          department={department}
+          lesson={deletingLesson}
+          onClose={() => setDeletingLesson(null)}
+        />
+      )}
     </div>
   )
 }
