@@ -309,7 +309,7 @@ function RosterGridCell({ children, overlay, isToday, isSelected, isWeekend, isE
       )}
     >
       {overlay}
-      <div className={cn('flex min-h-11 flex-col gap-1', overlay && 'pointer-events-none relative z-10')}>{children}</div>
+      <div className={cn('flex min-h-11 flex-col gap-1', overlay && 'pointer-events-none relative z-1')}>{children}</div>
     </td>
   )
 }

@@ -814,8 +814,30 @@ describe('RosterGrid', () => {
 
       const person = container.querySelector('th[data-slot="roster-person"]')!
       const personClasses = person.className.split(/\s+/)
-      expect(personClasses).toEqual(expect.arrayContaining(['sticky', 'left-0', 'bg-canvas', 'border-r', 'border-b', 'pl-0']))
+      expect(personClasses).toEqual(expect.arrayContaining(['sticky', 'left-0', 'bg-canvas', 'border-r', 'border-b', 'pl-0', 'z-10']))
       expect(personClasses).not.toContain('px-3')
+
+      // Cell inner content with overlay stays below the sticky person column (z-10) during horizontal scroll.
+      const cellWithOverlay = await render(
+        <RosterGrid>
+          <RosterGrid.Viewport range="month" label="Aylık çizelge">
+            <RosterGrid.Body>
+              <RosterGrid.Row person={<RosterGrid.PersonCell name="Ayşe Yıldırım" pointsLabel="12 puan" lastTaskLabel="Bugün" />}>
+                <RosterGrid.Cell overlay={<button type="button" aria-label="Ekle" className="absolute inset-0 z-0" />}>
+                  <RosterGrid.Item kind="exam" letter="S" label="GMI 211" />
+                </RosterGrid.Cell>
+              </RosterGrid.Row>
+            </RosterGrid.Body>
+          </RosterGrid.Viewport>
+        </RosterGrid>,
+      )
+      try {
+        const inner = cellWithOverlay.container.querySelector('td[data-part="roster-cell"] > div')!
+        expect(inner.className.split(/\s+/)).toContain('z-1')
+        expect(inner.className.split(/\s+/)).not.toContain('z-10')
+      } finally {
+        await cellWithOverlay.unmount()
+      }
 
       // 1280–1439 narrow media rule also keeps start padding at 0.
       const narrowMedia = '(min-width: 1280px) and (max-width: 1439.98px)'
