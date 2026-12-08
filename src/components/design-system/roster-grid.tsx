@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { Check, Clock, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -511,11 +511,103 @@ function RosterGridSkeleton({ rows = 6, columns = 7 }: { rows?: number; columns?
   )
 }
 
+export type RosterDayStripItem = {
+  day: string
+  weekday: string
+  dayNumber: number
+  isToday?: boolean
+  isSelected?: boolean
+  hasWork?: boolean
+  ariaLabel: string
+}
+
+export type RosterDayStripProps = {
+  label: string
+  days: readonly RosterDayStripItem[]
+  onSelect: (day: string) => void
+  className?: string
+}
+
+// 7-day touch strip for < 1024 px and phones (E5-13): >= 44x44 px day targets, zero horizontal overflow.
+function RosterGridDayStrip({ label, days, onSelect, className }: RosterDayStripProps) {
+  const activeIndex = Math.max(0, days.findIndex((item) => item.isSelected))
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null
+    const day = target?.dataset.day
+    if (!day || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
+    const index = days.findIndex((item) => item.day === day)
+    if (index === -1) return
+    let nextIndex = -1
+    if (event.key === 'ArrowLeft') nextIndex = index - 1
+    else if (event.key === 'ArrowRight') nextIndex = index + 1
+    else if (event.key === 'Home') nextIndex = 0
+    else if (event.key === 'End') nextIndex = days.length - 1
+    if (nextIndex < 0 || nextIndex >= days.length) return
+    const nextButton = event.currentTarget.querySelector<HTMLButtonElement>(`[data-day="${days[nextIndex].day}"]`)
+    if (!nextButton) return
+    event.preventDefault()
+    nextButton.focus()
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      data-part="day-strip"
+      onKeyDown={handleKeyDown}
+      className={cn('grid w-full min-w-0 grid-cols-7 gap-0.5', className)}
+    >
+      {days.map((item, index) => (
+        <button
+          key={item.day}
+          type="button"
+          data-day={item.day}
+          data-today={item.isToday ? 'true' : undefined}
+          aria-label={item.ariaLabel}
+          aria-pressed={item.isSelected}
+          tabIndex={index === activeIndex ? 0 : -1}
+          onClick={() => onSelect(item.day)}
+          className={cn(
+            'pressable relative flex min-h-11 min-w-11 w-full flex-col items-center justify-center gap-0.5 rounded-control px-0.5 pt-1 pb-2 text-center focus-visible:outline-2 focus-visible:outline-ring',
+            item.isSelected
+              ? 'bg-ink text-on-accent'
+              : item.isToday
+                ? 'text-dept-ink ring-1 ring-inset ring-dept hover:bg-surface-hover'
+                : 'text-ink hover:bg-surface-hover',
+          )}
+        >
+          <span className={cn('text-label leading-tight', item.isSelected ? 'text-on-accent/80' : item.isToday ? 'text-dept-ink' : 'text-ink-muted')}>
+            {item.weekday}
+          </span>
+          <span
+            data-numeric="true"
+            className={cn('text-body leading-tight tabular-nums', item.isToday && !item.isSelected && 'font-semibold')}
+          >
+            {item.dayNumber}
+          </span>
+          {item.hasWork && (
+            <span
+              data-part="event-mark"
+              aria-hidden="true"
+              className={cn(
+                'absolute bottom-1 left-[calc(50%-8px)] h-0.5 w-4 rounded-full',
+                item.isSelected ? 'bg-on-accent' : 'bg-dept',
+              )}
+            />
+          )}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export const RosterGrid = Object.assign(RosterGridRoot, {
   Layout: RosterGridLayout,
   Main: RosterGridMain,
   Panel: RosterGridPanel,
   Viewport: RosterGridViewport,
+  DayStrip: RosterGridDayStrip,
   Header: RosterGridHeader,
   ColumnHeader: RosterGridColumnHeader,
   Body: RosterGridBody,

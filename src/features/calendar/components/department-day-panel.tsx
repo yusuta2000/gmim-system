@@ -143,7 +143,7 @@ export function DepartmentDayPanel({
               <li
                 key={entry.person.id}
                 data-slot="day-panel-person"
-                className="relative flex min-w-0 flex-col gap-1 rounded-control px-1.5 py-2 hover-instant hover:bg-surface-hover"
+                className="relative flex min-h-11 min-w-0 flex-col justify-center gap-1 rounded-control px-1.5 py-2.5 hover-instant hover:bg-surface-hover lg:not-any-pointer-coarse:min-h-0 lg:not-any-pointer-coarse:py-2"
               >
                 <CellAddMenu
                   personId={entry.person.id}

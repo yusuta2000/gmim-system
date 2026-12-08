@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { EmptyLine, ErrorBlock, RosterGrid, SegmentedSwitch, useQueueSplit } from '@/components/design-system'
+import { EmptyLine, ErrorBlock, ListSkeleton, RosterGrid, SegmentedSwitch, useQueueSplit, useWideLayout } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
@@ -72,7 +72,9 @@ export function DepartmentCalendarFace({
 }: DepartmentCalendarFaceProps) {
   const today = istanbulDay()
   const selectedDay = validDay(askedDay) ?? today
-  const activeView: CalendarView = view
+  const wideLayout = useWideLayout()
+  const isCompact = wideLayout === false
+  const activeView: CalendarView = isCompact ? 'week' : view
   const isDay = activeView === 'day'
   const isMonth = activeView === 'month'
   const split = useQueueSplit()
@@ -164,48 +166,80 @@ export function DepartmentCalendarFace({
     />
   )
 
-  const showPanel = isDay ? false : isMonth ? panelOpen : (split === true || (split === false && panelOpen))
-  const showGrid = isDay || split !== false || !showPanel
+  const dayStripItems = useMemo(() => {
+    if (!isCompact || !board) return []
+    return board.days.map((col, colIndex) => ({
+      day: col.day,
+      weekday: formatWeekdayShort(col.day),
+      dayNumber: Number(col.day.slice(8)),
+      isToday: col.isToday,
+      isSelected: col.isSelected,
+      hasWork: board.rows.some((row) => !row.cells[colIndex]?.isEmpty),
+      ariaLabel: formatDay(col.day, 'weekday'),
+    }))
+  }, [isCompact, board])
+
+  const showPanel = isCompact ? true : isDay ? false : isMonth ? panelOpen : (split === true || (split === false && panelOpen))
+  const showGrid = !isCompact && (isDay || split !== false || !showPanel)
   const selectedDayShort = formatDay(selectedDay, 'short')
   const selectedDayExams = examsByDay.get(selectedDay) ?? EMPTY_EXAMS
 
   return (
     <div data-face="bolum" className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 aria-live="polite" className="mr-2 text-figure">{rangeTitle}</h2>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={prevLabel}
-          onClick={() => onReplace({ date: shiftDay(selectedDay, -stepDays) })}
-        >
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={nextLabel}
-          onClick={() => onReplace({ date: shiftDay(selectedDay, stepDays) })}
-        >
-          <ChevronRight aria-hidden="true" />
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => onReplace({ date: today })}
-        >
-          Bugün
-        </Button>
-        {viewSlot ? createPortal(viewSwitch, viewSlot) : <div className="ml-auto">{viewSwitch}</div>}
+        <h2 aria-live="polite" className="mr-2 min-w-0 text-figure">{rangeTitle}</h2>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={prevLabel}
+            onClick={() => onReplace({ date: shiftDay(selectedDay, -stepDays) })}
+          >
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={nextLabel}
+            onClick={() => onReplace({ date: shiftDay(selectedDay, stepDays) })}
+          >
+            <ChevronRight aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => onReplace({ date: today })}
+          >
+            Bugün
+          </Button>
+        </div>
+        {!isCompact && (viewSlot ? createPortal(viewSwitch, viewSlot) : <div className="ml-auto">{viewSwitch}</div>)}
       </div>
 
       {isLoading ? (
-        <RosterGrid.Skeleton rows={6} columns={7} />
+        isCompact ? <div role="status" aria-label="Takvim yükleniyor"><ListSkeleton /></div> : <RosterGrid.Skeleton rows={6} columns={7} />
       ) : isError ? (
         <ErrorBlock message="Takvim yüklenemedi." onRetry={refetch} />
       ) : board && board.rows.length > 0 ? (
+        isCompact ? (
+          <div className="flex min-w-0 flex-col gap-3">
+            <RosterGrid.DayStrip
+              label={rangeTitle}
+              days={dayStripItems}
+              onSelect={(day) => onReplace({ date: day })}
+            />
+            <DepartmentDayPanel
+              detail={board.selectedDay}
+              exams={examsByDay.get(board.selectedDay.day) ?? EMPTY_EXAMS}
+              onCreateTask={openTaskCompose}
+              onAssignSupervisor={openSupervisorDialog}
+              onCreateExam={openExamForm}
+              onDeleteLesson={canManage ? setDeletingLesson : undefined}
+            />
+          </div>
+        ) : (
         <RosterGrid>
           <RosterGrid.Layout>
             {showGrid && (
@@ -524,6 +558,7 @@ export function DepartmentCalendarFace({
             )}
           </RosterGrid.Layout>
         </RosterGrid>
+        )
       ) : (
         <EmptyLine text="Bu gün iş yok" />
       )}

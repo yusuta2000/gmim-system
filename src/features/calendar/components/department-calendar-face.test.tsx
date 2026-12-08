@@ -105,8 +105,12 @@ const routes = (extra: Record<string, unknown> = {}) => ({
 describe('Bölüm · Hafta (E5-04)', () => {
   beforeEach(() => {
     vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+    screenOf(1440, true)
   })
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 
   it('opens Bölüm · Hafta by default for a manager with head switches, actions, ranked rows, cells and legend', async () => {
     mockApi(routes())
@@ -541,8 +545,8 @@ describe('Hücreden ekleme (E5-07)', () => {
     ])
   })
 
-  it('opens a bottom sheet (alttan-sayfa) on touch/phone when tapping a cell', async () => {
-    screenOf(390, false)
+  it('opens a bottom sheet (alttan-sayfa) on touch tablet when tapping a cell', async () => {
+    screenOf(1024, false)
     mockApi(routes({ 'GET /api/categories': categories }))
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
 
@@ -910,5 +914,115 @@ describe('Program dersini gün panelinden silme (E5-12)', () => {
     expect(sent('DELETE', '/api/weekly-schedule').map((call) => call.query.get('id'))).toEqual(['w-1'])
     expect(panel.textContent).not.toContain('GMI 105 laboratuvar')
     expect(document.querySelector('[data-part="roster-viewport"]')?.textContent).not.toContain('GMI 105 laboratuvar')
+  })
+})
+
+describe('Bölüm telefon ve < 1024 (E5-13)', () => {
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('at < 1024 px hides the grid and renders a 7-day strip above the selected day panel', async () => {
+    screenOf(390, false)
+    mockApi(routes())
+    function Host() {
+      useScreenHistory()
+      return <CalendarScreen />
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    // No desktop grid and no Gün/Hafta/Ay view switch below 1024 px.
+    expect(document.querySelector('[data-part="roster-viewport"]')).toBeNull()
+    expect(document.querySelector('[aria-label="Görünüm"]')).toBeNull()
+
+    // 7-day strip with week navigation, Bugün, and 7 day buttons (≥ 44×44 touch targets).
+    const strip = document.querySelector<HTMLElement>('[data-part="day-strip"]')!
+    expect(strip).not.toBeNull()
+    const dayButtons = [...strip.querySelectorAll<HTMLButtonElement>('[data-day]')]
+    expect(dayButtons).toHaveLength(7)
+    expect(dayButtons.map((b) => b.getAttribute('data-day'))).toEqual([
+      '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13',
+    ])
+    for (const button of dayButtons) {
+      expect(button.className).toContain('min-h-11')
+    }
+    expect(dayButtons[1].getAttribute('aria-pressed')).toBe('true')
+    expect(dayButtons[1].getAttribute('data-today')).toBe('true')
+
+    // Selected day panel below the strip with İşler and Görevlendirme sırası, no back button.
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    expect(panel).not.toBeNull()
+    expect(panel.textContent).toContain('8 Aralık Salı')
+    expect(panel.textContent).toContain('İşler')
+    expect(panel.textContent).toContain('Görevlendirme sırası')
+    expect(panel.textContent).toContain('GMI 211 Termodinamik I')
+    expect(findButton('Hafta')).toBeUndefined()
+
+    // Selecting another day updates the date and day panel.
+    await click(dayButtons[2])
+    expect(nav.search).toContain('date=2026-12-09')
+    expect(document.querySelector('aside[data-part="roster-panel"]')?.textContent).toContain('9 Aralık Çarşamba')
+
+    // Week navigation and Bugün.
+    await press('Sonraki hafta')
+    expect(nav.search).toContain('date=2026-12-16')
+    await press('Önceki hafta')
+    expect(nav.search).toContain('date=2026-12-09')
+    await press('Bugün')
+    expect(nav.search).toContain('date=2026-12-08')
+  })
+
+  it('opens CellAddMenu as a bottom sheet (alttan-sayfa) when tapping a person in the phone day panel', async () => {
+    screenOf(390, false)
+    mockApi(routes({
+      'GET /api/categories': [{ id: 'cat-1', name: 'MÜDEK', defaultPoints: 3, isActive: true }],
+    }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    const personTrigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: panel })
+    await click(personTrigger)
+    await flush()
+
+    const sheet = document.querySelector<HTMLElement>('[data-part="decision-dialog"]')!
+    expect(sheet).not.toBeNull()
+    expect(sheet.textContent).toContain('Ayşe Yıldırım, 8 Ara')
+    expect(getByRole('button', { name: 'Gözetmen ata: GMI 211', within: sheet })).toBeDefined()
+    expect(getByRole('button', { name: 'Sınav ekle', within: sheet })).toBeDefined()
+
+    await click(getByRole('button', { name: 'Görev oluştur', within: sheet }))
+    await flush()
+
+    const compose = document.querySelector<HTMLElement>('[data-part="task-compose"]')!
+    expect(compose).not.toBeNull()
+    expect(compose.querySelector<HTMLInputElement>('input[name="date"]')?.value).toBe('2026-12-08')
+    expect(compose.querySelector('#task-assistant')?.textContent).toContain('Ayşe Yıldırım')
+  })
+
+  it('opens exam and person records full-page inside Takvim when tapped in the phone day panel', async () => {
+    screenOf(390, false)
+    mockApi(routes({
+      'GET /api/exams/exam-211': EXAM_GMI_211,
+      'GET /api/exam-supervisors': [],
+    }))
+    function Host() {
+      useScreenHistory()
+      return <OpenRecordHost><main><CalendarScreen /></main></OpenRecordHost>
+    }
+    await renderScreen(<Host />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    await click(getByRole('link', { name: 'GMI 211 Termodinamik I', within: panel }))
+    await flush()
+    await flush()
+
+    expect(nav.pathname).toBe('/calendar')
+    expect(nav.search).toContain('acik=exam:exam-211')
+    expect(document.querySelector('[data-part="record-page"]')).not.toBeNull()
+    expect(queryAllByRole('complementary')).toEqual([])
   })
 })

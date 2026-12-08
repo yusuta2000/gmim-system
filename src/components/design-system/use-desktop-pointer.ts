@@ -1,7 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { DESKTOP_POINTER, QUEUE_SPLIT } from './media'
+import { DESKTOP_POINTER, QUEUE_SPLIT, WIDE_LAYOUT } from './media'
 
 // null while unknown (the server render and hydration): a screen that must not draw the wrong shape first (a desktop
 // link to an open record) waits for the answer.
@@ -26,4 +26,9 @@ export function useDesktopPointer(): boolean | null {
 // A queue's list and record side by side (ADR-0024).
 export function useQueueSplit(): boolean | null {
   return useMediaMatch(QUEUE_SPLIT)
+}
+
+// The wide shell layout (>= 1024 px, same breakpoint as Tailwind's lg:).
+export function useWideLayout(): boolean | null {
+  return useMediaMatch(WIDE_LAYOUT)
 }
