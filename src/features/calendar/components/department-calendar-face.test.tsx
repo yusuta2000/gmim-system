@@ -305,6 +305,14 @@ describe('Bölüm · Hafta gün paneli (E5-05)', () => {
     // Görevlendirme sırası: busy person shows plain muted time (U+2013) + RosterGrid.Item work chip; free people show "Boş".
     const peopleSection = panel!.querySelector('[data-slot="day-panel-people"]')!
     expect(peopleSection).not.toBeNull()
+    // Single left edge (ADR-0043 madde 3): person row hover tint bleeds outward via -mx-2 px-2 so names align with heading and section labels.
+    const personRows = [...peopleSection.querySelectorAll<HTMLLIElement>('[data-slot="day-panel-person"]')]
+    expect(personRows.length).toBeGreaterThan(0)
+    for (const row of personRows) {
+      const tokens = row.className.split(/\s+/)
+      expect(tokens).toEqual(expect.arrayContaining(['-mx-2', 'px-2', 'rounded-control', 'hover:bg-surface-hover']))
+      expect(tokens).not.toContain('px-1.5')
+    }
     expect(peopleSection.textContent).toContain('Emre Aydın')
     expect(peopleSection.textContent).toContain('09:30\u201311:30 GMI 211')
     expect(peopleSection.textContent).toContain('10:00\u201312:00 GMI 105 laboratuvar')
