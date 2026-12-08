@@ -65,23 +65,26 @@ function lessonEvents(entries: WeeklyScheduleEntry[], days: string[]): MonthGrid
 // The exams, tasks and (on a person calendar) lessons as a month, a week or a list (canvas T 09, M 04). Day, month and
 // view live in the address (`date`, `view`), so back, reload and a copied link land on the same place. Without a date
 // the calendar opens on the nearest exam. An event opens its card in place; the card's action opens the record.
-export function CalendarMonth({ calendar, schedule, person, view, viewerId, manager, viewSlot, onReplace }: {
+export function CalendarMonth({ calendar, schedule, person, view, viewerId, manager, viewSlot, onReplace, onEmptySlotClick }: {
   calendar: ExamCalendar
   schedule: WeeklyScheduleEntry[]
-  // A manager's person calendar: only this person's exams, tasks and lessons.
+  // A manager's person calendar (or own Benim face): only this person's exams, tasks and lessons.
   person: string | null
   view: CalendarView
   viewerId: string
   manager: boolean
   viewSlot?: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
+  onEmptySlotClick?: (day: string, hour: number) => void
 }) {
   const params = useSearchParams()
   const linkTo = useRecordLink()
   const { period: { month, monthDays, selectedDay, today }, exams, tasks, tasksError } = calendar
+  const subjectId = person ?? viewerId
   const examEvents = exams.map((exam) => examEvent(exam, viewerId, manager, person))
-  const lessons = person ? lessonEvents(schedule.filter((entry) => entry.assistantId === person), monthDays) : []
-  const events = [...examEvents, ...tasks.map(taskEvent), ...lessons]
+  const visibleTasks = !manager ? tasks.filter((task) => task.assistant.id === viewerId) : tasks
+  const lessons = lessonEvents(schedule.filter((entry) => entry.assistantId === subjectId), monthDays)
+  const events = [...examEvents, ...visibleTasks.map(taskEvent), ...lessons]
 
   // A record opens in the Takvim (ADR-0029): beside the calendar on a desktop mouse, as the page under it elsewhere.
   // Coming back gives focus to the event it was opened from.
@@ -126,6 +129,7 @@ export function CalendarMonth({ calendar, schedule, person, view, viewerId, mana
         eventCard={cardOf}
         openEventId={openEventId}
         viewSlot={viewSlot}
+        onEmptySlotClick={onEmptySlotClick}
       />
     </>
   )

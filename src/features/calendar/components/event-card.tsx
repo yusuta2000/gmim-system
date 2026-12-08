@@ -33,6 +33,9 @@ export function ExamCardBody({ exam, viewerId, manager }: { exam: CalendarExam; 
       <Line label="Ne zaman">{formatDay(exam.date, 'weekday')}, <span className="whitespace-nowrap">{exam.timeSlot.replace(/\s*-\s*/, '–')}</span></Line>
       {exam.classroom && <Line label="Nerede">{exam.classroom}</Line>}
       <Line label="Gözetmen">{supervisorCount(count, exam.requiredSupervisors)}</Line>
+      {!manager && exam.coSupervisors && exam.coSupervisors.length > 0 && (
+        <Line label="Diğer gözetmenler">{exam.coSupervisors.map((person) => person.name).join(', ')}</Line>
+      )}
       {exam.instructor && <Line label="Hoca">{exam.instructor}</Line>}
       {!manager && own && <Line label="Siz"><StatusText status={own.status === 'pending' ? 'assigned' : 'approved'} perspective="self" origin="assignment" /></Line>}
     </dl>

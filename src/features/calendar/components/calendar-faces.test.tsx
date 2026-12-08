@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
-import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN } from '@/test/fixtures'
-import { findButton, mockApi, nav, pageText, renderScreen } from '@/test/screen'
+import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
+import { click } from '@/test/render'
+import { byLabel, findButton, headings, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
 
 const people = [
   { id: 'u-emre', name: 'Emre Aydın', role: 'user', isActive: true },
 ]
 const schedule = [
   { id: 'w-1', assistantId: 'u-emre', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'GMI 105 laboratuvar', assistant: { id: 'u-emre', name: 'Emre Aydın' } },
+  { id: 'w-admin', assistantId: 'admin-1', dayOfWeek: 3, timeSlot: '14:00-16:00', description: 'GMI 301 ders', assistant: { id: 'admin-1', name: 'Zeynep Arslan' } },
 ]
 const routes = (exams: unknown, extra: Record<string, unknown> = {}) => ({
   'GET /api/exams': exams,
   'GET /api/weekly-schedule': schedule,
   'GET /api/people': people,
   'GET /api/calendar/tasks': [],
+  'GET /api/categories': [{ id: 'cat-1', name: 'MÜDEK', points: 3, isActive: true }],
   'GET /api/points': { people: [], summary: { equalShare: 0, activeCount: 0, totalPoints: 0 }, period: null },
   ...extra,
 })
@@ -93,5 +96,106 @@ describe('calendar faces and legacy address handling (E5-01)', () => {
 
     expect(pageText()).toContain('GMI 105 laboratuvar')
     expect(document.querySelector('[data-face]')).toBeNull()
+  })
+})
+
+describe('Benim, Kişi and Ar.Gör calendar (E5-10)', () => {
+  it('opens Ar.Gör in Hafta view by default with Görev bildir primary button', async () => {
+    mockApi(routes([EXAM_GMI_211_FOR_CAN]))
+    await renderScreen(<CalendarScreen />, {
+      role: 'user',
+      path: '/calendar',
+      search: 'date=2026-12-08',
+    })
+
+    expect(findButton('Hafta')?.getAttribute('aria-pressed')).toBe('true')
+    const primary = findButton('Görev bildir')
+    expect(primary).toBeDefined()
+    expect(primary!.closest('header')).not.toBeNull()
+
+    await press('Görev bildir')
+    expect(headings()).toContain('Görev bildir')
+  })
+
+  it('opens TaskCompose with the clicked day prefilled when Ar.Gör clicks an empty hour slot', async () => {
+    mockApi(routes([EXAM_GMI_211_FOR_CAN]))
+    await renderScreen(<CalendarScreen />, {
+      role: 'user',
+      path: '/calendar',
+      search: 'date=2026-12-08',
+    })
+
+    const slot = document.querySelector<HTMLButtonElement>('[data-layout="desktop"] [data-empty-slot="2026-12-10T11:00"]')!
+    expect(slot).not.toBeNull()
+    await click(slot)
+
+    expect(document.querySelector('[data-part="task-compose"]')).not.toBeNull()
+    expect((byLabel('Tarih') as HTMLInputElement).value).toBe('2026-12-10')
+  })
+
+  it('hides other people tasks/lessons and missing counts from Ar.Gör while showing own exam co-supervisors (ADR-0002)', async () => {
+    const ownWithCo = {
+      ...EXAM_GMI_211_FOR_CAN,
+      coSupervisors: [{ id: 'u-emre', name: 'Emre Aydın' }],
+    }
+    const otherTask = {
+      id: 'task-other',
+      date: '2026-12-09T00:00:00.000Z',
+      description: 'Başkasının gizli görevi',
+      status: 'approved',
+      points: 5,
+      source: 'auto_assigned',
+      assistant: { id: 'u-emre', name: 'Emre Aydın' },
+      category: null,
+    }
+    mockApi(routes([ownWithCo], { 'GET /api/calendar/tasks': [otherTask] }))
+    await renderScreen(<CalendarScreen />, {
+      role: 'user',
+      path: '/calendar',
+      search: 'date=2026-12-08',
+    })
+
+    const desktop = document.querySelector('[data-layout="desktop"]')!
+    expect(desktop.textContent).not.toContain('GMI 105 laboratuvar')
+    expect(desktop.textContent).not.toContain('eksik')
+    expect(desktop.textContent).not.toContain('Başkasının gizli görevi')
+
+    const examBlock = desktop.querySelector<HTMLElement>('[data-part="event-block"][data-kind="exam"]')!
+    await click(examBlock)
+    const card = document.querySelector('[data-part="event-card"]')!
+    expect(card.textContent).toContain('2 atandı · 4 gerekli')
+    expect(card.textContent).toContain('Emre Aydın')
+  })
+
+  it('shows only manager own exams, tasks and lessons on Benim face with no Kimin takvimi dropdown', async () => {
+    const adminExam = {
+      ...EXAM_GMI_211,
+      id: 'exam-admin',
+      courseCode: 'GMI 401',
+      courseName: 'Makine Dinamiği',
+      supervisors: [
+        { id: 's-admin', examId: 'exam-admin', assistantId: 'admin-1', status: 'accepted', assistant: { id: 'admin-1', name: 'Zeynep Arslan' } },
+      ],
+    }
+    mockApi(routes([adminExam, EXAM_MAT_103], {
+      'GET /api/calendar/tasks': [
+        { id: 't-admin', date: '2026-12-09T00:00:00.000Z', description: 'Kendi görevim', status: 'approved', points: 2, source: 'auto_assigned', assistant: { id: 'admin-1', name: 'Zeynep Arslan' }, category: null },
+      ],
+    }))
+    await renderScreen(<CalendarScreen />, {
+      role: 'admin',
+      path: '/calendar',
+      search: 'date=2026-12-08&yuz=benim',
+    })
+
+    expect(findButton('Hafta')?.getAttribute('aria-pressed')).toBe('true')
+    expect(pageText()).not.toContain('Kimin takvimi')
+    const desktop = document.querySelector('[data-layout="desktop"]')!
+    expect(desktop.textContent).toContain('GMI 401')
+    expect(desktop.textContent).toContain('Kendi görevim')
+    expect(desktop.textContent).toContain('GMI 301 ders')
+    expect(desktop.textContent).not.toContain('MAT 103')
+    expect(desktop.textContent).not.toContain('GMI 105 laboratuvar')
+    expect(sent('GET', '/api/calendar/tasks').every((call) => call.query.get('assistantId') === 'admin-1')).toBe(true)
   })
 })

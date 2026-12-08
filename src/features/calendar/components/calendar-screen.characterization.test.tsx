@@ -104,34 +104,38 @@ describe('calendar for an Ar.Gör', () => {
 })
 
 describe('calendar for a manager', () => {
-  it('keeps the face switch, the person select and the view switch on one row, the month title below', async () => {
-    mockApi(routes([EXAM_GMI_211]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
+  it('keeps the face switch, the person select and the view switch on one row on Kişi face, and hides person select on Benim', async () => {
+    mockApi(routes([EXAM_GMI_211], { 'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 } }))
+    const benim = await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
 
-    const toolbar = document.querySelector('[data-part="calendar-toolbar"]')!
-    expect(toolbar.querySelector('[aria-label="Takvim yüzü"]')).not.toBeNull()
-    expect(toolbar.querySelector('select')).not.toBeNull()
-    expect(toolbar.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
-    expect(toolbar.querySelector('h2')).toBeNull()
-    expect(desktop().querySelector('h2')).not.toBeNull()
+    const benimToolbar = benim.container.querySelector('[data-part="calendar-toolbar"]')!
+    expect(benimToolbar.querySelector('[aria-label="Takvim yüzü"]')).not.toBeNull()
+    expect(benimToolbar.querySelector('select')).toBeNull()
+    expect(benimToolbar.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
+    expect(benimToolbar.querySelector('h2')).toBeNull()
+    expect(benim.container.querySelector('[data-layout="desktop"] h2')).not.toBeNull()
+
+    const kisi = await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre` })
+    const kisiToolbar = kisi.container.querySelector('[data-part="calendar-toolbar"]')!
+    expect(kisiToolbar.querySelector('select')).not.toBeNull()
   })
 
   it('marks the exam open in the Peek in the grid', async () => {
-    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim&acik=exam:exam-211` })
+    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103], { 'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 } }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre&acik=exam:exam-211` })
 
     expect(blocks().filter((b) => b.hasAttribute('data-open')).map((b) => b.textContent)).toEqual([expect.stringContaining('GMI 211')])
   })
 
-  it('manager sees what is missing in the month grid and opens the exam from it', async () => {
-    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
+  it('manager sees what is missing in the calendar grid and opens the exam from it', async () => {
+    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103], { 'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 } }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre` })
 
     const gmi = blocks().find((b) => b.textContent?.includes('GMI 211'))!
     expect(gmi.textContent).toContain('1 eksik')
     const action = await cardAction(gmi)
     // The exam opens in the Takvim, its date kept (ADR-0029).
-    expect(action.getAttribute('href')).toBe(`/calendar?${DEC}&yuz=benim&acik=exam:exam-211`)
+    expect(action.getAttribute('href')).toBe(`/calendar?${DEC}&person=u-emre&acik=exam:exam-211`)
     expect(action.textContent).toBe('Aç')
     const card = document.querySelector('[data-part="event-card"]')!.textContent!
     expect(card).toContain('Ne zaman')
@@ -150,10 +154,10 @@ describe('calendar for a manager', () => {
   })
 
   it('dekan links keep the department', async () => {
-    mockApi(routes([EXAM_GMI_211]))
-    await renderScreen(<CalendarScreen />, { role: 'dekan', department: 'DUIM', path: '/calendar', search: `${DEC}&yuz=benim` })
+    mockApi(routes([EXAM_GMI_211], { 'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 } }))
+    await renderScreen(<CalendarScreen />, { role: 'dekan', department: 'DUIM', path: '/calendar', search: `${DEC}&person=u-emre` })
 
-    expect((await cardAction(blocks()[0])).getAttribute('href')).toBe(`/calendar?${DEC}&yuz=benim&department=DUIM&acik=exam:exam-211`)
+    expect((await cardAction(blocks()[0])).getAttribute('href')).toBe(`/calendar?${DEC}&person=u-emre&department=DUIM&acik=exam:exam-211`)
   })
 
   it('keeps calendar controls at touch size', async () => {
@@ -172,8 +176,8 @@ describe('calendar for a manager', () => {
 
   // DESIGN.md "Inputs": every field is the shared control: control border, 32 px with a mouse, 44 px with touch.
   it('draws the person picker as the shared field control', async () => {
-    mockApi(routes([]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'yuz=benim' })
+    mockApi(routes([], { 'GET /api/people/u-emre/summary': { id: 'u-emre', name: 'Emre Aydın', totalPoints: 24 } }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'person=u-emre' })
     expect([...byLabel('Kimin takvimi').classList]).toEqual(expect.arrayContaining(['h-(--control-h)', 'border-control-border']))
     expect([...byLabel('Kimin takvimi').classList]).not.toContain('border-hairline')
   })
@@ -272,20 +276,20 @@ describe('person calendar', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('a manager picks a person and the address keeps them', async () => {
-    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103]))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&yuz=benim` })
+  it('a manager picks a person on Kişi face and the address keeps them', async () => {
+    mockApi(routes([EXAM_GMI_211, EXAM_MAT_103], { 'GET /api/people/u-emre/summary': summary }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre` })
 
     const picker = byLabel<HTMLSelectElement>('Kimin takvimi')
     expect([...picker.options].map((o) => o.textContent)).toEqual(['Herkes', 'Emre Aydın', 'Mehmet Kaplan'])
-    await fill(picker, 'u-emre')
-    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&yuz=benim&person=u-emre')
+    await fill(picker, 'u-mehmet')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&person=u-mehmet')
   })
 
   it("shows only that person's exams, tasks and weekly lessons, with this month's count and their points", async () => {
     const task = { id: 'task-2', date: '2026-12-10T00:00:00.000Z', description: 'Toplantı tutanağı', status: 'approved', points: 2, source: 'auto_assigned', assistant, category: null }
     mockApi(routes([EXAM_GMI_211, EXAM_MAT_103], { 'GET /api/calendar/tasks': [task], 'GET /api/people/u-emre/summary': summary }))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre` })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `${DEC}&person=u-emre&view=month` })
 
     const kinds = blocks().map((b) => `${b.getAttribute('data-kind')} ${b.textContent}`)
     expect(kinds.filter((k) => k.startsWith('exam'))).toEqual([expect.stringContaining('GMI 211')])
@@ -311,7 +315,7 @@ describe('person calendar', () => {
         return day >= query.get('from')! && day <= query.get('to')!
       }),
     }))
-    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `person=u-emre${date}` })
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: `person=u-emre&view=month${date}` })
 
     expect(headings()).toEqual(expect.arrayContaining(['Ocak 2027', '5 Ocak Salı']))
     expect(blocks().filter((block) => block.getAttribute('data-kind') === 'task').map((block) => block.textContent)).toEqual(['Aralık tutanağı', 'Ocak tutanağı'])
@@ -327,8 +331,8 @@ describe('person calendar', () => {
 
     expect(headings()).toEqual(expect.arrayContaining(['Aralık 2026', '20 Aralık Pazar']))
     expect(pageText()).toContain('Emre Aydın: bu ay gözetmenlik yok, görev yok, toplam 24 puan.')
-    await press('Gün gün')
-    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-20&person=u-emre&view=agenda')
+    await press('Gün')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-20&person=u-emre&view=day')
   })
 
   it('uses the latest past exam when the selected person has no upcoming exam', async () => {
@@ -398,18 +402,17 @@ describe('calendar address', () => {
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-15&view=week')
     await press('Önceki hafta')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-01&view=week')
-    // The list keeps its old address word (spec invariant 7).
-    await press('Gün gün')
-    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=agenda')
+    await press('Gün')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=day')
     await press('Haftalık program')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=week&domain=schedule')
   })
 
-  it('drops the view word when going back to month, and moves a whole month', async () => {
+  it('writes view=month when switching to month, and moves a whole month', async () => {
     mockApi(routes([EXAM_GMI_211_FOR_CAN, EXAM_MAT_103]))
     await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: 'date=2026-12-08&view=week' })
     await press('Ay')
-    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08')
+    expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-08&view=month')
     // Next month has no exam: the 1st is selected.
     const next = buttons().filter((b) => labelOf(b) === 'Sonraki ay')[0]
     next.click()

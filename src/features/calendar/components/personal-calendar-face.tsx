@@ -25,14 +25,16 @@ export type CalendarExamsFaceProps = {
   }
   viewSlot: HTMLElement | null
   onReplace: (changes: Record<string, string | null>) => void
+  onEmptySlotClick?: (day: string, hour: number) => void
 }
 
-// Benim yüzü (E5-01): bugünkü olay odaklı takvim ekranı; sonraki biletler Benim yüzü yenilemelerini burada yapar.
+// Benim yüzü (E5-01, E5-10): olay odaklı kişisel takvim; yöneticide yalnız kendi gözetmenlik/görev/derslerini süzer.
 export function PersonalCalendarFace(props: CalendarExamsFaceProps) {
-  const calendar = useExamCalendar(props.department, null, props.askedDay, !props.exams.isError ? props.exams.data : undefined)
+  const selfPerson = props.canManage ? props.viewerId : null
+  const calendar = useExamCalendar(props.department, selfPerson, props.askedDay, !props.exams.isError ? props.exams.data : undefined)
   return (
     <div data-face="benim">
-      <CalendarExamsBody {...props} person={null} calendar={calendar} />
+      <CalendarExamsBody {...props} person={selfPerson} calendar={calendar} />
     </div>
   )
 }
@@ -47,6 +49,7 @@ export function CalendarExamsBody({
   schedule,
   viewSlot,
   onReplace,
+  onEmptySlotClick,
 }: CalendarExamsFaceProps & { person: string | null; calendar: ExamCalendar | null }) {
 
   if (exams.isPending) {
@@ -74,6 +77,7 @@ export function CalendarExamsBody({
           manager={canManage}
           viewSlot={viewSlot}
           onReplace={onReplace}
+          onEmptySlotClick={onEmptySlotClick}
         />
       )}
       {schedule.isError && <p role="alert" className="mt-6 text-meta">Haftalık program alınamadığı için sınav çakışmaları gösterilemiyor.</p>}

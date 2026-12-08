@@ -16,7 +16,7 @@ import { PersonalCalendarFace } from '@/features/calendar/components/personal-ca
 import { ScheduleForm, WeeklySchedule } from '@/features/calendar/components/weekly-schedule'
 import { usePersonOptions } from '@/features/calendar/components/supervisor-actions'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
-import { TaskCompose } from '@/features/tasks/components/task-compose'
+import { TaskCompose, type TaskComposeInitial } from '@/features/tasks/components/task-compose'
 import { istanbulDay } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -43,8 +43,15 @@ export function CalendarScreen() {
   const [scheduleDialog, setScheduleDialog] = useState(false)
   const [taskDialog, setTaskDialog] = useState(false)
   const [taskDialogOpened, setTaskDialogOpened] = useState(false)
+  const [taskInitial, setTaskInitial] = useState<TaskComposeInitial | undefined>(undefined)
   const [viewSlot, setViewSlot] = useState<HTMLElement | null>(null)
   const desktop = useDesktopPointer() === true
+
+  const openTaskCompose = useCallback((initial?: TaskComposeInitial) => {
+    setTaskInitial(initial)
+    setTaskDialogOpened(true)
+    setTaskDialog(true)
+  }, [])
 
   const replaceParams = useCallback((changes: Record<string, string | null>) => {
     const to = buildCalendarAddress(new URLSearchParams(search), changes)
@@ -57,7 +64,7 @@ export function CalendarScreen() {
     if (needsListRedirect) replaceParams({ view: 'day' })
   }, [needsListRedirect, replaceParams])
 
-  const actions = canManage && (
+  const actions = canManage ? (
     <>
       {/* One main action in the page head; secondary actions sit in its "⋯" menu (ADR-0031 madde 4). The main action is
           read first (Fatih, 2026-12-07); the "⋯" keeps its place left of it on the screen by flex order. */}
@@ -69,14 +76,19 @@ export function CalendarScreen() {
           </button>
         )}
         items={[
-          { label: 'Görev oluştur', onSelect: () => { setTaskDialogOpened(true); setTaskDialog(true) } },
+          { label: 'Görev oluştur', onSelect: () => openTaskCompose() },
           { label: 'Program ekle', onSelect: () => setScheduleDialog(true) },
           { label: 'Haftalık program', onSelect: () => replaceParams({ domain: 'schedule' }) },
         ]}
       />
       <ExamForm department={department} open={examDialog} onOpenChange={setExamDialog} />
       <ScheduleForm department={department} open={scheduleDialog} onOpenChange={setScheduleDialog} />
-      {taskDialogOpened && <TaskCompose open={taskDialog} onOpenChange={setTaskDialog} />}
+      {taskDialogOpened && <TaskCompose open={taskDialog} onOpenChange={setTaskDialog} initial={taskInitial} />}
+    </>
+  ) : (
+    <>
+      <Button type="button" onClick={() => openTaskCompose()}>Görev bildir</Button>
+      {taskDialogOpened && <TaskCompose open={taskDialog} onOpenChange={setTaskDialog} initial={taskInitial} />}
     </>
   )
 
@@ -101,7 +113,7 @@ export function CalendarScreen() {
           className="inline-flex"
         />
       )}
-      {domain === 'exams' && canManage && face !== 'bolum' && (
+      {domain === 'exams' && canManage && face === 'kisi' && (
         <div className="flex max-w-90 flex-col gap-1.5 lg:flex-row lg:items-center lg:gap-2">
           <label htmlFor={personField} className="text-label whitespace-nowrap">Kimin takvimi</label>
           <select
@@ -132,6 +144,7 @@ export function CalendarScreen() {
     schedule,
     viewSlot,
     onReplace: replaceParams,
+    onEmptySlotClick: !canManage ? (day: string) => openTaskCompose({ date: day }) : undefined,
   }
 
   return (
