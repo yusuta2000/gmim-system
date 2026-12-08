@@ -884,7 +884,7 @@ describe('Program dersini gün panelinden silme (E5-12)', () => {
     mockApi({
       ...routes(),
       'GET /api/weekly-schedule': () => currentSchedule,
-      'DELETE /api/weekly-schedule': ({ query }) => {
+      'DELETE /api/weekly-schedule': ({ query }: { query: URLSearchParams }) => {
         const id = query.get('id')
         currentSchedule = currentSchedule.filter((entry) => entry.id !== id)
         return { message: 'Program silindi' }

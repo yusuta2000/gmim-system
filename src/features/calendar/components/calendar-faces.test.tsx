@@ -206,7 +206,7 @@ describe('Program dersini takvimden silme (E5-12, olay kartı)', () => {
     mockApi({
       ...routes([]),
       'GET /api/weekly-schedule': () => currentSchedule,
-      'DELETE /api/weekly-schedule': ({ query }) => {
+      'DELETE /api/weekly-schedule': ({ query }: { query: URLSearchParams }) => {
         const id = query.get('id')
         currentSchedule = currentSchedule.filter((entry) => entry.id !== id)
         return { message: 'Program silindi' }
