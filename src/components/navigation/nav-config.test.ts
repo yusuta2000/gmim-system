@@ -27,10 +27,12 @@ describe('phone tabs (ADR-0006 item 7)', () => {
     expect(tabs.map((tab) => tab.href)).toEqual(['/dashboard', '/tasks', '/calendar', '/points', '/announcements'])
   })
 
-  it.each(managers)('gives a manager the phone tabs Gelen, Görevler, Onaylar, Sıra, Diğer (%s %s)', (role, department) => {
-    const tabs = getPhoneTabs(user(role, department))
-    expect(tabs.map((tab) => tab.label)).toEqual(['Gelen', 'Görevler', 'Onaylar', 'Sıra', 'Diğer'])
-    expect(tabs.map((tab) => tab.href)).toEqual(['/dashboard', '/tasks', '/management/approvals', '/points', '/more'])
+  it.each(managers)('gives a manager the phone tabs Gelen, Onaylar, Takvim, Görevler, Diğer (%s %s)', (role, department) => {
+    const u = user(role, department)
+    const tabs = getPhoneTabs(u)
+    expect(tabs.map((tab) => tab.label)).toEqual(['Gelen', 'Onaylar', 'Takvim', 'Görevler', 'Diğer'])
+    expect(tabs.map((tab) => tab.href)).toEqual(['/dashboard', '/management/approvals', '/calendar', '/tasks', '/more'])
+    expect(getMoreItems(u).map((item) => item.href)).toContain('/points')
   })
 })
 

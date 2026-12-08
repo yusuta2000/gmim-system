@@ -48,7 +48,7 @@ const managementItems: Destination[] = [
 const moreTab: NavigationItem = { id: 'more', label: 'Diğer', href: '/more', icon: 'more' }
 
 const userTabs: NavigationIcon[] = ['inbox', 'tasks', 'calendar', 'points', 'announcements']
-const managerTabs: NavigationIcon[] = ['inbox', 'tasks', 'approvals', 'points']
+const managerTabs: NavigationIcon[] = ['inbox', 'approvals', 'calendar', 'tasks']
 
 export function isManager(user: SessionUser): boolean {
   return user.role === 'admin' || user.role === 'baskan' || user.role === 'dekan'

@@ -78,10 +78,10 @@ describe('sidebar prefetch', () => {
 describe('mobile bar prefetch', () => {
   it('loads on first touch', async () => {
     view = await render(wrap(<MobileBottomNav user={user} />))
-    await fire(link('Sıra'), new Event('touchstart', { bubbles: true }))
+    await fire(link('Takvim'), new Event('touchstart', { bubbles: true }))
     await flush()
-    expect(prefetchOf('Sıra')).toBe('true')
-    expect(requested).toContain('/api/points?department=GMIM')
+    expect(prefetchOf('Takvim')).toBe('true')
+    expect(requested).toContain('/api/exams?department=GMIM')
   })
 })
 
