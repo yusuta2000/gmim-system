@@ -585,6 +585,115 @@ describe('buildBoardDayHours (E5-09)', () => {
     expect(ayse10.items.map((item) => item.label)).toEqual(['MAT 103', 'FIZ 101'])
     expect(ayse10.hasConflict).toBe(false)
   })
+
+  it('assigns span positions (single, start, middle, end) for multi-hour items, preserves concurrent items, clips overflow, and marks half-hour starts', () => {
+    const board = buildCalendarBoard({
+      range: { from: '2026-12-08', to: '2026-12-08' },
+      selectedDay: '2026-12-08',
+      today: '2026-12-08',
+      people,
+      exams: [
+        // 2-hour exam (10:00-12:00) -> 10:00 start, 11:00 end
+        exam({
+          id: 'ex-2h',
+          courseCode: 'GMI 211',
+          courseName: 'Termodinamik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '10:00-12:00',
+          supervisors: [{ id: 's-1', assistantId: 'u-ali', assistant: { id: 'u-ali', name: 'Ali Yılmaz' }, status: 'accepted' }],
+        }),
+        // 1-hour exam starting at the same hour (10:00-11:00) -> preserved alongside GMI 211 as single
+        exam({
+          id: 'ex-1h-same',
+          courseCode: 'MAT 103',
+          courseName: 'Matematik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '10:00-11:00',
+          supervisors: [{ id: 's-2', assistantId: 'u-ali', assistant: { id: 'u-ali', name: 'Ali Yılmaz' }, status: 'pending' }],
+        }),
+        // 3-hour exam (09:00-12:00) -> 09:00 start, 10:00 middle, 11:00 end
+        exam({
+          id: 'ex-3h',
+          courseCode: 'GMI 301',
+          courseName: 'Isı Transferi',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '09:00-12:00',
+          supervisors: [{ id: 's-3', assistantId: 'u-ayse', assistant: { id: 'u-ayse', name: 'Ayşe Kaya' }, status: 'accepted' }],
+        }),
+        // Half-hour start (13:30-15:30) -> 13:00 start, 14:00 middle, 15:00 end
+        exam({
+          id: 'ex-half',
+          courseCode: 'FIZ 101',
+          courseName: 'Fizik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '13:30-15:30',
+          supervisors: [{ id: 's-4', assistantId: 'u-ayse', assistant: { id: 'u-ayse', name: 'Ayşe Kaya' }, status: 'accepted' }],
+        }),
+        // Overflow before grid (07:00-10:00) -> clipped to 08:00 start, 09:00 end
+        exam({
+          id: 'ex-early',
+          courseCode: 'GMI 101',
+          courseName: 'Gemi Makineleri',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '07:00-10:00',
+          supervisors: [{ id: 's-5', assistantId: 'u-cem', assistant: { id: 'u-cem', name: 'Cem Demir' }, status: 'accepted' }],
+        }),
+        // Overflow after grid (18:00-22:00) -> clipped to 18:00 start, 19:00 end
+        exam({
+          id: 'ex-late',
+          courseCode: 'GMI 401',
+          courseName: 'Gemi Yardımcı Makineleri',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '18:00-22:00',
+          supervisors: [{ id: 's-6', assistantId: 'u-cem', assistant: { id: 'u-cem', name: 'Cem Demir' }, status: 'pending' }],
+        }),
+        // Fully outside grid (06:00-08:00) -> omitted from 08:00-19:00 slots
+        exam({
+          id: 'ex-outside',
+          courseCode: 'GMI 000',
+          courseName: 'Erken Sınav',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '06:00-08:00',
+          supervisors: [{ id: 's-7', assistantId: 'u-cem', assistant: { id: 'u-cem', name: 'Cem Demir' }, status: 'accepted' }],
+        }),
+      ],
+      tasks: [],
+      schedule: [
+        // 1-hour standalone lesson (14:00-15:00) -> single
+        lesson({ id: 'w-1h', assistantId: 'u-ali', dayOfWeek: 2, timeSlot: '14:00-15:00', description: 'GMI 105 lab' }),
+      ],
+    })
+
+    const schedule = buildBoardDayHours(board)
+
+    const spansAt = (personIndex: number, hour: number) =>
+      schedule.rows[personIndex].slots
+        .find((slot) => slot.hour === hour)!
+        .items.map((item) => ({ label: item.label, span: item.span }))
+
+    // Ali: 2-hour GMI 211 (start at 10:00, end at 11:00) + concurrent 1-hour MAT 103 at 10:00 (single) + standalone 1-hour lesson at 14:00 (single)
+    expect(spansAt(0, 10)).toEqual([
+      { label: 'GMI 211', span: 'start' },
+      { label: 'MAT 103', span: 'single' },
+    ])
+    expect(spansAt(0, 11)).toEqual([{ label: 'GMI 211', span: 'end' }])
+    expect(spansAt(0, 14)).toEqual([{ label: 'GMI 105 lab', span: 'single' }])
+
+    // Ayşe: 3-hour GMI 301 (start/middle/end) and half-hour FIZ 101 (13:30-15:30 -> start at 13:00, middle at 14:00, end at 15:00)
+    expect(spansAt(1, 9)).toEqual([{ label: 'GMI 301', span: 'start' }])
+    expect(spansAt(1, 10)).toEqual([{ label: 'GMI 301', span: 'middle' }])
+    expect(spansAt(1, 11)).toEqual([{ label: 'GMI 301', span: 'end' }])
+    expect(spansAt(1, 13)).toEqual([{ label: 'FIZ 101', span: 'start' }])
+    expect(spansAt(1, 14)).toEqual([{ label: 'FIZ 101', span: 'middle' }])
+    expect(spansAt(1, 15)).toEqual([{ label: 'FIZ 101', span: 'end' }])
+
+    // Cem: clipped overflow at start and end of grid; fully outside exam excluded
+    expect(spansAt(2, 8)).toEqual([{ label: 'GMI 101', span: 'start' }])
+    expect(spansAt(2, 9)).toEqual([{ label: 'GMI 101', span: 'end' }])
+    expect(spansAt(2, 18)).toEqual([{ label: 'GMI 401', span: 'start' }])
+    expect(spansAt(2, 19)).toEqual([{ label: 'GMI 401', span: 'end' }])
+    expect(schedule.rows[2].slots.flatMap((slot) => slot.items).some((item) => item.label === 'GMI 000')).toBe(false)
+  })
 })
 
 

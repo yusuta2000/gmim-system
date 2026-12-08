@@ -181,11 +181,17 @@ export type BoardHourColumn = {
   label: string
 }
 
+export type BoardHourSpan = 'single' | 'start' | 'middle' | 'end'
+
+export type BoardHourSlotItem = BoardCellItem & {
+  span: BoardHourSpan
+}
+
 export type BoardHourSlot = {
   hour: number
   startTime: string
   endTime: string
-  items: readonly BoardCellItem[]
+  items: readonly BoardHourSlotItem[]
   isEmpty: boolean
   hasConflict: boolean
 }
@@ -616,25 +622,37 @@ const DAY_HOUR_COLUMNS: readonly BoardHourColumn[] = BOARD_DAY_HOURS.map((hour) 
   }
 })
 
+function hourSpanPosition(hour: number, firstHour: number, lastHour: number): BoardHourSpan {
+  if (firstHour === lastHour) return 'single'
+  if (hour === firstHour) return 'start'
+  if (hour === lastHour) return 'end'
+  return 'middle'
+}
+
 export function buildBoardDayHours(board: CalendarBoard, day = board.selectedDay.day): BoardDayHourSchedule {
   const rows: BoardDayHourRow[] = board.rows.map((row) => {
     const cell = row.cellByDay[day]
     const allDayItems = cell?.allDayItems ?? []
-    const timedRanges: { item: BoardCellItem; start: number; end: number }[] = []
+    const timedRanges: { item: BoardCellItem; start: number; end: number; firstHour: number; lastHour: number }[] = []
     for (const item of cell?.timedItems ?? []) {
       const range = itemMinuteRange(item)
-      if (range) timedRanges.push({ item, start: range[0], end: range[1] })
+      if (!range) continue
+      const firstHour = Math.max(BOARD_DAY_FIRST_HOUR, Math.floor(range[0] / 60))
+      const lastHour = Math.min(BOARD_DAY_LAST_HOUR - 1, Math.floor((range[1] - 1) / 60))
+      if (firstHour > lastHour) continue
+      timedRanges.push({ item, start: range[0], end: range[1], firstHour, lastHour })
     }
 
     const slots: BoardHourSlot[] = DAY_HOUR_COLUMNS.map((col) => {
-      const slotStart = col.hour * 60
-      const slotEnd = (col.hour + 1) * 60
-      const matching = timedRanges.filter((entry) => entry.start < slotEnd && entry.end > slotStart)
+      const matching = timedRanges.filter((entry) => col.hour >= entry.firstHour && col.hour <= entry.lastHour)
       return {
         hour: col.hour,
         startTime: col.startTime,
         endTime: col.endTime,
-        items: matching.map((entry) => entry.item),
+        items: matching.map((entry) => ({
+          ...entry.item,
+          span: hourSpanPosition(col.hour, entry.firstHour, entry.lastHour),
+        })),
         isEmpty: matching.length === 0,
         hasConflict: matching.length > 1 && hasMinuteOverlap(matching),
       }
