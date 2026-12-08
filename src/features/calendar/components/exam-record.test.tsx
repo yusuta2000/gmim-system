@@ -69,7 +69,8 @@ describe('exam record for an Ar.Gör', () => {
     expect(headings()).toContain('GMI 211 Termodinamik I')
     // Değişen metin: "Yanıtınız bekleniyor" → "Yanıtınızı bekliyor" (the status tag every record uses).
     expect(pageText()).toContain('Yanıtınızı bekliyor')
-    for (const hidden of ['Reddedenler', 'gözetmen eksik', 'Emre Aydın', 'Burak Demir']) expect(pageText(), hidden).not.toContain(hidden)
+    for (const hidden of ['Reddedenler', 'eksik', 'gözetmen eksik', 'Emre Aydın', 'Burak Demir']) expect(pageText(), hidden).not.toContain(hidden)
+    expect(document.querySelector('[data-status-icon]')).toBeNull()
   })
 
   // ADR-0002 madde 1a (2026-12-03): on their own exam an Ar.Gör sees how many supervisors there are and who, no status.
@@ -145,15 +146,21 @@ describe('exam record for a manager', () => {
     await open(declined, role)
 
     expect(pageText()).toContain('3 atandı · 4 gerekli')
-    expect(pageText()).toContain('1 gözetmen eksik')
+    expect(pageText()).toContain('1 eksik')
+    expect(pageText()).not.toContain('gözetmen eksik')
     // ADR-0017 3-B: day and time on one line, "10 Aralık Perşembe, 18:00–20:00".
     const when = [...document.querySelectorAll('dt')].find((dt) => dt.textContent === 'Ne zaman')?.nextElementSibling?.textContent
     expect(when).toMatch(/^\d{1,2} \p{L}+ \p{L}+, \d\d:\d\d–\d\d:\d\d$/u)
     expect(pageText()).toContain('Gözetmenler')
     expect(pageText()).toContain('Emre Aydın, kabul etti')
     expect(pageText()).toContain('Can Öztürk, yanıt bekliyor')
+    expect(document.querySelector('[data-slot="supervisor-row"] [data-status-icon="accepted"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="supervisor-row"] [data-status-icon="pending"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="supervisor-row"] .text-list-title')).not.toBeNull()
     expect(pageText()).toContain('Reddedenler')
-    expect(pageText()).toContain('Deniz Çelik')
+    expect(pageText()).toContain('Deniz Çelik, reddetti')
+    expect(document.querySelector('[data-slot="declined-row"] [data-status-icon="rejected"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="declined-row"] .text-list-title')).not.toBeNull()
     // Delete is in the "•••" menu of the record head, not a button in the body.
     expect(findButton('Sınavı sil')).toBeUndefined()
     expect(findButton('Sınav işlemleri')?.closest('[data-slot="record-head"]')).not.toBeNull()
@@ -392,7 +399,7 @@ describe('exam record for a manager', () => {
     await open(full, 'admin')
 
     expect(findButton('Uygun gözetmenleri ata')).toBeUndefined()
-    expect(pageText()).not.toContain('gözetmen eksik')
+    expect(pageText()).not.toContain('eksik')
   })
 
   it('delete dialog states accepted supervisions are kept', async () => {

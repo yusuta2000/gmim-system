@@ -9,7 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Status } from '@/components/design-system/status'
-import { formatDay, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
+import { formatDay, formatMissing, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { WIDE_LAYOUT } from './media'
 import { useDesktopPointer } from './use-desktop-pointer'
@@ -110,7 +110,7 @@ function byDay(events: MonthGridEvent[]) {
 
 // The name under the code in a week block: the title without the code it starts with.
 const courseName = (event: MonthGridEvent) => (event.title?.startsWith(`${event.label} `) ? event.title.slice(event.label.length + 1) : event.title)
-const missingWords = (event: MonthGridEvent) => (event.missing ? `${event.missing} gözetmen eksik` : '')
+const missingWords = (event: MonthGridEvent) => (event.missing ? formatMissing(event.missing) : '')
 const STATUS_WORDS: Record<NonNullable<MonthGridEvent['status']>, string> = {
   accepted: 'kabul etti',
   pending: 'yanıt bekliyor',
@@ -363,7 +363,7 @@ export function MonthGrid(props: MonthGridProps) {
                           {!event.allDay && <span data-numeric="true" className="tabular-nums">{event.time}</span>}
                           <EventStatusIcon status={event.status} />
                           <span className="min-w-0 truncate">{event.label}</span>
-                          {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
+                          {!!event.missing && <Status status="pending" variant="text" slot="missing" label={missingWords(event)} className="basis-full" />}
                         </EventBlock>
                       ))}
                       {list.length > MAX_BLOCKS && (
@@ -729,7 +729,7 @@ function WeekColumns({ week, days, today, onEmptySlotClick, ...opens }: Opens & 
                 <EventStatusIcon status={event.status} />
                 <span className="min-w-0 truncate">{event.label}</span>
                 {event.title && <span className="min-w-0 basis-full truncate font-normal">{courseName(event)}</span>}
-                {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
+                {!!event.missing && <Status status="pending" variant="text" slot="missing" label={missingWords(event)} className="basis-full" />}
               </EventBlock>
             ))}
           </div>
@@ -793,7 +793,7 @@ function DayColumns({ day, week, days, onEmptySlotClick, ...opens }: Opens & {
                 <EventStatusIcon status={event.status} />
                 <span className="min-w-0 truncate">{event.label}</span>
                 {event.title && <span className="min-w-0 basis-full truncate font-normal">{courseName(event)}</span>}
-                {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
+                {!!event.missing && <Status status="pending" variant="text" slot="missing" label={missingWords(event)} className="basis-full" />}
               </EventBlock>
             ))}
           </div>

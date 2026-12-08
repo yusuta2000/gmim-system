@@ -30,7 +30,7 @@ export function ExamCardBody({ exam, viewerId, manager }: { exam: CalendarExam; 
   const count = manager ? exam.supervisors.length : (own ? 1 : 0) + (exam.coSupervisors?.length ?? 0)
   return (
     <dl className="flex flex-col gap-2">
-      <Line label="Ne zaman">{formatDay(exam.date, 'weekday')}, <span className="whitespace-nowrap">{exam.timeSlot.replace(/\s*-\s*/, '–')}</span></Line>
+      <Line label="Ne zaman">{formatDay(exam.date, 'weekday')}, <span className="whitespace-nowrap">{formatTimeSlot(exam.timeSlot)}</span></Line>
       {exam.classroom && <Line label="Nerede">{exam.classroom}</Line>}
       <Line label="Gözetmen">{supervisorCount(count, exam.requiredSupervisors)}</Line>
       {!manager && exam.coSupervisors && exam.coSupervisors.length > 0 && (
@@ -47,7 +47,7 @@ export function TaskCardBody({ task, manager }: { task: CalendarTask; manager: b
   return (
     <dl className="flex flex-col gap-2">
       <Line label="Gün">{formatDay(task.date, 'weekday')}</Line>
-      {manager && <Line label="Kişi"><EntityLink kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink></Line>}
+      {manager && <Line label="Kişi"><span className="text-list-title text-ink"><EntityLink kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink></span></Line>}
       <Line label="Durum"><Status status={task.status} variant="text" perspective={manager ? 'manager' : 'self'} origin={origin} /></Line>
       <Line label="Puan">{task.points}{task.category ? `, ${task.category.name}` : ''}</Line>
     </dl>
@@ -57,8 +57,8 @@ export function TaskCardBody({ task, manager }: { task: CalendarTask; manager: b
 export function LessonCardBody({ entry }: { entry: WeeklyScheduleEntry }) {
   return (
     <dl className="flex flex-col gap-2">
-      <Line label="Ne zaman">Her {WEEKDAYS[entry.dayOfWeek]}, {formatTimeSlot(entry.timeSlot)}</Line>
-      <Line label="Kişi"><EntityLink kind="person" id={entry.assistant.id}>{entry.assistant.name}</EntityLink></Line>
+      <Line label="Ne zaman">Her {WEEKDAYS[entry.dayOfWeek]}, <span className="whitespace-nowrap">{formatTimeSlot(entry.timeSlot)}</span></Line>
+      <Line label="Kişi"><span className="text-list-title text-ink"><EntityLink kind="person" id={entry.assistant.id}>{entry.assistant.name}</EntityLink></span></Line>
       <Line label="Kaynak">Haftalık program</Line>
     </dl>
   )

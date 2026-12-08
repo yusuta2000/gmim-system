@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ErrorBlock, RecordGrid, RecordMissing, RecordSkeleton, Status, timeRange } from '@/components/design-system'
+import { ErrorBlock, RecordGrid, RecordMissing, RecordSkeleton, RosterGrid, Status } from '@/components/design-system'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
 import { EntityLink } from '@/components/entity/entity-link'
@@ -18,7 +18,7 @@ import { DAY_NUMBERS, slotsOverlap } from '@/features/calendar/availability'
 import { supervisorCount } from '@/features/calendar/supervisor-count'
 import type { CalendarExam, WeeklyScheduleEntry } from '@/features/calendar/types'
 import { ApiError, apiFetch } from '@/lib/api-client'
-import { formatDay } from '@/lib/format'
+import { formatDay, formatMissing, formatTimeSlot } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
 import { linkDepartment } from '@/lib/record-links'
 
@@ -47,21 +47,38 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
   const supervisors = exam.supervisors.map((row) => (
     // A row is never shorter than its "•••" (44 px with touch, 32 around a 28 px button with a mouse): hit areas never overlap.
     <span key={row.id} data-slot="supervisor-row" className="flex min-h-11 items-center justify-between gap-2 lg:not-any-pointer-coarse:min-h-8">
-      {/* flex, not inline: a long name wraps inside its link, and the status follows. On the phone the link pulls 12 px
-          up and down to reach 44 px (EntityLink), which the 44 px row holds. */}
-      <span className="flex min-w-0 flex-wrap items-baseline">
-        <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
-        <span className="text-ink-muted">{row.status === 'pending' ? ', yanıt bekliyor' : ', kabul etti'}</span>
+      {/* flex, not inline: a long name wraps inside its link, and the status follows with icon + word (ADR-0043 madde 4). */}
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="min-w-0 text-list-title text-ink">
+          <EntityLink kind="person" id={row.assistant.id}>{row.assistant.name}</EntityLink>
+        </span>
+        <span className="sr-only">, </span>
+        <span className="inline-flex items-center gap-1 text-meta">
+          <RosterGrid.StatusIcon status={row.status} />
+          <span>{row.status === 'pending' ? 'yanıt bekliyor' : 'kabul etti'}</span>
+        </span>
       </span>
       <SupervisorRowMenu exam={exam} row={row} />
+    </span>
+  ))
+  const declined = exam.declined.map((person) => (
+    <span key={person.id} data-slot="declined-row" className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span className="min-w-0 text-list-title text-ink">
+        <EntityLink kind="person" id={person.id}>{person.name}</EntityLink>
+      </span>
+      <span className="sr-only">, </span>
+      <span className="inline-flex items-center gap-1 text-meta">
+        <RosterGrid.StatusIcon status="rejected" />
+        <span>reddetti</span>
+      </span>
     </span>
   ))
   const managerRows = manager
     ? [
         { label: 'Gözetmen', value: supervisorCount(exam.supervisors.length, exam.requiredSupervisors) },
-        ...(gap > 0 ? [{ label: 'Eksik', value: <Status status="pending" variant="text" label={`${gap} gözetmen eksik`} /> }] : []),
+        ...(gap > 0 ? [{ label: 'Eksik', value: <Status status="pending" variant="text" label={formatMissing(gap)} /> }] : []),
         { label: 'Gözetmenler', value: supervisors.length ? supervisors : 'Henüz atanmadı' },
-        ...(exam.declined.length ? [{ label: 'Reddedenler', value: exam.declined.map((person) => person.name).join(', ') }] : []),
+        ...(declined.length ? [{ label: 'Reddedenler', value: declined }] : []),
       ]
     : [
         // ADR-0002 madde 1a: on their own exam an Ar.Gör sees the count and the other supervisors' names, no status.
@@ -69,7 +86,7 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
         {
           label: 'Diğer gözetmenler',
           value: exam.coSupervisors?.length
-            ? exam.coSupervisors.map((person) => <span key={person.id} className="flex"><EntityLink kind="person" id={person.id}>{person.name}</EntityLink></span>)
+            ? exam.coSupervisors.map((person) => <span key={person.id} className="flex text-list-title text-ink"><EntityLink kind="person" id={person.id}>{person.name}</EntityLink></span>)
             : 'Henüz yok',
         },
       ]
@@ -83,7 +100,7 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
       origin="assignment"
       keyRows={[
         // "10 Aralık Perşembe, 18:00–20:00" on one line (ADR-0017 3-B): with a time the year is left out.
-        { label: 'Ne zaman', value: formatDay(exam.date, 'weekday'), detail: timeRange(exam.timeSlot) },
+        { label: 'Ne zaman', value: formatDay(exam.date, 'weekday'), detail: formatTimeSlot(exam.timeSlot) },
         ...(exam.classroom ? [{ label: 'Nerede', value: exam.classroom }] : []),
       ]}
       rows={[

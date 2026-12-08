@@ -128,7 +128,7 @@ describe('MonthGrid', () => {
     view = await render(<MonthGrid {...props()} />)
     const [maths, ship] = desktopCell('2026-12-11').querySelectorAll('[data-part="event-block"]')
     expect(maths.querySelector('[data-slot="missing"]')?.textContent).toBe('1 eksik')
-    expect(maths.getAttribute('aria-label')).toBe('09:30 MAT 103 Matematik I, 1 gözetmen eksik')
+    expect(maths.getAttribute('aria-label')).toBe('09:30 MAT 103 Matematik I, 1 eksik')
     expect(ship.querySelector('[data-slot="missing"]')).toBeNull()
     // A user's data has no missing count, so nothing about supervisors is drawn (DESIGN.md: never to an Ar.Gör.).
     await view.unmount()
@@ -138,7 +138,7 @@ describe('MonthGrid', () => {
     // The phone list under the selected day says it in words.
     await view.unmount()
     view = await render(<MonthGrid {...props()} />)
-    expect(phone().querySelector('section')?.textContent).toContain('Tuzla Kampüsü A-201, 1 gözetmen eksik')
+    expect(phone().querySelector('section')?.textContent).toContain('Tuzla Kampüsü A-201, 1 eksik')
   })
 
   it('lists the selected day and tomorrow under the phone 7-day strip', async () => {
@@ -155,7 +155,7 @@ describe('MonthGrid', () => {
     expect(sections).toHaveLength(2)
     expect(sections[0].querySelector('h3')?.textContent).toBe('11 Aralık Cuma')
     expect([...sections[0].querySelectorAll('[data-part="event-block"]')].map((e) => e.getAttribute('title'))).toEqual([
-      '09:30 MAT 103 Matematik I, 1 gözetmen eksik',
+      '09:30 MAT 103 Matematik I, 1 eksik',
       '17:30 GEM 312E Gemi Makineleri II',
     ])
     expect(sections[1].querySelector('h3')?.textContent).toBe('12 Aralık Cumartesi')
@@ -223,7 +223,7 @@ describe('MonthGrid', () => {
 
   it('places week blocks by time and shows every exam of a busy day', async () => {
     view = await render(<MonthGrid {...props({ view: 'week', selectedDay: '2026-12-18', events: [...events, ...busyDay] })} />)
-    expect(desktop().querySelector('h2')?.textContent).toBe('14 ile 20 Aralık 2026')
+    expect(desktop().querySelector('h2')?.textContent).toBe('14\u201320 Aralık 2026')
     const column = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-18"]')!
     const blocks = [...column.querySelectorAll<HTMLElement>('[data-part="event-block"]')]
     expect(blocks).toHaveLength(5)
