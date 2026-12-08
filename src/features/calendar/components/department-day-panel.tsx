@@ -178,11 +178,11 @@ export function DepartmentDayPanel({
                     {entry.items.map((item, index) => {
                       const text = entry.statusEntries[index]
                       const timeText = item.allDay ? 'Tüm gün' : (item.timeSlot ? formatTimeSlot(item.timeSlot) : null)
-                      const isRecord = item.kind === 'exam' || item.kind === 'task'
-                      const link = isRecord
-                        ? recordLink({ kind: item.kind, id: item.recordId }, `panel:${item.kind}:${item.recordId}:${entry.person.id}`)
+                      const linkKind = item.kind === 'exam' || item.kind === 'task' ? item.kind : null
+                      const link = linkKind
+                        ? recordLink({ kind: linkKind, id: item.recordId }, `panel:${linkKind}:${item.recordId}:${entry.person.id}`)
                         : null
-                      const isOpen = isRecord && opened?.kind === item.kind && opened.id === item.recordId
+                      const isOpen = linkKind !== null && opened?.kind === linkKind && opened.id === item.recordId
                       return (
                         <li key={item.id} className="flex min-w-0 items-center gap-1.5">
                           {timeText && (
