@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OpenRecordHost } from '@/components/entity/open-record-host'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN } from '@/test/fixtures'
-import { alerts, findButton, flush, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, useScreenHistory } from '@/test/screen'
+import { alerts, byLabel, findButton, flush, getByRole, headings, json, mockApi, nav, pageText, press, queryAllByRole, renderScreen, sent, status, useScreenHistory } from '@/test/screen'
 import { click } from '@/test/render'
 
 function screenOf(width: number, fine: boolean) {
@@ -378,5 +378,185 @@ describe('Bölüm · Hafta gün paneli (E5-05)', () => {
     await flush()
     expect(document.querySelector('[data-part="record-page"]')).toBeNull()
     expect(document.querySelector('aside[data-part="roster-panel"]')).not.toBeNull()
+  })
+})
+
+describe('Hücreden ekleme (E5-07)', () => {
+  const categories = [
+    { id: 'cat-exam', name: 'Sınav Gözetmenliği', points: 5, isActive: true },
+    { id: 'cat-mudek', name: 'MÜDEK', points: 3, isActive: true },
+  ]
+
+  const openMenuWithEnter = async (trigger: HTMLElement) => {
+    trigger.focus()
+    await act(async () => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await flush()
+  }
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-12-08T09:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('opens a person+day Menu from an empty cell with exact title, items (including day exams), and omits supervisor items on exam-free days', async () => {
+    screenOf(1440, true)
+    mockApi(routes({ 'GET /api/categories': categories }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    // Ayşe on 2026-12-08 (empty cell on a day with EXAM_GMI_211).
+    const emptyTrigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: grid })
+    await openMenuWithEnter(emptyTrigger)
+
+    const menu = getByRole('menu')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(queryAllByRole('menuitem', { within: menu }).map((el) => el.textContent)).toEqual([
+      'Görev oluştur',
+      'Gözetmen ata: GMI 211',
+      'Sınav ekle',
+    ])
+
+    // Close with Escape, then open an empty cell on 2026-12-09 (no exams that day).
+    await act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    await flush()
+    const examFreeTrigger = getByRole('button', { name: 'Ayşe Yıldırım için 9 Ara tarihine ekle', within: grid })
+    await openMenuWithEnter(examFreeTrigger)
+
+    const menu2 = getByRole('menu')
+    expect(menu2.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 9 Ara')
+    expect(queryAllByRole('menuitem', { within: menu2 }).map((el) => el.textContent)).toEqual([
+      'Görev oluştur',
+      'Sınav ekle',
+    ])
+  })
+
+  it('opens TaskCompose prefilled with person and date when "Görev oluştur" is chosen from a cell', async () => {
+    screenOf(1440, true)
+    mockApi(routes({ 'GET /api/categories': categories }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    await openMenuWithEnter(getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: grid }))
+    await click(getByRole('menuitem', { name: 'Görev oluştur' }))
+    await flush()
+
+    const dialog = document.querySelector<HTMLElement>('[data-part="task-compose"]')
+    expect(dialog).not.toBeNull()
+    const dateInput = dialog!.querySelector<HTMLInputElement>('input[name="date"]')!
+    expect(dateInput.value).toBe('2026-12-08')
+    expect(dialog!.querySelector('#task-assistant')?.textContent).toContain('Ayşe Yıldırım')
+  })
+
+  it('opens SupervisorAssignDialog prefilled with person and exam when "Gözetmen ata: {ders kodu}" is chosen', async () => {
+    screenOf(1440, true)
+    mockApi(routes({
+      'GET /api/categories': categories,
+      'GET /api/exam-supervisors': [],
+    }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    await openMenuWithEnter(getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: grid }))
+    await click(getByRole('menuitem', { name: 'Gözetmen ata: GMI 211' }))
+    await flush()
+    await flush()
+
+    const dialog = document.querySelector<HTMLElement>('[data-part="decision-dialog"]')
+    expect(dialog).not.toBeNull()
+    expect(dialog!.textContent).toContain('Gözetmen ata')
+    expect(dialog!.textContent).toContain('GMI 211 Termodinamik I')
+    expect(dialog!.textContent).toContain('Ayşe Yıldırım')
+  })
+
+  it('opens ExamForm prefilled with date when "Sınav ekle" is chosen from a cell', async () => {
+    screenOf(1440, true)
+    mockApi(routes({ 'GET /api/categories': categories }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    await openMenuWithEnter(getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: grid }))
+    await click(getByRole('menuitem', { name: 'Sınav ekle' }))
+    await flush()
+
+    expect(headings()).toContain('Yeni sınav')
+    expect(byLabel<HTMLInputElement>('Tarih').value).toBe('2026-12-08')
+  })
+
+  it('keeps filled-cell item links working without nested interactive elements and opens cell menu from filled cell trigger', async () => {
+    screenOf(1440, true)
+    mockApi(routes({ 'GET /api/categories': categories }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    const emreRow = grid.querySelectorAll('[data-part="roster-row"]')[0]
+    const filledCell = emreRow.querySelectorAll('[data-part="roster-cell"]')[1]
+
+    // No "+" icon inside a filled cell.
+    expect(filledCell.querySelector('svg.lucide-plus')).toBeNull()
+
+    // Item links are not nested inside any button, and still link to the exam record.
+    const examLink = filledCell.querySelector<HTMLAnchorElement>('a[data-part="roster-item"][data-kind="exam"]')!
+    expect(examLink.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=exam:exam-211')
+    expect(examLink.closest('button')).toBeNull()
+
+    // Filled cell has its own sibling add trigger that opens the menu for Emre on 8 Ara.
+    const filledTrigger = getByRole('button', { name: 'Emre Aydın için 8 Ara tarihine ekle', within: filledCell as HTMLElement })
+    expect(filledTrigger.querySelector('a, button')).toBeNull()
+    await openMenuWithEnter(filledTrigger)
+    const menu = getByRole('menu')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Emre Aydın, 8 Ara')
+  })
+
+  it('opens the cell menu from a day-panel person row without nesting person links inside buttons', async () => {
+    screenOf(1440, true)
+    mockApi(routes({ 'GET /api/categories': categories }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
+    const peopleList = panel.querySelector<HTMLElement>('[data-slot="day-panel-people"]')!
+    const personLink = getByRole('link', { name: 'Ayşe Yıldırım', within: peopleList })
+    expect(personLink.getAttribute('href')).toBe('/calendar?date=2026-12-08&acik=person:u-ayse')
+    expect(personLink.closest('button')).toBeNull()
+
+    const rowTrigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: peopleList })
+    expect(rowTrigger.querySelector('a, button')).toBeNull()
+    await openMenuWithEnter(rowTrigger)
+
+    const menu = getByRole('menu')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(queryAllByRole('menuitem', { within: menu }).map((el) => el.textContent)).toEqual([
+      'Görev oluştur',
+      'Gözetmen ata: GMI 211',
+      'Sınav ekle',
+    ])
+  })
+
+  it('opens a bottom sheet (alttan-sayfa) on touch/phone when tapping a cell', async () => {
+    screenOf(390, false)
+    mockApi(routes({ 'GET /api/categories': categories }))
+    await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-08' })
+
+    const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
+    const cellTrigger = getByRole('button', { name: 'Ayşe Yıldırım için 8 Ara tarihine ekle', within: grid })
+    await click(cellTrigger)
+    await flush()
+
+    const sheet = document.querySelector<HTMLElement>('[data-part="decision-dialog"]')!
+    expect(sheet).not.toBeNull()
+    expect(sheet.textContent).toContain('Ayşe Yıldırım, 8 Ara')
+    await click(getByRole('button', { name: 'Görev oluştur', within: sheet }))
+    await flush()
+
+    const compose = document.querySelector<HTMLElement>('[data-part="task-compose"]')!
+    expect(compose).not.toBeNull()
+    expect(compose.querySelector<HTMLInputElement>('input[name="date"]')?.value).toBe('2026-12-08')
+    expect(compose.querySelector('#task-assistant')?.textContent).toContain('Ayşe Yıldırım')
   })
 })

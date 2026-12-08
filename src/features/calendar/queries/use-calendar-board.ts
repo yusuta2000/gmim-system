@@ -10,7 +10,7 @@ import {
   type CalendarBoard,
 } from '@/features/calendar/calendar-board'
 import { useCalendarExams, useWeeklySchedule } from '@/features/calendar/queries/use-calendar'
-import type { CalendarTask } from '@/features/calendar/types'
+import type { CalendarExam, CalendarTask } from '@/features/calendar/types'
 import { usePoints } from '@/features/points/queries/use-points'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { apiFetch } from '@/lib/api-client'
@@ -29,6 +29,7 @@ export type UseCalendarBoardOptions = {
 
 export type CalendarBoardQueryResult = {
   board: CalendarBoard | null
+  examsByDay: ReadonlyMap<string, readonly CalendarExam[]>
   range: BoardRange
   isLoading: boolean
   isError: boolean
@@ -67,6 +68,21 @@ export function useCalendarBoard(options: UseCalendarBoardOptions): CalendarBoar
   const hasAllData = Boolean(points.data && exams.data && tasks.data && schedule.data)
   const isLoading = enabled && !isError && !hasAllData
 
+  const examsByDay = useMemo(() => {
+    const map = new Map<string, CalendarExam[]>()
+    if (!enabled || !exams.data) return map
+    for (const exam of exams.data) {
+      const day = exam.date.slice(0, 10)
+      const list = map.get(day)
+      if (list) list.push(exam)
+      else map.set(day, [exam])
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.timeSlot.localeCompare(b.timeSlot) || a.courseCode.localeCompare(b.courseCode, 'tr'))
+    }
+    return map
+  }, [enabled, exams.data])
+
   const board = useMemo(() => {
     if (!enabled || !points.data || !exams.data || !tasks.data || !schedule.data) return null
     return buildCalendarBoard({
@@ -81,5 +97,5 @@ export function useCalendarBoard(options: UseCalendarBoardOptions): CalendarBoar
     })
   }, [enabled, range, selectedDay, today, points.data, exams.data, tasks.data, schedule.data, maxVisibleItems])
 
-  return { board, range, isLoading, isError, refetch }
+  return { board, examsByDay, range, isLoading, isError, refetch }
 }

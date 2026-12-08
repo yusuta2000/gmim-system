@@ -10,14 +10,20 @@ import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { Button } from '@/components/ui/button'
 import type { CalendarView } from '@/features/calendar/calendar-address'
+import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import { DepartmentDayPanel } from '@/features/calendar/components/department-day-panel'
+import { ExamForm, type ExamFormInitial } from '@/features/calendar/components/exam-form'
+import { SupervisorAssignDialog } from '@/features/calendar/components/supervisor-form'
 import { useCalendarBoard } from '@/features/calendar/queries/use-calendar-board'
+import type { CalendarExam } from '@/features/calendar/types'
+import { TaskCompose, type TaskComposeInitial } from '@/features/tasks/components/task-compose'
 import { formatDay, formatWeekdayShort, formatWeekRange, istanbulDay } from '@/lib/format'
 
 const DAY_MS = 86_400_000
 const ISO_DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 // Gün and Ay are hidden in the Bölüm view switcher until tickets 08 and 09 implement them.
 const DEPARTMENT_VIEWS = [{ key: 'week', label: 'Hafta' }] as const
+const EMPTY_EXAMS: readonly CalendarExam[] = []
 
 function validDay(value: string | null): string | null {
   if (!value) return null
@@ -68,13 +74,39 @@ export function DepartmentCalendarFace({
   const recordLink = useRecordLink()
   const opened = openRecordOf(useSearchParams().toString())
 
-  const { board, range, isLoading, isError, refetch } = useCalendarBoard({
+  const { board, examsByDay, range, isLoading, isError, refetch } = useCalendarBoard({
     department,
     selectedDay,
     view: activeView,
     enabled: canManage,
     today,
   })
+
+  const [taskOpen, setTaskOpen] = useState(false)
+  const [taskMounted, setTaskMounted] = useState(false)
+  const [taskInitial, setTaskInitial] = useState<TaskComposeInitial | undefined>(undefined)
+
+  const [supervisorOpen, setSupervisorOpen] = useState(false)
+  const [supervisorTarget, setSupervisorTarget] = useState<{ exam: CalendarExam; initialAssigneeId: string } | null>(null)
+
+  const [examOpen, setExamOpen] = useState(false)
+  const [examInitial, setExamInitial] = useState<ExamFormInitial | undefined>(undefined)
+
+  const openTaskCompose = useCallback((assigneeId: string, day: string) => {
+    setTaskInitial({ assigneeId, date: day })
+    setTaskMounted(true)
+    setTaskOpen(true)
+  }, [])
+
+  const openSupervisorDialog = useCallback((exam: CalendarExam, assigneeId: string) => {
+    setSupervisorTarget({ exam, initialAssigneeId: assigneeId })
+    setSupervisorOpen(true)
+  }, [])
+
+  const openExamForm = useCallback((initial: ExamFormInitial) => {
+    setExamInitial(initial)
+    setExamOpen(true)
+  }, [])
 
   const selectDay = useCallback((day: string) => {
     onReplace({ date: day })
@@ -186,6 +218,8 @@ export function DepartmentCalendarFace({
                           {row.cells.map((cell, index) => {
                             const col = board.days[index]
                             const dayShort = formatDay(cell.day, 'short')
+                            const dayExams = examsByDay.get(cell.day) ?? EMPTY_EXAMS
+                            const addLabel = `${row.person.name} için ${dayShort} tarihine ekle`
                             return (
                               <RosterGrid.Cell
                                 key={cell.day}
@@ -193,15 +227,35 @@ export function DepartmentCalendarFace({
                                 isSelected={col.isSelected}
                                 isWeekend={col.isWeekend}
                                 isEmpty={cell.isEmpty}
-                                onClick={(event) => {
-                                  if ((event.target as HTMLElement).closest('a, button')) return
-                                  selectDay(cell.day)
-                                }}
+                                overlay={cell.isEmpty ? undefined : (
+                                  <CellAddMenu
+                                    personId={row.person.id}
+                                    personName={row.person.name}
+                                    day={cell.day}
+                                    exams={dayExams}
+                                    onCreateTask={openTaskCompose}
+                                    onAssignSupervisor={openSupervisorDialog}
+                                    onCreateExam={openExamForm}
+                                    trigger={(
+                                      <button
+                                        type="button"
+                                        aria-label={addLabel}
+                                        className="absolute inset-0 z-0 cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover"
+                                      />
+                                    )}
+                                  />
+                                )}
                               >
                                 {cell.isEmpty ? (
-                                  <RosterGrid.EmptyCellButton
-                                    label={`${row.person.name} için ${dayShort} tarihine ekle`}
-                                    onClick={() => selectDay(cell.day)}
+                                  <CellAddMenu
+                                    personId={row.person.id}
+                                    personName={row.person.name}
+                                    day={cell.day}
+                                    exams={dayExams}
+                                    onCreateTask={openTaskCompose}
+                                    onAssignSupervisor={openSupervisorDialog}
+                                    onCreateExam={openExamForm}
+                                    trigger={<RosterGrid.EmptyCellButton label={addLabel} />}
                                   />
                                 ) : (
                                   <>
@@ -259,7 +313,11 @@ export function DepartmentCalendarFace({
             {showPanel && (
               <DepartmentDayPanel
                 detail={board.selectedDay}
+                exams={examsByDay.get(board.selectedDay.day) ?? EMPTY_EXAMS}
                 onBack={split === false ? closeNarrowPanel : undefined}
+                onCreateTask={openTaskCompose}
+                onAssignSupervisor={openSupervisorDialog}
+                onCreateExam={openExamForm}
               />
             )}
           </RosterGrid.Layout>
@@ -267,6 +325,17 @@ export function DepartmentCalendarFace({
       ) : (
         <EmptyLine text="Bu gün iş yok" />
       )}
+
+      {taskMounted && <TaskCompose open={taskOpen} onOpenChange={setTaskOpen} initial={taskInitial} />}
+      {supervisorTarget && (
+        <SupervisorAssignDialog
+          exam={supervisorTarget.exam}
+          open={supervisorOpen}
+          onOpenChange={setSupervisorOpen}
+          initialAssigneeId={supervisorTarget.initialAssigneeId}
+        />
+      )}
+      <ExamForm department={department} open={examOpen} onOpenChange={setExamOpen} initial={examInitial} />
     </div>
   )
 }

@@ -4,7 +4,11 @@ import { ChevronLeft } from 'lucide-react'
 import { EmptyLine, RosterGrid, SectionLabel } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
 import type { BoardDayDetail, BoardItemStatus } from '@/features/calendar/calendar-board'
+import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
+import type { ExamFormInitial } from '@/features/calendar/components/exam-form'
+import type { CalendarExam } from '@/features/calendar/types'
 import { formatDay } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 const STATUS_TEXT: Record<BoardItemStatus, string> = {
   accepted: 'kabul etti',
@@ -14,12 +18,24 @@ const STATUS_TEXT: Record<BoardItemStatus, string> = {
 
 export type DepartmentDayPanelProps = {
   detail: BoardDayDetail
+  exams: readonly CalendarExam[]
   onBack?: () => void
+  onCreateTask: (assigneeId: string, day: string) => void
+  onAssignSupervisor: (exam: CalendarExam, assigneeId: string) => void
+  onCreateExam: (initial: ExamFormInitial) => void
 }
 
-// Bölüm · Hafta seçili gün paneli (E5-05): o günün işleri ve görevlendirme sırası.
-export function DepartmentDayPanel({ detail, onBack }: DepartmentDayPanelProps) {
+// Bölüm · Hafta seçili gün paneli (E5-05, E5-07): o günün işleri ve görevlendirme sırası.
+export function DepartmentDayPanel({
+  detail,
+  exams,
+  onBack,
+  onCreateTask,
+  onAssignSupervisor,
+  onCreateExam,
+}: DepartmentDayPanelProps) {
   const heading = formatDay(detail.day, 'weekday')
+  const dayShort = formatDay(detail.day, 'short')
 
   return (
     <RosterGrid.Panel label={heading}>
@@ -105,23 +121,45 @@ export function DepartmentDayPanel({ detail, onBack }: DepartmentDayPanelProps) 
           <SectionLabel>Görevlendirme sırası</SectionLabel>
           <ol data-slot="day-panel-people" className="divide-y divide-hairline">
             {detail.people.map((entry) => (
-              <li key={entry.person.id} className="flex min-w-0 flex-col gap-1 py-2 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 items-baseline justify-between gap-2">
-                  <span className="min-w-0 truncate text-list-title">
+              <li
+                key={entry.person.id}
+                data-slot="day-panel-person"
+                className="relative flex min-w-0 flex-col gap-1 rounded-control px-1.5 py-2 hover-instant hover:bg-surface-hover"
+              >
+                <CellAddMenu
+                  personId={entry.person.id}
+                  personName={entry.person.name}
+                  day={detail.day}
+                  exams={exams}
+                  align="end"
+                  onCreateTask={onCreateTask}
+                  onAssignSupervisor={onAssignSupervisor}
+                  onCreateExam={onCreateExam}
+                  trigger={(
+                    <button
+                      type="button"
+                      aria-label={`${entry.person.name} için ${dayShort} tarihine ekle`}
+                      className="absolute inset-0 z-0 cursor-pointer rounded-control bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover"
+                    />
+                  )}
+                />
+                <div className="pointer-events-none relative z-10 flex min-w-0 items-baseline justify-between gap-2">
+                  <span className="pointer-events-auto min-w-0 truncate text-list-title">
                     <EntityLink kind="person" id={entry.person.id}>{entry.person.name}</EntityLink>
                   </span>
                   {entry.isFree && <span className="shrink-0 text-meta">Boş</span>}
                 </div>
                 {!entry.isFree && (
-                  <ul className="flex flex-col gap-0.5">
+                  <ul className="pointer-events-none relative z-10 flex flex-col gap-0.5">
                     {entry.items.map((item, index) => {
                       const text = entry.statusEntries[index]
+                      const linkKind = item.kind === 'exam' || item.kind === 'task' ? item.kind : null
                       return (
                         <li key={item.id} className="flex min-w-0 items-center gap-1.5 text-meta">
                           {item.status && <RosterGrid.StatusIcon status={item.status} />}
-                          <span className="min-w-0 truncate">
-                            {item.kind === 'exam' || item.kind === 'task' ? (
-                              <EntityLink kind={item.kind} id={item.recordId}>{text}</EntityLink>
+                          <span className={cn('min-w-0 truncate', linkKind && 'pointer-events-auto')}>
+                            {linkKind ? (
+                              <EntityLink kind={linkKind} id={item.recordId}>{text}</EntityLink>
                             ) : (
                               text
                             )}
