@@ -195,7 +195,7 @@ describe('Bölüm · Hafta (E5-04)', () => {
     mockApi(routes())
     await renderScreen(<CalendarScreen />, { role: 'admin', path: '/calendar', search: 'date=2026-12-09' })
 
-    expect(headings()).toContain('7 ile 13 Aralık 2026')
+    expect(headings()).toContain('7\u201313 Aralık 2026')
     await press('Sonraki hafta')
     expect(nav.replace).toHaveBeenLastCalledWith('/calendar?date=2026-12-16')
 
@@ -276,25 +276,42 @@ describe('Bölüm · Hafta gün paneli (E5-05)', () => {
     expect(panel?.textContent).toContain('İşler')
     expect(panel?.textContent).toContain('Görevlendirme sırası')
 
-    // Exam in full: count, missing, supervisors with status icons (including declined).
+    // Exam in full: plain muted time with U+2013 (no colored box), count, missing, supervisors with status icon + word (including declined).
+    const workList = panel!.querySelector<HTMLElement>('[data-slot="day-panel-work"]')!
+    expect(workList.textContent).toContain('09:30\u201311:30')
+    expect(workList.querySelector('.bg-kind-exam-bg')).toBeNull()
+    expect(workList.querySelector('.bg-kind-task-bg')).toBeNull()
     expect(panel?.textContent).toContain('GMI 211 Termodinamik I')
     expect(panel?.textContent).toContain('3 atandı · 4 gerekli')
     expect(panel?.textContent).toContain('1 eksik')
     expect(panel?.querySelector('[data-status-icon="accepted"]')).not.toBeNull()
     expect(panel?.querySelector('[data-status-icon="pending"]')).not.toBeNull()
     expect(panel?.querySelector('[data-status-icon="rejected"]')).not.toBeNull()
+    // Supervisor names in İşler use list-title (13/500 ink) and visible status words (ADR-0043 madde 4).
+    const workSupLinks = [...workList.querySelectorAll('a[data-part="entity-link"]')]
+      .filter((a) => a.getAttribute('href')?.includes('person:'))
+    expect(workSupLinks.length).toBeGreaterThan(0)
+    for (const supLink of workSupLinks) {
+      expect(supLink.closest('.text-list-title')).not.toBeNull()
+    }
+    expect(workList.textContent).toContain('kabul etti')
+    expect(workList.textContent).toContain('yanıt bekliyor')
+    expect(workList.textContent).toContain('reddetti')
 
     // Tasks in İşler.
     expect(panel?.textContent).toContain('MÜDEK raporu')
     expect(panel?.textContent).toContain('Tüm gün')
 
-    // Görevlendirme sırası: busy person shows time/all-day items; free people show "Boş".
+    // Görevlendirme sırası: busy person shows plain muted time (U+2013) + RosterGrid.Item work chip; free people show "Boş".
     const peopleSection = panel!.querySelector('[data-slot="day-panel-people"]')!
     expect(peopleSection).not.toBeNull()
     expect(peopleSection.textContent).toContain('Emre Aydın')
-    expect(peopleSection.textContent).toContain('09:30-11:30 GMI 211')
-    expect(peopleSection.textContent).toContain('10:00-12:00 GMI 105 laboratuvar')
+    expect(peopleSection.textContent).toContain('09:30\u201311:30 GMI 211')
+    expect(peopleSection.textContent).toContain('10:00\u201312:00 GMI 105 laboratuvar')
     expect(peopleSection.textContent).toContain('Tüm gün MÜDEK raporu')
+    expect(peopleSection.querySelector('[data-part="roster-item"][data-kind="exam"]')?.textContent).toContain('GMI 211')
+    expect(peopleSection.querySelector('[data-part="roster-item"][data-kind="lesson"]')?.textContent).toContain('GMI 105 laboratuvar')
+    expect([...peopleSection.querySelectorAll('[data-part="roster-item"][data-kind="task"]')].map((el) => el.textContent)).toContain('MÜDEK raporu')
     expect(peopleSection.textContent).toContain('Ayşe Yıldırım')
     expect(peopleSection.textContent).toContain('Mehmet Kaplan')
     expect(peopleSection.textContent).toContain('Boş')
@@ -421,7 +438,7 @@ describe('Hücreden ekleme (E5-07)', () => {
     await openMenuWithEnter(emptyTrigger)
 
     const menu = getByRole('menu')
-    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Aralık')
     expect(queryAllByRole('menuitem', { within: menu }).map((el) => el.textContent)).toEqual([
       'Görev oluştur',
       'Gözetmen ata: GMI 211',
@@ -437,7 +454,7 @@ describe('Hücreden ekleme (E5-07)', () => {
     await openMenuWithEnter(examFreeTrigger)
 
     const menu2 = getByRole('menu')
-    expect(menu2.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 9 Ara')
+    expect(menu2.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 9 Aralık')
     expect(queryAllByRole('menuitem', { within: menu2 }).map((el) => el.textContent)).toEqual([
       'Görev oluştur',
       'Sınav ekle',
@@ -518,7 +535,7 @@ describe('Hücreden ekleme (E5-07)', () => {
     expect(filledTrigger.querySelector('a, button')).toBeNull()
     await openMenuWithEnter(filledTrigger)
     const menu = getByRole('menu')
-    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Emre Aydın, 8 Ara')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Emre Aydın, 8 Aralık')
   })
 
   it('opens the cell menu from a day-panel person row without nesting person links inside buttons', async () => {
@@ -537,7 +554,7 @@ describe('Hücreden ekleme (E5-07)', () => {
     await openMenuWithEnter(rowTrigger)
 
     const menu = getByRole('menu')
-    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Aralık')
     expect(queryAllByRole('menuitem', { within: menu }).map((el) => el.textContent)).toEqual([
       'Görev oluştur',
       'Gözetmen ata: GMI 211',
@@ -557,7 +574,7 @@ describe('Hücreden ekleme (E5-07)', () => {
 
     const sheet = document.querySelector<HTMLElement>('[data-part="decision-dialog"]')!
     expect(sheet).not.toBeNull()
-    expect(sheet.textContent).toContain('Ayşe Yıldırım, 8 Ara')
+    expect(sheet.textContent).toContain('Ayşe Yıldırım, 8 Aralık')
     await click(getByRole('button', { name: 'Görev oluştur', within: sheet }))
     await flush()
 
@@ -736,7 +753,7 @@ describe('Bölüm · Ay (E5-08)', () => {
     await flush()
 
     const menu = getByRole('menu')
-    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Aralık')
   })
 })
 
@@ -810,7 +827,7 @@ describe('Bölüm · Gün (E5-09)', () => {
     await flush()
 
     const menu = getByRole('menu')
-    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Ara')
+    expect(menu.querySelector('[data-slot="menu-title"]')?.textContent).toBe('Ayşe Yıldırım, 8 Aralık')
     expect(getByRole('menuitem', { name: 'Görev oluştur', within: menu })).toBeDefined()
     expect(getByRole('menuitem', { name: 'Gözetmen ata: GMI 211', within: menu })).toBeDefined()
 
@@ -990,7 +1007,7 @@ describe('Bölüm telefon ve < 1024 (E5-13)', () => {
 
     const sheet = document.querySelector<HTMLElement>('[data-part="decision-dialog"]')!
     expect(sheet).not.toBeNull()
-    expect(sheet.textContent).toContain('Ayşe Yıldırım, 8 Ara')
+    expect(sheet.textContent).toContain('Ayşe Yıldırım, 8 Aralık')
     expect(getByRole('button', { name: 'Gözetmen ata: GMI 211', within: sheet })).toBeDefined()
     expect(getByRole('button', { name: 'Sınav ekle', within: sheet })).toBeDefined()
 

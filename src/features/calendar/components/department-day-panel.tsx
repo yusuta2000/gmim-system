@@ -1,15 +1,17 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, MoreHorizontal, X } from 'lucide-react'
 import { EmptyLine, Menu, RosterGrid, SectionLabel } from '@/components/design-system'
 import { EntityLink } from '@/components/entity/entity-link'
+import { openRecordOf } from '@/components/entity/open-record-address'
+import { useRecordLink } from '@/components/entity/record-navigation-context'
 import type { BoardDayDetail, BoardItemStatus } from '@/features/calendar/calendar-board'
 import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import type { ExamFormInitial } from '@/features/calendar/components/exam-form'
 import type { LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
 import type { CalendarExam } from '@/features/calendar/types'
-import { formatDay } from '@/lib/format'
-import { cn } from '@/lib/utils'
+import { formatDay, formatTimeSlot } from '@/lib/format'
 
 const STATUS_TEXT: Record<BoardItemStatus, string> = {
   accepted: 'kabul etti',
@@ -43,6 +45,8 @@ export function DepartmentDayPanel({
 }: DepartmentDayPanelProps) {
   const heading = formatDay(detail.day, 'weekday')
   const dayShort = formatDay(detail.day, 'short')
+  const recordLink = useRecordLink()
+  const opened = openRecordOf(useSearchParams().toString())
 
   return (
     <RosterGrid.Panel label={heading}>
@@ -84,16 +88,13 @@ export function DepartmentDayPanel({
                 <li key={item.id} className="flex min-w-0 flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
                   {item.kind === 'exam' ? (
                     <>
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span
-                          data-numeric="true"
-                          className="inline-flex shrink-0 items-center rounded-control bg-kind-exam-bg px-1.5 py-0.5 text-label text-kind-exam-ink tabular-nums"
-                        >
-                          {item.timeSlot}
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-meta">
+                        <span data-numeric="true" className="shrink-0 whitespace-nowrap tabular-nums">
+                          {formatTimeSlot(item.timeSlot)}
                         </span>
-                        {item.classroom && <span className="min-w-0 truncate text-meta">{item.classroom}</span>}
+                        {item.classroom && <span className="min-w-0 truncate">{item.classroom}</span>}
                       </div>
-                      <div className="min-w-0 text-list-title">
+                      <div className="min-w-0 text-list-title text-ink">
                         <EntityLink kind="exam" id={item.recordId}>{item.title}</EntityLink>
                       </div>
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-meta">
@@ -103,12 +104,15 @@ export function DepartmentDayPanel({
                       {item.supervisors.length > 0 && (
                         <ul className="flex flex-col gap-1 pt-0.5">
                           {item.supervisors.map((sup) => (
-                            <li key={`${sup.id}-${sup.status}`} className="flex min-w-0 items-center gap-1.5 text-meta">
-                              <RosterGrid.StatusIcon status={sup.status} />
-                              <span className="min-w-0 truncate">
-                                <EntityLink kind="person" id={sup.id}>{sup.name}</EntityLink>
+                            <li key={`${sup.id}-${sup.status}`} className="flex min-w-0 items-center justify-between gap-2">
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <RosterGrid.StatusIcon status={sup.status} />
+                                <span className="min-w-0 truncate text-list-title text-ink">
+                                  <EntityLink kind="person" id={sup.id}>{sup.name}</EntityLink>
+                                </span>
                               </span>
-                              <span className="sr-only">{`, ${STATUS_TEXT[sup.status]}`}</span>
+                              <span className="sr-only">, </span>
+                              <span className="shrink-0 text-meta">{STATUS_TEXT[sup.status]}</span>
                             </li>
                           ))}
                         </ul>
@@ -116,16 +120,17 @@ export function DepartmentDayPanel({
                     </>
                   ) : (
                     <>
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-control bg-kind-task-bg px-1.5 py-0.5 text-label text-kind-task-ink">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-meta">
+                        <span>{item.allDayLabel}</span>
+                        <span className="inline-flex items-center gap-1">
                           <RosterGrid.StatusIcon status={item.status} />
-                          <span>{item.allDayLabel}</span>
+                          <span>{STATUS_TEXT[item.status]}</span>
                         </span>
                       </div>
-                      <div className="min-w-0 text-list-title">
+                      <div className="min-w-0 text-list-title text-ink">
                         <EntityLink kind="task" id={item.recordId}>{item.title}</EntityLink>
                       </div>
-                      <div className="min-w-0 truncate text-meta">
+                      <div className="min-w-0 truncate text-list-title text-ink">
                         <EntityLink kind="person" id={item.assistantId}>{item.assistantName}</EntityLink>
                       </div>
                     </>
@@ -163,27 +168,45 @@ export function DepartmentDayPanel({
                   )}
                 />
                 <div className="pointer-events-none relative z-10 flex min-w-0 items-baseline justify-between gap-2">
-                  <span className="pointer-events-auto min-w-0 truncate text-list-title">
+                  <span className="pointer-events-auto min-w-0 truncate text-list-title text-ink">
                     <EntityLink kind="person" id={entry.person.id}>{entry.person.name}</EntityLink>
                   </span>
                   {entry.isFree && <span className="shrink-0 text-meta">Boş</span>}
                 </div>
                 {!entry.isFree && (
-                  <ul className="pointer-events-none relative z-10 flex flex-col gap-0.5">
+                  <ul className="pointer-events-none relative z-10 flex flex-col gap-1">
                     {entry.items.map((item, index) => {
                       const text = entry.statusEntries[index]
-                      const linkKind = item.kind === 'exam' || item.kind === 'task' ? item.kind : null
+                      const timeText = item.allDay ? 'Tüm gün' : (item.timeSlot ? formatTimeSlot(item.timeSlot) : null)
+                      const isRecord = item.kind === 'exam' || item.kind === 'task'
+                      const link = isRecord
+                        ? recordLink({ kind: item.kind, id: item.recordId }, `panel:${item.kind}:${item.recordId}:${entry.person.id}`)
+                        : null
+                      const isOpen = isRecord && opened?.kind === item.kind && opened.id === item.recordId
                       return (
-                        <li key={item.id} className="flex min-w-0 items-center gap-1.5 text-meta">
-                          {item.status && <RosterGrid.StatusIcon status={item.status} />}
-                          <span className={cn('min-w-0 truncate', linkKind && 'pointer-events-auto')}>
-                            {linkKind ? (
-                              <EntityLink kind={linkKind} id={item.recordId}>{text}</EntityLink>
-                            ) : (
-                              text
-                            )}
+                        <li key={item.id} className="flex min-w-0 items-center gap-1.5">
+                          {timeText && (
+                            <span
+                              data-numeric={!item.allDay ? 'true' : undefined}
+                              className="shrink-0 whitespace-nowrap text-meta tabular-nums"
+                            >
+                              {timeText}
+                            </span>
+                          )}
+                          {timeText && <span className="sr-only"> </span>}
+                          <span className="min-w-0 flex-1">
+                            <RosterGrid.Item
+                              kind={item.kind}
+                              status={item.status}
+                              label={item.label}
+                              title={item.title}
+                              href={link?.href}
+                              focusKey={link?.['data-record-focus']}
+                              onLinkClick={link?.onClick}
+                              selected={isOpen}
+                              className="w-fit max-w-full"
+                            />
                           </span>
-                          {item.status && <span className="sr-only">{`, ${STATUS_TEXT[item.status]}`}</span>}
                           {item.kind === 'lesson' && onDeleteLesson && (
                             <span className="pointer-events-auto ml-auto shrink-0">
                               <Menu

@@ -354,7 +354,7 @@ describe('Takvim en kötü veri stres testleri (break-ui, E5-14)', () => {
     await click(merveBtn)
     const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
     expect(dialog).not.toBeNull()
-    expect(dialog.textContent).toContain('Merve Gül Çıvgın, 8 Ara')
+    expect(dialog.textContent).toContain('Merve Gül Çıvgın, 8 Aralık')
     expect(getByRole('button', { name: `Gözetmen ata: ${LONG_COURSE_CODE}`, within: dialog })).toBeDefined()
     expect(getByRole('button', { name: 'Gözetmen ata: GMI 211', within: dialog })).toBeDefined()
   })

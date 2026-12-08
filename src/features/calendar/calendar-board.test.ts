@@ -312,6 +312,7 @@ describe('buildCalendarBoard — day summary and selected day detail', () => {
     const [mat, gmi, tutanak] = board.selectedDay.items
     expect(mat.kind).toBe('exam')
     if (mat.kind === 'exam') {
+      expect(mat.timeSlot).toBe('09:00\u201311:00')
       expect(mat.assignedCount).toBe(2)
       expect(mat.requiredCount).toBe(1)
       expect(mat.missingCount).toBe(0)
@@ -320,6 +321,7 @@ describe('buildCalendarBoard — day summary and selected day detail', () => {
     }
     expect(gmi.kind).toBe('exam')
     if (gmi.kind === 'exam') {
+      expect(gmi.timeSlot).toBe('13:00\u201315:00')
       expect(gmi.assignedCount).toBe(2)
       expect(gmi.requiredCount).toBe(3)
       expect(gmi.missingCount).toBe(1)
@@ -346,8 +348,8 @@ describe('buildCalendarBoard — day summary and selected day detail', () => {
       isFree: entry.isFree,
       statusText: entry.statusText,
     }))).toEqual([
-      { id: 'u-ali', isFree: false, statusText: '09:00-11:00 MAT 103, 10:00-11:00 Ders 1, 13:00-15:00 GMI 211, 16:00-17:00 Ders 2' },
-      { id: 'u-ayse', isFree: false, statusText: '09:00-11:00 MAT 103, 13:00-15:00 GMI 211' },
+      { id: 'u-ali', isFree: false, statusText: '09:00\u201311:00 MAT 103, 10:00\u201311:00 Ders 1, 13:00\u201315:00 GMI 211, 16:00\u201317:00 Ders 2' },
+      { id: 'u-ayse', isFree: false, statusText: '09:00\u201311:00 MAT 103, 13:00\u201315:00 GMI 211' },
       { id: 'u-cem', isFree: false, statusText: 'Tüm gün Tutanak yazımı' },
       { id: 'u-elif', isFree: true, statusText: 'Boş' },
     ])

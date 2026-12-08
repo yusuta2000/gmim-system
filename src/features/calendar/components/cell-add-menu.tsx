@@ -42,7 +42,7 @@ export function CellAddMenu({
 }: CellAddMenuProps) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const desktop = useDesktopPointer() === true
-  const heading = `${personName}, ${formatDay(day, 'short')}`
+  const heading = `${personName}, ${formatDay(day, 'dayMonth')}`
   const examInitial: ExamFormInitial = startTime && endTime
     ? { date: day, startTime, endTime }
     : { date: day }

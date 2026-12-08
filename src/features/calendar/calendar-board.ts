@@ -4,7 +4,7 @@ import { examWeekday } from '@/features/calendar/exam-date'
 import { supervisorCount } from '@/features/calendar/supervisor-count'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
 import type { PointPerson } from '@/features/points/types'
-import { formatPoints } from '@/lib/format'
+import { formatMissing, formatPoints, formatTimeSlot } from '@/lib/format'
 
 const DAY_MS = 86_400_000
 const DEFAULT_MAX_VISIBLE = 2
@@ -296,7 +296,9 @@ function formatDaySummary(examCount: number, taskCount: number, lessonPersonCoun
 }
 
 function formatPersonStatusEntry(item: BoardCellItem): string {
-  return item.allDay ? `Tüm gün ${item.label}` : `${item.timeSlot} ${item.label}`
+  if (item.allDay) return `Tüm gün ${item.label}`
+  const time = item.timeSlot ? formatTimeSlot(item.timeSlot) : ''
+  return time ? `${time} ${item.label}` : item.label
 }
 
 function buildDayExamItem(exam: CalendarExam): BoardDayExamItem {
@@ -323,7 +325,7 @@ function buildDayExamItem(exam: CalendarExam): BoardDayExamItem {
     courseCode: exam.courseCode,
     courseName: exam.courseName,
     title: `${exam.courseCode} ${exam.courseName}`,
-    timeSlot: exam.timeSlot,
+    timeSlot: formatTimeSlot(exam.timeSlot),
     startTime,
     endTime,
     classroom: exam.classroom,
@@ -331,7 +333,7 @@ function buildDayExamItem(exam: CalendarExam): BoardDayExamItem {
     requiredCount,
     missingCount,
     countLabel: supervisorCount(assignedCount, requiredCount),
-    missingLabel: missingCount > 0 ? `${missingCount} eksik` : null,
+    missingLabel: formatMissing(missingCount) || null,
     supervisors,
   }
 }
@@ -381,6 +383,7 @@ export function buildCalendarBoard(input: CalendarBoardInput): CalendarBoard {
     if (!daySet.has(day)) continue
     pushToMap(examsByDay, day, exam)
     const { startTime, endTime } = splitTimeSlot(exam.timeSlot)
+    const formattedSlot = formatTimeSlot(exam.timeSlot)
     for (const supervisor of exam.supervisors) {
       pushToMap(itemsByCell, `${supervisor.assistantId}|${day}`, {
         id: `exam:${exam.id}`,
@@ -389,7 +392,7 @@ export function buildCalendarBoard(input: CalendarBoardInput): CalendarBoard {
         letter: BOARD_ITEM_LETTER.exam,
         label: exam.courseCode,
         title: `${exam.courseCode} ${exam.courseName}`,
-        timeSlot: exam.timeSlot,
+        timeSlot: formattedSlot,
         startTime,
         endTime,
         allDay: false,
@@ -440,7 +443,7 @@ export function buildCalendarBoard(input: CalendarBoardInput): CalendarBoard {
           letter: BOARD_ITEM_LETTER.lesson,
           label: entry.description,
           title: entry.description,
-          timeSlot: entry.timeSlot,
+          timeSlot: formatTimeSlot(entry.timeSlot),
           startTime,
           endTime,
           allDay: false,
