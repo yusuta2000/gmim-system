@@ -35,6 +35,7 @@ Kod gerekenler: mevcut baremi değiştirme/silme, düzensiz/tek seferlik veri ak
 | Oturum, parola, rol ve bölüm yetkisi | `src/lib/auth/`, `src/lib/authorization/` |
 | Veritabanı yapısı · migration'lar | `prisma/schema.prisma` · `prisma/migrations/`, `prisma/migration-drafts/` |
 | Bakım, içe aktarma, seed, doğrulama betikleri | `scripts/` |
+| T3 Code'da Gemini'ye bilet koşusu verme (model, düzey, brif, sabah kapısı) | `docs/runbooks/t3-gemini-kosusu.md` |
 | Belge haritası · tek güncel durum | `docs/INDEX.md` · `docs/status/CURRENT.md` |
 | Kararlar · operasyonlar · oturum kanıtı | `docs/decisions/` · `docs/runbooks/` · `docs/logbook/YYYY/` |
 | Mimari, görünürlük matrisi | `docs/architecture/` |
