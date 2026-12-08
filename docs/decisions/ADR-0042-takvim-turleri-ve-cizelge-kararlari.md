@@ -1,6 +1,6 @@
 # ADR-0042 — Takvim iş türü renkleri, tek taraflı kenar çizgisi yasağı ve kişi × gün çizelgesi
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: madde 2, 5 ve 8, ADR-0043 (durum sözcüğü gün panelinde ve kayıtta ikonun yanında; hafta sonu ≥ 1440 px'te de 4.75rem; Benim yüzü gün başlığı ve hafta sonu zemini RosterGrid kuralıyla; seçili gün sütunu boyanmaz, başlıkta rozet)
 
 **Date:** 2026-12-08
 
