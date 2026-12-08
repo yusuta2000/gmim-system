@@ -386,4 +386,47 @@ describe('RosterGrid', () => {
       await unmount()
     }
   })
+
+  it('shows + instantly on hover/focus and fades out with --dur-micro, while forwarding trigger props on EmptyCellButton', async () => {
+    const onKeyDown = vi.fn()
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport label="Haftalık çizelge">
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="10 puan" lastTaskLabel="Bugün" />}>
+              <RosterGrid.Cell isEmpty>
+                <RosterGrid.EmptyCellButton
+                  label="Emre Aydın için 8 Ara tarihine ekle"
+                  aria-haspopup="menu"
+                  data-state="closed"
+                  onKeyDown={onKeyDown}
+                />
+              </RosterGrid.Cell>
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Emre Aydın için 8 Ara tarihine ekle"]')!
+      expect(btn.getAttribute('aria-haspopup')).toBe('menu')
+      expect(btn.getAttribute('data-state')).toBe('closed')
+      btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      expect(onKeyDown).toHaveBeenCalledTimes(1)
+
+      const plus = btn.querySelector('svg')!
+      expect(plus).not.toBeNull()
+      const cls = plus.getAttribute('class') ?? ''
+      expect(cls).toContain('opacity-0')
+      expect(cls).toContain('transition-opacity')
+      expect(cls).toContain('duration-(--dur-micro)')
+      expect(cls).toContain('group-hover/empty:opacity-100')
+      expect(cls).toContain('group-hover/empty:duration-0')
+      expect(cls).toContain('group-focus-visible/empty:opacity-100')
+      expect(cls).toContain('group-focus-visible/empty:duration-0')
+    } finally {
+      await unmount()
+    }
+  })
 })

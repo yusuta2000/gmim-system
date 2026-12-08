@@ -74,4 +74,25 @@ describe('Menu', () => {
     expect(link.getAttribute('href')).toBe('/api/export-excel?type=ranking')
     expect(link.hasAttribute('download')).toBe(true)
   })
+
+  it('renders an optional heading label above the menu items', async () => {
+    view = await render(
+      <Menu
+        title="Emre Aydın, 8 Ara"
+        trigger={<button type="button">Ekle</button>}
+        items={[
+          { key: 'task', label: 'Görev oluştur', onSelect: () => undefined },
+          { key: 'exam', label: 'Sınav ekle', onSelect: () => undefined },
+        ]}
+      />,
+    )
+    const button = getByRole('button', { name: 'Ekle' })
+    button.focus()
+    await key(button, 'Enter')
+
+    const menu = getByRole('menu')
+    const heading = menu.querySelector('[data-slot="menu-title"]')
+    expect(heading?.textContent).toBe('Emre Aydın, 8 Ara')
+    expect(queryAllByRole('menuitem', { within: menu }).map((el) => el.textContent)).toEqual(['Görev oluştur', 'Sınav ekle'])
+  })
 })

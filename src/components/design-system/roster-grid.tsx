@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import type { MouseEvent, ReactNode } from 'react'
+import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { Check, Clock, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -271,6 +271,7 @@ function RosterGridPersonCell({ name, pointsLabel, lastTaskLabel }: RosterPerson
 
 export type RosterCellProps = {
   children?: ReactNode
+  overlay?: ReactNode
   isToday?: boolean
   isSelected?: boolean
   isWeekend?: boolean
@@ -279,7 +280,7 @@ export type RosterCellProps = {
   className?: string
 }
 
-function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, onClick, className }: RosterCellProps) {
+function RosterGridCell({ children, overlay, isToday, isSelected, isWeekend, isEmpty, onClick, className }: RosterCellProps) {
   return (
     <td
       data-part="roster-cell"
@@ -295,7 +296,8 @@ function RosterGridCell({ children, isToday, isSelected, isWeekend, isEmpty, onC
         className,
       )}
     >
-      <div className="flex min-h-11 flex-col gap-1">{children}</div>
+      {overlay}
+      <div className={cn('flex min-h-11 flex-col gap-1', overlay && 'pointer-events-none relative z-10')}>{children}</div>
     </td>
   )
 }
@@ -319,7 +321,7 @@ function RosterGridItem({ kind, status, label, title, letter, href, focusKey, on
   const shared = cn(
     'flex w-full min-w-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-label leading-tight',
     selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
-    interactive && 'pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
+    interactive && 'pointer-events-auto pressable hover:ring-1 hover:ring-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring',
     className,
   )
 
@@ -388,7 +390,7 @@ function RosterGridOverflow({ label, onClick }: { label: string; onClick?: () =>
         type="button"
         data-part="roster-overflow"
         onClick={onClick}
-        className="self-start rounded-control px-1.5 text-left text-meta text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
+        className="pointer-events-auto self-start rounded-control px-1.5 text-left text-meta text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-ring"
       >
         {label}
       </button>
@@ -401,17 +403,24 @@ function RosterGridOverflow({ label, onClick }: { label: string; onClick?: () =>
   )
 }
 
-function RosterGridEmptyCellButton({ label, onClick }: { label: string; onClick?: () => void }) {
+function RosterGridEmptyCellButton({
+  label,
+  className,
+  ...props
+}: { label: string } & Omit<ComponentProps<'button'>, 'aria-label'>) {
   return (
     <button
       type="button"
       aria-label={label}
-      onClick={onClick}
-      className="group/empty flex h-full min-h-11 w-full items-center justify-center rounded-control text-ink-muted focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring hover-instant hover:bg-surface-hover"
+      {...props}
+      className={cn(
+        'group/empty flex h-full min-h-11 w-full items-center justify-center rounded-control text-ink-muted focus-visible:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=open]:bg-surface-hover hover-instant hover:bg-surface-hover',
+        className,
+      )}
     >
       <Plus
         aria-hidden="true"
-        className="size-3.5 opacity-0 transition-opacity duration-(--dur-micro) ease-(--ease-out) group-hover/empty:opacity-100 group-hover/empty:duration-0 group-focus-visible/empty:opacity-100 group-focus-visible/empty:duration-0"
+        className="size-3.5 opacity-0 transition-opacity duration-(--dur-micro) ease-(--ease-out) group-hover/empty:opacity-100 group-hover/empty:duration-0 group-focus-visible/empty:opacity-100 group-focus-visible/empty:duration-0 group-data-[state=open]/empty:opacity-100 group-data-[state=open]/empty:duration-0"
       />
     </button>
   )
