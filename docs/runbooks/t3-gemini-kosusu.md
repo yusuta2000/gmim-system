@@ -22,22 +22,44 @@ T3 Code ve Gemini'nin araçlarıyla ilgili olgular (araç adları, skill keşfi,
 | Rol | `target.model` | Düzey |
 |---|---|---|
 | Orkestratör thread'i | `gemini-4-neon` | medium |
-| Olağan bilet | `gemini-4-neon` | medium |
-| Küçük bilet (tek dosya ya da tek akış) | `gemini-4-hydrogen` | medium |
+| Opus işi (aşağıdaki ölçüt) | `gemini-4-neon` | medium |
+| Sonnet işi (aşağıdaki ölçüt) | `gemini-4-hydrogen` | medium |
 | Yedek deneme (iki düzeltme turunda geçmeyen bilet, bir kez) | `gemini-4-neon` | high |
 
 - Her `delegate_task` çağrısında `target.options.thought_level` açıkça yazılır. Yazılmazsa alt ajan üst thread'in düzeyini devralır; o da yoksa varsayılan `high` olur (Neon'un cevabı, 2026-12-08).
 - `high` yalnız yedek denemede. Fatih 2026-12-08: Neon medium yeter; takvim uyumu koşusu bunu gösterdi.
 - `gemini-4-carbon` Fatih'in o koşu için açık izni olmadan kullanılmaz.
-- Yönetim dosyası bu tabloyu tekrar yazmaz; yalnız "küçük bilet" sayılan biletleri listeler.
+- Yönetim dosyası bu tabloyu tekrar yazmaz; yalnız Hydrogen'e giden biletleri listeler.
 
-**Küçük bilet** (Hydrogen). Claude yönetim dosyasını yazarken spec'in dosya sahipliği tablosuna bakarak karar verir. Üçü birden tutmalı:
+**Hangi bilet hangi modele.** Amaç: yapma kotasını T3'e yayarken Neon kotasını yalnız gereken işe harcamak. Soru şudur: "Bu bileti Claude'da yapsaydık Opus'a mı, Sonnet'e mi verirdik?" Opus'a verirdiysek Neon, Sonnet'e verirdiysek Hydrogen (Fatih, 2026-12-08). Google da Neon'u Opus 5.5 ile, Hydrogen'i Sonnet 5.5 ile kıyaslıyor (`docs/agents/t3-code.md`). Claude yönetim dosyasını yazarken spec'in dosya sahipliği tablosuna bakarak karar verir.
 
-1. En çok iki kod dosyası değişir (test ve belge sayılmaz).
-2. Ortak tasarım parçasının (`src/components/design-system/`) API'si ya da yeni kipi yok; varsa yalnız sınıf ya da değer düzeltmesi.
-3. Spec ne yapılacağını tam söyler: metin tabloda, davranış yazılı; ölçüm, görsel yargı ya da ortam belirsizliği (port, paralel değişiklik, temel çizgi) beklenmez.
+Geçmişte Opus'a verdiklerimiz (Neon):
+- ortak parçanın (`src/components/design-system/`, ortak gezinme, ortak biçimleyici) API'sini ya da davranışını değiştiren bilet;
+- birden çok ekranı tek kalıpta birleştiren, yerleşim ve taşma kararı isteyen bilet;
+- DESIGN.md, kalıp kataloğu ya da GLOSSARY mutabakatı; kapanış, yeniden ölçüm, ölçüm betiği;
+- inceleme sonrası düzeltme turu.
 
-Biri tutmazsa Neon. Örnek (takvim uyumu, 2026-12-08): 06 (+3 satır, 2 dosya) ve 09 (+42 satır, 1 dosya, karar notu 0) küçük; 01 kodu küçük (+6) olduğu hâlde 4 karar notu çıktı, Neon doğruydu; 02–05, 07, 08 ortak parça ve çok dosya, Neon.
+Geçmişte Sonnet'e verdiklerimiz (Hydrogen):
+- spec'in sınırını çizdiği tek adım: tek uç, matris testleri, tek ekran parçası, bir parçadan ötekine geçiş;
+- spec'te tarif edilmiş küçük ya da orta yerleşim/CSS değişikliği (ortak parçanın API'si değişmeden);
+- kod incelemesinin standart ekseni.
+
+Sayım: `docs/istisare/2026-12-08-hydrogen-sonnet-denemesi/sonnet-sayimi.md` (8 günde 147 alt ajan: Opus 75, Sonnet 68).
+
+Örnek, takvim uyumu (2026-12-08; koşuda 9 Neon + 1 Hydrogen verildi, bu ölçütle 5 + 5 olurdu):
+
+| Bilet | İş | Model |
+|---|---|---|
+| 01 boş hücre | +6 satır, spec net | Hydrogen |
+| 02 biçimler | 9 dosya, ortak biçimleyici | Neon |
+| 03 seçili gün rozeti | +66 satır, spec rozeti tarif ediyor | Hydrogen |
+| 04 araç satırı | +211 satır, yerleşim ve taşma kararları | Neon |
+| 05 açık ızgara, lejant | +53 satır, CSS ve yerleşim | Hydrogen |
+| 06 gün paneli kenarı | +3 satır | Hydrogen |
+| 07 ortak gün başlığı | iki ızgarayı tek başlıkta birleştirme | Neon |
+| 08 çok saatli iş | ortak parçaya yeni bilgi (`span`) | Neon |
+| 09 sınav ekle | +42 satır, tek dosya | Hydrogen |
+| 10 kapanış | DESIGN.md mutabakatı, yeniden ölçüm | Neon |
 
 ## Prerequisites
 
@@ -62,7 +84,7 @@ Sen orkestratörsün. Önce docs/runbooks/t3-gemini-kosusu.md'yi baştan sona ok
 ## Bu işe özgü
 - Dal: <dal>. Başlangıç commit'i: <hash> (git cat-file -e <hash> başarılı olmalı).
 - Talimat belgeleri: spec <yol>; ADR <yol>; metin tablosu <spec bölümü>.
-- Biletler ve sıra: <01 → 02 → …>. Küçük bilet (Hydrogen): <numaralar ya da "yok">.
+- Biletler ve sıra: <01 → 02 → …>. Hydrogen biletleri (Sonnet işi): <numaralar ya da "yok">.
 - Alt ajanın ek okuma listesi: <DESIGN.md bölümleri, önceki karar notları …>.
 - Dosya sınırı: <spec'teki dosya sahipliği tablosu ya da "biletteki dosyalar">.
 - İşe özgü sınırlar (yeniden tartışma): <madde madde>.
