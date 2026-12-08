@@ -310,10 +310,24 @@ describe('Takvim en kötü veri stres testleri (break-ui, E5-14)', () => {
     // 15 people × 7 days = 105 empty cells
     expect(document.querySelectorAll('td[data-part="roster-cell"][data-empty="true"]')).toHaveLength(105)
 
-    // Every empty cell button has an accessible name
+    // Every empty cell button has an accessible name and covers the full cell without corner rounding.
     const grid = document.querySelector<HTMLElement>('[data-part="roster-viewport"]')!
-    expect(getByRole('button', { name: 'Merve Gül Çıvgın için 8 Ara tarihine ekle', within: grid })).toBeDefined()
+    const merveEmptyBtn = getByRole('button', { name: 'Merve Gül Çıvgın için 8 Ara tarihine ekle', within: grid })
+    expect(merveEmptyBtn).toBeDefined()
+    expect(merveEmptyBtn.className.split(/\s+/)).toContain('absolute')
+    expect(merveEmptyBtn.className.split(/\s+/)).toContain('inset-0')
+    expect(merveEmptyBtn.className.split(/\s+/)).not.toContain('rounded-control')
     expect(getByRole('button', { name: 'Abdurrahman Çağrı Büyükkarakaya için 13 Ara tarihine ekle', within: grid })).toBeDefined()
+
+    // All 15 person cells keep meta on a single line (points unshrunk, last task truncates).
+    const metas = [...grid.querySelectorAll<HTMLElement>('[data-slot="person-meta"]')]
+    expect(metas).toHaveLength(15)
+    for (const meta of metas) {
+      expect(meta.className.split(/\s+/)).toContain('flex-nowrap')
+      const [pointsSpan, lastTaskSpan] = [...meta.querySelectorAll<HTMLElement>(':scope > span')]
+      expect(pointsSpan.className.split(/\s+/)).toContain('shrink-0')
+      expect(lastTaskSpan.className.split(/\s+/)).toContain('truncate')
+    }
 
     const panel = document.querySelector<HTMLElement>('aside[data-part="roster-panel"]')!
     expect(panel.textContent).toContain('15 kişi boş')

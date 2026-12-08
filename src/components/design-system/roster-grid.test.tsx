@@ -1,8 +1,11 @@
+import { act } from 'react'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
+import { Menu } from '@/components/design-system/menu'
 import { RosterGrid } from '@/components/design-system/roster-grid'
-import { click, render } from '@/test/render'
+import { click, flush, render } from '@/test/render'
+import { getByRole, queryAllByRole } from '@/test/screen'
 
 function cssRuleDeclarations(selector: string, media?: string): string[] {
   const sheet = new CSSStyleSheet()
@@ -316,7 +319,11 @@ describe('RosterGrid', () => {
 
       const narrowMedia = '(min-width: 1280px) and (max-width: 1439.98px)'
       const narrowPerson = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-slot="roster-corner"]', narrowMedia)
-      expect(narrowPerson.join(' ')).toMatch(/width:\s*9\.5rem/)
+      expect(narrowPerson.join(' ')).toMatch(/width:\s*10rem/)
+      expect(narrowPerson.join(' ')).toMatch(/min-width:\s*10rem/)
+      const narrowRowPerson = cssRuleDeclarations('[data-part="roster-viewport"][data-range="week"] th[data-slot="roster-person"]', narrowMedia)
+      expect(narrowRowPerson.join(' ')).toMatch(/width:\s*10rem/)
+      expect(narrowRowPerson.join(' ')).toMatch(/min-width:\s*10rem/)
     } finally {
       await unmount()
     }
@@ -425,6 +432,118 @@ describe('RosterGrid', () => {
       expect(cls).toContain('group-hover/empty:duration-0')
       expect(cls).toContain('group-focus-visible/empty:opacity-100')
       expect(cls).toContain('group-focus-visible/empty:duration-0')
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('covers the full empty cell with a square inset-0 button while the inner spacer preserves row height (ADR-0043 madde 5)', async () => {
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport range="week" label="Haftalık çizelge">
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="400 puan" lastTaskLabel="365 gün önce" />}>
+              <RosterGrid.Cell isEmpty>
+                <RosterGrid.EmptyCellButton label="Emre Aydın için 8 Ara tarihine ekle" />
+              </RosterGrid.Cell>
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    try {
+      const td = container.querySelector<HTMLTableCellElement>('td[data-part="roster-cell"][data-empty="true"]')!
+      const innerDiv = td.querySelector<HTMLDivElement>(':scope > div')!
+      const btn = td.querySelector<HTMLButtonElement>('button[aria-label="Emre Aydın için 8 Ara tarihine ekle"]')!
+
+      // Containing block is the td (relative), not the padded inner div, so absolute inset-0 spans the full cell.
+      expect(td.className.split(/\s+/)).toContain('relative')
+      expect(innerDiv.className.split(/\s+/)).not.toContain('relative')
+      expect(innerDiv.className.split(/\s+/)).toContain('min-h-11')
+
+      const btnClasses = btn.className.split(/\s+/)
+      expect(btnClasses).toContain('absolute')
+      expect(btnClasses).toContain('inset-0')
+      expect(btnClasses).not.toContain('h-full')
+      expect(btnClasses).not.toContain('w-full')
+      expect(btnClasses).not.toContain('min-h-11')
+      expect(btnClasses).not.toContain('rounded-control')
+      // Focus ring stays inside the cell bounds.
+      expect(btnClasses).toContain('focus-visible:outline-2')
+      expect(btnClasses).toContain('focus-visible:-outline-offset-2')
+      expect(btnClasses).toContain('focus-visible:outline-ring')
+
+      // PersonCell meta stays on a single line: points never shrink/wrap, lastTask truncates.
+      const meta = container.querySelector<HTMLElement>('[data-slot="person-meta"]')!
+      const metaClasses = meta.className.split(/\s+/)
+      expect(metaClasses).toContain('flex-nowrap')
+      expect(metaClasses).not.toContain('flex-wrap')
+      const [pointsSpan, lastTaskSpan] = [...meta.querySelectorAll<HTMLSpanElement>(':scope > span')]
+      expect(pointsSpan.className.split(/\s+/)).toContain('shrink-0')
+      expect(pointsSpan.className.split(/\s+/)).toContain('whitespace-nowrap')
+      expect(lastTaskSpan.className.split(/\s+/)).toContain('min-w-0')
+      expect(lastTaskSpan.className.split(/\s+/)).toContain('truncate')
+    } finally {
+      await unmount()
+    }
+  })
+
+  it('anchors Menu onto EmptyCellButton via asChild, opens with Enter and Space, and returns focus on Escape (ADR-0043 madde 5)', async () => {
+    const onSelect = vi.fn()
+    const { container, unmount } = await render(
+      <RosterGrid>
+        <RosterGrid.Viewport range="week" label="Haftalık çizelge">
+          <RosterGrid.Body>
+            <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="400 puan" lastTaskLabel="3 gün önce" />}>
+              <RosterGrid.Cell isEmpty>
+                <Menu
+                  title="Emre Aydın, 8 Aralık"
+                  align="start"
+                  trigger={<RosterGrid.EmptyCellButton label="Emre Aydın için 8 Ara tarihine ekle" />}
+                  items={[
+                    { key: 'task', label: 'Görev oluştur', onSelect },
+                    { key: 'exam', label: 'Sınav ekle', onSelect: () => undefined },
+                  ]}
+                />
+              </RosterGrid.Cell>
+            </RosterGrid.Row>
+          </RosterGrid.Body>
+        </RosterGrid.Viewport>
+      </RosterGrid>,
+    )
+
+    const press = async (target: Element, key: string) => {
+      await act(async () => {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      })
+      await flush()
+    }
+
+    try {
+      const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Emre Aydın için 8 Ara tarihine ekle"]')!
+      expect(btn.getAttribute('aria-haspopup')).toBe('menu')
+
+      // Open with Enter, verify menu opens, press Escape, verify focus returns to the empty cell button.
+      btn.focus()
+      await press(btn, 'Enter')
+      const menuAfterEnter = getByRole('menu')
+      expect(menuAfterEnter).toBeDefined()
+      expect(btn.getAttribute('data-state')).toBe('open')
+
+      await press(document.activeElement!, 'Escape')
+      expect(queryAllByRole('menu')).toHaveLength(0)
+      expect(document.activeElement).toBe(btn)
+
+      // Open with Space, verify menu opens, press Escape, verify focus returns to the empty cell button.
+      await press(btn, ' ')
+      const menuAfterSpace = getByRole('menu')
+      expect(menuAfterSpace).toBeDefined()
+      expect(btn.getAttribute('data-state')).toBe('open')
+
+      await press(document.activeElement!, 'Escape')
+      expect(queryAllByRole('menu')).toHaveLength(0)
+      expect(document.activeElement).toBe(btn)
     } finally {
       await unmount()
     }
