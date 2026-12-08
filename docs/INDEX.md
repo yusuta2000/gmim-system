@@ -125,7 +125,7 @@ Eski bir planın açık kutusu tamamlanmış işin yeniden yapılması için ger
 | [`Q3 temsilci kabul kaydı (logbook)`](logbook/2026/2026-12-07-q3-temsilci-kabul-kaydi.md) | Q3 uygulaması: TDD dilimleri, API rol/matris testleri, UI ve build doğrulaması | Append-only | Q3 kanıtı aranırken |
 | [`ADR-0040`](decisions/ADR-0040-sira-ilk-kisiyle-acilir.md) | Sıra masaüstünde ilk kişi seçili ve bölünmüş açılır | Accepted | Sıra açılışı ve seçim değişirken |
 | [`ADR-0041`](decisions/ADR-0041-giris-kapagi-baslik-olcegi.md) | Giriş kapağının akışkan başlığı ve formun sabit başlık rolü | Accepted | Giriş başlıkları değişirken |
-| [`ADR-0042`](decisions/ADR-0042-takvim-turleri-ve-cizelge-kararlari.md) | Takvim iş türü renk token'ları, durum ikonu, tek taraflı kenar çizgisi yasağı ve açık kayıt seçimi | Accepted | Takvim renkleri, blokları veya durum ikonları değişirken |
+| [`ADR-0042`](decisions/ADR-0042-takvim-turleri-ve-cizelge-kararlari.md) | Takvim iş türü renkleri, kişi × gün çizelgesi (`RosterGrid`), Bölüm/Benim varsayılan Hafta, Peek/Gün gün/telefon kartı istisnalarının kapanışı | Accepted | Takvim görünümü, renkleri, çizelgesi veya kayıt açılışı değişirken |
 | [`agents/brif.md`](agents/brif.md) | Alt ajan brif şablonu: bilet, spec, katalog satırı, model ve efor, ortak kurallar, rapor; E4 örnek brifi | Aktif | Bir bileti alt ajana verirken |
 | [`agents/t3-code.md`](agents/t3-code.md) | T3 Code'da Gemini orkestratör ve alt ajanlar: AGENTS.md ve skill keşfi, alt ajan türleri, kayıt yolları, kurallarımız (2026-12-08) | Aktif | T3 Code ile bilet koşusu hazırlanırken |
 | [`agents/code-review.md`](agents/code-review.md) | Kod incelemesinin standart kaynakları, makine kapısı önce, tasarım uyumu ekseni | Aktif | `code-review` çağrılırken |

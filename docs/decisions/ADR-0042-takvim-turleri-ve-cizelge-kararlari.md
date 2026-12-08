@@ -55,6 +55,6 @@ Etki taraması ([ADR-0032](ADR-0032-etki-taramasi.md)).
 
 ## Evidence
 
-- Spec: `docs/specs/2026-12-08-e5-takvim.md` (Implementation Decisions → Renk, hikâye 44–47).
+- Spec: `docs/specs/2026-12-08-e5-takvim.md` (Implementation Decisions, Etki, Testing Decisions).
 - Renk ölçümleri: `docs/istisare/2026-12-07-e5-takvim/skill-incelemesi.md` ("Renk önerisi" tablosu).
-- Bilet ve ölçüm çıktısı: `.scratch/e5-takvim/issues/02-tur-renkleri.md`.
+- Biletler ve gece koşusu kanıtı: `.scratch/e5-takvim/issues/01–14`, `docs/logbook/2026/2026-12-08-e5-takvim.md`.
