@@ -433,6 +433,7 @@ export function DepartmentCalendarFace({
                                                 key={item.id}
                                                 kind={item.kind}
                                                 status={item.status}
+                                                span={item.span}
                                                 label={item.label}
                                                 title={item.title}
                                                 href={link.href}
@@ -447,6 +448,7 @@ export function DepartmentCalendarFace({
                                               key={item.id}
                                               kind={item.kind}
                                               status={item.status}
+                                              span={item.span}
                                               label={item.label}
                                               title={item.title}
                                             />

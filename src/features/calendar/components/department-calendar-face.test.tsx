@@ -815,14 +815,39 @@ describe('Bölüm · Gün (E5-09)', () => {
 
     // 08:00 (cell index 1) is empty.
     expect(emreCells[1].getAttribute('data-empty')).toBe('true')
-    // 09:00 (cell index 2) has GMI 211 (09:30-11:30).
-    expect(emreCells[2].textContent).toContain('GMI 211')
+    // No cell uses colSpan (ADR-0043 madde 8).
+    expect(viewport.querySelector('td[colspan]')).toBeNull()
+
+    // 09:00 (cell index 2) starts GMI 211 (09:30-11:30) with its visible label and status icon.
+    const slot09Items = [...emreCells[2].querySelectorAll('[data-part="roster-item"]')]
+    expect(slot09Items).toHaveLength(1)
+    expect(slot09Items[0].getAttribute('data-span')).toBe('start')
+    expect(slot09Items[0].textContent).toContain('GMI 211')
     expect(emreCells[2].textContent).not.toContain('MÜDEK raporu')
-    // 10:00 (cell index 3) and 11:00 (cell index 4) have both GMI 211 and GMI 105 laboratuvar (10:00-12:00).
-    expect(emreCells[3].textContent).toContain('GMI 211')
-    expect(emreCells[3].textContent).toContain('GMI 105 laboratuvar')
-    expect(emreCells[4].textContent).toContain('GMI 211')
-    expect(emreCells[4].textContent).toContain('GMI 105 laboratuvar')
+
+    // 10:00 (cell index 3) has GMI 211 as textless middle continuation (with full accessible name)
+    // and GMI 105 laboratuvar (10:00-12:00) starting beneath it; hour add button stays present.
+    const slot10Items = [...emreCells[3].querySelectorAll('[data-part="roster-item"]')]
+    expect(slot10Items).toHaveLength(2)
+    expect(slot10Items[0].getAttribute('data-span')).toBe('middle')
+    expect(slot10Items[0].textContent?.trim()).toBe('')
+    expect(slot10Items[0].getAttribute('aria-label')).toContain('GMI 211')
+    expect(slot10Items[1].getAttribute('data-span')).toBe('start')
+    expect(slot10Items[1].textContent).toContain('GMI 105 laboratuvar')
+    expect(getByRole('button', { name: 'Emre Aydın için 8 Ara 10:00 saatine ekle', within: emreCells[3] as HTMLElement })).toBeDefined()
+
+    // 11:00 (cell index 4) has textless end continuations for both GMI 211 and GMI 105 laboratuvar,
+    // and keeps the hour add button.
+    const slot11Items = [...emreCells[4].querySelectorAll('[data-part="roster-item"]')]
+    expect(slot11Items).toHaveLength(2)
+    expect(slot11Items[0].getAttribute('data-span')).toBe('end')
+    expect(slot11Items[0].textContent?.trim()).toBe('')
+    expect(slot11Items[0].getAttribute('aria-label')).toContain('GMI 211')
+    expect(slot11Items[1].getAttribute('data-span')).toBe('end')
+    expect(slot11Items[1].textContent?.trim()).toBe('')
+    expect(slot11Items[1].getAttribute('aria-label')).toContain('GMI 105 laboratuvar')
+    expect(getByRole('button', { name: 'Emre Aydın için 8 Ara 11:00 saatine ekle', within: emreCells[4] as HTMLElement })).toBeDefined()
+
     // 12:00 (cell index 5) is empty.
     expect(emreCells[5].getAttribute('data-empty')).toBe('true')
 
