@@ -183,6 +183,7 @@ export function DepartmentDayPanel({
                               text
                             )}
                           </span>
+                          {item.status && <span className="sr-only">{`, ${STATUS_TEXT[item.status]}`}</span>}
                           {item.kind === 'lesson' && onDeleteLesson && (
                             <span className="pointer-events-auto ml-auto shrink-0">
                               <Menu

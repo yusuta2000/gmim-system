@@ -325,9 +325,7 @@ export type RosterItemProps = {
 
 function RosterGridItem({ kind, status, label, title, letter, ariaLabel, href, focusKey, onLinkClick, onClick, selected, className }: RosterItemProps) {
   const interactive = Boolean(href || onClick)
-  const accessibleName = ariaLabel ?? (letter
-    ? (status ? `${title ?? label}, ${STATUS_LABEL[status]}` : (title ?? label))
-    : undefined)
+  const accessibleName = ariaLabel ?? (status ? `${title ?? label}, ${STATUS_LABEL[status]}` : (title ?? label))
   const shared = cn(
     'flex w-full min-w-0 items-center gap-1 rounded-control px-1.5 py-0.5 text-left text-label leading-tight',
     selected ? 'bg-surface-selected text-ink ring-2 ring-ring' : KIND_TONE[kind],
