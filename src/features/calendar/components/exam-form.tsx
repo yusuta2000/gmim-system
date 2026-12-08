@@ -151,7 +151,8 @@ export function ExamForm({ department, open, onOpenChange, exam, initial, onSave
     const found = validate(data, Math.max(1, supervisorCount))
     setErrors(found)
     if (Object.keys(found).length) {
-      form.current!.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      const [firstInvalid] = Object.keys(found)
+      form.current!.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus()
       return
     }
     const patch = exam ? changedFields(data, exam) : null
