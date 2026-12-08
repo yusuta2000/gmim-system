@@ -1,14 +1,17 @@
 'use client'
 
+import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { MonthGrid, type MonthGridEvent, type MonthGridEventCard } from '@/components/design-system'
+import { MonthGrid, RecordMenu, type MonthGridEvent, type MonthGridEventCard } from '@/components/design-system'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { monthGridViewParam, toMonthGridView, type CalendarView } from '@/features/calendar/calendar-address'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
+import { LessonDeleteDialog, type LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
 import { nearestEvent } from '@/features/calendar/nearest-event'
 import type { ExamCalendar } from '@/features/calendar/queries/use-calendar'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
+import { formatTimeSlot } from '@/lib/format'
 
 const splitSlot = (slot: string) => slot.split(/\s*[-–]\s*/)
 
@@ -65,7 +68,8 @@ function lessonEvents(entries: WeeklyScheduleEntry[], days: string[]): MonthGrid
 // The exams, tasks and (on a person calendar) lessons as a month, a week or a list (canvas T 09, M 04). Day, month and
 // view live in the address (`date`, `view`), so back, reload and a copied link land on the same place. Without a date
 // the calendar opens on the nearest exam. An event opens its card in place; the card's action opens the record.
-export function CalendarMonth({ calendar, schedule, person, view, viewerId, manager, viewSlot, onReplace, onEmptySlotClick }: {
+export function CalendarMonth({ department, calendar, schedule, person, view, viewerId, manager, viewSlot, onReplace, onEmptySlotClick }: {
+  department: string
   calendar: ExamCalendar
   schedule: WeeklyScheduleEntry[]
   // A manager's person calendar (or own Benim face): only this person's exams, tasks and lessons.
@@ -79,6 +83,7 @@ export function CalendarMonth({ calendar, schedule, person, view, viewerId, mana
 }) {
   const params = useSearchParams()
   const linkTo = useRecordLink()
+  const [deletingLesson, setDeletingLesson] = useState<LessonDeleteTarget | null>(null)
   const { period: { month, monthDays, selectedDay, today }, exams, tasks, tasksError } = calendar
   const subjectId = person ?? viewerId
   const examEvents = exams.map((exam) => examEvent(exam, viewerId, manager, person))
@@ -99,7 +104,23 @@ export function CalendarMonth({ calendar, schedule, person, view, viewerId, mana
     }
     if (event.kind === 'lesson') {
       const entry = schedule.find((item) => event.id.startsWith(`lesson:${item.id}:`))
-      return { body: entry ? <LessonCardBody entry={entry} /> : null }
+      const menu = manager && entry ? (
+        <RecordMenu
+          label="Ders işlemleri"
+          items={[
+            {
+              label: 'Dersi sil',
+              danger: true,
+              onSelect: () => setDeletingLesson({
+                id: entry.id,
+                title: entry.description,
+                detail: `${entry.assistant.name}, ${formatTimeSlot(entry.timeSlot)}: ${entry.description}`,
+              }),
+            },
+          ]}
+        />
+      ) : undefined
+      return { body: entry ? <LessonCardBody entry={entry} /> : null, menu }
     }
     const exam = exams.find((item) => item.id === event.id)
     return { body: exam ? <ExamCardBody exam={exam} viewerId={viewerId} manager={manager} /> : null, action: action('exam', event.id) }
@@ -131,6 +152,13 @@ export function CalendarMonth({ calendar, schedule, person, view, viewerId, mana
         viewSlot={viewSlot}
         onEmptySlotClick={onEmptySlotClick}
       />
+      {manager && (
+        <LessonDeleteDialog
+          department={department}
+          lesson={deletingLesson}
+          onClose={() => setDeletingLesson(null)}
+        />
+      )}
     </>
   )
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CalendarScreen } from '@/features/calendar/components/calendar-screen'
 import { EXAM_GMI_211, EXAM_GMI_211_FOR_CAN, EXAM_MAT_103 } from '@/test/fixtures'
 import { click } from '@/test/render'
-import { byLabel, findButton, headings, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
+import { byLabel, findButton, flush, getByRole, headings, mockApi, nav, pageText, press, renderScreen, sent } from '@/test/screen'
 
 const people = [
   { id: 'u-emre', name: 'Emre Aydın', role: 'user', isActive: true },
@@ -197,5 +197,64 @@ describe('Benim, Kişi and Ar.Gör calendar (E5-10)', () => {
     expect(desktop.textContent).not.toContain('MAT 103')
     expect(desktop.textContent).not.toContain('GMI 105 laboratuvar')
     expect(sent('GET', '/api/calendar/tasks').every((call) => call.query.get('assistantId') === 'admin-1')).toBe(true)
+  })
+})
+
+describe('Program dersini takvimden silme (E5-12, olay kartı)', () => {
+  it('allows a manager to delete a lesson from its event card via Menu and DecisionDialog', async () => {
+    let currentSchedule = [...schedule]
+    mockApi({
+      ...routes([]),
+      'GET /api/weekly-schedule': () => currentSchedule,
+      'DELETE /api/weekly-schedule': ({ query }) => {
+        const id = query.get('id')
+        currentSchedule = currentSchedule.filter((entry) => entry.id !== id)
+        return { message: 'Program silindi' }
+      },
+    })
+    await renderScreen(<CalendarScreen />, {
+      role: 'admin',
+      path: '/calendar',
+      search: 'date=2026-12-08&yuz=benim',
+    })
+
+    const desktop = document.querySelector('[data-layout="desktop"]')!
+    const lessonBlock = desktop.querySelector<HTMLElement>('[data-part="event-block"][data-kind="lesson"]')!
+    expect(lessonBlock).not.toBeNull()
+    await click(lessonBlock)
+
+    const menuTrigger = byLabel<HTMLButtonElement>('Ders işlemleri')
+    expect(menuTrigger).toBeDefined()
+    await click(menuTrigger)
+    await flush()
+
+    await click(getByRole('menuitem', { name: 'Dersi sil' }))
+    await flush()
+    expect(headings()).toContain('Bu ders programdan silinsin mi?')
+
+    await press('Sil')
+    expect(sent('DELETE', '/api/weekly-schedule').map((call) => call.query.get('id'))).toEqual(['w-admin'])
+    expect(desktop.textContent).not.toContain('GMI 301 ders')
+  })
+
+  it('does not show Dersi sil in the lesson event card for an Ar.Gör', async () => {
+    const ownSchedule = [
+      { id: 'w-can', assistantId: 'user-1', dayOfWeek: 3, timeSlot: '14:00-16:00', description: 'GMI 204 ders', assistant: { id: 'user-1', name: 'Can Yılmaz' } },
+    ]
+    mockApi(routes([], { 'GET /api/weekly-schedule': ownSchedule }))
+    await renderScreen(<CalendarScreen />, {
+      role: 'user',
+      path: '/calendar',
+      search: 'date=2026-12-08',
+    })
+
+    const desktop = document.querySelector('[data-layout="desktop"]')!
+    const lessonBlock = desktop.querySelector<HTMLElement>('[data-part="event-block"][data-kind="lesson"]')!
+    await click(lessonBlock)
+
+    const card = document.querySelector('[data-part="event-card"]')!
+    expect(card.textContent).toContain('GMI 204 ders')
+    expect(document.querySelector('[aria-label="Ders işlemleri"]')).toBeNull()
+    expect(pageText()).not.toContain('Dersi sil')
   })
 })

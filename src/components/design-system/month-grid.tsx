@@ -41,7 +41,7 @@ export type MonthGridEvent = {
 
 // What the card that opens on an event shows (spec 2026-12-03 §2): its details, and one way on to the whole record.
 // The action's click may take over the navigation (it prevents the default), as a record link does (ADR-0029).
-export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string; onClick?: (click: MouseEvent<HTMLAnchorElement>) => void } }
+export type MonthGridEventCard = { body: ReactNode; action?: { label: string; href: string; onClick?: (click: MouseEvent<HTMLAnchorElement>) => void }; menu?: ReactNode }
 
 export type MonthGridProps = {
   month: MonthGridMonth
@@ -504,6 +504,7 @@ function EventCardPopover({ event, card, open, cardKey, setCardKey, trigger, chi
         className="z-50 flex w-(--preview-w) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-1 surface-float p-0 pb-5 text-body outline-hidden transition-[opacity,scale] duration-(--dur-micro) ease-(--ease-out) data-ending-style:scale-97 data-ending-style:opacity-0 data-ending-style:duration-(--dur-press) data-starting-style:scale-97 data-starting-style:opacity-0 data-instant:transition-none motion-reduce:transition-[opacity] motion-reduce:data-ending-style:scale-100 motion-reduce:data-starting-style:scale-100"
       >
         <div className="flex items-center justify-end gap-1 px-2 pt-2">
+          {card.menu}
           {card.action && (
             // Going on to the record closes the card: the record opens beside the calendar or as its own page.
             <PopoverClose
@@ -536,6 +537,7 @@ function EventSheet({ event, card, onLeave }: { event: MonthGridEvent; card: Mon
       <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-hairline-strong" />
       <div className="flex shrink-0 items-start gap-2 px-5 pt-2">
         <DrawerTitle className="min-w-0 flex-1 pt-2 text-focus-title [overflow-wrap:anywhere]">{event.title ?? event.label}</DrawerTitle>
+        {card.menu}
         <DrawerClose className={cn(buttonVariants({ variant: 'ghost' }), '-mr-3 min-h-[var(--control-h)] px-3 text-ink-muted hover:text-ink')}>Kapat</DrawerClose>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">{card.body}</div>

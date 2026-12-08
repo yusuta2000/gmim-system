@@ -1,10 +1,12 @@
 'use client'
 
-import { skipToken, useQuery } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 import { calendarKeys } from './calendar-keys'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay } from '@/lib/format'
 import { FRESH } from '@/lib/query-freshness'
+import { invalidateFor } from '@/lib/query-invalidation'
 import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { calendarPeriod } from '@/features/calendar/calendar-period'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
@@ -23,6 +25,18 @@ export function useCalendarExams(department: string, enabled = true) {
 
 export function useWeeklySchedule(department: string, enabled = true) {
   return useQuery({ queryKey: calendarKeys.schedule(department), queryFn: () => fetchWeeklySchedule(department), enabled })
+}
+
+export function useDeleteWeeklySchedule(department: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/weekly-schedule?id=${id}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      await invalidateFor(queryClient, 'scheduleChanged', department)
+      toast.success('Program kaydı silindi')
+    },
+    onError: (error) => toast.error(error.message),
+  })
 }
 
 export function useExamCalendar(department: string, person: string | null, askedDay: string | null, exams: CalendarExam[] | undefined) {

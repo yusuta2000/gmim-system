@@ -40,6 +40,7 @@ export function PersonalCalendarFace(props: CalendarExamsFaceProps) {
 }
 
 export function CalendarExamsBody({
+  department,
   person,
   calendar,
   view,
@@ -69,6 +70,7 @@ export function CalendarExamsBody({
       )}
       {calendar && (
         <CalendarMonth
+          department={department}
           calendar={calendar}
           schedule={schedule.data ?? []}
           person={person}
