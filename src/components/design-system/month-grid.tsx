@@ -333,6 +333,8 @@ export function MonthGrid(props: MonthGridProps) {
                 {row.map((day) => {
                   const list = days.get(day) ?? []
                   const own = inMonth(day, month)
+                  const isToday = day === today
+                  const isSelected = day === selectedDay
                   return (
                     <div
                       key={day}
@@ -340,7 +342,7 @@ export function MonthGrid(props: MonthGridProps) {
                       data-cell={day}
                       className={cn(
                         'flex min-h-28 min-w-0 flex-col items-stretch gap-0.5 border-r border-b border-hairline p-2',
-                        day === today && 'outline outline-1 -outline-offset-2 outline-dept',
+                        isToday && 'outline outline-1 -outline-offset-2 outline-dept',
                       )}
                     >
                       {own ? (
@@ -349,11 +351,20 @@ export function MonthGrid(props: MonthGridProps) {
                           data-day={day}
                           tabIndex={day === rovingDay ? 0 : -1}
                           aria-label={dayLabel(day, list)}
-                          aria-pressed={day === selectedDay}
+                          aria-pressed={isSelected}
                           onClick={() => pick(day)}
-                          className={cn('h-6 min-w-6 self-start rounded-control px-1 text-left text-list-title hover:bg-surface-hover hover-instant any-pointer-coarse:h-11 any-pointer-coarse:min-w-11', day === today && 'font-semibold text-dept-ink')}
+                          className={cn(
+                            'inline-flex h-6 min-w-6 items-center justify-center self-start rounded-control px-1 text-left text-list-title hover:bg-surface-hover hover-instant any-pointer-coarse:h-11 any-pointer-coarse:min-w-11',
+                            isToday && !isSelected && 'font-semibold text-dept-ink',
+                          )}
                         >
-                          <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
+                          <span
+                            data-numeric="true"
+                            data-selected-badge={isSelected ? 'true' : undefined}
+                            className={cn('tabular-nums', isSelected && 'selected-day-badge')}
+                          >
+                            {Number(day.slice(8))}
+                          </span>
                         </button>
                       ) : (
                         <span aria-hidden="true" data-numeric="true" className="inline-flex h-6 items-center self-start px-1 text-list-title text-ink-muted tabular-nums">{Number(day.slice(8))}</span>
@@ -384,7 +395,7 @@ export function MonthGrid(props: MonthGridProps) {
           </div>
         )}
 
-        {view === 'week' && <WeekColumns week={week} days={days} today={today} onEmptySlotClick={props.onEmptySlotClick} {...opens} />}
+        {view === 'week' && <WeekColumns week={week} days={days} today={today} selectedDay={selectedDay} onEmptySlotClick={props.onEmptySlotClick} {...opens} />}
 
         {view === 'day' && <DayColumns day={activeDay} week={week} days={days} onEmptySlotClick={props.onEmptySlotClick} {...opens} />}
       </div>
@@ -639,10 +650,11 @@ function EmptyHourSlots({ day, onEmptySlotClick }: { day: string; onEmptySlotCli
 
 // Seven day columns from 08:00 to 20:00; an exam is placed by its time and overlapping exams share the column in lanes.
 // Weekend columns (Sat/Sun) are narrower with a muted surface when empty, expanding when they carry events.
-function WeekColumns({ week, days, today, onEmptySlotClick, ...opens }: Opens & {
+function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...opens }: Opens & {
   week: string[]
   days: Map<string, MonthGridEvent[]>
   today: string
+  selectedDay: string | null
   onEmptySlotClick?: (day: string, hour: number) => void
 }) {
   const satBusy = (days.get(week[5])?.length ?? 0) > 0
@@ -657,17 +669,33 @@ function WeekColumns({ week, days, today, onEmptySlotClick, ...opens }: Opens & 
       <span aria-hidden="true" className="border-r border-b border-hairline" />
       {week.map((day, index) => {
         const weekend = index >= 5
+        const isToday = day === today
+        const isSelected = day === selectedDay
         return (
           <span
             key={day}
+            data-week-header={day}
+            data-today={isToday ? 'true' : undefined}
+            data-selected={isSelected ? 'true' : undefined}
             data-weekend={weekend ? 'true' : undefined}
             className={cn(
-              'border-r border-b border-hairline p-2 text-meta',
+              'inline-flex items-center gap-1.5 border-r border-b border-hairline p-2 text-meta',
               weekend && 'bg-surface-sunken/50',
-              day === today && 'font-semibold text-dept-ink',
+              isSelected && !isToday && 'text-ink',
+              isToday && 'font-semibold text-dept-ink',
             )}
           >
-            {formatWeekdayShort(day)} <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
+            <span>{formatWeekdayShort(day)}</span>
+            <span
+              data-numeric="true"
+              data-selected-badge={isSelected ? 'true' : undefined}
+              className={cn(
+                'tabular-nums',
+                isSelected ? 'selected-day-badge' : isToday && 'font-semibold text-dept-ink',
+              )}
+            >
+              {Number(day.slice(8))}
+            </span>
           </span>
         )
       })}

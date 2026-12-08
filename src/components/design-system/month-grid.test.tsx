@@ -59,6 +59,77 @@ describe('MonthGrid', () => {
     expect(today.filter((name) => name.startsWith('rounded'))).toEqual([])
   })
 
+  it('marks the selected day with the shared header badge in month and week views without coloring the cell (ADR-0043 madde 1)', async () => {
+    // Month view: selected != today
+    view = await render(<MonthGrid {...props({ selectedDay: '2026-12-11', today: '2026-12-01', view: 'month' })} />)
+    const selectedCell = desktopCell('2026-12-11')
+    const selectedBtn = selectedCell.querySelector<HTMLButtonElement>('button[data-day="2026-12-11"]')!
+    const selectedNum = selectedBtn.querySelector('[data-numeric="true"]')!
+    expect(selectedCell.className).not.toContain('bg-surface-selected')
+    expect(selectedBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(selectedBtn.getAttribute('aria-label')).toBe('11 Aralık Cuma, 2 sınav')
+    expect(selectedNum.getAttribute('data-selected-badge')).toBe('true')
+    expect(selectedNum.className).toContain('selected-day-badge')
+
+    const todayBtn = desktopCell('2026-12-01').querySelector<HTMLButtonElement>('button[data-day="2026-12-01"]')!
+    const todayNum = todayBtn.querySelector('[data-numeric="true"]')!
+    expect(todayBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(todayNum.getAttribute('data-selected-badge')).toBeNull()
+    expect(todayBtn.className).toContain('text-dept-ink')
+    expect(todayBtn.className).toContain('font-semibold')
+
+    // Month view: selected == today (outline + badge together)
+    await view.unmount()
+    view = await render(<MonthGrid {...props({ selectedDay: '2026-12-01', today: '2026-12-01', view: 'month' })} />)
+    const todaySelectedCell = desktopCell('2026-12-01')
+    const todaySelectedBtn = todaySelectedCell.querySelector<HTMLButtonElement>('button[data-day="2026-12-01"]')!
+    const todaySelectedNum = todaySelectedBtn.querySelector('[data-numeric="true"]')!
+    expect(todaySelectedCell.className).toContain('outline-dept')
+    expect(todaySelectedCell.className).not.toContain('bg-surface-selected')
+    expect(todaySelectedBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(todaySelectedBtn.className).not.toContain('text-dept-ink')
+    expect(todaySelectedNum.getAttribute('data-selected-badge')).toBe('true')
+    expect(todaySelectedNum.className).toContain('selected-day-badge')
+
+    // Week view: selected != today
+    await view.unmount()
+    view = await render(<MonthGrid {...props({ selectedDay: '2026-12-11', today: '2026-12-08', view: 'week' })} />)
+    const weekSelectedHeader = desktop().querySelector('[data-week-header="2026-12-11"]')!
+    const weekSelectedNum = weekSelectedHeader.querySelector('[data-numeric="true"]')!
+    const weekTodayHeader = desktop().querySelector('[data-week-header="2026-12-08"]')!
+    const weekTodayNum = weekTodayHeader.querySelector('[data-numeric="true"]')!
+    expect(weekSelectedHeader).not.toBeNull()
+    expect(weekSelectedHeader.getAttribute('data-selected')).toBe('true')
+    expect(weekSelectedHeader.hasAttribute('data-day')).toBe(false)
+    expect(weekSelectedHeader.hasAttribute('aria-pressed')).toBe(false)
+    expect(weekSelectedHeader.className).not.toContain('bg-surface-selected')
+    expect(weekSelectedNum.getAttribute('data-selected-badge')).toBe('true')
+    expect(weekSelectedNum.className).toContain('selected-day-badge')
+    expect(weekTodayHeader.getAttribute('data-today')).toBe('true')
+    expect(weekTodayNum.getAttribute('data-selected-badge')).toBeNull()
+    expect(weekTodayNum.className).toContain('text-dept-ink')
+    expect(weekTodayNum.className).toContain('font-semibold')
+
+    // Week view: selected == weekend keeps weekend background, no surface-selected
+    await view.unmount()
+    view = await render(<MonthGrid {...props({ selectedDay: '2026-12-12', today: '2026-12-08', view: 'week' })} />)
+    const weekSatHeader = desktop().querySelector('[data-week-header="2026-12-12"]')!
+    expect(weekSatHeader.className).toContain('bg-surface-sunken/50')
+    expect(weekSatHeader.className).not.toContain('bg-surface-selected')
+    expect(weekSatHeader.querySelector('[data-numeric="true"]')?.getAttribute('data-selected-badge')).toBe('true')
+
+    // Week view: selected == today combines today marker and badge
+    await view.unmount()
+    view = await render(<MonthGrid {...props({ selectedDay: '2026-12-08', today: '2026-12-08', view: 'week' })} />)
+    const weekSelectedToday = desktop().querySelector('[data-week-header="2026-12-08"]')!
+    const weekSelectedTodayNum = weekSelectedToday.querySelector('[data-numeric="true"]')!
+    expect(weekSelectedToday.getAttribute('data-today')).toBe('true')
+    expect(weekSelectedToday.getAttribute('data-selected')).toBe('true')
+    expect(weekSelectedTodayNum.getAttribute('data-selected-badge')).toBe('true')
+    expect(weekSelectedTodayNum.className).toContain('selected-day-badge')
+    expect(weekSelectedTodayNum.className).not.toContain('text-dept-ink')
+  })
+
   it("shows at most three blocks and '+N daha'", async () => {
     view = await render(<MonthGrid {...props({ events: [...events, ...busyDay] })} />)
     const cell = desktopCell('2026-12-18')
@@ -652,6 +723,32 @@ describe('MonthGrid', () => {
       const selectedOtherNum = phone().querySelector('[data-part="day-strip"] button[data-day="2026-12-09"] [data-numeric="true"]')!
       expect(selectedOtherNum.className).toContain('text-on-accent')
       expect(selectedOtherNum.className).not.toContain('text-dept-ink')
+    })
+
+    it('preserves 7 touch targets (>= 44 px) and arrow/Home/End navigation in the phone day strip (regression)', async () => {
+      view = await render(<MonthGrid {...props({ selectedDay: '2026-12-10', today: '2026-12-10' })} />)
+      const strip = phone().querySelector('[data-part="day-strip"]')!
+      const buttons = [...strip.querySelectorAll<HTMLButtonElement>('button[data-day]')]
+      expect(buttons).toHaveLength(7)
+      for (const btn of buttons) {
+        expect(btn.className.split(/\s+/)).toEqual(expect.arrayContaining(['min-h-11', 'min-w-11']))
+      }
+
+      const keyPress = async (key: string) => {
+        await act(async () => {
+          document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        })
+      }
+
+      buttons[3].focus()
+      await keyPress('ArrowRight')
+      expect(document.activeElement).toBe(buttons[4])
+      await keyPress('ArrowLeft')
+      expect(document.activeElement).toBe(buttons[3])
+      await keyPress('End')
+      expect(document.activeElement).toBe(buttons[6])
+      await keyPress('Home')
+      expect(document.activeElement).toBe(buttons[0])
     })
   })
 })
