@@ -9,6 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyLine } from '@/components/design-system/empty-line'
 import { SegmentedSwitch } from '@/components/design-system/segmented-switch'
 import { Status } from '@/components/design-system/status'
+import { CALENDAR_STATUS_LABEL, type CalendarStatus } from '@/components/design-system/calendar-status'
 import { formatDay, formatMissing, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { WIDE_LAYOUT } from './media'
@@ -34,7 +35,7 @@ export type MonthGridEvent = {
   // An exam (the default), a task (all day: tasks have a date, no time), a lesson of the weekly programme, or an absence.
   kind?: 'exam' | 'task' | 'lesson' | 'absence'
   // Optional viewer/person status for the block: shown as a lucide icon before the name (ADR-0042).
-  status?: 'accepted' | 'pending' | 'rejected'
+  status?: CalendarStatus
   allDay?: boolean
 }
 
@@ -115,14 +116,9 @@ function byDay(events: MonthGridEvent[]) {
 // The name under the code in a week block: the title without the code it starts with.
 const courseName = (event: MonthGridEvent) => (event.title?.startsWith(`${event.label} `) ? event.title.slice(event.label.length + 1) : event.title)
 const missingWords = (event: MonthGridEvent) => (event.missing ? formatMissing(event.missing) : '')
-const STATUS_WORDS: Record<NonNullable<MonthGridEvent['status']>, string> = {
-  accepted: 'kabul etti',
-  pending: 'yanıt bekliyor',
-  rejected: 'reddetti',
-}
 const longLabel = (event: MonthGridEvent) => [
   event.allDay ? `Tüm gün ${event.title ?? event.label}` : `${event.time} ${event.title ?? event.label}`,
-  event.status ? STATUS_WORDS[event.status] : '',
+  event.status ? CALENDAR_STATUS_LABEL[event.status] : '',
   missingWords(event),
 ].filter(Boolean).join(', ')
 const KIND_WORDS = [['exam', 'sınav'], ['task', 'görev'], ['lesson', 'ders'], ['absence', 'yokluk']] as const
@@ -141,8 +137,8 @@ function EventStatusIcon({ status }: { status?: MonthGridEvent['status'] }) {
   if (status === 'accepted') {
     return <span data-status-icon="accepted" aria-hidden="true" className="inline-flex shrink-0 self-center text-status-approved-ink"><Check className="size-3" /></span>
   }
-  if (status === 'pending') {
-    return <span data-status-icon="pending" aria-hidden="true" className="inline-flex shrink-0 self-center text-status-pending-ink"><Clock className="size-3" /></span>
+  if (status === 'pending' || status === 'awaiting-approval') {
+    return <span data-status-icon={status} aria-hidden="true" className="inline-flex shrink-0 self-center text-status-pending-ink"><Clock className="size-3" /></span>
   }
   return <span data-status-icon="rejected" aria-hidden="true" className="inline-flex shrink-0 self-center text-status-rejected-ink"><X className="size-3" /></span>
 }

@@ -4,9 +4,10 @@ import Link from 'next/link'
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { Check, Clock, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CALENDAR_STATUS_LABEL, CALENDAR_WAITING_LEGEND, type CalendarStatus } from './calendar-status'
 
 export type RosterItemKind = 'exam' | 'task' | 'lesson' | 'absence'
-export type RosterItemStatus = 'accepted' | 'pending' | 'rejected'
+export type RosterItemStatus = CalendarStatus
 export type RosterItemSpan = 'single' | 'start' | 'middle' | 'end'
 export type RosterRange = 'week' | 'month' | 'day'
 
@@ -25,12 +26,6 @@ const ITEM_SPAN_CLASS: Record<Exclude<RosterItemSpan, 'single'>, string> = {
   end: 'rounded-l-none rounded-r-control pl-0 pr-1.5 -ml-1 w-[calc(100%+0.25rem)]',
 }
 
-const STATUS_LABEL: Record<RosterItemStatus, string> = {
-  accepted: 'kabul etti',
-  pending: 'yanıt bekliyor',
-  rejected: 'reddetti',
-}
-
 function RosterStatusIcon({ status }: { status?: RosterItemStatus }) {
   if (!status) return null
   if (status === 'accepted') {
@@ -40,9 +35,9 @@ function RosterStatusIcon({ status }: { status?: RosterItemStatus }) {
       </span>
     )
   }
-  if (status === 'pending') {
+  if (status === 'pending' || status === 'awaiting-approval') {
     return (
-      <span data-status-icon="pending" aria-hidden="true" className="inline-flex shrink-0 items-center text-status-pending-ink">
+      <span data-status-icon={status} aria-hidden="true" className="inline-flex shrink-0 items-center text-status-pending-ink">
         <Clock className="size-3" strokeWidth={2.25} />
       </span>
     )
@@ -367,7 +362,7 @@ function RosterGridItem({ kind, status, span, label, title, letter, ariaLabel, h
   const interactive = Boolean(href || onClick)
   const spanKey = span && span !== 'single' ? span : undefined
   const isContinuation = spanKey === 'middle' || spanKey === 'end'
-  const accessibleName = ariaLabel ?? (status ? `${title ?? label}, ${STATUS_LABEL[status]}` : (title ?? label))
+  const accessibleName = ariaLabel ?? (status ? `${title ?? label}, ${CALENDAR_STATUS_LABEL[status]}` : (title ?? label))
   const shared = cn(
     'flex min-w-0 items-center gap-1 text-left py-0.5 text-label leading-tight',
     spanKey ? ITEM_SPAN_CLASS[spanKey] : 'w-full rounded-control px-1.5',
@@ -494,7 +489,7 @@ const KIND_LEGEND: readonly { kind: RosterItemKind; letter: string; label: strin
 
 const STATUS_LEGEND: readonly { status: RosterItemStatus; label: string }[] = [
   { status: 'accepted', label: 'kabul etti' },
-  { status: 'pending', label: 'yanıt bekliyor' },
+  { status: 'pending', label: CALENDAR_WAITING_LEGEND },
   { status: 'rejected', label: 'reddetti' },
 ]
 

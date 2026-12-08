@@ -132,7 +132,7 @@ describe('RosterGrid', () => {
       'Ders',
       'Yokluk',
       'kabul etti',
-      'yanıt bekliyor',
+      'yanıt ya da onay bekliyor',
       'reddetti',
     ])
   })
@@ -866,7 +866,7 @@ describe('RosterGrid', () => {
         'Ders',
         'Yokluk',
         'kabul etti',
-        'yanıt bekliyor',
+        'yanıt ya da onay bekliyor',
         'reddetti',
       ])
       // Kind items are styled directly as work boxes from KIND_TONE (no separate 12px swatch span).
@@ -897,7 +897,7 @@ describe('RosterGrid', () => {
         'D Ders',
         'Y Yokluk',
         'kabul etti',
-        'yanıt bekliyor',
+        'yanıt ya da onay bekliyor',
         'reddetti',
       ])
       expect(items[0].className).toContain('bg-kind-exam-bg')

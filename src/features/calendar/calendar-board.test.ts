@@ -527,7 +527,7 @@ describe('buildBoardDayHours (E5-09)', () => {
     // Cem: declined exam is excluded; only all-day task appears, all hour slots stay empty
     const cem = schedule.rows[2]
     expect(cem.allDayItems.map((item) => ({ label: item.label, status: item.status }))).toEqual([
-      { label: 'Tutanak', status: 'pending' },
+      { label: 'Tutanak', status: 'awaiting-approval' },
     ])
     expect(cem.slots.every((slot) => slot.isEmpty)).toBe(true)
   })

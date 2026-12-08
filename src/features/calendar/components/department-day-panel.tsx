@@ -3,21 +3,16 @@
 import { useSearchParams } from 'next/navigation'
 import { ChevronLeft, MoreHorizontal, X } from 'lucide-react'
 import { EmptyLine, Menu, RosterGrid, SectionLabel } from '@/components/design-system'
+import { CALENDAR_STATUS_LABEL } from '@/components/design-system/calendar-status'
 import { EntityLink } from '@/components/entity/entity-link'
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
-import type { BoardDayDetail, BoardItemStatus } from '@/features/calendar/calendar-board'
+import type { BoardDayDetail } from '@/features/calendar/calendar-board'
 import { CellAddMenu } from '@/features/calendar/components/cell-add-menu'
 import type { ExamFormInitial } from '@/features/calendar/components/exam-form'
 import type { LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
 import type { CalendarExam } from '@/features/calendar/types'
 import { formatDay, formatTimeSlot } from '@/lib/format'
-
-const STATUS_TEXT: Record<BoardItemStatus, string> = {
-  accepted: 'kabul etti',
-  pending: 'yanıt bekliyor',
-  rejected: 'reddetti',
-}
 
 export type DepartmentDayPanelProps = {
   detail: BoardDayDetail
@@ -112,7 +107,7 @@ export function DepartmentDayPanel({
                                 </span>
                               </span>
                               <span className="sr-only">, </span>
-                              <span className="shrink-0 text-meta">{STATUS_TEXT[sup.status]}</span>
+                              <span className="shrink-0 text-meta">{CALENDAR_STATUS_LABEL[sup.status]}</span>
                             </li>
                           ))}
                         </ul>
@@ -124,7 +119,7 @@ export function DepartmentDayPanel({
                         <span>{item.allDayLabel}</span>
                         <span className="inline-flex items-center gap-1">
                           <RosterGrid.StatusIcon status={item.status} />
-                          <span>{STATUS_TEXT[item.status]}</span>
+                          <span>{CALENDAR_STATUS_LABEL[item.status]}</span>
                         </span>
                       </div>
                       <div className="min-w-0 text-list-title text-ink">

@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorBlock, RecordGrid, RecordMissing, RecordSkeleton, RosterGrid, Status } from '@/components/design-system'
+import { CALENDAR_STATUS_LABEL } from '@/components/design-system/calendar-status'
 import { usePortalContext } from '@/components/app-shell/portal-context'
 import { ownScreenHref } from '@/components/entity/record-opening'
 import { EntityLink } from '@/components/entity/entity-link'
@@ -55,7 +56,7 @@ export function ExamRecordBody({ exam, viewerId, manager, schedules = [], headin
         <span className="sr-only">, </span>
         <span className="inline-flex items-center gap-1 text-meta">
           <RosterGrid.StatusIcon status={row.status} />
-          <span>{row.status === 'pending' ? 'yanıt bekliyor' : 'kabul etti'}</span>
+          <span>{CALENDAR_STATUS_LABEL[row.status]}</span>
         </span>
       </span>
       <SupervisorRowMenu exam={exam} row={row} />

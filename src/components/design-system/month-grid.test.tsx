@@ -196,6 +196,17 @@ describe('MonthGrid', () => {
     expect(no.getAttribute('aria-label')).toContain('reddetti')
   })
 
+  it('says a reported task waits for approval, not for an answer', async () => {
+    const reported: MonthGridEvent[] = [
+      { id: 't-own', date: '2026-12-08', time: '', allDay: true, label: 'Sınav gözetmenliği', kind: 'task', status: 'awaiting-approval' },
+    ]
+    view = await render(<MonthGrid {...props({ events: reported })} />)
+    const [block] = desktopCell('2026-12-08').querySelectorAll('[data-part="event-block"]')
+    expect(block.getAttribute('aria-label')).toContain('onay bekliyor')
+    expect(block.getAttribute('aria-label')).not.toContain('yanıt bekliyor')
+    expect(block.querySelector('[data-status-icon="awaiting-approval"] svg')).not.toBeNull()
+  })
+
   it("shows '1 eksik' only when the data says so", async () => {
     view = await render(<MonthGrid {...props()} />)
     const [maths, ship] = desktopCell('2026-12-11').querySelectorAll('[data-part="event-block"]')

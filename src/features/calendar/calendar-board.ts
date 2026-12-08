@@ -2,6 +2,7 @@ import { supervisorConflicts } from '@/features/calendar/availability'
 import type { CalendarView } from '@/features/calendar/calendar-address'
 import { examWeekday } from '@/features/calendar/exam-date'
 import { supervisorCount } from '@/features/calendar/supervisor-count'
+import type { CalendarStatus } from '@/components/design-system/calendar-status'
 import type { CalendarExam, CalendarTask, WeeklyScheduleEntry } from '@/features/calendar/types'
 import type { PointPerson } from '@/features/points/types'
 import { formatMissing, formatPoints, formatTimeSlot } from '@/lib/format'
@@ -10,7 +11,13 @@ const DAY_MS = 86_400_000
 const DEFAULT_MAX_VISIBLE = 2
 
 export type BoardItemKind = 'exam' | 'task' | 'lesson' | 'absence'
-export type BoardItemStatus = 'accepted' | 'pending' | 'rejected'
+export type BoardItemStatus = CalendarStatus
+
+// A task's calendar status: approved → accepted; assigned → waits for its assignee's answer; reported → waits for approval.
+export function taskCalendarStatus(status: CalendarTask['status']): Exclude<CalendarStatus, 'rejected'> {
+  if (status === 'approved') return 'accepted'
+  return status === 'assigned' ? 'pending' : 'awaiting-approval'
+}
 
 export const BOARD_ITEM_LETTER: Record<BoardItemKind, string> = {
   exam: 'S',
@@ -48,7 +55,7 @@ export type BoardCellItem = {
   startTime: string | null
   endTime: string | null
   allDay: boolean
-  status?: 'accepted' | 'pending'
+  status?: Exclude<CalendarStatus, 'rejected'>
 }
 
 export type BoardCell = {
@@ -117,7 +124,7 @@ export type BoardDayTaskItem = {
   title: string
   assistantId: string
   assistantName: string
-  status: 'accepted' | 'pending'
+  status: Exclude<CalendarStatus, 'rejected'>
   allDay: true
   allDayLabel: 'Tüm gün'
   points: number
@@ -352,7 +359,7 @@ function buildDayTaskItem(task: CalendarTask): BoardDayTaskItem {
     title: task.description,
     assistantId: task.assistant.id,
     assistantName: task.assistant.name,
-    status: task.status === 'approved' ? 'accepted' : 'pending',
+    status: taskCalendarStatus(task.status),
     allDay: true,
     allDayLabel: 'Tüm gün',
     points: task.points,
@@ -422,7 +429,7 @@ export function buildCalendarBoard(input: CalendarBoardInput): CalendarBoard {
       startTime: null,
       endTime: null,
       allDay: true,
-      status: task.status === 'approved' ? 'accepted' : 'pending',
+      status: taskCalendarStatus(task.status),
     })
   }
 

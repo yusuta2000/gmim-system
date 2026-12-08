@@ -6,6 +6,7 @@ import { MonthGrid, RecordMenu, type MonthGridEvent, type MonthGridEventCard } f
 import { openRecordOf } from '@/components/entity/open-record-address'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { monthGridViewParam, toMonthGridView, type CalendarView } from '@/features/calendar/calendar-address'
+import { taskCalendarStatus } from '@/features/calendar/calendar-board'
 import { ExamCardBody, LessonCardBody, TaskCardBody } from '@/features/calendar/components/event-card'
 import { LessonDeleteDialog, type LessonDeleteTarget } from '@/features/calendar/components/lesson-delete-dialog'
 import { nearestEvent } from '@/features/calendar/nearest-event'
@@ -50,7 +51,7 @@ function taskEvent(task: CalendarTask): MonthGridEvent {
     time: '',
     label: task.description,
     title: task.description,
-    status: task.status === 'approved' ? 'accepted' : 'pending',
+    status: taskCalendarStatus(task.status),
   }
 }
 

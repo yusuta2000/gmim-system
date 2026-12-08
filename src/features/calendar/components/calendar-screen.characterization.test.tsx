@@ -85,8 +85,10 @@ describe('calendar for an Ar.Gör', () => {
     await renderScreen(<CalendarScreen />, { role: 'user', path: '/calendar', search: DEC })
 
     const block = blocks().find((b) => b.getAttribute('data-kind') === 'task')!
-    expect(block.getAttribute('data-status')).toBe('pending')
-    expect(block.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+    // A reported task waits for approval, as its card says ("Onay bekliyor"), not for an answer.
+    expect(block.getAttribute('data-status')).toBe('awaiting-approval')
+    expect(block.getAttribute('aria-label')).toContain('onay bekliyor')
+    expect(block.querySelector('[data-status-icon="awaiting-approval"] svg')).not.toBeNull()
     expect(block.className).toContain('bg-kind-task-bg')
     expect(block.textContent).toBe('MÜDEK öz değerlendirme raporu')
     await click(block)

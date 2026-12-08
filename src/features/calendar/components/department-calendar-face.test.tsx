@@ -174,7 +174,7 @@ describe('Bölüm · Hafta (E5-04)', () => {
       'Ders',
       'Yokluk',
       'kabul etti',
-      'yanıt bekliyor',
+      'yanıt ya da onay bekliyor',
       'reddetti',
     ])
   })
@@ -651,8 +651,8 @@ describe('Bölüm · Ay (E5-08)', () => {
     const ayseThuCell = ayseRow.querySelectorAll('[data-part="roster-cell"]')[3]
     const taskChip = ayseThuCell.querySelector('[data-part="roster-item"]')!
     expect(taskChip.textContent).toBe('G')
-    expect(taskChip.getAttribute('aria-label')).toBe('Staj dosyası kontrolü, yanıt bekliyor')
-    expect(taskChip.querySelector('[data-status-icon="pending"] svg')).not.toBeNull()
+    expect(taskChip.getAttribute('aria-label')).toBe('Staj dosyası kontrolü, onay bekliyor')
+    expect(taskChip.querySelector('[data-status-icon="awaiting-approval"] svg')).not.toBeNull()
 
     // Month view passes range="month" to RosterGrid.Legend so kind items show their letters (ADR-0043 madde 6).
     const monthLegend = [...document.querySelectorAll('[data-part="roster-legend"] [data-legend-item]')]
@@ -662,7 +662,7 @@ describe('Bölüm · Ay (E5-08)', () => {
       'D Ders',
       'Y Yokluk',
       'kabul etti',
-      'yanıt bekliyor',
+      'yanıt ya da onay bekliyor',
       'reddetti',
     ])
 
