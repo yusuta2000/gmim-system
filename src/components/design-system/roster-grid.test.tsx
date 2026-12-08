@@ -498,6 +498,8 @@ describe('RosterGrid', () => {
       expect(cls).toContain('opacity-0')
       expect(cls).toContain('transition-opacity')
       expect(cls).toContain('duration-(--dur-micro)')
+      // E5 spec: no + on touch, a tap opens the menu directly.
+      expect(cls).toContain('pointer-coarse:hidden')
       expect(cls).toContain('group-hover/empty:opacity-100')
       expect(cls).toContain('group-hover/empty:duration-0')
       expect(cls).toContain('group-focus-visible/empty:opacity-100')

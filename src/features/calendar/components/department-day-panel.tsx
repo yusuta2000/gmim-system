@@ -93,7 +93,7 @@ export function DepartmentDayPanel({
                         <EntityLink kind="exam" id={item.recordId}>{item.title}</EntityLink>
                       </div>
                       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-meta">
-                        <span data-numeric="true" className="tabular-nums">{item.countLabel}</span>
+                        <span>{item.countLabel}</span>
                         {item.missingLabel && <span className="text-status-pending-ink">{item.missingLabel}</span>}
                       </div>
                       {item.supervisors.length > 0 && (
@@ -211,7 +211,7 @@ export function DepartmentDayPanel({
                                     type="button"
                                     aria-label={`${item.title} ders işlemleri`}
                                     title={`${item.title} ders işlemleri`}
-                                    className="inline-flex size-6 items-center justify-center rounded-control text-ink-muted hover-instant hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring any-pointer-coarse:size-9"
+                                    className="inline-flex size-6 items-center justify-center rounded-control text-ink-muted hover-instant hover:bg-surface-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-ring any-pointer-coarse:size-11"
                                   >
                                     <MoreHorizontal aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
                                   </button>

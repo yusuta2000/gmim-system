@@ -178,32 +178,35 @@ export function ExamForm({ department, open, onOpenChange, exam, initial, onSave
       actions={{ primary: { label: exam ? 'Değişiklikleri kaydet' : 'Sınavı kaydet', onClick: submit, pending: isPending } }}
     >
       <form key={sessionKey} ref={form} noValidate onChange={updateNote} onSubmit={(event) => { event.preventDefault(); void submit() }} className="grid gap-4 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
-          <label htmlFor={courseSelectId} className="text-label">Ders</label>
-          <PropertySelect
-            id={courseSelectId}
-            label="Ders"
-            placeholder="Ders seçin"
-            value={selectedCourse}
-            onValueChange={selectCourse}
-            searchLabel="Ders ara"
-            empty="Listede yok, elle yazın"
-            filter={(item, query) => matchesCourseText(item.label, query)}
-            className="w-(--anchor-width)"
-            triggerClassName={cn(fieldControl, 'flex items-center justify-between gap-2 text-left')}
-            suffix={<ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />}
-          >
-            {GMIM_COURSES.map((course) => (
-              <PropertyItem
-                key={course.code}
-                value={course.code}
-                lead={course.code}
-                name={course.name}
-                label={`${course.code} — ${course.name}`}
-              />
-            ))}
-          </PropertySelect>
-        </div>
+        {/* The course list is GMİM's plan (courses.ts); DUİM types the course by hand. */}
+        {department === 'GMIM' && (
+          <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
+            <label htmlFor={courseSelectId} className="text-label">Ders</label>
+            <PropertySelect
+              id={courseSelectId}
+              label="Ders"
+              placeholder="Ders seçin"
+              value={selectedCourse}
+              onValueChange={selectCourse}
+              searchLabel="Ders ara"
+              empty="Listede yok, elle yazın"
+              filter={(item, query) => matchesCourseText(item.label, query)}
+              className="w-(--anchor-width)"
+              triggerClassName={cn(fieldControl, 'flex items-center justify-between gap-2 text-left')}
+              suffix={<ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />}
+            >
+              {GMIM_COURSES.map((course) => (
+                <PropertyItem
+                  key={course.code}
+                  value={course.code}
+                  lead={course.code}
+                  name={course.name}
+                  label={`${course.code} — ${course.name}`}
+                />
+              ))}
+            </PropertySelect>
+          </div>
+        )}
         <Field label="Ders kodu" error={errors.courseCode}>{(p) => <input {...p} name="courseCode" autoComplete="off" autoCapitalize="characters" value={courseCode} onChange={(e) => setCourseCode(e.target.value)} className={fieldControl} />}</Field>
         <Field label="Ders adı" error={errors.courseName}>{(p) => <input {...p} name="courseName" autoComplete="off" value={courseName} onChange={(e) => setCourseName(e.target.value)} className={fieldControl} />}</Field>
         <Field label="Öğretim üyesi (isteğe bağlı)">{(p) => <input {...p} name="instructor" defaultValue={exam?.instructor} className={fieldControl} />}</Field>

@@ -474,7 +474,7 @@ function RosterGridEmptyCellButton({
     >
       <Plus
         aria-hidden="true"
-        className="size-3.5 opacity-0 transition-opacity duration-(--dur-micro) ease-(--ease-out) group-hover/empty:opacity-100 group-hover/empty:duration-0 group-focus-visible/empty:opacity-100 group-focus-visible/empty:duration-0 group-data-[state=open]/empty:opacity-100 group-data-[state=open]/empty:duration-0"
+        className="size-3.5 opacity-0 pointer-coarse:hidden transition-opacity duration-(--dur-micro) ease-(--ease-out) group-hover/empty:opacity-100 group-hover/empty:duration-0 group-focus-visible/empty:opacity-100 group-focus-visible/empty:duration-0 group-data-[state=open]/empty:opacity-100 group-data-[state=open]/empty:duration-0"
       />
     </button>
   )

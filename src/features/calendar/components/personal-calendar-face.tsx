@@ -122,12 +122,19 @@ export function CalendarExamsBody({
       <>
         {periodSlot && createPortal(periodControls, periodSlot)}
         {viewSlot && createPortal(viewSwitch, viewSlot)}
+        {/* Without the page-head slots the controls stay above the grid while it loads (takvim uyumu spec). */}
+        {(!periodSlot || !viewSlot) && (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            {!periodSlot && periodControls}
+            {!viewSlot && <div className="ml-auto">{viewSwitch}</div>}
+          </div>
+        )}
         <div role="status" aria-label="Sınavlar yükleniyor"><ListSkeleton /></div>
       </>
     )
   }
   if (exams.isError) {
-    return <ErrorBlock message={`Sınavlar alınamadı. ${exams.error?.message ?? ''}`} onRetry={() => exams.refetch()} />
+    return <ErrorBlock message="Takvim yüklenemedi." onRetry={() => exams.refetch()} />
   }
 
   return (

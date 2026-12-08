@@ -199,3 +199,11 @@ it('shows empty state when course is not listed and allows free-text entry', asy
     courseName: 'Seçmeli Ders',
   })
 })
+
+it('offers the GMİM course list only in GMİM; a DUİM exam is typed by hand', async () => {
+  mockApi({})
+  await renderScreen(<ExamForm department="DUIM" open onOpenChange={() => undefined} />, { role: 'admin' })
+  expect(document.body.textContent).not.toContain('Ders seçin')
+  expect(byLabel('Ders kodu')).toBeTruthy()
+  expect(byLabel('Ders adı')).toBeTruthy()
+})
