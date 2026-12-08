@@ -59,15 +59,16 @@ describe('MonthGrid', () => {
     expect(today.filter((name) => name.startsWith('rounded'))).toEqual([])
   })
 
-  it("shows at most three blocks and 'N tane daha'", async () => {
+  it("shows at most three blocks and '+N daha'", async () => {
     view = await render(<MonthGrid {...props({ events: [...events, ...busyDay] })} />)
     const cell = desktopCell('2026-12-18')
     expect(cell.querySelectorAll('[data-part="event-block"]')).toHaveLength(3)
-    expect(cell.textContent).toContain('2 tane daha')
+    expect(cell.textContent).toContain('+2 daha')
+    expect(cell.textContent).not.toContain('tane daha')
     // A day with two exams shows both and no "more" line.
     const eleven = desktopCell('2026-12-11')
     expect(eleven.querySelectorAll('[data-part="event-block"]')).toHaveLength(2)
-    expect(eleven.textContent).not.toContain('tane daha')
+    expect(eleven.textContent).not.toContain('daha')
   })
 
   it('colours event blocks by work kind with no tone:own and no one-sided left border', async () => {
@@ -147,7 +148,7 @@ describe('MonthGrid', () => {
     expect([...section.querySelectorAll('[data-part="event-block"]')].map((e) => e.getAttribute('title'))).toEqual(['09:30 MAT 103 Matematik I, 1 gözetmen eksik', '17:30 GEM 312E Gemi Makineleri II'])
     await view.unmount()
     view = await render(<MonthGrid {...props({ selectedDay: '2026-12-02' })} />)
-    expect(phone().querySelector('section')?.textContent).toContain('Bu gün kayıt yok.')
+    expect(phone().querySelector('section')?.textContent).toContain('Bu gün iş yok')
   })
 
   it('moves day focus with arrow keys', async () => {
@@ -186,7 +187,7 @@ describe('MonthGrid', () => {
   })
 
   it('uses tabular numbers only for day numbers and times', async () => {
-    for (const v of ['month', 'week', 'list'] as const) {
+    for (const v of ['month', 'week', 'day'] as const) {
       view = await render(<MonthGrid {...props({ view: v })} />)
       const numeric = [...view.container.querySelectorAll('[data-numeric="true"]')]
       expect(numeric.length).toBeGreaterThan(0)
@@ -238,12 +239,66 @@ describe('MonthGrid', () => {
     expect(onSelectDay).toHaveBeenCalledWith('2027-01-05')
   })
 
-  it('lists the month by day and says when it is empty', async () => {
-    view = await render(<MonthGrid {...props({ view: 'list' })} />)
-    expect([...desktop().querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['8 Aralık Salı', '11 Aralık Cuma', '15 Aralık Salı'])
+  it('renders weekend columns narrow and muted in week view, expanding when a weekend day has events', async () => {
+    view = await render(<MonthGrid {...props({ view: 'week', selectedDay: '2026-12-11' })} />)
+    const sat = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-12"]')!
+    const sun = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-13"]')!
+    const fri = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-11"]')!
+    expect(sat.getAttribute('data-weekend')).toBe('true')
+    expect(sun.getAttribute('data-weekend')).toBe('true')
+    expect(fri.hasAttribute('data-weekend')).toBe(false)
+    expect(sat.className).toContain('bg-surface-sunken/50')
+    expect(sat.parentElement!.style.gridTemplateColumns).toContain('0.55fr')
+
     await view.unmount()
-    view = await render(<MonthGrid {...props({ view: 'list', month: { year: 2027, month: 2 } })} />)
-    expect(desktop().textContent).toContain('Bu ay kayıt yok.')
+    const satEvent: MonthGridEvent = { id: 'sat-1', date: '2026-12-12', time: '10:00', endTime: '12:00', label: 'GMI 211', title: 'GMI 211 Cumartesi' }
+    view = await render(<MonthGrid {...props({ view: 'week', selectedDay: '2026-12-11', events: [...events, satEvent] })} />)
+    const busySat = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-12"]')!
+    expect(busySat.getAttribute('data-weekend-busy')).toBe('true')
+    expect(busySat.querySelector('[data-part="event-block"]')?.textContent).toContain('GMI 211')
+  })
+
+  it('shows single-day hourly grid with all-day row and Bu hafta önümde list in day view', async () => {
+    const onSelectDay = vi.fn()
+    const onMonthChange = vi.fn()
+    const allDayTask: MonthGridEvent = { id: 't-day', date: '2026-12-08', time: '', allDay: true, kind: 'task', label: 'Tutanak hazırla', title: 'Tutanak hazırla' }
+    view = await render(<MonthGrid {...props({ view: 'day', selectedDay: '2026-12-08', events: [...events, allDayTask], onSelectDay, onMonthChange })} />)
+
+    expect(desktop().querySelector('h2')?.textContent).toBe('8 Aralık Salı')
+    expect(desktop().querySelector('[aria-label="Önceki gün"]')).not.toBeNull()
+    expect(desktop().querySelector('[aria-label="Sonraki gün"]')).not.toBeNull()
+    expect(desktop().querySelector('[data-all-day="2026-12-08"]')?.textContent).toContain('Tutanak hazırla')
+    expect(desktop().querySelector('[data-day-column="2026-12-08"]')?.textContent).toContain('GMI 211')
+
+    const ahead = desktop().querySelector('[aria-label="Bu hafta önümde"]')!
+    expect(ahead).not.toBeNull()
+    expect(ahead.textContent).toContain('Bu hafta önümde')
+    expect(ahead.textContent).toContain('GMI 211 Termodinamik I')
+    expect(ahead.textContent).toContain('MAT 103 Matematik I')
+
+    await click(desktop().querySelector('[aria-label="Sonraki gün"]')!)
+    expect(onSelectDay).toHaveBeenCalledWith('2026-12-09')
+
+    await view.unmount()
+    view = await render(<MonthGrid {...props({ view: 'day', selectedDay: '2026-12-02', events: [] })} />)
+    expect(desktop().textContent).toContain('Bu gün iş yok')
+  })
+
+  it('calls onEmptySlotClick with day and hour when clicking an empty hour in week and day views', async () => {
+    const onEmptySlotClick = vi.fn()
+    view = await render(<MonthGrid {...props({ view: 'week', selectedDay: '2026-12-08', onEmptySlotClick })} />)
+    const slot = desktop().querySelector<HTMLButtonElement>('[data-empty-slot="2026-12-09T10:00"]')!
+    expect(slot).not.toBeNull()
+    await click(slot)
+    expect(onEmptySlotClick).toHaveBeenCalledWith('2026-12-09', 10)
+
+    onEmptySlotClick.mockClear()
+    await view.unmount()
+    view = await render(<MonthGrid {...props({ view: 'day', selectedDay: '2026-12-08', onEmptySlotClick })} />)
+    const daySlot = desktop().querySelector<HTMLButtonElement>('[data-empty-slot="2026-12-08T14:00"]')!
+    expect(daySlot).not.toBeNull()
+    await click(daySlot)
+    expect(onEmptySlotClick).toHaveBeenCalledWith('2026-12-08', 14)
   })
 
   it('opens an event through its link', async () => {
@@ -258,8 +313,8 @@ describe('MonthGrid', () => {
     document.body.append(slot)
     view = await render(<MonthGrid {...props({ viewSlot: slot })} />)
     expect(slot.querySelector('[aria-label="Görünüm"]')).not.toBeNull()
-    // ADR-0031 madde 6: the third view is a day-by-day schedule, named so, not a "Liste".
-    expect([...slot.querySelectorAll('[aria-label="Görünüm"] button')].map((b) => b.textContent)).toEqual(['Ay', 'Hafta', 'Gün gün'])
+    // E5 spec metin tablosu: Gün, Hafta, Ay.
+    expect([...slot.querySelectorAll('[aria-label="Görünüm"] button')].map((b) => b.textContent)).toEqual(['Gün', 'Hafta', 'Ay'])
     expect(desktop().querySelector('[aria-label="Görünüm"]')).toBeNull()
     expect(desktop().querySelector('h2')).not.toBeNull()
     slot.remove()

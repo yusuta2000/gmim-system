@@ -17,7 +17,7 @@ import { useDesktopPointer } from './use-desktop-pointer'
 import { useReducedMotion } from './use-reduced-motion'
 
 export type MonthGridMonth = { year: number; month: number }
-export type MonthGridView = 'month' | 'week' | 'list'
+export type MonthGridView = 'day' | 'week' | 'month'
 
 export type MonthGridEvent = {
   id: string
@@ -66,12 +66,14 @@ export type MonthGridProps = {
   // Where the desktop view switch is drawn, when the screen keeps it on its own toolbar row (a portal target). Undefined:
   // the switch sits at the end of the month row. Null: the slot is not in the page yet.
   viewSlot?: HTMLElement | null
+  // Called when an empty hour slot is clicked in the week or day time grid (e.g. Ar.Gör "Görev bildir" with date prefilled).
+  onEmptySlotClick?: (day: string, hour: number) => void
 }
 
 const VIEWS: { key: MonthGridView; label: string }[] = [
-  { key: 'month', label: 'Ay' },
+  { key: 'day', label: 'Gün' },
   { key: 'week', label: 'Hafta' },
-  { key: 'list', label: 'Gün gün' },
+  { key: 'month', label: 'Ay' },
 ]
 const MAX_BLOCKS = 3
 // Week view: 08:00 to 20:00. A 30-minute slot takes 44px on touch screens.
@@ -160,11 +162,10 @@ export function MonthGrid(props: MonthGridProps) {
   // else the 1st.
   const [focusDay, setFocusDay] = useState<string | null>(null)
   const rovingDay = [focusDay, selectedDay, today].find((day) => inMonth(day, month)) ?? firstOf(month)
-  const weekStart = selectedDay && inMonth(selectedDay, month) ? selectedDay : inMonth(today, month) ? today : firstOf(month)
-  const monday = addDays(weekStart, -weekdayIndex(weekStart))
+  const activeDay = selectedDay && inMonth(selectedDay, month) ? selectedDay : inMonth(today, month) ? today : firstOf(month)
+  const monday = addDays(activeDay, -weekdayIndex(activeDay))
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const selectedEvents = selectedDay ? days.get(selectedDay) ?? [] : []
-  const listDays = [...days.keys()].filter((day) => inMonth(day, month)).sort()
 
   // Which event's card is open, and on which layout ('desktop:<id>' or 'phone:<id>'): both layouts are drawn.
   const [cardKey, setCardKey] = useState<string | null>(null)
@@ -179,7 +180,8 @@ export function MonthGrid(props: MonthGridProps) {
   } else if (cardKey) {
     const drawn = cardKey.startsWith('phone:') ? selectedEvents
       : view === 'month' ? cells.flatMap((day) => (days.get(day) ?? []).slice(0, MAX_BLOCKS))
-        : (view === 'week' ? week : listDays).flatMap((day) => days.get(day) ?? [])
+        : view === 'week' ? week.flatMap((day) => days.get(day) ?? [])
+          : week.filter((day) => day >= activeDay).flatMap((day) => days.get(day) ?? [])
     if (!drawn.some((event) => cardKey.endsWith(`:${event.id}`))) setCardKey(null)
   }
   const root = useRef<HTMLDivElement>(null)
@@ -234,14 +236,23 @@ export function MonthGrid(props: MonthGridProps) {
     props.onSelectDay(day)
   }
 
-  const stepWeek = (n: number) => {
-    const next = addDays(weekStart, 7 * n)
+  const stepDay = (n: number) => {
+    const next = addDays(activeDay, n)
     const target = monthOf(next)
     if (target.year !== month.year || target.month !== month.month) props.onMonthChange(target)
     props.onSelectDay(next)
   }
+  const stepWeek = (n: number) => {
+    const next = addDays(activeDay, 7 * n)
+    const target = monthOf(next)
+    if (target.year !== month.year || target.month !== month.month) props.onMonthChange(target)
+    props.onSelectDay(next)
+  }
+  const isDay = view === 'day'
   const isWeek = view === 'week'
-  const title = isWeek ? formatWeekRange(week[0], week[6]) : formatMonth(month.year, month.month)
+  const title = isDay ? formatDay(activeDay, 'weekday') : isWeek ? formatWeekRange(week[0], week[6]) : formatMonth(month.year, month.month)
+  const prevLabel = isDay ? 'Önceki gün' : isWeek ? 'Önceki hafta' : 'Önceki ay'
+  const nextLabel = isDay ? 'Sonraki gün' : isWeek ? 'Sonraki hafta' : 'Sonraki ay'
   const viewSwitch = <SegmentedSwitch label="Görünüm" options={VIEWS} value={view} onChange={props.onViewChange} compact className={props.viewSlot === undefined ? 'ml-auto' : undefined} />
 
   return (
@@ -294,7 +305,7 @@ export function MonthGrid(props: MonthGridProps) {
         {selectedDay && (
           <section aria-label={formatDay(selectedDay, 'weekday')} className="mt-3 flex flex-col gap-2">
             <h3 className="text-section-label">{formatDay(selectedDay, 'weekday')}</h3>
-            {selectedEvents.length ? <EventList events={selectedEvents} layout="phone" {...opens} /> : <EmptyLine text="Bu gün kayıt yok." />}
+            {selectedEvents.length ? <EventList events={selectedEvents} layout="phone" {...opens} /> : <EmptyLine text="Bu gün iş yok" />}
           </section>
         )}
       </div>
@@ -302,8 +313,8 @@ export function MonthGrid(props: MonthGridProps) {
       <div data-layout="desktop" className="hidden flex-col gap-3 lg:flex">
         <div className="flex flex-wrap items-center gap-2">
           <h2 aria-live="polite" className="mr-2 text-figure">{title}</h2>
-          <Button type="button" variant="ghost" size="icon" aria-label={isWeek ? 'Önceki hafta' : 'Önceki ay'} onClick={() => (isWeek ? stepWeek(-1) : props.onMonthChange(shiftMonth(month, -1)))}><ChevronLeft /></Button>
-          <Button type="button" variant="ghost" size="icon" aria-label={isWeek ? 'Sonraki hafta' : 'Sonraki ay'} onClick={() => (isWeek ? stepWeek(1) : props.onMonthChange(shiftMonth(month, 1)))}><ChevronRight /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label={prevLabel} onClick={() => (isDay ? stepDay(-1) : isWeek ? stepWeek(-1) : props.onMonthChange(shiftMonth(month, -1)))}><ChevronLeft /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label={nextLabel} onClick={() => (isDay ? stepDay(1) : isWeek ? stepWeek(1) : props.onMonthChange(shiftMonth(month, 1)))}><ChevronRight /></Button>
           <Button type="button" variant="secondary" onClick={props.onToday}>Bugün</Button>
           {props.viewSlot === undefined ? viewSwitch : props.viewSlot && createPortal(viewSwitch, props.viewSlot)}
         </div>
@@ -358,7 +369,7 @@ export function MonthGrid(props: MonthGridProps) {
                           onClick={() => { pick(day); props.onViewChange('week') }}
                           className="self-start rounded-control px-1.5 text-left text-section-label text-dept-ink hover:underline any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11"
                         >
-                          {list.length - MAX_BLOCKS} tane daha
+                          +{list.length - MAX_BLOCKS} daha
                         </button>
                       )}
                     </div>
@@ -369,22 +380,9 @@ export function MonthGrid(props: MonthGridProps) {
           </div>
         )}
 
-        {view === 'week' && <WeekColumns week={week} days={days} today={today} {...opens} />}
+        {view === 'week' && <WeekColumns week={week} days={days} today={today} onEmptySlotClick={props.onEmptySlotClick} {...opens} />}
 
-        {view === 'list' && (
-          <div className="mt-3 flex max-w-180 flex-col gap-10">
-            {listDays.length ? (
-              listDays.map((day) => (
-                <section key={day} aria-label={formatDay(day, 'weekday')} className="flex flex-col gap-2">
-                  <h3 className="text-section-label">{formatDay(day, 'weekday')}</h3>
-                  <EventList events={days.get(day)!} layout="desktop" {...opens} />
-                </section>
-              ))
-            ) : (
-              <EmptyLine text="Bu ay kayıt yok." />
-            )}
-          </div>
-        )}
+        {view === 'day' && <DayColumns day={activeDay} week={week} days={days} onEmptySlotClick={props.onEmptySlotClick} {...opens} />}
       </div>
 
       {props.eventCard && (
@@ -566,7 +564,7 @@ function EventBlock({ event, children, style, positioned, ...opens }: Opens & { 
       style={style}
       className={cn(
         'pressable flex w-full min-w-0 flex-wrap content-start items-baseline gap-x-1 overflow-hidden rounded-control px-2 py-0.5 text-left text-section-label any-pointer-coarse:min-h-11',
-        positioned && 'absolute border border-canvas px-2 py-1',
+        positioned && 'absolute z-10 border border-canvas px-2 py-1',
         event.id === opens.openEventId ? 'bg-surface-selected text-ink ring-2 ring-ring ring-offset-1 ring-offset-canvas' : blockTone(event),
       )}
     >
@@ -605,68 +603,137 @@ function EventList({ events, ...opens }: Opens & { events: MonthGridEvent[]; lay
   )
 }
 
-// Seven day columns from 08:00 to 20:00; an exam is placed by its time and overlapping exams share the column in lanes.
-function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; days: Map<string, MonthGridEvent[]>; today: string }) {
-  const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i)
-  const height = `calc(${LAST_HOUR - FIRST_HOUR} * var(--week-hour))`
-  // Tasks have a day and no time: a row of their own above the hours, as in Google Takvim.
-  const allDay = week.some((day) => days.get(day)?.some((event) => event.allDay))
+const HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR + 1 }, (_, i) => FIRST_HOUR + i)
+const SLOT_HOURS = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, i) => FIRST_HOUR + i)
+const GRID_HEIGHT = `calc(${LAST_HOUR - FIRST_HOUR} * var(--week-hour))`
+
+function placeTimedEvents(list: MonthGridEvent[]) {
+  const lanes: number[] = []
+  const placed = list.filter((event) => !event.allDay).map((event) => {
+    const start = Math.max(minutes(event.time), FIRST_HOUR * 60)
+    const end = Math.min(Math.max(event.endTime ? minutes(event.endTime) : minutes(event.time) + 120, start + 30), LAST_HOUR * 60)
+    let lane = lanes.findIndex((busyUntil) => busyUntil <= start)
+    if (lane === -1) lane = lanes.push(0) - 1
+    lanes[lane] = end
+    return { event, start, end, lane }
+  })
+  return { placed, laneCount: Math.max(1, lanes.length) }
+}
+
+function HourAxis() {
   return (
-    <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:grid-cols-[56px_repeat(7,minmax(auto,1fr))] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]">
-      <span aria-hidden="true" className="border-r border-b border-hairline" />
-      {week.map((day) => (
-        <span key={day} className={cn('border-r border-b border-hairline p-2 text-meta', day === today && 'font-semibold text-dept-ink')}>
-          {formatWeekdayShort(day)} <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
+    <div aria-hidden="true" className="relative border-r border-b border-hairline" style={{ height: GRID_HEIGHT }}>
+      {HOURS.map((hour, i) => (
+        <span
+          key={hour}
+          data-numeric="true"
+          className="absolute right-2 text-section-label font-normal tabular-nums"
+          style={{ top: i === 0 ? 2 : `calc(${i} * var(--week-hour) - ${i === HOURS.length - 1 ? 17 : 8}px)` }}
+        >
+          {String(hour).padStart(2, '0')}:00
         </span>
       ))}
-      {allDay && (
-        <>
-          <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal">Tüm gün</span>
-          {week.map((day) => (
-            <div key={day} data-all-day={day} className="flex min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
-              {(days.get(day) ?? []).filter((event) => event.allDay).map((event) => (
-                <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
-                  <EventStatusIcon status={event.status} />
-                  <span className="min-w-0 truncate">{event.label}</span>
-                </EventBlock>
-              ))}
-            </div>
-          ))}
-        </>
-      )}
-      <div aria-hidden="true" className="relative border-r border-b border-hairline" style={{ height }}>
-        {hours.map((hour, i) => (
-          <span
+    </div>
+  )
+}
+
+function EmptyHourSlots({ day, onEmptySlotClick }: { day: string; onEmptySlotClick?: (day: string, hour: number) => void }) {
+  if (!onEmptySlotClick) return null
+  const labelDay = formatDay(day, 'weekday')
+  return (
+    <>
+      {SLOT_HOURS.map((hour, i) => {
+        const hh = `${String(hour).padStart(2, '0')}:00`
+        return (
+          <button
             key={hour}
-            data-numeric="true"
-            className="absolute right-2 text-section-label font-normal tabular-nums"
-            style={{ top: i === 0 ? 2 : `calc(${i} * var(--week-hour) - ${i === hours.length - 1 ? 17 : 8}px)` }}
+            type="button"
+            data-empty-slot={`${day}T${hh}`}
+            aria-label={`${labelDay} ${hh} için görev bildir`}
+            onClick={() => onEmptySlotClick(day, hour)}
+            style={{ top: `calc(${i} * var(--week-hour))`, height: 'var(--week-hour)' }}
+            className="absolute inset-x-0 z-0 cursor-pointer border-0 bg-transparent hover:bg-surface-hover/60 focus-visible:z-20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          />
+        )
+      })}
+    </>
+  )
+}
+
+// Seven day columns from 08:00 to 20:00; an exam is placed by its time and overlapping exams share the column in lanes.
+// Weekend columns (Sat/Sun) are narrower with a muted surface when empty, expanding when they carry events.
+function WeekColumns({ week, days, today, onEmptySlotClick, ...opens }: Opens & {
+  week: string[]
+  days: Map<string, MonthGridEvent[]>
+  today: string
+  onEmptySlotClick?: (day: string, hour: number) => void
+}) {
+  const satBusy = (days.get(week[5])?.length ?? 0) > 0
+  const sunBusy = (days.get(week[6])?.length ?? 0) > 0
+  const gridTemplateColumns = `56px repeat(5, minmax(0, 1fr)) ${satBusy ? 'minmax(0, 1fr)' : 'minmax(4.5rem, 0.55fr)'} ${sunBusy ? 'minmax(0, 1fr)' : 'minmax(4.5rem, 0.55fr)'}`
+
+  return (
+    <div
+      style={{ gridTemplateColumns }}
+      className="grid border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:overflow-x-auto any-pointer-coarse:[--week-hour:88px]"
+    >
+      <span aria-hidden="true" className="border-r border-b border-hairline" />
+      {week.map((day, index) => {
+        const weekend = index >= 5
+        return (
+          <span
+            key={day}
+            data-weekend={weekend ? 'true' : undefined}
+            className={cn(
+              'border-r border-b border-hairline p-2 text-meta',
+              weekend && 'bg-surface-sunken/50',
+              day === today && 'font-semibold text-dept-ink',
+            )}
           >
-            {String(hour).padStart(2, '0')}:00
+            {formatWeekdayShort(day)} <span data-numeric="true" className="tabular-nums">{Number(day.slice(8))}</span>
           </span>
-        ))}
-      </div>
-      {week.map((day) => {
+        )
+      })}
+      <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal">Tüm gün</span>
+      {week.map((day, index) => {
+        const weekend = index >= 5
+        return (
+          <div
+            key={day}
+            data-all-day={day}
+            data-weekend={weekend ? 'true' : undefined}
+            className={cn('flex min-h-8 min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1', weekend && 'bg-surface-sunken/50')}
+          >
+            {(days.get(day) ?? []).filter((event) => event.allDay).map((event) => (
+              <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
+                <EventStatusIcon status={event.status} />
+                <span className="min-w-0 truncate">{event.label}</span>
+              </EventBlock>
+            ))}
+          </div>
+        )
+      })}
+      <HourAxis />
+      {week.map((day, index) => {
+        const weekend = index >= 5
         const list = days.get(day) ?? []
-        const lanes: number[] = []
-        const placed = list.filter((event) => !event.allDay).map((event) => {
-          const start = Math.max(minutes(event.time), FIRST_HOUR * 60)
-          const end = Math.min(Math.max(event.endTime ? minutes(event.endTime) : minutes(event.time) + 120, start + 30), LAST_HOUR * 60)
-          let lane = lanes.findIndex((busyUntil) => busyUntil <= start)
-          if (lane === -1) lane = lanes.push(0) - 1
-          lanes[lane] = end
-          return { event, start, end, lane }
-        })
-        const width = 100 / Math.max(1, lanes.length)
+        const { placed, laneCount } = placeTimedEvents(list)
+        const width = 100 / laneCount
         return (
           <div
             key={day}
             role="group"
             aria-label={dayLabel(day, list)}
             data-week-day={day}
-            className="relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_var(--week-hour)] any-pointer-coarse:min-w-[calc(var(--week-lanes)*2.75rem+1px)]"
-            style={{ height, '--week-lanes': Math.max(1, lanes.length) } as CSSProperties}
+            data-weekend={weekend ? 'true' : undefined}
+            data-weekend-busy={weekend && list.length > 0 ? 'true' : undefined}
+            className={cn(
+              'relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_var(--week-hour)] any-pointer-coarse:min-w-[calc(var(--week-lanes)*2.75rem+1px)]',
+              weekend && 'bg-surface-sunken/50',
+            )}
+            style={{ height: GRID_HEIGHT, '--week-lanes': laneCount } as CSSProperties}
           >
+            <EmptyHourSlots day={day} onEmptySlotClick={onEmptySlotClick} />
             {placed.map(({ event, start, end, lane }) => (
               <EventBlock
                 key={event.id}
@@ -691,6 +758,86 @@ function WeekColumns({ week, days, today, ...opens }: Opens & { week: string[]; 
           </div>
         )
       })}
+    </div>
+  )
+}
+
+// Single-day hourly grid (Tüm gün + 08:00–20:00) beside the "Bu hafta önümde" upcoming list (E5-10, ADR-0042).
+function DayColumns({ day, week, days, onEmptySlotClick, ...opens }: Opens & {
+  day: string
+  week: string[]
+  days: Map<string, MonthGridEvent[]>
+  onEmptySlotClick?: (day: string, hour: number) => void
+}) {
+  const list = days.get(day) ?? []
+  const allDayEvents = list.filter((event) => event.allDay)
+  const { placed, laneCount } = placeTimedEvents(list)
+  const width = 100 / laneCount
+  const aheadDays = week.filter((candidate) => candidate >= day && (days.get(candidate)?.length ?? 0) > 0)
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-3">
+        {list.length === 0 && <EmptyLine text="Bu gün iş yok" />}
+        <div className="grid grid-cols-[56px_minmax(0,1fr)] border-t border-l border-hairline [--week-hour:44px] any-pointer-coarse:[--week-hour:88px]">
+          <span className="border-r border-b border-hairline p-2 text-right text-section-label font-normal">Tüm gün</span>
+          <div data-all-day={day} className="flex min-h-8 min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
+            {allDayEvents.map((event) => (
+              <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
+                <EventStatusIcon status={event.status} />
+                <span className="min-w-0 truncate">{event.label}</span>
+              </EventBlock>
+            ))}
+          </div>
+          <HourAxis />
+          <div
+            role="group"
+            aria-label={dayLabel(day, list)}
+            data-day-column={day}
+            className="relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_var(--week-hour)]"
+            style={{ height: GRID_HEIGHT, '--week-lanes': laneCount } as CSSProperties}
+          >
+            <EmptyHourSlots day={day} onEmptySlotClick={onEmptySlotClick} />
+            {placed.map(({ event, start, end, lane }) => (
+              <EventBlock
+                key={event.id}
+                event={event}
+                layout="desktop"
+                {...opens}
+                positioned
+                style={{
+                  top: `calc(${(start - FIRST_HOUR * 60) / 60} * var(--week-hour))`,
+                  height: `calc(${(end - start) / 60} * var(--week-hour))`,
+                  left: `${width * lane}%`,
+                  width: `${width}%`,
+                }}
+              >
+                <span data-numeric="true" className="tabular-nums">{event.time}</span>
+                <EventStatusIcon status={event.status} />
+                <span className="min-w-0 truncate">{event.label}</span>
+                {event.title && <span className="min-w-0 basis-full truncate font-normal">{courseName(event)}</span>}
+                {!!event.missing && <Status status="pending" variant="text" slot="missing" label={`${event.missing} eksik`} className="basis-full" />}
+              </EventBlock>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <aside aria-label="Bu hafta önümde" className="flex min-w-0 flex-col gap-4 border-t border-hairline pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+        <h3 className="text-section-label">Bu hafta önümde</h3>
+        {aheadDays.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            {aheadDays.map((aheadDay) => (
+              <section key={aheadDay} aria-label={formatDay(aheadDay, 'weekday')} className="flex flex-col gap-1.5">
+                <h4 className="text-meta text-ink-muted">{formatDay(aheadDay, 'weekday')}</h4>
+                <EventList events={days.get(aheadDay)!} layout="desktop" {...opens} />
+              </section>
+            ))}
+          </div>
+        ) : (
+          <EmptyLine text="Bu gün iş yok" />
+        )}
+      </aside>
     </div>
   )
 }

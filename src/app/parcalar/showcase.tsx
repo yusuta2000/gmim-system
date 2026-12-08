@@ -70,9 +70,9 @@ const calendarEvents: MonthGridEvent[] = [
 function CalendarDemo() {
   const [month, setMonth] = useState({ year: 2026, month: 12 })
   const [day, setDay] = useState<string | null>('2026-12-11')
-  // `?gorunum=hafta|liste` opens that view on load for the screen script.
+  // `?gorunum=hafta|gun|liste|ay` opens that view on load for the screen script.
   const asked = useSearchParams().get('gorunum')
-  const [view, setView] = useState<MonthGridView>(asked === 'hafta' ? 'week' : asked === 'liste' ? 'list' : 'month')
+  const [view, setView] = useState<MonthGridView>(asked === 'ay' ? 'month' : asked === 'gun' || asked === 'liste' ? 'day' : 'week')
   return (
     <MonthGrid
       month={month}

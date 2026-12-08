@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCalendarAddress, parseCalendarAddress, toMonthGridView } from '@/features/calendar/calendar-address'
+import { buildCalendarAddress, monthGridViewParam, parseCalendarAddress, toMonthGridView } from '@/features/calendar/calendar-address'
 
 describe('parseCalendarAddress', () => {
   it('defaults to exams, bolum face and week view for a manager when empty', () => {
@@ -14,36 +14,37 @@ describe('parseCalendarAddress', () => {
     })
   })
 
-  it('defaults to exams, benim face and month view for an Ar.Gör when empty', () => {
+  it('defaults to exams, benim face and week view for an Ar.Gör when empty', () => {
     expect(parseCalendarAddress(new URLSearchParams(), false)).toEqual({
       domain: 'exams',
       face: 'benim',
       yuz: 'benim',
       person: null,
       date: null,
-      view: 'month',
+      view: 'week',
       needsListRedirect: false,
     })
   })
 
-  it('opens benim face for a manager when yuz=benim, and never bolum for an Ar.Gör', () => {
+  it('opens benim face with week default for a manager when yuz=benim, and never bolum for an Ar.Gör', () => {
     expect(parseCalendarAddress(new URLSearchParams('yuz=benim'), true)).toMatchObject({
       face: 'benim',
       yuz: 'benim',
-      view: 'month',
+      view: 'week',
     })
     expect(parseCalendarAddress(new URLSearchParams('yuz=bolum'), false)).toMatchObject({
       face: 'benim',
       yuz: 'benim',
-      view: 'month',
+      view: 'week',
     })
   })
 
-  it('opens kisi face for a manager when person is present, taking precedence over yuz', () => {
+  it('opens kisi face with week default for a manager when person is present, taking precedence over yuz', () => {
     expect(parseCalendarAddress(new URLSearchParams('person=u-emre&yuz=bolum&date=2026-12-08'), true)).toMatchObject({
       face: 'kisi',
       person: 'u-emre',
       date: '2026-12-08',
+      view: 'week',
     })
   })
 
@@ -91,10 +92,13 @@ describe('buildCalendarAddress', () => {
   })
 })
 
-describe('toMonthGridView', () => {
-  it('maps calendar views to MonthGridView', () => {
+describe('toMonthGridView and monthGridViewParam', () => {
+  it('maps calendar views directly to MonthGridView and URL params', () => {
     expect(toMonthGridView('month')).toBe('month')
     expect(toMonthGridView('week')).toBe('week')
-    expect(toMonthGridView('day')).toBe('list')
+    expect(toMonthGridView('day')).toBe('day')
+    expect(monthGridViewParam('day')).toBe('day')
+    expect(monthGridViewParam('week')).toBe('week')
+    expect(monthGridViewParam('month')).toBe('month')
   })
 })

@@ -26,14 +26,13 @@ export function parseCalendarAddress(params: URLSearchParams, canManage: boolean
   const face: CalendarFace = person ? 'kisi' : yuz
   const date = params.get('date')
   const rawView = params.get('view')
-  const defaultView: CalendarView = face === 'bolum' ? 'week' : 'month'
   const view: CalendarView = rawView === 'week'
     ? 'week'
     : rawView === 'day' || rawView === 'agenda' || rawView === 'list'
       ? 'day'
       : rawView === 'month'
         ? 'month'
-        : defaultView
+        : 'week'
   return {
     domain,
     face,
@@ -53,10 +52,9 @@ export function buildCalendarAddress(current: URLSearchParams, changes: Record<s
 }
 
 export function toMonthGridView(view: CalendarView): MonthGridView {
-  return view === 'week' ? 'week' : view === 'day' ? 'list' : 'month'
+  return view
 }
 
-// Preserves the current MonthGrid address words (`agenda` for Gün gün, omitted for month) until E5 replaces Gün gün.
-export function monthGridViewParam(view: MonthGridView): string | null {
-  return view === 'week' ? 'week' : view === 'list' ? 'agenda' : null
+export function monthGridViewParam(view: MonthGridView): string {
+  return view
 }
