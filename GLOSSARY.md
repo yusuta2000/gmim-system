@@ -190,7 +190,24 @@ Koyu temada yüzeylerin açıklık sırası: çerçeve (kenar çubuğu) en koyu,
 
 **Seçili zemin**
 
-Seçili gezinme öğesinin ve üzerine gelinen takvim etiketinin zemini. Çizgi renginden ayrı bir roldür; çizgiler değişince seçim değişmez.
+Seçili gezinme öğesinin, seçili liste satırının ve takvimde açık kaydın iş kutusunun zemini. Çizgi renginden ayrı bir roldür; çizgiler değişince seçim değişmez. Takvimde seçili gün sütununda kullanılmaz.
+
+**Kişi × gün çizelgesi**
+
+Yöneticinin Bölüm takviminde satırlarda görevlendirme sırasındaki kişileri, sütunlarda gün ya da saatleri gösteren çizelge. Her hücrede o kişinin o zamandaki işleri ya da boş saat ekleme düğmesi yer alır.
+_Avoid_: personel takvimi, matris
+
+**Gün paneli**
+
+Bölüm takviminde seçili günün işlerini ve görevlendirme sırasındaki kişilerin o günkü durumunu gösteren bölme. Geniş ekranda çizelgenin sağında, telefonda gün şeridinin altında durur.
+
+**Seçili gün rozeti**
+
+Takvim başlığında seçili günün numarasını dolu daire içinde gösteren işaret. Sütun boyanmaz; bugün işaretiyle birlikte görünebilir.
+
+**Devam parçası**
+
+Bölüm · Gün görünümünde birden çok saate yayılan bir işin sonraki saat hücrelerinde adsız, aynı tür renginde ve aradaki çizgiyi kapatarak görünen parçası.
 
 ## Çalışma düzeni
 
