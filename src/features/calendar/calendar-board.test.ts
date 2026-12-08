@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BOARD_DAY_HOURS,
+  buildBoardDayHours,
   buildCalendarBoard,
   calendarBoardRange,
   slotAvailability,
@@ -461,6 +463,125 @@ describe('slotAvailability — time-slot conflicts and non-blocking tasks', () =
       lesson: false,
       sameDayExam: false,
     })
+  })
+})
+
+describe('buildBoardDayHours (E5-09)', () => {
+  const people: PointPerson[] = [
+    person({ id: 'u-ali', name: 'Ali Yılmaz', rank: 1, totalPoints: 8 }),
+    person({ id: 'u-ayse', name: 'Ayşe Kaya', rank: 2, totalPoints: 10 }),
+    person({ id: 'u-cem', name: 'Cem Demir', rank: 3, totalPoints: 14 }),
+  ]
+
+  it('produces 12 hourly columns from 08:00 to 19:00 (08–20 range) and separates all-day tasks from timed slots', () => {
+    const board = buildCalendarBoard({
+      range: { from: '2026-12-08', to: '2026-12-08' },
+      selectedDay: '2026-12-08',
+      today: '2026-12-08',
+      people,
+      exams: [
+        exam({
+          id: 'ex-1',
+          courseCode: 'GMI 211',
+          courseName: 'Termodinamik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '09:30-11:30',
+          supervisors: [{ id: 's-1', assistantId: 'u-ali', assistant: { id: 'u-ali', name: 'Ali Yılmaz' }, status: 'accepted' }],
+          declined: [{ id: 'u-cem', name: 'Cem Demir' }],
+        }),
+      ],
+      tasks: [
+        task({ id: 't-1', assistantId: 'u-ali', assistantName: 'Ali Yılmaz', description: 'MÜDEK raporu' }),
+        task({ id: 't-2', assistantId: 'u-cem', assistantName: 'Cem Demir', description: 'Tutanak', status: 'pending' }),
+      ],
+      schedule: [
+        lesson({ id: 'w-1', assistantId: 'u-ayse', dayOfWeek: 2, timeSlot: '13:00-15:00', description: 'GMI 105 lab' }),
+      ],
+    })
+
+    const schedule = buildBoardDayHours(board)
+
+    expect(BOARD_DAY_HOURS).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19])
+    expect(schedule.day).toBe('2026-12-08')
+    expect(schedule.hours).toHaveLength(12)
+    expect(schedule.hours[0]).toEqual({ hour: 8, startTime: '08:00', endTime: '09:00', label: '08:00' })
+    expect(schedule.hours[11]).toEqual({ hour: 19, startTime: '19:00', endTime: '20:00', label: '19:00' })
+
+    // Ranked person order preserved
+    expect(schedule.rows.map((row) => row.person.id)).toEqual(['u-ali', 'u-ayse', 'u-cem'])
+
+    // Ali: task in allDayItems only; exam 09:30-11:30 spans 09:00, 10:00, 11:00 and NOT 08:00 or 12:00
+    const ali = schedule.rows[0]
+    expect(ali.allDayItems.map((item) => item.label)).toEqual(['MÜDEK raporu'])
+    expect(ali.slots.filter((slot) => !slot.isEmpty).map((slot) => slot.startTime)).toEqual(['09:00', '10:00', '11:00'])
+    expect(ali.slots.find((slot) => slot.hour === 10)?.items.map((item) => item.label)).toEqual(['GMI 211'])
+    expect(ali.slots.find((slot) => slot.hour === 12)?.isEmpty).toBe(true)
+
+    // Ayşe: lesson 13:00-15:00 spans 13:00 and 14:00, NOT 15:00
+    const ayse = schedule.rows[1]
+    expect(ayse.allDayItems).toEqual([])
+    expect(ayse.slots.filter((slot) => !slot.isEmpty).map((slot) => slot.startTime)).toEqual(['13:00', '14:00'])
+
+    // Cem: declined exam is excluded; only all-day task appears, all hour slots stay empty
+    const cem = schedule.rows[2]
+    expect(cem.allDayItems.map((item) => ({ label: item.label, status: item.status }))).toEqual([
+      { label: 'Tutanak', status: 'pending' },
+    ])
+    expect(cem.slots.every((slot) => slot.isEmpty)).toBe(true)
+  })
+
+  it('flags overlapping exam/lesson or exam/exam slots as conflicts without false positives on adjacent times', () => {
+    const board = buildCalendarBoard({
+      range: { from: '2026-12-08', to: '2026-12-08' },
+      selectedDay: '2026-12-08',
+      today: '2026-12-08',
+      people,
+      exams: [
+        exam({
+          id: 'ex-1',
+          courseCode: 'GMI 211',
+          courseName: 'Termodinamik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '09:30-11:30',
+          supervisors: [{ id: 's-1', assistantId: 'u-ali', assistant: { id: 'u-ali', name: 'Ali Yılmaz' }, status: 'accepted' }],
+        }),
+        exam({
+          id: 'ex-2',
+          courseCode: 'MAT 103',
+          courseName: 'Matematik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '10:00-10:30',
+          supervisors: [{ id: 's-2', assistantId: 'u-ayse', assistant: { id: 'u-ayse', name: 'Ayşe Kaya' }, status: 'pending' }],
+        }),
+        exam({
+          id: 'ex-3',
+          courseCode: 'FIZ 101',
+          courseName: 'Fizik I',
+          date: '2026-12-08T00:00:00.000Z',
+          timeSlot: '10:30-11:00',
+          supervisors: [{ id: 's-3', assistantId: 'u-ayse', assistant: { id: 'u-ayse', name: 'Ayşe Kaya' }, status: 'accepted' }],
+        }),
+      ],
+      tasks: [],
+      schedule: [
+        lesson({ id: 'w-1', assistantId: 'u-ali', dayOfWeek: 2, timeSlot: '10:00-12:00', description: 'GMI 105 lab' }),
+      ],
+    })
+
+    const schedule = buildBoardDayHours(board)
+
+    // Ali: exam 09:30-11:30 overlaps lesson 10:00-12:00 at 10:00 and 11:00, not 09:00
+    const ali = schedule.rows[0]
+    expect(ali.slots.find((slot) => slot.hour === 9)?.hasConflict).toBe(false)
+    expect(ali.slots.find((slot) => slot.hour === 10)?.hasConflict).toBe(true)
+    expect(ali.slots.find((slot) => slot.hour === 10)?.items.map((item) => item.label)).toEqual(['GMI 211', 'GMI 105 lab'])
+    expect(ali.slots.find((slot) => slot.hour === 11)?.hasConflict).toBe(true)
+
+    // Ayşe: 10:00-10:30 and 10:30-11:00 share hour 10 bucket but do not overlap in minutes
+    const ayse = schedule.rows[1]
+    const ayse10 = ayse.slots.find((slot) => slot.hour === 10)!
+    expect(ayse10.items.map((item) => item.label)).toEqual(['MAT 103', 'FIZ 101'])
+    expect(ayse10.hasConflict).toBe(false)
   })
 })
 

@@ -167,6 +167,41 @@ export type BoardSlotAvailability = {
   sameDayExam: boolean
 }
 
+export const BOARD_DAY_FIRST_HOUR = 8
+export const BOARD_DAY_LAST_HOUR = 20
+export const BOARD_DAY_HOURS: readonly number[] = Array.from(
+  { length: BOARD_DAY_LAST_HOUR - BOARD_DAY_FIRST_HOUR },
+  (_, index) => BOARD_DAY_FIRST_HOUR + index,
+)
+
+export type BoardHourColumn = {
+  hour: number
+  startTime: string
+  endTime: string
+  label: string
+}
+
+export type BoardHourSlot = {
+  hour: number
+  startTime: string
+  endTime: string
+  items: readonly BoardCellItem[]
+  isEmpty: boolean
+  hasConflict: boolean
+}
+
+export type BoardDayHourRow = {
+  person: BoardPerson
+  allDayItems: readonly BoardCellItem[]
+  slots: readonly BoardHourSlot[]
+}
+
+export type BoardDayHourSchedule = {
+  day: string
+  hours: readonly BoardHourColumn[]
+  rows: readonly BoardDayHourRow[]
+}
+
 function addDays(day: string, offset: number): string {
   return new Date(Date.parse(`${day}T00:00:00.000Z`) + offset * DAY_MS).toISOString().slice(0, 10)
 }
@@ -543,4 +578,67 @@ export function slotAvailability(
     lesson,
     sameDayExam: sameDay,
   }
+}
+
+function formatHour(hour: number): string {
+  return `${String(hour).padStart(2, '0')}:00`
+}
+
+function itemMinuteRange(item: BoardCellItem): [number, number] | null {
+  const start = startMinutes(item.startTime)
+  if (start >= Number.MAX_SAFE_INTEGER - 1) return null
+  const parsedEnd = item.endTime ? startMinutes(item.endTime) : Number.MAX_SAFE_INTEGER
+  const end = parsedEnd < Number.MAX_SAFE_INTEGER - 1 && parsedEnd > start ? parsedEnd : start + 60
+  return [start, end]
+}
+
+function hasMinuteOverlap(entries: readonly { start: number; end: number }[]): boolean {
+  for (let i = 0; i < entries.length; i += 1) {
+    for (let j = i + 1; j < entries.length; j += 1) {
+      if (entries[i].start < entries[j].end && entries[j].start < entries[i].end) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+const DAY_HOUR_COLUMNS: readonly BoardHourColumn[] = BOARD_DAY_HOURS.map((hour) => {
+  const startTime = formatHour(hour)
+  return {
+    hour,
+    startTime,
+    endTime: formatHour(hour + 1),
+    label: startTime,
+  }
+})
+
+export function buildBoardDayHours(board: CalendarBoard, day = board.selectedDay.day): BoardDayHourSchedule {
+  const rows: BoardDayHourRow[] = board.rows.map((row) => {
+    const cell = row.cellByDay[day]
+    const allDayItems = cell?.allDayItems ?? []
+    const timedRanges: { item: BoardCellItem; start: number; end: number }[] = []
+    for (const item of cell?.timedItems ?? []) {
+      const range = itemMinuteRange(item)
+      if (range) timedRanges.push({ item, start: range[0], end: range[1] })
+    }
+
+    const slots: BoardHourSlot[] = DAY_HOUR_COLUMNS.map((col) => {
+      const slotStart = col.hour * 60
+      const slotEnd = (col.hour + 1) * 60
+      const matching = timedRanges.filter((entry) => entry.start < slotEnd && entry.end > slotStart)
+      return {
+        hour: col.hour,
+        startTime: col.startTime,
+        endTime: col.endTime,
+        items: matching.map((entry) => entry.item),
+        isEmpty: matching.length === 0,
+        hasConflict: matching.length > 1 && hasMinuteOverlap(matching),
+      }
+    })
+
+    return { person: row.person, allDayItems, slots }
+  })
+
+  return { day, hours: DAY_HOUR_COLUMNS, rows }
 }
