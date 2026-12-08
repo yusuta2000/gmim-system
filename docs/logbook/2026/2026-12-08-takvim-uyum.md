@@ -74,7 +74,8 @@ Claude ana oturumu bu logbook'u, aşağıdaki `## Koşu özeti`ni, biletlerdeki 
 ## Koşu özeti
 
 - **Biten / bırakılan biletler:** **10 / 10** tamamlandı (`01`–`10` `resolved`), bırakılan bilet yok (`0`).
-- **Dal ve son durum:** `e5-takvim` (push yok, `main`'e birleştirme yok, çalışma ağacı temiz, port 3000 kapalı).
+- **Dal ve son uygulama/belge commit'leri:** `e5-takvim`, son bilet 10 commit'leri `f02c226` ve `b95d78e` (push yok, `main`'e birleştirme yok, çalışma ağacı temiz, port 3000 kapalı).
+- **Model düzeltmesi (Fatih, 2026-12-08):** `YONETIM.md` tablosu 01–08/10 için `high` yazdığından Bilet 01–02 `gemini-4-neon` `high` ile çalıştı; Fatih'in oturum içi düzeltmesiyle Bilet 03–08 ve 10 `gemini-4-neon` `medium`, Bilet 09 `gemini-4-hydrogen` `medium` ile tamamlandı (`docs/status/duzeltme-defteri.md` küme `L` güncellendi).
 
 ### Bilet karar notları (01–10)
 
