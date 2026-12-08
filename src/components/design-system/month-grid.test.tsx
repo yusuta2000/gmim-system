@@ -2,6 +2,7 @@ import { act, useEffect, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import { MonthGrid, type MonthGridEvent, type MonthGridProps } from '@/components/design-system/month-grid'
+import { RosterGrid } from '@/components/design-system/roster-grid'
 import { click, flush, press, render, type Rendered } from '@/test/render'
 
 // Canvas AyIzgara demo data (docs/design/tuval/AyIzgara.dc.html): today 1 December 2026, the selected day 11 December.
@@ -114,7 +115,7 @@ describe('MonthGrid', () => {
     await view.unmount()
     view = await render(<MonthGrid {...props({ selectedDay: '2026-12-12', today: '2026-12-08', view: 'week' })} />)
     const weekSatHeader = desktop().querySelector('[data-week-header="2026-12-12"]')!
-    expect(weekSatHeader.className).toContain('bg-surface-sunken/50')
+    expect(weekSatHeader.className).toContain('bg-calendar-weekend')
     expect(weekSatHeader.className).not.toContain('bg-surface-selected')
     expect(weekSatHeader.querySelector('[data-numeric="true"]')?.getAttribute('data-selected-badge')).toBe('true')
 
@@ -340,7 +341,7 @@ describe('MonthGrid', () => {
     expect(sat.getAttribute('data-weekend')).toBe('true')
     expect(sun.getAttribute('data-weekend')).toBe('true')
     expect(fri.hasAttribute('data-weekend')).toBe(false)
-    expect(sat.className).toContain('bg-surface-sunken/50')
+    expect(sat.className).toContain('bg-calendar-weekend')
     expect(sat.parentElement!.style.gridTemplateColumns).toContain('0.55fr')
 
     await view.unmount()
@@ -841,6 +842,78 @@ describe('MonthGrid', () => {
       const dayHour08 = [...dayGrid.querySelectorAll<HTMLElement>('[data-numeric="true"]')].find((el) => el.textContent === '08:00')!
       expect(dayHour08.className.split(/\s+/)).toContain('left-0')
       expect(dayHour08.className.split(/\s+/)).not.toContain('right-2')
+    })
+  })
+
+  describe('shared day header, weekend surface, Tüm gün, and 20:00 (ADR-0043 madde 7)', () => {
+    it('shares exact day header label structure and classes with RosterGrid.ColumnHeader across normal, today, and selected days', async () => {
+      view = await render(
+        <div>
+          <RosterGrid>
+            <RosterGrid.Viewport label="Bölüm haftalık çizelgesi" range="week">
+              <RosterGrid.Header corner="Görevlendirme sırası">
+                <RosterGrid.ColumnHeader day="2026-12-07" weekday="Pzt" dayNumber={7} />
+                <RosterGrid.ColumnHeader day="2026-12-08" weekday="Sal" dayNumber={8} isToday />
+                <RosterGrid.ColumnHeader day="2026-12-10" weekday="Per" dayNumber={10} isSelected />
+                <RosterGrid.ColumnHeader day="2026-12-12" weekday="Cmt" dayNumber={12} isWeekend />
+              </RosterGrid.Header>
+              <RosterGrid.Body>
+                <RosterGrid.Row person={<RosterGrid.PersonCell name="Emre Aydın" pointsLabel="0 puan" lastTaskLabel="Görev yok" />}>
+                  <RosterGrid.Cell />
+                  <RosterGrid.Cell isToday />
+                  <RosterGrid.Cell isSelected />
+                  <RosterGrid.Cell isWeekend />
+                </RosterGrid.Row>
+              </RosterGrid.Body>
+            </RosterGrid.Viewport>
+          </RosterGrid>
+          <MonthGrid {...props({ view: 'week', today: '2026-12-08', selectedDay: '2026-12-10' })} />
+        </div>,
+      )
+
+      for (const day of ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-12']) {
+        const rosterHeader = view.container.querySelector<HTMLElement>(`th[data-day="${day}"]`)!
+        const monthHeader = desktop().querySelector<HTMLElement>(`[data-week-header="${day}"]`)!
+
+        const rosterLabel = rosterHeader.querySelector<HTMLElement>('[data-slot="column-header-label"]')!
+        const monthLabel = monthHeader.querySelector<HTMLElement>('[data-slot="column-header-label"]')!
+        expect(monthLabel, `MonthGrid ${day} label slot`).not.toBeNull()
+        expect(monthLabel.className).toBe(rosterLabel.className)
+
+        const rosterWeekday = rosterLabel.querySelector<HTMLElement>('[data-slot="column-weekday"]')!
+        const monthWeekday = monthLabel.querySelector<HTMLElement>('[data-slot="column-weekday"]')!
+        expect(monthWeekday.className).toBe(rosterWeekday.className)
+        expect(monthWeekday.textContent).toBe(rosterWeekday.textContent)
+
+        const rosterNum = rosterLabel.querySelector<HTMLElement>('[data-slot="column-day-number"]')!
+        const monthNum = monthLabel.querySelector<HTMLElement>('[data-slot="column-day-number"]')!
+        expect(monthNum.className).toBe(rosterNum.className)
+        expect(monthNum.textContent).toBe(rosterNum.textContent)
+        expect(monthNum.getAttribute('data-selected-badge')).toBe(rosterNum.getAttribute('data-selected-badge'))
+      }
+
+      // Weekend surface class matches RosterGrid across week header, all-day cell, and timed column.
+      const rosterSatHead = view.container.querySelector<HTMLElement>('th[data-day="2026-12-12"]')!
+      const monthSatHead = desktop().querySelector<HTMLElement>('[data-week-header="2026-12-12"]')!
+      const monthSatAllDay = desktop().querySelector<HTMLElement>('[data-all-day="2026-12-12"]')!
+      const monthSatCol = desktop().querySelector<HTMLElement>('[data-week-day="2026-12-12"]')!
+      expect(rosterSatHead.className).toContain('bg-calendar-weekend')
+      expect(monthSatHead.className).toContain('bg-calendar-weekend')
+      expect(monthSatAllDay.className).toContain('bg-calendar-weekend')
+      expect(monthSatCol.className).toContain('bg-calendar-weekend')
+    })
+
+    it('keeps Tüm gün on a single line and anchors 20:00 inside the grid bottom edge in week and day views', async () => {
+      for (const gridView of ['week', 'day'] as const) {
+        view = await render(<MonthGrid {...props({ view: gridView, today: '2026-12-08', selectedDay: '2026-12-10' })} />)
+        const allDayLabel = [...desktop().querySelectorAll<HTMLElement>('span')].find((el) => el.textContent === 'Tüm gün')!
+        expect(allDayLabel.className.split(/\s+/)).toContain('whitespace-nowrap')
+
+        const hour20 = [...desktop().querySelectorAll<HTMLElement>('[data-numeric="true"]')].find((el) => el.textContent === '20:00')!
+        expect(hour20.style.top).toBe('')
+        expect(Number.parseFloat(hour20.style.bottom)).toBeGreaterThanOrEqual(2)
+        await view.unmount()
+      }
     })
   })
 })

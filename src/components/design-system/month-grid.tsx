@@ -12,6 +12,7 @@ import { Status } from '@/components/design-system/status'
 import { formatDay, formatMissing, formatMonth, formatWeekdayShort, formatWeekRange } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { WIDE_LAYOUT } from './media'
+import { CalendarDayHeaderLabel } from './roster-grid'
 import { useDesktopPointer } from './use-desktop-pointer'
 
 export type MonthGridMonth = { year: number; month: number }
@@ -650,7 +651,13 @@ function HourAxis() {
           key={hour}
           data-numeric="true"
           className="absolute left-0 text-section-label font-normal tabular-nums"
-          style={{ top: i === 0 ? 2 : `calc(${i} * var(--week-hour) - ${i === HOURS.length - 1 ? 17 : 8}px)` }}
+          style={
+            i === 0
+              ? { top: 2 }
+              : i === HOURS.length - 1
+                ? { bottom: 3 }
+                : { top: `calc(${i} * var(--week-hour) - 8px)` }
+          }
         >
           {String(hour).padStart(2, '0')}:00
         </span>
@@ -693,7 +700,7 @@ function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...open
 }) {
   const satBusy = (days.get(week[5])?.length ?? 0) > 0
   const sunBusy = (days.get(week[6])?.length ?? 0) > 0
-  const gridTemplateColumns = `56px repeat(5, minmax(0, 1fr)) ${satBusy ? 'minmax(0, 1fr)' : 'minmax(4.5rem, 0.55fr)'} ${sunBusy ? 'minmax(0, 1fr)' : 'minmax(4.5rem, 0.55fr)'}`
+  const gridTemplateColumns = `minmax(64px, max-content) repeat(5, minmax(0, 1fr)) ${satBusy ? 'minmax(0, 1fr)' : 'minmax(4.5rem, 0.55fr)'} ${sunBusy ? 'minmax(0, 1fr)' : 'minmax(4.5rem, 0.55fr)'}`
 
   return (
     <div
@@ -713,27 +720,20 @@ function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...open
             data-selected={isSelected ? 'true' : undefined}
             data-weekend={weekend ? 'true' : undefined}
             className={cn(
-              'inline-flex items-center gap-1.5 border-r border-b border-hairline p-2 text-meta',
-              weekend && 'bg-surface-sunken/50',
-              isSelected && !isToday && 'text-ink',
-              isToday && 'font-semibold text-dept-ink',
+              'flex min-h-10 items-center border-r border-b border-hairline px-2.5 py-2',
+              weekend ? 'bg-calendar-weekend' : 'bg-canvas',
             )}
           >
-            <span>{formatWeekdayShort(day)}</span>
-            <span
-              data-numeric="true"
-              data-selected-badge={isSelected ? 'true' : undefined}
-              className={cn(
-                'tabular-nums',
-                isSelected ? 'selected-day-badge' : isToday && 'font-semibold text-dept-ink',
-              )}
-            >
-              {Number(day.slice(8))}
-            </span>
+            <CalendarDayHeaderLabel
+              weekday={formatWeekdayShort(day)}
+              dayNumber={Number(day.slice(8))}
+              isToday={isToday}
+              isSelected={isSelected}
+            />
           </span>
         )
       })}
-      <span className="border-r border-b border-hairline py-2 pr-2 pl-0 text-left text-section-label font-normal">Tüm gün</span>
+      <span className="whitespace-nowrap border-r border-b border-hairline py-2 pr-2 pl-0 text-left text-section-label font-normal">Tüm gün</span>
       {week.map((day, index) => {
         const weekend = index >= 5
         return (
@@ -741,7 +741,7 @@ function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...open
             key={day}
             data-all-day={day}
             data-weekend={weekend ? 'true' : undefined}
-            className={cn('flex min-h-8 min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1', weekend && 'bg-surface-sunken/50')}
+            className={cn('flex min-h-8 min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1', weekend && 'bg-calendar-weekend')}
           >
             {(days.get(day) ?? []).filter((event) => event.allDay).map((event) => (
               <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
@@ -768,7 +768,7 @@ function WeekColumns({ week, days, today, selectedDay, onEmptySlotClick, ...open
             data-weekend-busy={weekend && list.length > 0 ? 'true' : undefined}
             className={cn(
               'relative border-r border-b border-hairline bg-[linear-gradient(var(--hairline)_1px,transparent_1px)] bg-[length:100%_var(--week-hour)] any-pointer-coarse:min-w-[calc(var(--week-lanes)*2.75rem+1px)]',
-              weekend && 'bg-surface-sunken/50',
+              weekend && 'bg-calendar-weekend',
             )}
             style={{ height: GRID_HEIGHT, '--week-lanes': laneCount } as CSSProperties}
           >
@@ -818,8 +818,8 @@ function DayColumns({ day, week, days, onEmptySlotClick, ...opens }: Opens & {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="flex min-w-0 flex-col gap-3">
         {list.length === 0 && <EmptyLine text="Bu gün iş yok" />}
-        <div className="grid grid-cols-[56px_minmax(0,1fr)] [--week-hour:44px] any-pointer-coarse:[--week-hour:88px]">
-          <span className="border-r border-b border-hairline py-2 pr-2 pl-0 text-left text-section-label font-normal">Tüm gün</span>
+        <div className="grid grid-cols-[minmax(64px,max-content)_minmax(0,1fr)] [--week-hour:44px] any-pointer-coarse:[--week-hour:88px]">
+          <span className="whitespace-nowrap border-r border-b border-hairline py-2 pr-2 pl-0 text-left text-section-label font-normal">Tüm gün</span>
           <div data-all-day={day} className="flex min-h-8 min-w-0 flex-col gap-0.5 border-r border-b border-hairline p-1">
             {allDayEvents.map((event) => (
               <EventBlock key={event.id} event={event} layout="desktop" {...opens}>
