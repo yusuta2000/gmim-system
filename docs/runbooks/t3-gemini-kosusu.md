@@ -67,7 +67,13 @@ Claude, koşuyu başlatmadan önce (hepsi geçmeli):
 
 1. Spec, ADR ve biletler commit'li; biletler `.scratch/<is>/issues/` altında, her birinde "Blocked by", "Skill sırası", "Kalıp" ve bitti kutuları var.
 2. Koşu dalı var ve çalışma ağacı temiz (`git status`).
-3. Biletlerde geçen her skill Gemini'ye bağlı: `ls .agents/skills/<ad>/SKILL.md`. Eksikse `.claude/skills/<ad>` bağlanır (yerel, git dışı).
+3. Biletlerde geçen her skill Gemini'ye bağlı. Çıktı boş olmalı:
+
+   ```bash
+   for s in $(grep -h 'Skill sırası' .scratch/<is>/issues/*.md | grep -oE '(: |→ )`[a-z:-]+`' | grep -oE '[a-z-]+`$' | tr -d '`' | sort -u); do [ -f .agents/skills/$s/SKILL.md ] || echo "eksik: $s"; done
+   ```
+
+   Eksik skill `.agents/skills/<ad>` kısayoluyla bağlanır (yerel, git dışı): kaynak `.claude/skills/<ad>` ya da eklenti klasörü `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/<sürüm>/skills/<grup>/<ad>`. Eklenti güncellenince sürüm klasörü değişir ve kısayol kırılır; kırık kısayol da bu komutta "eksik" çıkar. `dataviz` Claude Code'un içinde gelir, kalıcı yolu yok: bağlanamaz, bu skill'i isteyen bilet Neon'a verilmez.
 4. Ölçüm araçları gerekiyorsa yerinde (`local-artifacts/olcum-araclari/`).
 5. Bu çalışma kopyasında koşu süresince başka oturum dosya yazmaz. Paralel iş gerekiyorsa ayrı worktree'de yürür. (Takvim uyumu bilet 01: aynı kopyadaki paralel değişiklik seçici commit gerektirdi.)
 6. Yönetim dosyası aşağıdaki şablonla yazıldı.
@@ -117,6 +123,7 @@ Fatih "başlat" deyince ya da kendisi başlatır:
 - Biletler sırayla; aynı anda tek alt ajan. Bir bilet ancak "Blocked by" listesindekiler `resolved` ise başlar.
 - Her bilet için tek alt ajan: `delegate_task`, `target.providerInstanceId: "antigravity"`, `isolation: "shared"` (aynı kopya, worktree yok), `mode: "async"`; ilerleme `t3_thread_read` ile izlenir. Model ve düzey yukarıdaki tablodan.
 - Alt ajana üst konuşma gitmez; aşağıdaki brif eksiksiz gider.
+- Brif, Claude alt ajanına (Opus, Sonnet) verilen brifle aynı biçimdedir; Neon ve Hydrogen için ayrı yöntem yoktur ([ADR-0045](../decisions/ADR-0045-gemini-brifi-claude-brifiyle-ayni.md)). Claude ana oturumu Neon'u doğrudan başlattığında da (`t3 thread start`) aynısı geçerlidir.
 - Bitti kontrolü geçmezse aynı thread'e bir kez düzeltme; yine geçmezse yedek deneme (tablo); o da geçmezse bilet "bırakıldı": Status `needs-info`, nedeni "## Comments"e, ona bağlı biletler de `needs-info`; sıradaki bağımsız bilete geçilir.
 - Kota biterse 30 dakika bekle, aynı bilete devam et, logbook'a yaz.
 
@@ -124,11 +131,11 @@ Fatih "başlat" deyince ya da kendisi başlatır:
 
 ```
 Bilet: .scratch/<is>/issues/<NN>-<ad>.md — bunu uygula.
-Önce oku: AGENTS.md; <spec> (bütünü); <ADR>; biletin kendisi; biletteki "Kalıp" satırının DESIGN.md "Kalıp kataloğu" satırı; <ek okuma listesi>. Önceki biletlerin "## Comments" bölümündeki "Karar notu"larını oku.
+Önce oku: AGENTS.md; <spec>'in biletle ilgili bölümü ve dosya sahipliği tablosu; <ADR>; biletin kendisi; biletteki "Kalıp" satırının DESIGN.md "Kalıp kataloğu" satırı; <ek okuma listesi>. Önceki biletlerin "## Comments" bölümündeki "Karar notu"larını oku.
 Dosya sınırı: <dosya sınırı>. Başka dosya gerekirse "Karar notu" yaz ve en küçük değişikliği yap.
-Skill sırası: biletin "Skill sırası" satırındaki her skill için .agents/skills/<ad>/SKILL.md'yi aç, oku, o adımda uygula. impeccable için ekran düzenlemesinden önce .agents/skills/impeccable/reference/craft-floor.md'yi de oku. Her okunan skill'i "## Comments"e yaz: "Skill: <ad> — <adım, ne uyguladın>".
+Skill sırası: biletin "Skill sırası" satırındaki her skill'i adıyla çağır, sırasıyla, o adımda uygula ("`<ad>` skill'ini kullan"). Dosya yolu yazılmaz; skill `.agents/skills/` listesinden bulunur. Kod ya da test değişiyorsa `tdd` de çağrılır: önce kırmızı, çıktıyı göster. Her çağrılan skill'i "## Comments"e yaz: "Skill: <ad> — <adım, ne uyguladın>".
 Kurallar:
-- Önce test: davranışı gösteren test kırmızı → kod → yeşil. Yerleşim testinde sınıf adı değil ilişki (getBoundingClientRect, hesaplanan stil).
+- Önce test (`tdd`): davranışı gösteren test kırmızı → kod → yeşil. Yerleşim testinde sınıf adı değil ilişki (getBoundingClientRect, hesaplanan stil).
 - Kullanıcıya görünen her metin spec'in metin tablosundan harfiyen. Tabloda yoksa en yakın satırın kalıbını kullan ve "Karar notu" yaz.
 - Var olan parçayı kullan (ADR-0033); yetmiyorsa "Karar notu" yaz, parçaya kip ekleme.
 - Biçimler src/lib/format.ts'ten.
@@ -175,7 +182,7 @@ Gemini kendi işini onaylamaz. Sırayla:
 2. `code-review` (`docs/agents/code-review.md`; önce makine kapısı).
 3. İşi yapmamış bir alt ajanla görsel inceleme (önce/sonra görüntüleri).
 4. Ekran işinde `hallmark`; metinde `better-writing` (spec metin tablosuna karşı).
-5. Skill kanıtı: `docs/runbooks/skill-kaniti.md`.
+5. Skill kanıtı: `docs/runbooks/skill-kaniti.md`. Bilet yorumundaki "Skill:" satırı ajanın kendi beyanıdır; Antigravity kaydında (`docs/agents/t3-code.md`, "Kayıt" satırı) her skill için `SKILL.md` okuması aranır.
 6. Değişiklik günlüğü, `docs/status/CURRENT.md`, Claude logbook'u.
 7. Fatih'e kapanış raporu; push ve birleştirme Fatih'in onayıyla (AGENTS.md "Çalışma ve yayın").
 
