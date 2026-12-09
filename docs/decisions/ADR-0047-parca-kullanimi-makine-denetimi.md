@@ -25,7 +25,7 @@ Tasarım kapısı hook'u (`.claude/hooks/tasarim-kapisi.sh`) alt ajanın tool ç
 | Ekran tipleri | yok (denetim; ekran değişmez) |
 | Kalıplar | `pencere`, `gorev-penceresi`, `alttan-sayfa`: parça kullanımı denetlenir; kayıt gövdesinin `Field` parçası |
 | Ortak parçalar | `DecisionDialog`, `Field`, `PropertySelect`; ortak işlevler `normalizeTr`, `isExamRelated`, `src/lib/format.ts` (değişmez) |
-| Değişen kararlar | yok (ADR-0033 madde 2 ve 3'ü makineye bağlar) |
+| Değişen kararlar | yok (kalıp kataloğu kararının madde 2 ve 3'ünü makineye bağlar, değiştirmez) |
 | DESIGN.md | "Kalıp kataloğu" okuma kuralına bir madde (ADR-0047) ve "Don't"a `type="number"` satırı |
 
 ## Alternatives considered

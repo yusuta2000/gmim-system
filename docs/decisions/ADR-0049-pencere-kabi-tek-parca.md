@@ -31,8 +31,8 @@ Yani "kurala uydu" ile "doğru göründü" ayrışıyor çünkü katalogdaki pen
 | Ekran tipleri | Pencere (masaüstü ve telefon): Kalem, Görevler, Takvim'den açılan görev/gözetmenlik penceresi |
 | Kalıplar | `pencere`, `gorev-penceresi`; adlı istisna "Görev penceresi kendi kabını çiziyor" kalkar |
 | Ortak parçalar | `DecisionDialog` (yeni `size` kipi), `TaskCompose` (kabı kalkar) |
-| Değişen kararlar | ADR-0033 madde 4'ün görev penceresi istisnası; ADR-0016 madde 5 (görev penceresi biçimi) |
-| DESIGN.md | "Kalıp kataloğu" adlı istisnalar tablosu ve "4. Yüzen ve açılan katmanlar"; "Components" pencere bölümü |
+| Değişen kararlar | yok (taslak). Kabul edilince: kalıp kataloğu kararının madde 4'ündeki görev penceresi istisnası ve görev penceresi biçimi kararının madde 5'i; Status satırları o commit'te işaretlenir |
+| DESIGN.md | yok (taslak). Kabul edilince: "Kalıp kataloğu" adlı istisnalar tablosu ve "4. Yüzen ve açılan katmanlar"; "Components" pencere bölümü |
 
 ## Alternatives considered
 

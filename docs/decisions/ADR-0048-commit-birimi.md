@@ -22,7 +22,7 @@ AGENTS.md "Çalışma ve yayın" madde 2 "her mantıklı adım ayrı commit" der
 | Ekran tipleri | yok |
 | Kalıplar | yok |
 | Ortak parçalar | yok |
-| Değişen kararlar | yok (ADR-0003 madde 2'yi tanımlar) |
+| Değişen kararlar | yok (hafif süreç kararının "her mantıklı adım ayrı commit" maddesini tanımlar, değiştirmez) |
 | DESIGN.md | yok |
 
 ## Alternatives considered
