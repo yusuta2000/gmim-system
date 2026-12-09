@@ -67,7 +67,7 @@ Tek veritabanı, `department` alanı (`GMIM` / `DUIM`) ile ayrılır: GET uçlar
 4. Push reddedilirse (`non-fast-forward`): `git pull origin main`, çakışmayı çöz, yeniden push. Geçmiş her zaman korunur; `--force` kullanılmaz.
 5. Büyük bir parçaya başlamadan repo sahibine tek satır haber verilir. Kullanıcılara ayrıca duyuru yapılmaz.
 6. Birbirinin dosyasına dokunmayan işler ayrı oturumlarda paralel yürür; ana oturum koordine eder ve birleştirir.
-7. Her spec ve oturum brifi bir **"Skill sırası"** bölümü taşır: hangi skill, hangi adımda, hangi sırayla (ör. `tdd` → `codebase-design` → `code-review`; tasarımda `impeccable` → `hallmark` → Emil hareket skill'leri). Listedeki her skill Skill aracıyla çağrılır; adının geçmesi çağrı sayılmaz.
+7. Her spec ve oturum brifi bir **"Skill sırası"** bölümü taşır: hangi skill, hangi adımda, hangi sırayla; adım → skill eşlemesi [`docs/agents/skill-haritasi.md`](docs/agents/skill-haritasi.md) (ADR-0052). Listedeki her skill Skill aracıyla çağrılır; adının geçmesi çağrı sayılmaz.
 
 ## Yerel çalışma (staging verisiyle)
 
@@ -82,7 +82,7 @@ Yerel geliştirme staging veritabanına (`e2e-staging` Neon branch'i) bağlanır
 
 `DESIGN.md` arayüz ve kullanım (UI + UX) için tek güncel kaynaktır; karar kaydı gerekçedir. Kural değişince ikisi aynı commit'te değişir. Ekran işi niyetini önce `DESIGN.md` "Kalıp kataloğu"nda bulur ve satırdaki parçayı kullanır; karşılığı yoksa iş durur, yeni kalıp karar kaydıyla girer (ADR-0033). Prototip `prototype` skill'iyle kurulur: tek soru, 2–3 yapıca farklı seçenek, gerçek ekranın üstünde `?variant=` ile; ekran kopyalanmaz.
 
-Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`). Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. React ve Next.js kodu yazarken ve incelerken `vercel-react-best-practices`, ortak tasarım sistemi parçasının API'sinde `vercel-composition-patterns` (seçim tablosu `docs/agents/issue-tracker.md`, ADR-0036). Tarayıcı özelliği, CSS, hız ve tarayıcı desteği kararlarında önce `modern-web-guidance`; bileşen davranışı (klavye, odak, açılır pencere) `ui-sdk`'dan. Linear görünüş ve kabukta örnektir (ADR-0006 madde 6): her ad/kayıt tıklanabilir, yalnız görme yetkisi olan veri gösterilir. Kayıt açılışında ve Takvim'de örnek değildir: kayıtlarımız birkaç satırlık, Takvim'in Linear'da karşılığı yok.
+Repo içi skill'ler `.claude/skills/` altındadır (gitignored, yalnız Fatih'in bilgisayarında; kaynak ve commit'ler `.claude/skills/KAYNAKLAR.md`); `21st-ui-reference` ve `21st-ui-review` git'te izlenir, araçları `npx -y @21st-dev/cli`, arama Fatih'in 21st girişini ister (ADR-0046). **Hangi adımda hangi skill: [`docs/agents/skill-haritasi.md`](docs/agents/skill-haritasi.md)** (ADR-0052); ekran dosyasına yazmadan önce oradaki kapı skill'lerinden biri çağrılır (yeni yüzey ve yeni görünüşte `impeccable`), Fatih'e ekran göstermeden önce `better-interface`. Tasarımın ana otoritesi `impeccable`; denetim `hallmark`; hareket için Emil Kowalski seti (`animate`, `choreograph`, `review-animations` …). Yeni ve yenilenen bileşenlerde `@ui-sdk/react` kademeli ve sabit sürümle kullanılır. React ve Next.js kodu yazarken ve incelerken `vercel-react-best-practices`, ortak tasarım sistemi parçasının API'sinde `vercel-composition-patterns` (ADR-0036). Tarayıcı özelliği, CSS, hız ve tarayıcı desteği kararlarında önce `modern-web-guidance`; bileşen davranışı (klavye, odak, açılır pencere) `ui-sdk`'dan. Linear görünüş ve kabukta örnektir (ADR-0006 madde 6): her ad/kayıt tıklanabilir, yalnız görme yetkisi olan veri gösterilir. Kayıt açılışında ve Takvim'de örnek değildir: kayıtlarımız birkaç satırlık, Takvim'in Linear'da karşılığı yok.
 
 ## Agent skills
 
@@ -100,7 +100,7 @@ Beş varsayılan rol (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-fo
 
 ### Alan belgeleri
 
-Tek bağlam: `GLOSSARY.md` kökte, ADR'ler `docs/decisions/` altında. Ayrıca `PRODUCT.md` ölçütleri ve `docs/design/urun-temeli/` okunur. Bkz. `docs/agents/domain.md`.
+Tek bağlam: `GLOSSARY.md` kökte, ADR'ler `docs/decisions/` altında. Yeni bir terim (alan kavramı ya da arayüz kalıbı) ortaya çıkınca oturum onu o anda `GLOSSARY.md`'ye ekler: Türkçe terim, tanım, `_Avoid_` ve sektördeki İngilizce adı (`_Sektör adı_`); düzenleme `domain-modeling` skill'iyle yapılır. Ayrıca `PRODUCT.md` ölçütleri ve `docs/design/urun-temeli/` okunur. Bkz. `docs/agents/domain.md`.
 
 ## Kim karar verir
 
@@ -112,7 +112,7 @@ Tek bağlam: `GLOSSARY.md` kökte, ADR'ler `docs/decisions/` altında. Ayrıca `
 | | veritabanı yapısı (migration'ı canlıya, Fatih'in onayı ve Neon geri dönüş noktasıyla ana oturum uygular; erişim verilene kadar repo sahibi; ADR-0044) |
 | | yeni bağımlılık, servis ya da araç; görünürlük kuralları; bu dosya |
 
-Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tekrar sorulmaz.
+Kararlar verildiği anda `docs/decisions/` altına ADR olur; kayıtlı karar tekrar sorulmaz. **Her karar nedeniyle kaydedilir** ([ADR-0051](docs/decisions/ADR-0051-her-karar-nedeniyle-kaydedilir.md)): ADR'de her madde "Neden:" taşır ve elenen seçenek nedeniyle yazılır (`bun run docs:check` arar); istişare sözleşmesinde ve prototip turunda karar satırı karar + neden (Fatih'in sözü ya da kanıt) + elenen seçenektir. Öneri vermeden önce o konunun kararları nedenleriyle okunur ve öneri dayandığı kararı madde numarasıyla anar.
 
 ## Altın kurallar
 
