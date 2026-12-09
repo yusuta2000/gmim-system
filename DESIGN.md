@@ -394,6 +394,11 @@ Tek geçiş yolu `html.dark` sınıfı; `.dark` bloğunda her rol kendi `dark-*`
 - **Tehlikeli:** listede yalnız menü öğesi olarak ("⋯ → Kaldır"); dolu kırmızı yalnız onay penceresinde.
 - Yükleniyor: istek sürerken etiket "Gönderiliyor" olur ve düğme kapanır; dönen ikon yok (spec 2026-12-01 karar 11).
 
+### Form alanı (`Field`) ve seçici (`PropertySelect`) (ADR-0053)
+
+- **Alan kenarı (`Field`):** görünür etiket, ipucu ve hata satırı kutunun dış kenarına değil, kutunun içindeki yazının sol kenarına hizalanır (`fieldTextInset` = 1 px kenarlık + 12 px iç dolgu, `ps-[calc(0.75rem+1px)]`, mantıksal özellik). Radyo grubu gibi kutusuz alanlar da aynı `fieldTextInset` sabitini kullanır. `hideLabel` gizli etiketi `sr-only` kalır.
+- **Seçici (`PropertySelect`):** açılır kutu kaymaz (`overflow-hidden`), yalnız liste kayar; eşleşen seçenek varken boş durum satırı yer kaplamaz (`empty:hidden`). Arama yazısı, `lead` (sıra/kod) ve seçenek adı aynı sol kenardadır: `lead` sola yaslıdır (`text-start`), `lead` yoksa onun boşluğu da yoktur (`empty:me-0 empty:min-w-0`). Grup başlıkları `PropertyGroup` (`text-section-label`) ile tek yerde tanımlanır; seçilemeyen satırlar `PropertyItem` `disabled` kullanır.
+
 ### Status tag
 
 Yalnız **işlem bekleyen** durumda (Yanıtınızı bekliyor, Onay bekliyor): açık zemin + koyu yazı, 8 px köşe (ADR-0013 madde 1), 13/500, tek satır (`white-space: nowrap`), meta satırının başında. Bitmiş durum (Onaylandı, Reddedildi, Kabul ettiniz) kutusuz renkli metin 500'dür. Bir ekranda en fazla iki etiket kutusu.
@@ -637,7 +642,7 @@ Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde 
 | Niyet | Ekran tipi | Kimlik | Kalıp | Parça | Kullanan ekranlar | Ne zaman kullanılmaz | Kaynak karar |
 |---|---|---|---|---|---|---|---|
 | Küçük bir kararı vermek (gerekçe, silme onayı, filtre, form) | Pencere | `pencere` | **Pencere** | `DecisionDialog` | Gerekçe, onay ve form pencereleri; şifre | Kayıt göstermek (pencere kayıt açmaz); sık açılan seçim (→ açılır menü) | ADR-0009 madde 4, ADR-0016 madde 1 |
-| Yeni görev oluşturmak ya da bildirmek | Pencere | `gorev-penceresi` | **Görev penceresi** | `TaskCompose` (`features/tasks`), seçiciler `PropertySelect` (aramalı seçici; `filter` ile özel eşleme: sınav penceresinin ders seçicisi kodda ve adda arar, E5) | Kalem, Görevler, sınav penceresinin ders seçicisi | Başka form (→ pencere) | ADR-0016 madde 5, ADR-0021, ADR-0038 |
+| Yeni görev oluşturmak ya da bildirmek | Pencere | `gorev-penceresi` | **Görev penceresi** | `TaskCompose` (`features/tasks`), seçiciler `PropertySelect` (`PropertyGroup` grup başlığı, `PropertyItem` `disabled`; `filter` ile özel eşleme: sınav penceresinin ders seçicisi kodda ve adda arar, E5) | Kalem, Görevler, sınav penceresinin ders seçicisi | Başka form (→ pencere) | ADR-0016 madde 5, ADR-0021, ADR-0038, ADR-0053 |
 | Telefonda seçmek ya da kısa bir iş yapmak | Pencere (telefon) | `alttan-sayfa` | **Alttan sayfa** | `RecordContainer mode="sheet"`, `DecisionDialog` (telefon) | Pencereler ve seçimler; Takvim hücre ekleme menüsü (telefon) | Kayıt göstermek (telefonda kayıt tam sayfa) | ADR-0009 madde 2 ve 4, ADR-0021 madde 4, ADR-0042 |
 | Bir adın arkasında ne olduğuna yerinden bakmak | Hepsi (masaüstü, ince imleç) | `onizleme-karti` | **Önizleme kartı** | `HoverPreview` | `EntityLink` üzerinden her yer | Telefon; tam bilgi (→ kayıt) | ADR-0004 madde 5, ADR-0012 madde 7 |
 | Takvimdeki bir olayın özetini görüp kayda geçmek | Takvim | `olay-karti` | **Olay kartı** | `MonthGrid` kart yuvası, içerik `features/calendar` | Takvim (masaüstü) | Takvim dışı; telefon (ADR-0042: telefonda dokunma doğrudan kaydı açar) | ADR-0017 madde 4, ADR-0029 madde 9, ADR-0042 |
