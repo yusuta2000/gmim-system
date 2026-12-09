@@ -50,4 +50,8 @@ describe.skipIf(!jq)('tasarım kapısı', () => {
   it('alt ajan: kendi kaydındaki çağrı yeter', () => {
     expect(kapi(oturum([baska], [impeccable]), 'a1')).toBe('izin')
   })
+
+  it('alt ajanın kaydı bulunamazsa ret (kapı kapalı kalır)', () => {
+    expect(kapi(oturum([impeccable]), 'a1')).toBe('ret')
+  })
 })
