@@ -54,7 +54,11 @@ local-*
 /*_analysis.json
 /search_tarik*.json
 /.zscripts/*.pid
-.claude
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/21st-ui-reference/
+!.claude/skills/21st-ui-review/
 .z-ai-config
 *.log
 dev.log

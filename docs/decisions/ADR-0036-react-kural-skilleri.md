@@ -1,6 +1,6 @@
 # ADR-0036 — Vercel React kural skill'leri kurulur; UI/UX Pro Max alınmaz; Form parçaları E6'dan önce
 
-**Status:** Accepted
+**Status:** Accepted; Değişti: ADR-0052, madde 4 (madde 2 ilk bent: seçim tablosu `docs/agents/skill-haritasi.md`'de)
 
 **Date:** 2026-12-07
 

@@ -26,7 +26,7 @@ Etki taraması ([ADR-0032](ADR-0032-etki-taramasi.md)).
 | Ekran tipleri | yok |
 | Kalıplar | yok |
 | Ortak parçalar | yok |
-| Değişen kararlar | yok (ADR-0044 uygulayıcı dağılımı aynı kalır) |
+| Değişen kararlar | yok; uygulayıcı dağılımı aynı kalır |
 | DESIGN.md | yok |
 
 ## Alternatives considered
