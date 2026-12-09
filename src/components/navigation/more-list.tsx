@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/design-system/page-header'
 import { SectionLabel } from '@/components/design-system/section-label'
 import { portalHref, useOptionalPortalContext } from '@/components/app-shell/portal-context'
 import { getMoreItems, getSidebarSections, roleLabel } from '@/components/navigation/nav-config'
+import { shownRole } from '@/lib/authorization/roles'
 import { navigationIcons } from '@/components/navigation/navigation-icons'
 import { useRoutePrefetch } from '@/components/navigation/use-route-prefetch'
 import type { PortalSessionUser } from '@/lib/auth/session-repository'
@@ -54,7 +55,7 @@ export function MoreList({ user }: { user: PortalSessionUser }) {
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-list-title">{user.name}</span>
-            <span className="block text-meta">{roleLabel(user.role)}</span>
+            <span className="block text-meta">{roleLabel(shownRole(user.role, user.id))}</span>
           </span>
           <ChevronRight aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-ink-muted" />
         </Link>

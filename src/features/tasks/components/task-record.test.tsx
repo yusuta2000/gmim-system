@@ -121,6 +121,23 @@ describe('task record', () => {
     expect(value('Nerede')).toBeNull()
   })
 
+  it("shows the reported working time as 'Süre' so the approver sees it", async () => {
+    fetchMock.mockResolvedValue(json({ ...record, exam: null, hoursWorked: '3' }))
+    await show()
+    expect([...view.container.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Ne zaman', 'Süre', 'Atayan', 'Puan'])
+    expect(value('Süre')).toBe('3 saat')
+  })
+
+  it("keeps a written-out time as typed and shows no 'Süre' without one", async () => {
+    fetchMock.mockResolvedValue(json({ ...record, exam: null, hoursWorked: '1,5 saat' }))
+    await show()
+    expect(value('Süre')).toBe('1,5 saat')
+    await view.unmount()
+    fetchMock.mockResolvedValue(json({ ...record, exam: null, hoursWorked: null }))
+    await show()
+    expect(value('Süre')).toBeNull()
+  })
+
   it("accept shows the notice after the server confirms and the status becomes 'Kabul ettiniz'", async () => {
     let answer!: (response: Response) => void
     fetchMock.mockResolvedValueOnce(json({ ...record, points: 4 }))

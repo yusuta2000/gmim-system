@@ -19,6 +19,7 @@ import { usePeople } from '@/features/people/queries/use-people'
 import type { PersonDto } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
 import { roleLabel, type Role } from '@/lib/format'
+import { shownRole } from '@/lib/authorization/roles'
 import { invalidateFor } from '@/lib/query-invalidation'
 import { linkDepartment, personnelRecordHref, personnelRecordId } from '@/lib/record-links'
 
@@ -62,7 +63,7 @@ export function PeopleScreen({ children }: { children?: React.ReactNode }) {
   const managers = all.filter((person) => !ranked(person)).sort(byName)
   const passive = all.filter((person) => ranked(person) && !person.isActive).sort(byName)
   const shownId = split ? selectedId ?? active[0]?.id ?? null : null
-  const meta = (person: PersonDto) => [roleLabel(person.role as Role, department), person.email].filter(Boolean).join(', ')
+  const meta = (person: PersonDto) => [roleLabel(shownRole(person.role as Role, person.id), department), person.email].filter(Boolean).join(', ')
   const open = (person: PersonDto) => personnelRecordHref(person.id, linkDepartment(user, department))
   // Beside the list a choice replaces the address (ADR-0024 madde 3); as its own page the record is a step.
   const profileLink = (person: PersonDto) => recordLink(open(person), `personnel:${person.id}`, { mode: split ? 'replace' : 'open' })

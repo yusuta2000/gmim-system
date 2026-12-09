@@ -21,6 +21,7 @@ import { taskKeys } from '@/features/tasks/queries/task-keys'
 import { awaitsOwnAnswer, awaitsReview, fetchTaskRecord, TaskDelete, TaskRecordBody, TaskReview, TaskTriage, type TaskRecordDto } from '@/features/tasks/components/task-record'
 import { ApiError, apiFetch } from '@/lib/api-client'
 import { formatDay, formatPoints, roleLabel } from '@/lib/format'
+import { shownRole } from '@/lib/authorization/roles'
 import { FRESH } from '@/lib/query-freshness'
 import { linkDepartment } from '@/lib/record-links'
 
@@ -149,7 +150,7 @@ function PersonBody({ person, headingLevel }: { person: PersonSummary; headingLe
     <PersonRecord
       name={person.name}
       headingLevel={headingLevel}
-      role={person.role && roleLabel(person.role, department)}
+      role={person.role && roleLabel(shownRole(person.role, person.id), department)}
       points={person.totalPoints}
       rank={person.rank}
       total={person.total}
@@ -214,7 +215,7 @@ export function EntityPreview({ entity, name }: { entity: OpenRecord; name: Reac
   let line: string | null = null
   if (query.data && entity.kind === 'person') {
     const person = query.data as PersonSummary
-    const role = person.role && person.role !== 'user' ? roleLabel(person.role, department) : null
+    const role = person.role && shownRole(person.role, person.id) !== 'user' ? roleLabel(shownRole(person.role, person.id), department) : null
     const points = person.totalPoints === undefined ? null : person.rank ? `${formatPoints(person.totalPoints)}, sıra ${person.rank} / ${person.total}` : formatPoints(person.totalPoints)
     line = [role, points].filter(Boolean).join(', ') || null
   } else if (query.data && entity.kind === 'exam') {

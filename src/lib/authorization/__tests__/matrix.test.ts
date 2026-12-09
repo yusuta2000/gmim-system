@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assertDepartmentAccess } from '@/lib/authorization/department'
 import { AuthorizationError } from '@/lib/authorization/errors'
-import { assertCanManageAccount, canManageAccount, requireRole } from '@/lib/authorization/roles'
+import { assertCanManageAccount, canManageAccount, requireRole, shownRole } from '@/lib/authorization/roles'
 import type { SessionUser } from '@/lib/auth/session-repository'
 
 const cases: Array<[SessionUser['role'], SessionUser['department'], SessionUser['department'], boolean]> = [
@@ -46,5 +46,14 @@ describe('authorization policy', () => {
     const user = { id: 'actor', role: actor, department: 'GMIM' } as SessionUser
     if (allowed) expect(() => assertCanManageAccount(user, { role: target })).not.toThrow()
     else expect(() => assertCanManageAccount(user, { role: target })).toThrow(AuthorizationError)
+  })
+})
+
+describe('shownRole', () => {
+  it('shows an unlisted Temsilci as an Ar.Gör and leaves every other role as it is', () => {
+    expect(shownRole('admin', 'ra8')).toBe('user')
+    expect(shownRole('admin', 'other-admin')).toBe('admin')
+    expect(shownRole('baskan', 'ra8')).toBe('baskan')
+    expect(shownRole('user', 'ra8')).toBe('user')
   })
 })

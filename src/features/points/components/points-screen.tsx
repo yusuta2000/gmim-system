@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { usePoints } from '@/features/points/queries/use-points'
 import { deviationLabel, formatDay, formatDecimal, formatPoints, roleLabel } from '@/lib/format'
+import { shownRole } from '@/lib/authorization/roles'
 
 const RULE = 'Puanı en düşük olan başta durur; yeni görev ilk ona verilir. Eşit puanda listedeki sıra korunur.'
 const TITLE = 'Görevlendirme sırası'
@@ -132,7 +133,7 @@ export function PointsScreen({ children }: { children?: React.ReactNode }) {
               key={person.id}
               rank={person.rank!}
               name={person.name}
-              role={person.role === 'admin' ? roleLabel('admin', department) : undefined}
+              role={shownRole(person.role, person.id) === 'admin' ? roleLabel('admin', department) : undefined}
               points={person.totalPoints}
               {...recordOf(person.id)}
               self={person.isCurrentUser}

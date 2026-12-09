@@ -24,6 +24,14 @@ export function assertCanManageAccount(user: SessionUser, target: { role: string
   if (!canManageAccount(user.role, target.role)) throw new AuthorizationError('FORBIDDEN')
 }
 
+// Accounts that keep every Temsilci right (role admin) but are shown as an Ar.Gör, with no "Temsilci" label and no
+// "Temsilciliği kaldır": Yusuf Tarık Mutlu, GMİM (asked 2026-12-09). Rights still follow the stored role.
+const UNLISTED_TEMSILCI = new Set(['ra8'])
+
+export function shownRole<R extends string>(role: R, id: string | undefined): R | 'user' {
+  return role === 'admin' && id !== undefined && UNLISTED_TEMSILCI.has(id) ? 'user' : role
+}
+
 // Role changes (Temsilci yap / kaldır) only move people between Ar.Gör and Temsilci, so any manager may make them,
 // also on another Temsilci (ADR-0002 madde 9, decision 21 loosened 2026-12-03). Dekan and Başkan roles never change.
 export function canChangeRole(actorRole: string, targetRole: string): boolean {

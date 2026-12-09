@@ -13,6 +13,7 @@ import { pageHelpFor } from '@/components/app-shell/page-help-content'
 import { useRecordLink } from '@/components/entity/record-navigation-context'
 import { PageHelpDialog } from '@/components/app-shell/page-help'
 import { departmentName, isManager, roleLabel } from '@/components/navigation/nav-config'
+import { shownRole } from '@/lib/authorization/roles'
 import { DecisionDialog } from '@/components/design-system/decision-dialog'
 import { Menu, type MenuItem } from '@/components/design-system/menu'
 import { Button } from '@/components/ui/button'
@@ -168,7 +169,7 @@ export function PortalToolbar() {
 
 
       {/* Phone: the same list as the desktop menu, as a bottom sheet with a Kapat in the header. */}
-      <DecisionDialog open={sheetOpen} onOpenChange={setSheetOpen} title={user.name} description={roleLabel(user.role)} returnFocus={visibleTrigger}>
+      <DecisionDialog open={sheetOpen} onOpenChange={setSheetOpen} title={user.name} description={roleLabel(shownRole(user.role, user.id))} returnFocus={visibleTrigger}>
         <div className="flex flex-col">
           {accountItems.map((item, index) => {
             if (item === 'separator') return <div key={`separator-${index}`} role="separator" className="my-1 h-px bg-hairline" />

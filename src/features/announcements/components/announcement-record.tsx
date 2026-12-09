@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import type { AnnouncementDto } from '@/features/announcements/types'
 import { apiFetch } from '@/lib/api-client'
 import { formatDateTime, formatMomentDay, roleLabel, type Role } from '@/lib/format'
+import { shownRole } from '@/lib/authorization/roles'
 import { invalidateFor } from '@/lib/query-invalidation'
 
 // The announcement's record (canvas T 14, brief §9.3): head and properties on the one grid, the text under it, then the
@@ -43,7 +44,7 @@ export function AnnouncementRecordBody({ announcement, department, headingLevel 
             {announcement.comments.map((comment) => (
               <li key={comment.id} className="list-none border-b border-hairline py-3.5 last:border-transparent lg:py-2.5">
                 <p className="text-meta">
-                  <span className="text-ink">{comment.author.name}</span>, {roleLabel(comment.author.role as Role, department)}, {formatDateTime(comment.createdAt, 'relative')}
+                  <span className="text-ink">{comment.author.name}</span>, {roleLabel(shownRole(comment.author.role as Role, comment.author.id), department)}, {formatDateTime(comment.createdAt, 'relative')}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap text-body wrap-anywhere">{comment.content}</p>
               </li>
