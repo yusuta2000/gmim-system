@@ -52,7 +52,8 @@ export function denetle(dosyalar: Dosya[], mesaj: string, muaf = false): { red: 
 const git = (args: string[], cwd?: string) => execFileSync('git', args, { cwd, encoding: 'utf8' })
 
 function numstat(args: string[]): Dosya[] {
-  return git(['diff', '--no-renames', '--numstat', ...args])
+  // core.quotepath=false: git otherwise quotes paths with non-ASCII letters ("docs/logbook/g\303\266rev.md").
+  return git(['-c', 'core.quotepath=false', 'diff', '--no-renames', '--numstat', ...args])
     .split('\n')
     .filter(Boolean)
     .map((l) => {

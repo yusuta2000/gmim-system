@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -53,6 +53,28 @@ describe('denetle: tek commit', () => {
 
   it('birleşim ve revert muaftır', () => {
     expect(denetle([kod(), { yol: 'docs/logbook/x.md', satir: 1 }], "Merge branch 'main'", true).red).toEqual([])
+  })
+})
+
+describe('aralik: commit geçmişi', () => {
+  it('Türkçe harfli yolu da türüyle tanır (git yolu tırnaklamaz)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'aralik-'))
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
+    git('init', '-q', '-b', 'main')
+    git('config', 'user.email', 'test@example.test')
+    git('config', 'user.name', 'test')
+    mkdirSync(join(dir, 'src'))
+    mkdirSync(join(dir, 'docs/logbook'), { recursive: true })
+    writeFileSync(join(dir, 'src/a.ts'), '1\n')
+    git('add', '.')
+    git('commit', '-q', '-m', 'feat: a')
+    writeFileSync(join(dir, 'src/a.ts'), '2\n')
+    writeFileSync(join(dir, 'docs/logbook/görev-süresi.md'), 'x\n')
+    git('add', '.')
+    git('commit', '-q', '-m', 'fix(a): iki')
+    const r = spawnSync('bun', [join(process.cwd(), 'scripts/commit-birimi.ts'), 'aralik', 'HEAD~1..HEAD'], { cwd: dir, encoding: 'utf8' })
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('RED: kod + kayıt: docs/logbook/görev-süresi.md')
   })
 })
 
