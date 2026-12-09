@@ -59,7 +59,7 @@ const KURALLAR: Kural[] = [
     kimlik: 'isExamRelated-kopyasi',
     yerine: '`isExamRelated` (`src/features/calendar/barem.ts`)',
     ev: /^src\/features\/calendar\/barem\.ts$/,
-    satir: /includes\(\s*'(sınav|sinav|gözetmen|gozetmen)'|\/[^/\n]*(gözetmen|gozetmen|sınav|sinav)[^/\n]*\/[a-z]*\.test\(/,
+    satir: /includes\(\s*["'`](sınav|sinav|gözetmen|gozetmen)["'`]|\/[^/\n]*(gözetmen|gozetmen|sınav|sinav)[^/\n]*\/[a-z]*\.test\(/,
   },
   {
     kimlik: 'tarih-bicimi',
@@ -159,6 +159,7 @@ describe('parça kullanımı (ADR-0047)', () => {
       '      <label htmlFor={id} className="text-label">{text}</label>',
       'function SearchableSelect({',
       '            type="number"',
+      'const sinavMi = (s: string) => s.includes("gözetmen")',
     ].join('\n')
     expect(parcaSapmalari('src/features/tasks/components/prototype-task-window.tsx', tur3)).toEqual([
       'pencere-kabi › src/features/tasks/components/prototype-task-window.tsx:1',
@@ -166,6 +167,7 @@ describe('parça kullanımı (ADR-0047)', () => {
       'secici › src/features/tasks/components/prototype-task-window.tsx',
       'sayi-alani › src/features/tasks/components/prototype-task-window.tsx:6',
       'isExamRelated-kopyasi › src/features/tasks/components/prototype-task-window.tsx:2',
+      'isExamRelated-kopyasi › src/features/tasks/components/prototype-task-window.tsx:7',
     ])
   })
 
