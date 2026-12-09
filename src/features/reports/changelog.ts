@@ -15,6 +15,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-gorev-suresi-gorunur',
+    date: '2026-12-09',
+    type: 'minor',
+    title: 'Görev kaydında çalışma süresi görünüyor',
+    summary: 'Ar.Gör görev bildirirken “Süre” alanına yazdığı çalışma süresi artık görev kaydında da görünüyor; onaylayan kişi kaç saat çalışıldığını görerek karar verir.',
+    added: ['Görev kaydında “Ne zaman” satırının altında “Süre” satırı. Yalnız sayı yazıldıysa (ör. 3) “3 saat” olarak gösterilir.'],
+    fixed: [
+      { before: 'Bildirilen görevde yazılan süre onay bekleyen kayıtta görünmüyordu; temsilci kaç saat çalışıldığını bilemiyordu.', after: 'Süre, görev kaydında ayrı bir satır olarak görünür.' },
+    ],
+    howTo: ['Onaylar ya da Görevler ekranında bir göreve basın; sağda açılan kayıtta “Süre” satırına bakın.'],
+  },
+  {
     id: '2026-12-08-takvim-kim-musait',
     date: '2026-12-08',
     type: 'major',

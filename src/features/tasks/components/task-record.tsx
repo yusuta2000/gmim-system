@@ -63,6 +63,12 @@ export function fetchTaskRecord(id: string): Promise<TaskRecordDto> {
   return apiFetch<TaskRecordDto>(`/api/tasks/${encodeURIComponent(id)}`)
 }
 
+// The Süre field is free text; a bare number ("3", "1,5") is hours.
+function workedTime(hours: string): string {
+  const text = hours.trim()
+  return /^\d+([.,]\d+)?$/.test(text) ? `${text} saat` : text
+}
+
 // The task record (brief §9.3, canvas T 02 and M 02): the same grid and the same Triage bar on the record page, in the
 // desktop panel beside the task list, and in the Peek. Only the container and the title's heading level differ.
 export function TaskRecordBody({ task, viewerId, headingLevel = 2 }: { task: TaskRecordDto; viewerId: string; headingLevel?: 1 | 2 }) {
@@ -80,6 +86,8 @@ export function TaskRecordBody({ task, viewerId, headingLevel = 2 }: { task: Tas
         // With a time the year is left out, so "16 Aralık Çarşamba, 10:00–12:00" stays on one line (ADR-0017 3-B).
         { label: 'Ne zaman', value: formatDay(task.exam?.date ?? task.date, task.exam ? 'weekday' : 'long'), detail: task.exam ? timeRange(task.exam.timeSlot) : undefined },
         ...(task.exam?.classroom ? [{ label: 'Nerede', value: task.exam.classroom }] : []),
+        // The time a person reported working, so the approver sees it; a supervision's time is already in 'Ne zaman'.
+        ...(task.hoursWorked?.trim() && !task.exam ? [{ label: 'Süre', value: workedTime(task.hoursWorked) }] : []),
       ]}
       rows={[
         ...(own ? [] : [{ label: 'Kişi', value: <EntityLink kind="person" id={task.assistant.id}>{task.assistant.name}</EntityLink> }]),
