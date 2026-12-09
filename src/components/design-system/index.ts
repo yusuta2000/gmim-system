@@ -24,5 +24,5 @@ export { useDesktopPointer, useQueueSplit, useWideLayout } from './use-desktop-p
 export { QueueLayout, QueueRecordFooter, type QueueLayoutProps } from './queue-layout'
 export { MonthGrid, type MonthGridProps, type MonthGridEvent, type MonthGridEventCard, type MonthGridMonth, type MonthGridView } from './month-grid'
 export { RosterGrid, type RosterGridProps, type RosterColumnHeaderProps, type RosterPersonCellProps, type RosterCellProps, type RosterItemProps, type RosterItemKind, type RosterItemStatus } from './roster-grid'
-export { Field, FormError, fieldControl, fieldTextarea, type FieldControlProps } from './field'
+export { Field, FormError, fieldControl, fieldTextarea, fieldTextInset, type FieldControlProps } from './field'
 export { RelatedTasks, firstView, type RelatedTaskRow, type RelatedTasksExpanded, type RelatedTasksProps } from './related-tasks'

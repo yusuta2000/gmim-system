@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { Field, fieldControl, FormError } from '@/components/design-system/field'
+import { Field, fieldControl, fieldTextInset, FormError } from '@/components/design-system/field'
 import { click, render, type Rendered } from '@/test/render'
 
 const open: Rendered[] = []
@@ -54,7 +54,20 @@ describe('Field', () => {
     const host = await show(<Field label="Yorumunuz" hideLabel>{(control) => <textarea {...control} />}</Field>)
     const label = host.querySelector('label')!
     expect(label.className).toContain('sr-only')
+    expect(label.className).not.toContain(fieldTextInset)
     expect(label.htmlFor).toBe(host.querySelector('textarea')!.id)
+  })
+
+  it('insets visible label, hint and error to the control text leading edge using a logical property', async () => {
+    const host = await show(
+      <Field label="Not" hint="İsteğe bağlı." error="Not çok uzun.">
+        {(control) => <input {...control} className={fieldControl} />}
+      </Field>,
+    )
+    expect(fieldTextInset).toBe('ps-[calc(0.75rem+1px)]')
+    expect(host.querySelector('label')!.className).toContain(fieldTextInset)
+    expect(host.querySelector('p:not([role="alert"])')!.className).toContain(fieldTextInset)
+    expect(host.querySelector('[role="alert"]')!.className).toContain(fieldTextInset)
   })
 })
 

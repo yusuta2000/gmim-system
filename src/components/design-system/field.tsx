@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils'
 // text so iOS does not zoom (ADR-0009).
 export const fieldControl = 'h-(--control-h) w-full min-w-0 rounded-control border border-control-border bg-surface px-3 text-body text-ink placeholder:text-ink-muted any-pointer-coarse:text-base disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger'
 export const fieldTextarea = cn(fieldControl, 'h-auto min-h-16 py-2')
+// The text inside a field starts after its 1 px border and 12 px padding. The label, hint and error start there too, so a
+// label and the text under it share one leading edge (ADR-0053).
+export const fieldTextInset = 'ps-[calc(0.75rem+1px)]'
 
 export type FieldControlProps = { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }
 
@@ -24,10 +27,10 @@ export function Field({ label, hint, error, id: given, hideLabel, className, chi
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-label'}>{label}</label>
-      {hint && <p id={`${id}-hint`} className="text-meta">{hint}</p>}
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : cn('text-label', fieldTextInset)}>{label}</label>
+      {hint && <p id={`${id}-hint`} className={cn('text-meta', fieldTextInset)}>{hint}</p>}
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': described })}
-      {error && <FormError id={`${id}-error`}>{error}</FormError>}
+      {error && <FormError id={`${id}-error`} className={fieldTextInset}>{error}</FormError>}
     </div>
   )
 }
