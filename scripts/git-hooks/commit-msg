@@ -1,0 +1,5 @@
+#!/bin/sh
+# Commit birimi kancası (ADR-0048): salt okuma. Kod + kayıt, kod + iz ve "tür(kapsam): özet" olmayan başlığı reddeder;
+# birleşim ve revert muaf; kaçış mesajda `Karma: <neden>` satırı. Kural docs/runbooks/commit-birimi.md.
+# Etkinleştirme (klon başına): git config core.hooksPath scripts/git-hooks
+exec bun "$(git rev-parse --show-toplevel)/scripts/commit-birimi.ts" mesaj "$1"
