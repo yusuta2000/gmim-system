@@ -617,7 +617,7 @@ Bu bölüm "hangi niyet → hangi kalıp → hangi parça" sorusunun tek cevabı
 | Süzülmüş listede kayıtları sırayla gezmek; Takvim kaydı; seyrek ayar işi | Liste ve kayıt sayfası, Takvim, Ayarlar | `tam-sayfa-kayit` | **Tam sayfa kayıt** | `RecordContainer mode="page"` | Takvim (ADR-0042), Görevler ve Duyurular (E4'ten sonra), Ayarlar; telefonda ve eşik altında her ekran | Masaüstünde Kuyruk, Rehber ve Sıra kaynaklı açılış | ADR-0029 madde 2 ve 4, ADR-0042 |
 | Kayıttan başka bir kayda geçmek (kişi, görev, sınav) | Her kayıt kabı | `kayit-yigini` | **Kayıt yığını** | `RecordStackStep`, `entity/record-stack.ts` | Her kayıt kabı | Pencerenin içinden (pencere kayıt açmaz) | ADR-0029 madde 3 ve 4 |
 
-Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde kullanılır: `RecordGrid` (özellik ızgarası), `PersonRecord` (kişi kaydı), `RelatedTasks` (ilişkili görevler, "Tümü (N)"), `ActionBar` (karar çubuğu), `Field` (form alanı), `SegmentedSwitch` (görünüm seçici), `MonthGrid` (ay ızgarası).
+Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde kullanılır: `RecordGrid` (özellik ızgarası), `PersonRecord` (kişi kaydı), `RelatedTasks` (ilişkili görevler, "Tümü (N)"), `ActionBar` (karar çubuğu), `Field` (form alanı; tarih `DateField`, saat `TimeField`, süre `DurationField`, [ADR-0054](docs/decisions/ADR-0054-tarih-saat-sure-alanlari.md)), `SegmentedSwitch` (görünüm seçici), `MonthGrid` (ay ızgarası).
 
 ### 2. Satır ve seçim
 
