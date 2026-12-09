@@ -6,7 +6,7 @@ Soru: bir ajan ekran işi yaptığında var olan parçayı, ortak işlevi, doğr
 
 ## Sonuç
 
-- Katalog ve ortak işlev kurallarının **28** satırından makine denetimi olmayan ("yalnız metin") **19 → 12**. Pencere, görev penceresi, `Field`, iki ortak işlev, tarih biçimi ve sayı alanı makineye bağlandı.
+- Katalog ve ortak işlev kurallarının **29** satırından makine denetimi olmayan ("yalnız metin") **19 → 12**. Pencere, görev penceresi, `Field`, iki ortak işlev, tarih biçimi ve sayı alanı makineye bağlandı.
 - Ana kodda yeni kuralların bulduğu sapma: **19** (tahmin 8–15; fazlası tarih biçimi kopyaları). Hepsi `IZIN`'de, yalnız küçülür.
 - Görev penceresi prototipi: eski test 3. turun yapısal kaçışlarından **0**'ını görüyordu; yeni test **6**'sını (5 tür) görüyor; 4. tur **0** (doğru), 5. tur (`8e7c7df`, Radix penceresine dönüş) **1**.
 - **En büyük açık makine değil, koşma:** eski kalıp testi prototip dalını zaten kırmızı yapıyordu (3. tur 17, 4. tur 7, 5. tur 9 ham değer; 5. tur worktree'sinde `bunx vitest run src/test/kalip-uygunlugu.test.ts` kırmızı). Kimse koşmadı: prototip brifi `brif.md` şablonundan yazılmıyordu ve şablonun "bitirmeden `bun run test`" satırı prototipi kapsamıyordu. Düzeltme: şablon prototipi de kapsıyor (madde 8).
