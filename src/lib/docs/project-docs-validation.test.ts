@@ -194,6 +194,39 @@ describe('project documentation validation', () => {
     })
   })
 
+  describe('decision reasons (ADR-0051)', () => {
+    function validateWith(files: Record<string, string>) {
+      const fixture = createFixture()
+      for (const [path, content] of Object.entries(files)) write(fixture.root, path, content)
+      return validateProjectDocs(fixture.root, {
+        trackedFiles: [...fixture.trackedFiles, ...Object.keys(files)],
+        isIgnored: () => true,
+      })
+    }
+    function record(decision: string, alternatives = '## Alternatives considered\n\n- B: elendi, çünkü pahalı.\n') {
+      return `# ADR-0051 — Deneme\n\n**Status:** Accepted\n\n**Date:** 2026-12-09\n\n## Decision\n\n${decision}\n\n${impactTable()}\n\n${alternatives}`
+    }
+    const path = 'docs/decisions/ADR-0051-yeni.md'
+
+    it('rejects a decision item without its reason', () => {
+      expect(validateWith({ [path]: record('1. **A.** Neden: Fatih istedi.\n2. **B.** Gerekçesiz madde.') }))
+        .toContain(`decision_reason_missing: ${path} -> madde 2`)
+    })
+
+    it('rejects a record without considered alternatives', () => {
+      expect(validateWith({ [path]: record('1. **A.** Neden: ölçüm.', '') }))
+        .toContain(`decision_alternatives_missing: ${path}`)
+    })
+
+    it('accepts every item with a reason and the alternatives', () => {
+      expect(validateWith({ [path]: record('1. **A.** Neden: Fatih istedi.\n   Alt satır.\n2. **B.** Neden: `dosya.ts:3`.') })).toEqual([])
+    })
+
+    it('exempts records written before the cut-off', () => {
+      expect(validateWith({ 'docs/decisions/ADR-0049-eski.md': adr('0049') })).toEqual([])
+    })
+  })
+
   it('validates the repository documentation as committed', () => {
     expect(validateProjectDocs(process.cwd())).toEqual([])
   })

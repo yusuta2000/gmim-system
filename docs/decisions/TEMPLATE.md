@@ -10,7 +10,9 @@ Kararı gerektiren koşullar ve sınırlar.
 
 ## Decision
 
-Uygulanacak tek ve açık karar.
+Uygulanacak tek ve açık karar. Birden çok madde varsa her madde numaralı ve her madde kendi nedenini taşır ([ADR-0051](ADR-0051-her-karar-nedeniyle-kaydedilir.md)):
+
+1. **Karar.** Neden: Fatih'in sözü ya da kanıt (dosya:satır, ölçüm, ekran görüntüsü).
 
 ## Etki
 
@@ -26,7 +28,7 @@ Etki taraması ([ADR-0032](ADR-0032-etki-taramasi.md)): karar yazılırken neye 
 
 ## Alternatives considered
 
-Değerlendirilen alternatifler ve seçilmeme nedenleri.
+Değerlendirilen alternatifler ve seçilmeme nedenleri; boş kalmaz (belge denetimi arar).
 
 ## Consequences
 

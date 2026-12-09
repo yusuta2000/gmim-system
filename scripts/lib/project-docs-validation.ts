@@ -172,6 +172,29 @@ function validateImpactScan(root: string, trackedFiles: string[], errors: string
   }
 }
 
+// ADR-0051: her karar maddesi nedenini taşır ve elenen seçenekler yazılır. ADR-0050 ve sonrası; öncekiler muaf.
+const REASON_FIRST_ADR = 50
+
+function sectionOf(source: string, heading: string) {
+  const match = source.match(new RegExp(`^## ${heading}[ \\t]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm'))
+  return match ? match[1] : null
+}
+
+function validateDecisionReasons(root: string, trackedFiles: string[], errors: string[]) {
+  for (const path of trackedFiles) {
+    const adr = path.match(/^docs\/decisions\/ADR-(\d{4})-.*\.md$/)
+    if (!adr || Number(adr[1]) < REASON_FIRST_ADR || !existsSync(join(root, path))) continue
+    const source = read(root, path)
+    if (!(sectionOf(source, 'Alternatives considered') ?? '').trim()) errors.push(`decision_alternatives_missing: ${path}`)
+    const decision = sectionOf(source, 'Decision(?: \\(öneri\\))?') ?? ''
+    const items = decision.split(/^(?=\d+\. )/m).filter((item) => /^\d+\. /.test(item))
+    if (items.length === 0 && !decision.includes('Neden')) errors.push(`decision_reason_missing: ${path} -> karar`)
+    for (const item of items) {
+      if (!item.includes('Neden')) errors.push(`decision_reason_missing: ${path} -> madde ${item.match(/^(\d+)/)![1]}`)
+    }
+  }
+}
+
 export function validateProjectDocs(root: string, options: ProjectDocsValidationOptions = {}): string[] {
   const absoluteRoot = resolve(root)
   const errors: string[] = []
@@ -219,6 +242,7 @@ export function validateProjectDocs(root: string, options: ProjectDocsValidation
   validateMarkdownLinks(absoluteRoot, trackedFiles, errors)
   validateTrackedSecrets(absoluteRoot, trackedFiles, errors)
   validateImpactScan(absoluteRoot, trackedFiles, errors)
+  validateDecisionReasons(absoluteRoot, trackedFiles, errors)
 
   return [...new Set(errors)].sort()
 }
