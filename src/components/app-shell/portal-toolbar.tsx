@@ -22,6 +22,7 @@ import { useLogout } from '@/features/account/use-logout'
 import { NewTaskButton } from '@/features/tasks/components/task-compose'
 import { apiFetch } from '@/lib/api-client'
 import { setThemeChoice, THEME_CHOICES, toThemeChoice, useThemeChoice } from '@/lib/theme'
+import { FUN_CHOICES, setFunChoice, toFunChoice, useFunChoice } from '@/features/fun-mode/fun-mode'
 import { invalidateFor, invalidateForNotifications, newNotifications } from '@/lib/query-invalidation'
 import { notificationKeys } from '@/features/notifications/queries/notification-keys'
 import type { NotificationItem, NotificationResponse } from '@/features/notifications/types'
@@ -46,6 +47,7 @@ export function PortalToolbar() {
   const search = useSearchParams().toString()
   const queryClient = useQueryClient()
   const themeChoice = useThemeChoice()
+  const funChoice = useFunChoice()
   const logout = useLogout()
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
@@ -99,6 +101,7 @@ export function PortalToolbar() {
     'separator',
     { label: 'Şifre değiştir', onSelect: () => setPasswordOpen(true) },
     { label: 'Tema', choices: THEME_CHOICES, value: themeChoice, onChange: (value) => setThemeChoice(toThemeChoice(value)) },
+    { label: 'Eğlence modu', choices: FUN_CHOICES, value: funChoice, onChange: (value) => setFunChoice(toFunChoice(value)) },
     ...(help ? [{ label: 'Bu sayfada yardım', onSelect: () => setHelpOpen(true) }] : []),
     'separator',
     { label: 'Çıkış yap', onSelect: () => void logout() },
@@ -176,8 +179,8 @@ export function PortalToolbar() {
             // The same three rows as the desktop menu: each a toggle, the chosen one checked.
             if ('choices' in item) {
               return (
-                <div key={item.label} role="group" aria-labelledby="sheet-theme-label">
-                  <p id="sheet-theme-label" className="pt-2 pb-1 text-meta text-ink-muted">{item.label}</p>
+                <div key={item.label} role="group" aria-labelledby={`sheet-choices-${index}`}>
+                  <p id={`sheet-choices-${index}`} className="pt-2 pb-1 text-meta text-ink-muted">{item.label}</p>
                   {item.choices.map((choice) => (
                     <button key={choice.key} type="button" aria-pressed={item.value === choice.key} onClick={() => item.onChange(choice.key)} className={`${sheetRowClass} w-full justify-between`}>
                       {choice.label}
