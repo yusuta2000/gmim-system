@@ -10,6 +10,7 @@ import { PersonPointsBreakdown, PersonPointsSummary } from '@/components/design-
 import { HelpList } from '@/components/app-shell/page-help'
 import { departmentHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { departmentName, getNavigationItems, getPhoneTabs, isCurrentPath, roleLabel } from '@/components/navigation/nav-config'
+import { shownRole } from '@/lib/authorization/roles'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PasswordForm } from '@/features/account/password-form'
@@ -40,7 +41,7 @@ export function AccountScreen() {
       <div className="max-w-(--read-w)">
         <p className="mb-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-list-title wrap-anywhere">{user.name}</span>
-          <span className="text-meta">{roleLabel(user.role)}, {departmentName(user.department)}</span>
+          <span className="text-meta">{roleLabel(shownRole(user.role, user.id))}, {departmentName(user.department)}</span>
         </p>
         {me && <PersonPointsSummary points={me.totalPoints} rank={me.rank} total={points.data?.rankedCount} fairness={me.deviation === undefined ? undefined : { deviation: me.deviation, taskCount: me.periodTaskCount ?? 0, lastTask: me.lastTaskDate ?? null }} />}
         {hasPoints && points.isPending && (

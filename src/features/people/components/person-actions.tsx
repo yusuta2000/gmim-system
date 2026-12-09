@@ -7,7 +7,7 @@ import { DecisionDialog, EmptyLine, Field, fieldControl, FormError, notify, Reco
 import { Button } from '@/components/ui/button'
 import { portalHref, usePortalContext } from '@/components/app-shell/portal-context'
 import { useRecordLink, useScreenCommand } from '@/components/entity/record-navigation-context'
-import { canChangeRole, canManageAccount } from '@/lib/authorization/roles'
+import { canChangeRole, canManageAccount, shownRole } from '@/lib/authorization/roles'
 import type { PersonDuty } from '@/features/people/types'
 import { apiFetch } from '@/lib/api-client'
 import { istanbulDay } from '@/lib/format'
@@ -60,7 +60,7 @@ export function usePersonActions(department: 'GMIM' | 'DUIM', people?: ActionPer
     const { href, onClick } = recordLinks(calendarHref(person), rowMenuFocus(person.id), { from })
     const items: MenuItem[] = [{ label: 'Takvimini gör', href, onClick }]
     if (manageable) items.push({ label: 'Parola sıfırla', onSelect: () => setPasswordFor(person) })
-    if (canChangeRole(user.role, person.role) && person.id !== user.id) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
+    if (canChangeRole(user.role, person.role) && person.id !== user.id && shownRole(person.role, person.id) === person.role) items.push({ label: person.role === 'admin' ? 'Temsilciliği kaldır' : 'Temsilci yap', onSelect: () => toggleRole.mutate(person.id) })
     if (manageable) items.push({ label: person.isActive ? 'Pasife al' : 'Aktif et', onSelect: () => toggleActive.mutate({ id: person.id, isActive: !person.isActive }) })
     items.push({ label: 'Daimi görevler', onSelect: () => setDutiesFor(person) })
     if (person.role === 'user') items.push('separator', { label: 'Kaldır', onSelect: () => { removePerson.reset(); setRemoving(person) } })
