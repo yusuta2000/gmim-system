@@ -73,7 +73,7 @@ Claude, koşuyu başlatmadan önce (hepsi geçmeli):
    for s in $(grep -h 'Skill sırası' .scratch/<is>/issues/*.md | grep -oE '(: |→ )`[a-z:-]+`' | grep -oE '[a-z-]+`$' | tr -d '`' | sort -u); do [ -f .agents/skills/$s/SKILL.md ] || echo "eksik: $s"; done
    ```
 
-   Eksik skill `.agents/skills/<ad>` kısayoluyla bağlanır (yerel, git dışı): kaynak `.claude/skills/<ad>` ya da eklenti klasörü `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/<sürüm>/skills/<grup>/<ad>`. Eklenti güncellenince sürüm klasörü değişir ve kısayol kırılır; kırık kısayol da bu komutta "eksik" çıkar. `dataviz` Claude Code'un içinde gelir, kalıcı yolu yok: bağlanamaz, bu skill'i isteyen bilet Neon'a verilmez.
+   Eksik skill `.agents/skills/<ad>` kısayoluyla bağlanır (yerel, git dışı): kaynak `.claude/skills/<ad>` ya da eklenti klasörü `~/.claude/plugins/cache/claude-plugins-official/mattpocock-skills/<sürüm>/skills/<grup>/<ad>`. Eklenti güncellenince sürüm klasörü değişir ve kısayol kırılır; kırık kısayol da bu komutta "eksik" çıkar. `dataviz` Claude Code'un içinde gelir, kalıcı yolu yok: bağlanamaz, bu skill'i isteyen bilet Neon'a verilmez. Koşu bir worktree'de yürüyorsa `.agents` orada yoktur (git dışı): `ln -s <ana kopya>/.agents <worktree>/.agents` ile bağlanır; yoksa Gemini skill'i bulamaz (2026-12-09, prototip 3. tur: `prototype` bulunamadı).
 4. Ölçüm araçları gerekiyorsa yerinde (`local-artifacts/olcum-araclari/`).
 5. Bu çalışma kopyasında koşu süresince başka oturum dosya yazmaz. Paralel iş gerekiyorsa ayrı worktree'de yürür. (Takvim uyumu bilet 01: aynı kopyadaki paralel değişiklik seçici commit gerektirdi.)
 6. Yönetim dosyası aşağıdaki şablonla yazıldı.
