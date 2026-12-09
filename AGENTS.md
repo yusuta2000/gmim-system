@@ -62,7 +62,7 @@ Tek veritabanı, `department` alanı (`GMIM` / `DUIM`) ile ayrılır: GET uçlar
 İki kişi aynı `main` dalına push eder; yayın = `git push origin main`, Vercel canlıyı ve staging'i kendisi yayınlar.
 
 1. İşe başlarken `git pull origin main`.
-2. Değişiklik: en küçük, geri alınabilir adım; her mantıklı adım ayrı commit. Kod işinde önce isteği ya da hatayı gösteren test. Oturum biterken yarım iş commit'lenmiş olarak kendi dalında durur.
+2. Değişiklik: en küçük, geri alınabilir adım; commit birimi, mesaj biçimi ve geri alma [`docs/runbooks/commit-birimi.md`](docs/runbooks/commit-birimi.md) (ADR-0048). Kod işinde önce isteği ya da hatayı gösteren test. Oturum biterken yarım iş commit'lenmiş olarak kendi dalında durur.
 3. Push'tan hemen önce: `git pull origin main` → ilgili testler (`bun run test`) + `bun run build` → Fatih'in onayı → `git push origin main`. Push sonrası Vercel sonucuna GitHub commit durumundan bakılır.
 4. Push reddedilirse (`non-fast-forward`): `git pull origin main`, çakışmayı çöz, yeniden push. Geçmiş her zaman korunur; `--force` kullanılmaz.
 5. Büyük bir parçaya başlamadan repo sahibine tek satır haber verilir. Kullanıcılara ayrıca duyuru yapılmaz.
