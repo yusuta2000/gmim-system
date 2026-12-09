@@ -27,7 +27,7 @@ Her bilet işin bağlam paketini kendisi taşır: uygulayıcı kalıbı, parçal
 
 Spec: `docs/specs/<tarih>-<is>.md`; ilgili bölüm ve hikâyeler.
 
-**Kalıp:** <DESIGN.md "Kalıp kataloğu" satırı: kimlik ve kalıp adı> · parçalar: `<Parça>`, `<Parça>` · Parça yetmiyorsa dur ve bilete yaz; parçaya kip ekleme (ADR-0033 madde 3). Ekran işi değilse "—".
+**Kalıp:** <DESIGN.md "Kalıp kataloğu" satırı: kimlik ve kalıp adı> · parçalar: `<Parça>`, `<Parça>`; form alanı `Field`, pencere `DecisionDialog`, seçici `PropertySelect` · ortak işlevler: `<işlev (dosya)>` · Parça yetmiyorsa dur ve bilete yaz; parçaya kip ekleme (ADR-0033 madde 3). Ekran işi değilse "—". Liste ve gerekçe: `brif.md` "Parçalar ve ortak işlevler satırı" (ADR-0047).
 
 **Kanıt:** <"bitti" demek için gösterilecek çıktılar; ekran işinde aşağıdaki kanıt kapısı listesi, eksiksiz>
 

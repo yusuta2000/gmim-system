@@ -137,10 +137,10 @@ Skill sırası: biletin "Skill sırası" satırındaki her skill'i adıyla çağ
 Kurallar:
 - Önce test (`tdd`): davranışı gösteren test kırmızı → kod → yeşil. Yerleşim testinde sınıf adı değil ilişki (getBoundingClientRect, hesaplanan stil).
 - Kullanıcıya görünen her metin spec'in metin tablosundan harfiyen. Tabloda yoksa en yakın satırın kalıbını kullan ve "Karar notu" yaz.
-- Var olan parçayı kullan (ADR-0033); yetmiyorsa "Karar notu" yaz, parçaya kip ekleme.
+- Var olan parçayı kullan (ADR-0033): biletin "Kalıp" satırındaki parçalar ve ortak işlevler adıyla ve dosyasıyla; kendi alan, pencere, seçici ya da yardımcı işlev kopyası `parca-kullanimi.test.ts`'i düşürür (ADR-0047). Yetmiyorsa "Karar notu" yaz, parçaya kip ekleme.
 - Biçimler src/lib/format.ts'ten.
 - DESIGN.md'de biletin andığı cümleyi aynı commit'te güncelle.
-- Her anlamlı adım ayrı commit: <önek>. Push YOK. --force YOK.
+- Commit docs/runbooks/commit-birimi.md'ye göre: tek mantıksal değişiklik, `tür(kapsam): özet` (<önek>). Push YOK. --force YOK.
 - Sır yazdırma (.env*, local-e2e-credentials.json): değerler terminale, commit'e, belgeye girmez.
 - Production'a bağlanma; veritabanına yazan betik çalıştırma.
 - Her uzun komuta süre sınırı: perl -e 'alarm 600; exec @ARGV' <komut>.
