@@ -592,6 +592,7 @@ Bu bölüm "hangi niyet → hangi kalıp → hangi parça" sorusunun tek cevabı
 - Parça yoksa ya da yetmiyorsa iş durur. Yeni kalıp, parçaya yeni kip ya da ikinci bir biçim yalnız karar kaydıyla girer; kayıt "var olan neden yetmiyor" sorusunu kanıtla cevaplar (ADR-0033 madde 3).
 - Kimlik sütunu `src/test/kalip-manifestosu.ts` ile aynıdır. Kalıp eklenir, adı değişir ya da kalkarsa katalog satırı ve manifesto aynı commit'te değişir; kalıp uygunluk testi farkı yakalar (ADR-0033 madde 5).
 - "Kullanan ekranlar" hedefi yazar. Hedef dışı kullanım yalnız aşağıdaki adlı istisnadır.
+- Form alanı `Field`, pencere `DecisionDialog`, seçici `PropertySelect` ve ortak işlevlerin (`normalizeTr`, `isExamRelated`, `src/lib/format.ts`) kopyası parça kullanımı testinde düşer (`src/test/parca-kullanimi.test.ts`, ADR-0047).
 
 **Adlı istisna kuralı** (ADR-0033 madde 4). Bir kalıbın hedef dışı kullanımı yalnız adlı istisna olarak yaşar: bitiş işi ve gerekçesi yazılıdır, kalıp başına en çok iki istisna vardır, yeni istisna yeni kalıp gibi karar kaydı ister. İstisna hedefe giden yol olarak kullanılmaz. Bugünkü adlı istisnaların tek listesi bu tablodur; davranışları "Ekran tipleri ve gezinme"dedir. Tam sayfa kayıt istisna değildir: liste ve ayarlar tipinin kendi kalıbıdır (ADR-0029 madde 2).
 
@@ -673,4 +674,5 @@ Kayıt gövdesinin parçaları kalıp değildir, kayıt kalıplarının içinde 
 - Bitmiş duruma etiket kutusu, "Ne zaman / Nerede" için zemin kutusu, gövdede tabular rakam, adlarda camgöbeği kullanma; takvimi yalnız liste olarak verme (ay ızgarası her zaman var, ADR-0031 madde 6).
 - Sayfa yüklenirken orkestre giriş animasyonu, sık eylemde animasyon, `transition: all` kullanma.
 - `#2000` gibi kullanıcıya anlamsız kimlik numarası gösterme.
+- Sayı alanında `type="number"` kullanma: metin alanı + `inputMode="numeric"` (tarayıcının +/- oku; ADR-0047 madde 3).
 - Ar.Gör'e başkasının görev, gözetmenlik, iletişim veya eksik gözetmen bilgisini (önizleme dahil) gösterme; tek istisna kendi sınavındaki gözetmen sayısı ve diğer gözetmenlerin adı (ADR-0002 madde 1a).
