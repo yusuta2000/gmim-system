@@ -55,3 +55,10 @@ Yok.
 Yeni "görünmeyen temsilci" eklemek için `UNLISTED_TEMSILCI` kümesine kişi kimliği eklenir.
 
 ## Addenda
+
+### 2026-12-09 — Eğlence modu
+
+- Yusuf'un isteğiyle hesap menüsüne "Eğlence modu" (Kapalı / Açık / Açık, sessiz; `localStorage` `gmim_fun`, varsayılan kapalı). Açıkken tuvalde deniz, ada, çöp adam korsanlar, fareyi izleyen gemi; Drunken Sailor (geleneksel) + dalga sesi, Web Audio ile kodda üretilir. Onay (`reviewTaskDecision`, action approve) başarılı olunca kısa gemi düdüğü.
+- Dosyalar: `src/features/fun-mode/` (seçim, katman, test), `src/lib/fun-engine.ts` (çizim + ses; ekran değil, karikatür renkleri tasarım belirteci değil — bu yüzden `kalip-uygunlugu` taramasının dışında; Fatih'in onayına açık yorum kararı).
+- Doğrulama: `tsc` temiz, `next build` geçti, fun-mode testleri 3/3; tam koşuda 3105 geçti, 7 kırık (önceden kırık aynı 7). Motor ayrı tarayıcı sayfasında çalıştırıldı; portal içinde yerelde denenemedi (`.env.local` yok).
+- Kaldırmak: tek commit; `git revert <commit>` her şeyi geri alır, kullanıcıların kayıtlı seçimi zararsız kalır.

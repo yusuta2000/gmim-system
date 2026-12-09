@@ -15,6 +15,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-09-eglence-modu',
+    date: '2026-12-09',
+    type: 'minor',
+    title: 'Eğlence modu: deniz, korsanlar ve gemi düdüğü',
+    summary: 'İsteyen, hesap menüsünden eğlence modunu açabilir. Ekranın altında bir deniz ve ada, adada dolaşan korsanlar, fareyi takip eden bir korsan gemisi görünür; arkada denizci şarkısı ve dalga sesi çalar. Varsayılan olarak kapalıdır ve yalnız açan kişinin cihazında görünür.',
+    added: [
+      'Hesap menüsünde “Eğlence modu”: Kapalı, Açık ya da Açık, sessiz.',
+      'Mod açıkken bir görevi onaylayınca kısa bir gemi düdüğü çalar (sessiz seçenekte çalmaz).',
+      'Sesler ve çizimler sitenin kendi kodunda üretilir; mod kapalıyken hiçbir şey yüklenmez ve çalışmaz.',
+    ],
+    fixed: [
+      { before: 'Bir görevi onaylamanın sesli bir karşılığı yoktu.', after: 'Eğlence modu açıkken onaylayınca kısa bir gemi düdüğü çalar.' },
+    ],
+    howTo: ['Sol üstte adınıza basın, “Eğlence modu” altında “Açık”ı seçin. Ses sayfaya ilk tıklamada başlar. Kapatmak için “Kapalı”yı seçin.'],
+  },
+  {
     id: '2026-12-09-gorev-suresi-gorunur',
     date: '2026-12-09',
     type: 'minor',

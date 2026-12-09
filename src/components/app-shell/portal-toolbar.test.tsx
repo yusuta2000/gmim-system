@@ -470,7 +470,9 @@ describe('theme choice', () => {
     vi.stubGlobal('localStorage', { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) })
     return saved
   }
-  const radios = () => [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitemradio"]')]
+  // The account menu has two choice groups (Tema, Eğlence modu); these tests read the Tema one.
+  const themeGroup = () => [...document.querySelectorAll<HTMLElement>('[role="menu"] [role="group"]')].find((g) => g.textContent?.startsWith('Tema'))
+  const radios = () => [...(themeGroup()?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])]
   const checked = () => radios().filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.textContent)
   const mountToolbar = async () => {
     noNotifications()
@@ -480,7 +482,7 @@ describe('theme choice', () => {
   it('the menu offers Sistem, Açık and Koyu under "Tema", with Sistem selected by default', async () => {
     await mountToolbar()
     await openAccountMenu()
-    expect(document.querySelector('[role="menu"] [role="group"]')?.textContent).toContain('Tema')
+    expect(themeGroup()).toBeDefined()
     expect(radios().map((r) => r.textContent)).toEqual(['Sistem', 'Açık', 'Koyu'])
     expect(checked()).toEqual(['Sistem'])
   })
@@ -520,8 +522,7 @@ describe('theme choice', () => {
     const saved = stubStorage()
     await mountToolbar()
     await openSheet()
-    const group = document.querySelector<HTMLElement>('[data-sheet] [role="group"][aria-labelledby="sheet-theme-label"]')!
-    expect(document.getElementById('sheet-theme-label')?.textContent).toBe('Tema')
+    const group = [...document.querySelectorAll<HTMLElement>('[data-sheet] [role="group"]')].find((g) => document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent === 'Tema')!
     const rows = () => [...group.querySelectorAll<HTMLElement>('button[aria-pressed]')]
     expect(rows().map((r) => r.textContent)).toEqual(['Sistem', 'Açık', 'Koyu'])
     expect(rows().filter((r) => r.getAttribute('aria-pressed') === 'true').map((r) => r.textContent)).toEqual(['Sistem'])
