@@ -6,6 +6,10 @@
 in=$(cat)
 tool=$(jq -r '.tool_name' <<<"$in")
 transcript=$(jq -r '.transcript_path // empty' <<<"$in")
+# A subagent's call carries the main session's transcript_path and its own agent_id; the subagent's record is
+# <session>/subagents/agent-<id>.jsonl. Only its own Skill call counts (ADR-0047 madde 4).
+agent=$(jq -r '.agent_id // empty' <<<"$in")
+[ -n "$agent" ] && transcript="${transcript%.jsonl}/subagents/agent-$agent.jsonl"
 screen='src/[^"'\'' ]*\.(tsx|css)'
 
 deny() {

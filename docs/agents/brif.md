@@ -10,6 +10,7 @@ Ana oturum bir bileti alt ajana verirken brifi bu şablonla yazar. Brif işaret 
 - Model ve efor: <model>, <efor>. Alt ajan açılmadan Fatih'e yazılır.
 - Spec: `docs/specs/<tarih>-<is>.md`, <bölüm>.
 - Kalıp: DESIGN.md "Kalıp kataloğu" satırı `<kimlik>`; parçalar `<Parça>`. Parça yetmiyorsa dur ve raporla; parçaya kip ekleme.
+- Parçalar ve ortak işlevler: form alanı `Field`, pencere `DecisionDialog`, seçici `PropertySelect`<, bu işin öteki parçaları>; ortak işlevler `<işlev (dosya)>`. Kendi kopyasını yazmak `parca-kullanimi.test.ts`'i düşürür.
 - Entegrasyon dalı: `<dal>` (<birleşmiş biletler>).
 - Kanıt: biletin "Kanıt" bölümü; ekran işinde kanıt kapısının beş satırı (`docs/agents/issue-tracker.md`).
 - Ortak kurallar ve rapor biçimi: `docs/agents/brif.md`, "Ortak kurallar" ve "Rapor".
@@ -18,6 +19,8 @@ Ana oturum bir bileti alt ajana verirken brifi bu şablonla yazar. Brif işaret 
 
 Bilet mutlak yolla verilir: `.scratch/` gitignored, worktree'de yoktur. Kalıp satırı ekran işi değilse "—" olur.
 
+**Parçalar ve ortak işlevler satırı** ekran işinde ve prototipte her zaman yazılır: ajan bir alanı, pencereyi, seçiciyi ya da yardımcı işlevi adıyla bulamazsa kendisininkini yazar (görev penceresi prototipi, 2. ve 3. tur; ADR-0047). Liste `src/test/parca-kullanimi.test.ts` `KURALLAR`'ındaki `yerine` alanlarıdır; brifi yazan, işin dokunduğu ortak işlevleri (ör. `isExamRelated`, `normalizeTr` `src/features/calendar/barem.ts`; `formatDay`, `istanbulDay` `src/lib/format.ts`; `supervisorConflicts` `src/features/calendar/availability.ts`) `grep` ile bulup ekler. Bilet yoksa (prototip) şablonun ilk satırı işin tek sorusudur, öteki satırlar aynen yazılır.
+
 ## Ortak kurallar
 
 1. Worktree'nin entegrasyon dalının ucunda olduğunu doğrula (`git merge-base --is-ancestor <dal> HEAD`); değilse ve henüz commit'in yoksa `git reset --hard <dal>`.
@@ -25,9 +28,9 @@ Bilet mutlak yolla verilir: `.scratch/` gitignored, worktree'de yoktur. Kalıp s
 3. Bilet dosyası ana checkout'tadır: durum ve kanıt notunu ana oturum yazar, alt ajan bilete dokunmaz.
 4. Biletin "Skill sırası"ndaki her skill Skill aracıyla, sırasıyla çağrılır. Kod ya da test değişiyorsa `tdd` de çağrılır: önce kırmızı, çıktısı gösterilir.
 5. Yalnız biletin işi. Şema, production, push ve yeni bağımlılık yok; gerekirse dur ve raporla.
-6. Her mantıklı adım ayrı commit; Türkçe, kısa, bilet numarasıyla.
+6. Commit `docs/runbooks/commit-birimi.md`'ye göre: tek mantıksal değişiklik, `tür(kapsam): özet`, bilet numarasıyla; bitince `bun scripts/commit-birimi.ts aralik <dal>..HEAD` → çıkış 0.
 7. Kullanıcıya görünen değişiklikte `src/features/reports/changelog.ts` en üstüne kayıt; belge eklendiyse `docs/INDEX.md`.
-8. Bitirmeden: `bun run test` (tamamı); kod değiştiyse `bun run typecheck` ve `bun run lint`; her zaman `bun run docs:check` → 0 hata. Ekran işinde kanıt kapısının kalan satırları (envanter, ekran görüntüleri, skill listesi).
+8. Bitirmeden: `bun run test` (tamamı; prototip dalında da: parça kullanımı ve kalıp uygunluğu testleri prototipi de denetler); kod değiştiyse `bun run typecheck` ve `bun run lint`; her zaman `bun run docs:check` → 0 hata. Ekran işinde kanıt kapısının kalan satırları (envanter, ekran görüntüleri, skill listesi).
 9. Son: entegrasyon dalını kendi dalına birleştir (`git merge <dal>`), testleri yeniden koş.
 
 ## Rapor
