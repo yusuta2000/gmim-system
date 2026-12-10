@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/db', () => {
   const db = {
-    exam: { findUnique: vi.fn(), findMany: vi.fn() },
+    exam: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
     researchAssistant: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
     examSupervisor: { create: vi.fn(), deleteMany: vi.fn() },
     pointCategory: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -34,7 +34,7 @@ import type { SessionUser } from '@/lib/auth/session-repository'
 import { createFakeDb } from '@/test/apply-where'
 
 type Fn = ReturnType<typeof vi.fn>
-const exam = db.exam as unknown as { findUnique: Fn; findMany: Fn }
+const exam = db.exam as unknown as { findUnique: Fn; findMany: Fn; update: Fn; updateMany: Fn }
 const researchAssistant = db.researchAssistant as unknown as { findUnique: Fn; findMany: Fn; update: Fn }
 const examSupervisor = db.examSupervisor as unknown as { create: Fn; deleteMany: Fn }
 const task = db.task as unknown as { findFirst: Fn; findMany: Fn; create: Fn; deleteMany: Fn }
@@ -202,15 +202,48 @@ describe('POST /api/exam-supervisors', () => {
     body: JSON.stringify({ examId: 'exam-1', assistantId: 'assistant-3', confirm: true }),
   }))
 
-  it('rejects a full exam under the lock', async () => {
+  it.each([
+    ['at capacity', lockedExam],
+    ['above capacity', { ...lockedExam, requiredSupervisors: 1 }],
+  ])('allows assigning a supervisor to a full exam (%s) under the lock without changing requiredSupervisors', async (_label, fullExam) => {
+    exam.findUnique.mockResolvedValue(fullExam)
+
     const response = await add()
 
-    expect(response.status).toBe(409)
-    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Sınavın gözetmen sayısı dolu' })
+    expect(response.status).toBe(201)
     expect(lockCalls()).toHaveLength(1)
     expect(queryRaw.mock.invocationCallOrder[0]).toBeLessThan(exam.findUnique.mock.invocationCallOrder[0])
+    expect(examSupervisor.create).toHaveBeenCalledTimes(1)
+    expect(task.create).toHaveBeenCalledTimes(1)
+    expect(notification.create).toHaveBeenCalledTimes(1)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(exam.update).not.toHaveBeenCalled()
+    expect(exam.updateMany).not.toHaveBeenCalled()
+  })
+
+  it('rejects assigning a person who is already a supervisor on the exam', async () => {
+    const response = await addSupervisor(new Request('http://localhost/api/exam-supervisors', {
+      method: 'POST',
+      body: JSON.stringify({ examId: 'exam-1', assistantId: 'assistant-1', confirm: true }),
+    }))
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toEqual({ error: 'CONFLICT', message: 'Name assistant-1 zaten bu sınavın gözetmeni' })
     expect(examSupervisor.create).not.toHaveBeenCalled()
     expect(task.create).not.toHaveBeenCalled()
+    noWrites()
+  })
+
+  it('refuses an Ar.Gör and a manager of the other department, writing nothing', async () => {
+    requireSessionMock.mockResolvedValue(regularUser)
+    expect((await add()).status).toBe(403)
+
+    requireSessionMock.mockResolvedValue(otherAdmin)
+    expect((await add()).status).toBe(403)
+    expect(examSupervisor.create).not.toHaveBeenCalled()
+    expect(task.create).not.toHaveBeenCalled()
+    expect(sendEmail).not.toHaveBeenCalled()
+    noWrites()
   })
 
   it('warns about a same-day duty visible to the assignment transaction before writing', async () => {

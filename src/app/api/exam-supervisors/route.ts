@@ -52,16 +52,13 @@ export async function POST(request: Request) {
     }
 
     const { examId, assistantId, categoryId, confirm } = parsed.data;
-    // Checks and writes run under the exam lock, so two managers cannot fill the same slot (spec 3.0); mail goes after the commit.
+    // Checks and writes run under the exam lock, so two managers cannot assign the same person twice; full exams still accept supervisors without changing requiredSupervisors, and mail goes after the commit.
     const outcome = await db.$transaction(async (tx) => {
       const exam = await lockExamWithDepartmentAccess(tx, examId, user);
       if (!exam) {
         return NextResponse.json({ error: 'NOT_FOUND', message: 'Sınav bulunamadı' }, { status: 404 });
       }
       const assistant = await findNewExamSupervisor(tx, exam, assistantId);
-      if (exam.supervisors.length >= exam.requiredSupervisors) {
-        return NextResponse.json({ error: 'CONFLICT', message: 'Sınavın gözetmen sayısı dolu' }, { status: 409 });
-      }
       await assertNoActiveExamDuty(tx, exam.id, assistant.id);
 
       const category = await resolveExamCategory(tx, exam, categoryId);
