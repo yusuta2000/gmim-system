@@ -15,6 +15,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-12-10-form-alanlari',
+    date: '2026-12-10',
+    type: 'minor',
+    title: 'Form alanları ve aramalı listeler düzeldi',
+    summary: 'Formlarda alan adları ve uyarılar kutunun içindeki yazıyla aynı hizada. Aramalı listelerde tek kaydırma çubuğu var.',
+    added: [
+      'Aramalı listelerde (kişi, barem, ders) arama kutusu ve satırlar aynı sol kenardan başlar.',
+    ],
+    fixed: [
+      { before: 'Alan adı ve uyarı yazısı kutunun kenarına yapışıktı, kutunun içindeki yazıdan daha solda duruyordu.', after: 'Alan adı, ipucu ve uyarı kutunun içindeki yazıyla aynı hizada.' },
+      { before: 'Bazı aramalı listelerde iki kaydırma çubuğu çıkıyordu.', after: 'Liste tek kaydırma çubuğuyla kayar.' },
+    ],
+    howTo: [
+      'Değişiklik kendiliğinden görünür; yapılacak bir şey yok.',
+    ],
+  },
+  {
     id: '2026-12-09-eglence-modu',
     date: '2026-12-09',
     type: 'minor',
