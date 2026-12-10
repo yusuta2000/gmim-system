@@ -39,10 +39,32 @@ Her bilet ayrı worktree'de (`.claude/worktrees/gp-0N-*`, `node_modules` ve `.ag
 - Ekran: Takvim (yönetici, Ar.Gör, telefon) ve Puan Baremleri görüntüleri `.scratch/gorev-penceresi/dogrulama/`; konsolda yalnız beklenen 409 kaldı.
 - Birleşik dal: `bun run test` 3020+ test yeşil (bilinen atlama `fix-plan.postgres.test.ts`), `typecheck`, `lint`, `docs:check` temiz.
 
-## Open items
+## Data, security, and environment impact
+
+- Staging veritabanına migration `20261210120000_gorev_atama` (yalnız CREATE/ADD) uygulandı ve taşıma `--commit` ile çalıştı; eski tablolar değişmedi. Uçtan uca denemenin yazdığı görev ve atamalar silindi, puanlar eski hâlinde.
+- Canlı veritabanına dokunulmadı (erişim yok). Sır terminale, belgeye ya da commit'e girmedi; `.env.local` yalnız git dışı çalışma kopyalarına kopyalandı.
+
+## Commits and deployments
+
+- `main`: c9a2c83, cbc4973, 100da10 (belgeler), 054db55 (01–03 birleşmesi), f23f2f0 (değişiklik günlüğü), a4a3b7a (durum); push `12637df..a4a3b7a`.
+- `gorev-penceresi/birlesik` (push edilmedi): ADR-0055, biletler 04–09'un commit'leri, Claude düzeltmeleri 2acb978, 4fe4e47, e2c2cf2.
+
+## Decisions created or superseded
+
+ADR-0055 (dalda, Accepted); ADR-0050 madde 5 ve ADR-0008/ADR-0014'ün sınavı ayrı nesne sayan maddeleri ADR-0055'le değişti (dalda).
+
+## Remaining work and explicit blockers
 
 - Canlıya geçiş: Neon geri dönüş noktası → migration → taşıma dry-run sayıları → `--commit` → `gorev-penceresi/birlesik`'i main'e birleştir ve push → taşıma bir kez daha (ADR-0055 madde 10). Erişim (ADR-0044) ya da yeni hesaba taşınma gerekiyor.
 - Eski tabloların silinmesi ayrı karar (Fatih).
 - Gönderim şemasında eski adlar (`description`, `hoursWorked`) diğer alanların yanında kabul ediliyor; pencere yeni adlara geçince kaldırılmalı.
 - Takvim görünüş modeli içeride hâlâ "exam" adını taşıyor (ders bilgili görevin görünüşü); ad temizliği ayrı küçük iş.
 - Gönderim süresi yerelden staging'e 5,3 sn; canlıda Vercel ve Neon aynı bölgedeyse kısa olmalı, yayından sonra ölçülmeli.
+
+## Instructions for the next session
+
+Önce `docs/status/acik-isler.md` #64: canlı erişim ya da yeni hesap hazırsa ADR-0055 madde 10 sırasını izle. `gorev-penceresi/birlesik` main'le güncel tutulur; birleşmeden önce `bunx prisma generate` dalın şemasıyla çalıştırılır (ortak `node_modules`).
+
+## Addenda
+
+yok
